@@ -230,12 +230,10 @@ test('hidden wins over shared display, the shared focus ring applies, and touch 
   assert.doesNotMatch(block,/outline:none|!important/);
 });
 
-test('Delete occupies its own left-aligned phone row and preserves the existing narrow save layout',()=>{
-  assert.equal(declarations(block,'.btn.modal-delete')['margin-right'],'auto');
-  assert.match(block,/@media\(max-width:600px\)\{[\s\S]*#modal \.modal-footer:has\(>\.modal-delete:not\(\[hidden\]\)\)\{\s*display:grid;grid-template-columns:auto minmax\(0,1fr\) auto;/);
-  assert.match(block,/#modal \.modal-delete\{grid-column:1\/-1;justify-self:start;/);
-  assert.match(block,/@media\(max-width:480px\)\{\s*#modal:has\(\.modal-delete:not\(\[hidden\]\)\) #modal-save\{grid-column:2\/-1;/);
-  assert.match(block,/#modal:has\(\.modal-delete:not\(\[hidden\]\)\) #modal-save-cal\{grid-column:1\/-1;/);
+test('on a phone Delete sits under Cancel, beside Save + Calendar, so a saved card has two rows of buttons',()=>{
+  assert.equal(declarations(block,'.btn.modal-delete')['margin-right'],'auto','on a computer it stays at the left');
+  assert.match(block,/@media\(max-width:600px\)\{[^@]*#modal \.modal-delete\{grid-column:1;grid-row:2;margin-right:0;/);
+  assert.match(block,/#modal \.modal-delete:not\(\[hidden\]\)~#modal-save-cal\{grid-column:2;\}/);
   assert.doesNotMatch(block,/overflow-x|font-size:0|display:none[^}]*ti-trash/);
 });
 

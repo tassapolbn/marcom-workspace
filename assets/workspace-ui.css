@@ -607,10 +607,11 @@ html:not(.dark) body:not(.request-mode) :is(input,textarea):not(.kb-search-input
 #panel-overview .ov-col-main,#panel-overview .ov-col-side{min-width:0;}
 /* The Event Board header wraps onto two lines instead of pushing its card past the screen edge. */
 #evb-card>.ov-card-head{flex-wrap:wrap;row-gap:8px;}
-/* Add Task on a narrow screen: Save + Calendar gets its own full-width row. */
-@media(max-width:480px){
-  #modal .modal-footer{flex-wrap:wrap;}
-  #modal #modal-save-cal{flex:1 1 100%!important;justify-content:center;}
+/* The task dialog on a phone: two rows of buttons at most. Cancel and Save, then
+   Save + Calendar across the width (step 118; a saved card has Delete beside it). */
+@media(max-width:600px){
+  #modal .modal-footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:12px 16px 14px;}
+  #modal #modal-save-cal{grid-column:1/-1;justify-content:center;}
 }
 /* Phones: finger-sized buttons and no text under 11px. */
 @media(max-width:640px){
@@ -1031,7 +1032,7 @@ html.dark .tm-meet{color:#93c5fd;}
   /* The name bar is one row (initial, name, role, colour button) and the three
      counters one short row below it; today's date gives way, the phone shows it. */
   .tab-panel .member-head{flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:8px;}
-  .member-head .member-avatar{flex:0 0 36px;width:36px;height:36px;font-size:17px;}
+  .member-head .member-avatar{flex:0 0 36px;width:36px!important;height:36px!important;font-size:17px!important;}
   .member-head .member-head-text{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:8px;overflow-wrap:normal;}
   .member-head .member-name{flex:0 0 auto;line-height:1.2;}
   .member-head .member-role{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;}
@@ -1663,7 +1664,9 @@ html body .member-head .member-avatar{box-shadow:none!important;filter:none!impo
 html body #quickadd-fab,html body #tc-fab{background:#003057!important;box-shadow:0 2px 6px #0003!important;}
 html body .tab-panel .two-col>.side-col{background:var(--surface);border:1px solid var(--border);gap:0;}
 html body .tab-panel .side-col>.widget,
-html body .tab-panel .side-col>.widget:hover{background:transparent!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;box-shadow:none!important;margin:0;}
+html body .tab-panel .side-col>.widget:hover,
+html body .tab-panel .side-col>[id$="-role-extra"]>.widget,
+html body .tab-panel .side-col>[id$="-role-extra"]>.widget:hover{background:transparent!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;box-shadow:none!important;margin:0;}
 html body .tab-panel .side-col>.widget:first-child{border-top:0!important;}
 html body .tab-panel .side-col .widget-head{background:transparent;border-bottom:0;}
 html body .tab-panel .side-col .widget.collapsed .widget-head>button:not(.uxp-wh-drag){display:none;}
@@ -1981,7 +1984,6 @@ html body textarea{
   height:var(--hs-field-h);border-radius:var(--hs-ctl-radius);border:1px solid var(--hs-btn-line);font-size:14px;padding:0 12px;
 }
 html body :is(textarea,.form-textarea){height:auto;min-height:88px;padding:10px 12px;}
-html body .notes-search{padding-left:37px;}
 html body :is(.form-input,.form-select,.form-textarea,select,.auth-field input,.notes-search,.trq-input,.tc-gif-input,.gcal-url-input,.co-time-input):focus,
 html body :is(.modal,.uxp-modal,.widget,[role="dialog"]) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus,
 html body textarea:focus{border-color:#003057;box-shadow:var(--hs-focus);outline:none;}
@@ -2208,16 +2210,9 @@ html.dark .btn.modal-delete{border-color:#874747;color:#fda4a4;}
 html.dark .btn.modal-delete:hover{background:rgba(253,164,164,.08);color:#fda4a4;}
 .modal-delete[hidden]{display:none;}
 @media(max-width:600px){
-  /* Delete gets its own row; the existing save buttons retain their phone layout. */
-  #modal .modal-footer:has(>.modal-delete:not([hidden])){
-    display:grid;grid-template-columns:auto minmax(0,1fr) auto;
-  }
-  /* Last on the phone: Save keeps its place, and the destructive button is the furthest to reach. */
-  #modal .modal-delete{grid-column:1/-1;justify-self:start;order:3;}
-}
-@media(max-width:480px){
-  #modal:has(.modal-delete:not([hidden])) #modal-save{grid-column:2/-1;}
-  #modal:has(.modal-delete:not([hidden])) #modal-save-cal{grid-column:1/-1;}
+  /* Second row, under Cancel: Save keeps its place and the destructive button is the furthest to reach. */
+  #modal .modal-delete{grid-column:1;grid-row:2;margin-right:0;justify-content:center;}
+  #modal .modal-delete:not([hidden])~#modal-save-cal{grid-column:2;}
 }
 @media(max-width:600px),(pointer:coarse){
   .btn.modal-delete{height:44px;min-height:44px;}
@@ -2230,3 +2225,43 @@ html.dark #panel-dew .member-avatar{background:var(--member-dew)!important;}
 html.dark #panel-o .member-avatar{background:var(--member-o)!important;}
 html.dark #panel-junior .member-avatar{background:var(--member-junior)!important;}
 html.dark .member-head .member-avatar{border:1px solid rgba(255,255,255,.3);}
+
+/* Step 118: seven small faults put right. */
+/* The buttons of a dialog are always in view; a field reached with the Tab key
+   stops clear of the heading and of the buttons. Very low screens scroll as before.
+   Team Settings is left out: its buttons save the names only, not the parts below. */
+.modal-overlay>.modal{scroll-padding:76px 0 132px;}
+.modal-overlay:not(#settings-modal)>.modal>.modal-footer{position:sticky;bottom:0;z-index:2;background:#fff;}
+html.dark .modal-overlay>.modal>.modal-header,
+html.dark .modal-overlay:not(#settings-modal)>.modal>.modal-footer{background:#101621;}
+@media(max-height:480px){
+  .modal-overlay>.modal{scroll-padding-bottom:0;}
+  .modal-overlay:not(#settings-modal)>.modal>.modal-footer{position:static;}
+}
+/* The text of the Notes search starts after its icon. The general rule for fields inside a widget is stronger. */
+html body .notes-search-wrap .notes-search{padding-left:38px!important;}
+/* An empty message in the widgets of Dew and O starts where the others do. */
+.tab-panel .side-col>[id$="-role-extra"] .widget-empty{padding:0;text-align:left;}
+/* iPhone: while the round "+" and Team Chat buttons are shown, a row of controls
+   beside them ends before them (the class comes from the watcher in index.html). */
+@media(max-width:600px){
+  .tab-panel :is(.sub-nav,.kb-filter-pills){transition:margin-right .16s ease;}
+  .tab-panel .kb-search{transition:margin-right .16s ease,flex-basis .16s ease,width .16s ease;}
+  .tab-panel .evhub-head{transition:padding-right .16s ease;}
+  body:not(.fab-away) .tab-panel :is(.sub-nav,.kb-filter-pills).fab-near{
+    margin-right:70px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);
+  }
+  body:not(.fab-away) .tab-panel :is(.kb-search,.kb-filter-pills).fab-near{flex-basis:calc(100% - 70px);width:calc(100% - 70px);margin-right:70px;}
+  body:not(.fab-away) .tab-panel .evhub-head.fab-near{padding-right:78px;}
+  body:not(.fab-away) .tab-panel .evhub-head.fab-near .eh-tl-btn{width:44px;padding:0;gap:0;font-size:0;}
+  body:not(.fab-away) .tab-panel .evhub-head.fab-near .eh-tl-btn i{font-size:16px;}
+}
+@media(max-width:360px){
+  body:not(.fab-away) .tab-panel .evhub-head.fab-near{gap:4px;}
+  body:not(.fab-away) .tab-panel .evhub-head.fab-near .evhub-tools{gap:0;}
+  body:not(.fab-away) .tab-panel .evhub-head.fab-near .evhub-title>i.ti:first-child{display:none;}
+}
+@media(max-width:600px) and (prefers-reduced-motion:reduce){
+  .tab-panel :is(.sub-nav,.kb-filter-pills,.kb-search,.evhub-head){transition:none;}
+}

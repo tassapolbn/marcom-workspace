@@ -847,7 +847,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
       <span class="hdr-context" id="hdr-context" style="display:none;"></span>
     </div>
     <div class="header-right">
-      <button class="cmdk-trigger" onclick="openCmdk()" title="Search and commands (Ctrl K)" aria-label="Search"><i class="ti ti-search"></i><span>Search</span><kbd>⌘K</kbd></button>
+      <button class="cmdk-trigger" onclick="openCmdk()" title="Search and commands (Ctrl K)" aria-label="Search"><i class="ti ti-search"></i><span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="dm-toggle" id="hdr-add" onclick="uxpQuickAdd()" title="New task" aria-label="New task"><i class="ti ti-plus"></i></button>
       <button class="dm-toggle" id="uxp-bell" onclick="uxpBellToggle()" title="Notifications" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" style="position:relative;"><i class="ti ti-bell"></i><span class="uxp-bell-badge" id="uxp-bell-badge" style="display:none;">0</span></button>
       <button class="dm-toggle" id="dm-btn" onclick="toggleDark()" title="Toggle dark mode"><i class="ti ti-moon" id="dm-icon"></i></button>
@@ -1314,10 +1314,10 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     <div class="modal-body">
       <div id="set-admin-only">
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.5;">Set the display name for each team member. These names appear on the tabs and headers and are saved for everyone.</p>
-      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:var(--navy);"></span> Boss &middot; Marcom manager</label><input type="text" class="form-input" id="set-name-boss" placeholder="Boss" /></div>
-      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:#e07a1f;"></span> Dew &middot; Graphic Designer</label><input type="text" class="form-input" id="set-name-dew" placeholder="Dew" /></div>
-      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:#d8381b;"></span> O &middot; Photographer &amp; Video Editor</label><input type="text" class="form-input" id="set-name-o" placeholder="O" /></div>
-      <div class="form-group set-admin-last"><label class="form-label"><span class="set-dot" style="background:#eab308;"></span> Junior Events Coordinator</label><input type="text" class="form-input" id="set-name-junior" placeholder="Enter name..." /></div>
+      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:var(--member-boss);"></span> Boss &middot; Marcom manager</label><input type="text" class="form-input" id="set-name-boss" placeholder="Boss" /></div>
+      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:var(--member-dew);"></span> Dew &middot; Graphic Designer</label><input type="text" class="form-input" id="set-name-dew" placeholder="Dew" /></div>
+      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:var(--member-o);"></span> O &middot; Photographer &amp; Video Editor</label><input type="text" class="form-input" id="set-name-o" placeholder="O" /></div>
+      <div class="form-group set-admin-last"><label class="form-label"><span class="set-dot" style="background:var(--member-junior);"></span> Junior Events Coordinator</label><input type="text" class="form-input" id="set-name-junior" placeholder="Enter name..." /></div>
       </div>
     </div>
     <div class="modal-footer">
@@ -2574,6 +2574,30 @@ function uiPrompt(o){
     if(run>6)away(true); else if(run<-6)away(false);
   },{passive:true});
   if(mq&&mq.addEventListener)mq.addEventListener('change',function(){ away(false); });
+})();
+/* Step 118: while those two buttons are shown, a row of controls beside them
+   (sub-tabs, search, filters, the Event Hub's heading) ends before them. The
+   browser watches one band of the screen, so scrolling costs no extra work. */
+(function(){
+  var ROWS='.tab-panel :is(.sub-nav,.kb-search,.kb-filter-pills,.evhub-head)';
+  var mq=window.matchMedia?window.matchMedia('(max-width:600px)'):null,watcher=null,frame=0;
+  function start(){
+    frame=0;
+    if(watcher){ watcher.disconnect(); watcher=null; }
+    document.querySelectorAll('.fab-near').forEach(function(row){ row.classList.remove('fab-near'); });
+    var add=document.getElementById('quickadd-fab');
+    if(!add||!mq||!mq.matches||!window.IntersectionObserver)return;
+    /* Measured from the bottom of the screen: 8px above "+" to 8px below Team Chat, which sits 66px lower. */
+    var b=parseFloat(window.getComputedStyle(add).bottom)||0,top=b+add.offsetHeight+8,bottom=Math.max(0,b-66-8);
+    watcher=new window.IntersectionObserver(function(rows){
+      rows.forEach(function(r){ r.target.classList.toggle('fab-near',r.isIntersecting); });
+    },{rootMargin:-Math.max(0,Math.round(window.innerHeight-top))+'px 0px '+-Math.round(bottom)+'px 0px'});
+    document.querySelectorAll(ROWS).forEach(function(row){ watcher.observe(row); });
+  }
+  function again(){ if(!frame)frame=window.requestAnimationFrame(start); }
+  window.addEventListener('load',again);
+  window.addEventListener('resize',again);
+  if(mq&&mq.addEventListener)mq.addEventListener('change',again);
 })();
 function uiToast(msg,opts){
   opts=opts||{};
@@ -4596,6 +4620,17 @@ function handleWorkspaceShortcut(e){
   else if(e.key==='n'||e.key==='N'){e.preventDefault();openAdd(curTab());}
 }
 document.addEventListener('keydown',handleWorkspaceShortcut);
+/* Step 118: the search shortcut is written the way this computer's keyboard has it:
+   Ctrl K in the page, changed to the Mac sign on a Mac, iPhone or iPad. */
+function hasAppleKeys(n){return /mac|iphone|ipad|ipod/i.test((n.userAgentData&&n.userAgentData.platform)||n.platform||'');}
+function nameSearchKeys(root){
+  if(!hasAppleKeys(navigator))return;
+  root.querySelectorAll('.cmdk-trigger,.cmdk-trigger kbd,.uxp-mi-kbd').forEach(function(el){
+    if(el.title)el.title=el.title.replace('Ctrl K','⌘K');
+    if(!el.children.length)el.textContent=el.textContent.replace('Ctrl K','⌘K');
+  });
+}
+nameSearchKeys(document);
 
 /* ===== WEATHER (Open-Meteo, free, no key) ===== */
 const WX_CODES={0:['ti-sun','Clear'],1:['ti-sun','Mainly clear'],2:['ti-cloud','Partly cloudy'],3:['ti-cloud','Overcast'],45:['ti-cloud-fog','Fog'],48:['ti-cloud-fog','Fog'],51:['ti-cloud-rain','Light drizzle'],53:['ti-cloud-rain','Drizzle'],55:['ti-cloud-rain','Heavy drizzle'],56:['ti-cloud-rain','Freezing drizzle'],57:['ti-cloud-rain','Freezing drizzle'],61:['ti-cloud-rain','Light rain'],63:['ti-cloud-rain','Rain'],65:['ti-cloud-rain','Heavy rain'],66:['ti-cloud-rain','Freezing rain'],67:['ti-cloud-rain','Freezing rain'],71:['ti-snowflake','Light snow'],73:['ti-snowflake','Snow'],75:['ti-snowflake','Heavy snow'],77:['ti-snowflake','Snow grains'],80:['ti-cloud-rain','Showers'],81:['ti-cloud-rain','Showers'],82:['ti-cloud-storm','Heavy showers'],85:['ti-snowflake','Snow showers'],86:['ti-snowflake','Snow showers'],95:['ti-bolt','Thunderstorm'],96:['ti-bolt','Thunderstorm'],99:['ti-bolt','Thunderstorm']};
@@ -12386,6 +12421,7 @@ html.dark .uxp-mi i{color:#8fb4dc;}
       +'<button type="button" class="uxp-mi" role="menuitem" onclick="uxpMoreToggle(true);openSettings()"><i class="ti ti-settings"></i> '+(admin?'Team settings':'Settings')+'</button>'
       +'<button type="button" class="uxp-mi" role="menuitem" onclick="uxpMoreToggle(true);authSignOut()"><i class="ti ti-logout"></i> Sign out</button>'
       +'<div class="uxp-mi-sync"><span class="sdot"></span>'+esc(syncTxt)+'</div>';
+    nameSearchKeys(p);
     return p;
   }
   window.uxpMoreToggle=function(forceClose){

@@ -41,8 +41,8 @@ test('the Overview fits a phone: columns shrink and the Event Board header wraps
   assert.match(block,/#evb-card>\.ov-card-head\{flex-wrap:wrap;/);
 });
 
-test('Add Task buttons wrap on narrow screens so Save + Calendar stays on screen',()=>{
-  assert.match(block,/@media\(max-width:480px\)\{\s*#modal \.modal-footer\{flex-wrap:wrap;\}\s*#modal #modal-save-cal\{flex:1 1 100%!important;/);
+test('Add Task buttons take two rows on a phone so Save + Calendar stays on screen',()=>{
+  assert.match(block,/@media\(max-width:600px\)\{\s*#modal \.modal-footer\{display:grid;grid-template-columns:auto minmax\(0,1fr\);gap:8px;[^}]*\}\s*#modal #modal-save-cal\{grid-column:1\/-1;/);
 });
 
 test('phones get finger-sized buttons and no text under 11px',()=>{

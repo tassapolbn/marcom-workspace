@@ -4043,7 +4043,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
     longer changed anything, and its Dark choice was the look Boss does not want.
     A label colour saved earlier stays in the database, unused. 907 tests pass.
 
-- [ ] **118. The seven small faults**
+- [x] **118. The seven small faults**
   - Files: `index.html` (lines 848, 1318, 14227 and the Add Task dialog),
     `assets/workspace-ui.css` (new step 118 block), new
     `tests/ui-step118.test.mjs`.
@@ -4052,6 +4052,14 @@ no sideways scroll from 320px up; all earlier tests stay green.
     keep clear of the sub-tabs and the search row.
   - Test: unit tests; Claude measures each spot at 320, 390, 820 and 1440px in
     both themes.
+  - Done (24 Dec, by Claude): all seven. While "+" and Team Chat are shown, a row
+    beside them (sub-tabs, search, filters, the Event Hub's heading) ends before
+    them and takes its full width back when they slide away; measured at five
+    phone sizes and every scroll position, nothing is covered. The buttons of
+    every dialog now stay in view, with two rows at most on a phone (Team
+    Settings is left as it was: its Save Names button does not save the parts
+    below it). In the dark theme nothing shines through a dialog's heading any
+    more. 917 tests pass.
 
 - [ ] **119. One set of timings for all motion**
   - Files: `index.html` (the 53 `transition:all` rules and the `:root` block),
