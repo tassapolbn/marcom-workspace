@@ -1,0 +1,127 @@
+/* A very small page for tests: enough of the DOM to run the real drawing and movement code together.
+   Positions come from layout(el), which the test gives. Animations are only written down: they run
+   when the test says so, and, as in a browser, a cancelled one is reported later, not at once. */
+const VOID = new Set(['input', 'br', 'img', 'hr']);
+const unescape = text => text.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const empty = { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 };
+
+export function miniDom({ layout = () => null } = {}) {
+  const later = [];
+  class Text {
+    constructor(data) { this.data = data; this.parentNode = null; }
+    get textContent() { return this.data; }
+    get outerHTML() { return escape(this.data); }
+    get nextSibling() { return sibling(this); }
+    remove() { detach(this); }
+  }
+  const detach = node => {
+    if (node.parentNode) node.parentNode.childNodes.splice(node.parentNode.childNodes.indexOf(node), 1);
+    node.parentNode = null;
+  };
+  const sibling = node => node.parentNode ? node.parentNode.childNodes[node.parentNode.childNodes.indexOf(node) + 1] || null : null;
+  class Element {
+    constructor(tag) {
+      this.localName = tag; this.tagName = tag.toUpperCase(); this.map = new Map(); this.childNodes = []; this.parentNode = null;
+      this.animations = []; this.style = {}; this.offset = { x: 0, y: 0 }; this.ownerDocument = document;
+      if (tag === 'template') this.content = new Element('fragment');
+    }
+    get children() { return this.childNodes.filter(node => node instanceof Element); }
+    get firstChild() { return this.childNodes[0] || null; }
+    get firstElementChild() { return this.children[0] || null; }
+    get nextSibling() { return sibling(this); }
+    get isConnected() { for (let el = this; el; el = el.parentNode) if (el === document.body) return true; return false; }
+    getAttribute(name) { return this.map.has(name) ? this.map.get(name) : null; }
+    setAttribute(name, value) { this.map.set(name, String(value)); }
+    removeAttribute(name) { this.map.delete(name); }
+    get className() { return this.getAttribute('class') || ''; }
+    set className(value) { this.setAttribute('class', value); }
+    get id() { return this.getAttribute('id') || ''; }
+    get draggable() { return this.held ?? this.getAttribute('draggable') === 'true'; }
+    set draggable(value) { this.held = value; }
+    get defaultSelected() { return this.map.has('selected'); }
+    get options() { return this.querySelectorAll('option'); }
+    get selectedIndex() { return this.chosen ?? Math.max(0, this.options.findIndex(option => option.defaultSelected)); }
+    set selectedIndex(value) { this.chosen = value; }
+    get dataset() { return new Proxy({}, { get: (_, key) => this.getAttribute('data-' + key) ?? undefined }); }
+    get classList() {
+      const el = this, names = () => el.className.split(/\s+/).filter(Boolean), put = list => { el.className = list.join(' '); };
+      return {
+        contains: name => names().includes(name),
+        add: (...add) => put([...new Set([...names(), ...add])]),
+        remove: (...gone) => put(names().filter(name => !gone.includes(name))),
+        toggle(name, force = !names().includes(name)) { if (force) this.add(name); else this.remove(name); return force; },
+      };
+    }
+    get textContent() { return this.childNodes.map(node => node.textContent).join(''); }
+    set textContent(value) { [...this.childNodes].forEach(detach); if (value !== '') this.appendChild(new Text(String(value))); }
+    get outerHTML() {
+      return '<' + this.localName + [...this.map].map(([name, value]) => ' ' + name + '="' + escape(value) + '"').join('') + '>'
+        + (VOID.has(this.localName) ? '' : this.innerHTML + '</' + this.localName + '>');
+    }
+    get innerHTML() { return this.childNodes.map(node => node.outerHTML).join(''); }
+    set innerHTML(html) {
+      const into = this.content || this;
+      [...into.childNodes].forEach(detach);
+      let at = into;
+      for (const m of html.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-z][a-z0-9]*)((?:\s+[a-z-]+(?:="[^"]*")?)*)\s*>|([^<]+)/g)) {
+        if (m[4] !== undefined) at.appendChild(new Text(unescape(m[4])));
+        else if (m[1]) { if (at.localName !== m[2]) throw Error('unexpected </' + m[2] + '> in <' + at.localName + '>'); at = at.parentNode; }
+        else if (m[2]) {
+          const el = at.appendChild(new Element(m[2]));
+          for (const [, name, value = ''] of m[3].matchAll(/([a-z-]+)(?:="([^"]*)")?/g)) el.setAttribute(name, unescape(value));
+          if (!VOID.has(m[2])) at = el;
+        }
+      }
+      if (at !== into) throw Error('<' + at.localName + '> is not closed');
+    }
+    appendChild(node) { return this.insertBefore(node, null); }
+    insertBefore(node, before) {
+      detach(node);
+      this.childNodes.splice(before ? this.childNodes.indexOf(before) : this.childNodes.length, 0, node);
+      node.parentNode = this;
+      return node;
+    }
+    remove() { detach(this); }
+    replaceWith(node) { this.parentNode.insertBefore(node, this); detach(this); }
+    contains(node) { for (; node; node = node.parentNode) if (node === this) return true; return false; }
+    cloneNode() { const copy = new Element('template'); copy.innerHTML = this.outerHTML; return copy.content.firstElementChild; }
+    isEqualNode(node) { return this.outerHTML === node.outerHTML; }
+    matches(selector) {
+      return selector.split(',').some(one => {
+        const steps = one.trim().split('>'), last = steps.pop();
+        if (steps.length && !(this.parentNode?.matches && this.parentNode.matches(steps.join('>')))) return false;
+        const m = last.match(/^(\*|[a-z]*)((?:\.[\w-]+)*)((?:\[[\w-]+(?:="[^"]*")?\])*)$/);
+        if (!m) throw Error('selector not known here: ' + selector);
+        return (!m[1] || m[1] === '*' || m[1] === this.localName) && m[2].split('.').filter(Boolean).every(name => this.classList.contains(name))
+          && [...m[3].matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, name, value]) => this.map.has(name) && (value === undefined || this.map.get(name) === value));
+      });
+    }
+    closest(selector) { for (let el = this; el instanceof Element; el = el.parentNode) if (el.matches(selector)) return el; return null; }
+    querySelectorAll(selector) { return this.children.flatMap(el => [...(el.matches(selector) ? [el] : []), ...el.querySelectorAll(selector)]); }
+    querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+    getBoundingClientRect() {
+      const r = this.isConnected && layout(this);
+      if (!r) return { ...empty };
+      const left = r.left + this.offset.x, top = r.top + this.offset.y;
+      return { left, top, width: r.width, height: r.height, right: left + r.width, bottom: top + r.height };
+    }
+    getClientRects() { const r = this.getBoundingClientRect(); return r.width || r.height ? [r] : []; }
+    animate(frames, options) {
+      const el = this, animation = { el, frames: JSON.parse(JSON.stringify(frames)), options: { ...options }, state: 'running',
+        cancel() { if (this.state === 'idle') return; this.state = 'idle'; el.offset = { x: 0, y: 0 }; later.push(() => this.oncancel?.()); },
+        finish() { this.state = 'finished'; el.offset = { x: 0, y: 0 }; this.onfinish?.(); } };
+      this.animations.push(animation);
+      return animation;
+    }
+  }
+  const document = {
+    visibilityState: 'visible', activeElement: null,
+    createElement: tag => new Element(tag),
+    getElementById: id => find(document.body, id),
+    querySelector: selector => document.body.querySelector(selector),
+  };
+  const find = (el, id) => el.id === id ? el : el.children.reduce((found, child) => found || find(child, id), null);
+  document.body = new Element('body');
+  return { document, Element, reports() { while (later.length) later.shift()(); } };
+}

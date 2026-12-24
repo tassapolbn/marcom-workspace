@@ -1129,7 +1129,7 @@ test('each deadline opens with its owner\'s initial in their colour; screen read
   vm.runInContext(slice("  var ovDl='all', ovDlOpen={};",'  /* ---------- event countdown ---------- */'),context);
   context.renderDeadlines();
   const html=nodes['ov-deadlines'].innerHTML;
-  assert.match(html,/<div class="ov-dl" role="button" tabindex="0" onkeydown="ovRowKey\(event\)" onclick="ovShowTask\('boss','b1'\)"><span class="ov-dl-who" data-member="boss" title="Boss" aria-hidden="true">B<\/span><div class="ov-dl-main">/,'the row opens its task (step 60), by keyboard too (step 65)');
+  assert.match(html,/<div class="ov-dl" data-key="boss b1" role="button" tabindex="0" onkeydown="ovRowKey\(event\)" onclick="ovShowTask\('boss','b1'\)"><span class="ov-dl-who" data-member="boss" title="Boss" aria-hidden="true">B<\/span><div class="ov-dl-main">/,'the row opens its task (step 60), by keyboard too (step 65)');
   assert.match(html,/<div class="ov-dl-sub"><span class="ov-dl-wn">Boss &middot; <\/span>on 2026-10-28<\/div>/,'the name stays in the text for screen readers');
   assert.match(html,/data-member="dew" title="&lt;b&gt;dew&lt;\/b&gt;" aria-hidden="true">&lt;<\/span>/,'names are escaped; the initial is the first letter shown');
   assert.doesNotMatch(html,/<b>dew<\/b>/);
@@ -1548,7 +1548,7 @@ test('iPhone: Upcoming Deadlines keeps its title, and its four filters get a row
 });
 
 test('deadline rows are buttons: Tab reaches them and Enter or Space opens the task',()=>{
-  assert.match(source,/<div class="ov-dl" role="button" tabindex="0" onkeydown="ovRowKey\(event\)" onclick="/);
+  assert.match(source,/<div class="ov-dl" data-key="'\+[^<]*?\+'" role="button" tabindex="0" onkeydown="ovRowKey\(event\)" onclick="/);
   const c=vm.createContext({window:{}});
   vm.runInContext(slice('  window.ovRowKey=function(e){','\n')+'\n',c);
   let clicks=0,prevented=0;

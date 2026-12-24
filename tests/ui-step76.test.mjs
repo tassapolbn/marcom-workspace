@@ -28,14 +28,15 @@ test('step 76 calls the first person sub-tab All Tasks for every person',()=>{
   for(const w of ['dew','o','junior'])assert.match(c.memberPanelHTML(w),/class="sub-tab act st-tasks"[^>]*><i[^>]*><\/i> All Tasks<\/button>/);
   assert.match(html,/class="sub-tab act act-boss st-tasks"[^>]*><i[^>]*><\/i> All Tasks<\/button>/);
 });
-test('step 76 animates increased column counts after arrivals, keeping identical snapshots intact',()=>{
-  const make=(status,n)=>({dataset:{status},querySelector:()=>({textContent:String(n),classList:{add:x=>marks.push([status,x])}})});
-  const marks=[];let columns=[make('pending',2),make('done',1)],writes=0;
-  const list={querySelectorAll:()=>columns,set innerHTML(value){writes++;columns=[make('pending',1),make('done',2)];}};
-  const c=vm.createContext({});vm.runInContext(slice('function setBoardHTML(', 'function drawBoard('),c);
+test('an identical snapshot writes nothing; a changed one is drawn once, gliding (step 121 took over the count animation)',()=>{
+  const glides=[];let writes=0;
+  const list={set innerHTML(value){writes++;}};
+  const c=vm.createContext({window:{MarcomMotion:true},MarcomMotion:{glide(box,change,opts){glides.push([box,opts]);change();}},BOARD_GLIDE:{}});
+  vm.runInContext(slice('function setBoardHTML(', 'function drawBoard('),c);
   c.setBoardHTML(list,'changed');c.setBoardHTML(list,'changed');
-  assert.deepEqual(marks,[['done','kb-count-tick']]);assert.equal(writes,1);
-  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.kb-count-tick\{animation:none;\}\}/);
+  assert.equal(writes,1);assert.equal(glides.length,1);
+  assert.equal(glides[0][0],list);assert.equal(glides[0][1],c.BOARD_GLIDE);
+  assert.doesNotMatch(css,/kb-count-tick/);
 });
 test('step 76 mobile polish keeps labels and Widgets visible, with quiet list links and pretty titles',()=>{
   assert.match(css,/\.task-card \.task-topic\{text-wrap:pretty;/);

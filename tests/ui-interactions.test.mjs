@@ -88,7 +88,7 @@ function board() {
     getElementById: id => ({ board: list, empty })[id],
   };
   const context = vm.createContext({
-    document,
+    document, window: {},
     loadedOf: () => state.loaded,
     skeletonHTML: () => '<div>Loading</div>',
     kanbanHTML: (tasks, who, filter) => JSON.stringify({ tasks, who, filter }),

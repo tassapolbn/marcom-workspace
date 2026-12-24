@@ -94,7 +94,7 @@ const decode = value => value.replace(/&quot;/g, '"').replace(/&#39;/g, "'")
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 function boardFixture(saved = {}, blockedStorage = false) {
-  const nodes = {}, timers = [], motions = [];
+  const nodes = {}, timers = [], motions = [], glides = [];
   function node(tagName = 'DIV') {
     let html = '';
     return {
@@ -129,11 +129,12 @@ function boardFixture(saved = {}, blockedStorage = false) {
     setTimeout: fn => timers.push(fn), escHtml: escapeHTML, memberName: w => w,
     taskAssignees: t => t.assignees || (t.owner ? [t.owner] : []),
     fmtDate: d => d, SC: {}, MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], eventsOf: () => [],
-    MarcomMotion: {toggle: (...args) => motions.push(args)},
+    MarcomMotion: {toggle: (...args) => motions.push(args), glide: (box, change, opts) => {glides.push([box, opts]); change();}},
+    BOARD_GLIDE: {}, boardStatusOf: () => '',
   });
   c.window = c;
   vm.runInContext(source + renderScript + putText + eventScript, c);
-  return {c, nodes, body, filter, checkbox, card, saved, motions, node,
+  return {c, nodes, body, filter, checkbox, card, saved, motions, glides, node,
     flush() { while (timers.length) timers.shift()(); }};
 }
 
@@ -145,6 +146,7 @@ test('refresh preserves identical DOM and defers changed content while either se
     h.c.evbRender();
     assert.equal(h.body.writes, 1);
     assert.equal(h.filter.writes, 1);
+    assert.deepEqual(h.glides.map(([box]) => box === h.body), [true], 'the rows glide (step 121); an identical refresh moves nothing');
     const assign = h.node('SELECT');
     h.body.children.push(assign);
     h.c.document.activeElement = focusFilter ? h.filter : assign;

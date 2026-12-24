@@ -12,7 +12,7 @@ const TOKENS = { '--m-press': '100ms', '--m-small': '160ms', '--m-move': '240ms'
 const OWN = {
   'boot-cover-slide': 'the loading bar runs until the app is ready', skel: 'placeholder shimmer, runs while loading', 'pm-skel': 'placeholder shimmer',
   gcalspin: 'spinner', 'pm-spin': 'spinner', wflash: 'highlight that fades after a widget was moved', uxpFlash: 'highlight that fades after a jump',
-  uxpFall: 'confetti falls', 'tc-found': 'highlight on a card found by search', tcNewFlash: 'highlight on a new card', 'kb-count-tick': 'the count of a column', 'ui-shake': 'unsaved work warning',
+  uxpFall: 'confetti falls', 'tc-found': 'highlight on a card found by search', tcNewFlash: 'highlight on a new card', 'ui-shake': 'unsaved work warning',
 };
 
 /* Every transition and animation, with its file, line and selector. */

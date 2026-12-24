@@ -133,19 +133,19 @@ test('saved open shelves have Hide labels; each status pill forces its shelf ope
   assert.match(empty.content,/class="kb-col-count">0<\/span>/);
 });
 
-// Exercise the production redraw queue, count animation and drop handlers together.
+// Exercise the production redraw queue and drop handlers together.
 function liveBoard(){
   const b=board(),c=b.context,tasks=[{id:'moving',status:'pending'},{id:'finished',status:'done'}];
   let markup='',cols=[],buttons={};
   const timers=new Map(),renders=[];
   let next=0;
   const list={contains:el=>Object.values(buttons).includes(el),querySelector:()=>null,
-    querySelectorAll:()=>cols,
+    querySelectorAll:selector=>selector==='.task-card[data-id]'?[]:cols,
     get innerHTML(){return markup;},set innerHTML(value){
       markup=value;
       cols=columns(value).map(col=>{
-        const classes=new Set(col.classes.split(' ')),countClasses=new Set();
-        const count={textContent:col.content.match(/class="kb-col-count">(\d+)</)[1],classList:{add:x=>countClasses.add(x),contains:x=>countClasses.has(x)}};
+        const classes=new Set(col.classes.split(' '));
+        const count={textContent:col.content.match(/class="kb-col-count">(\d+)</)[1]};
         return {...col,dataset:{status:col.status},classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)},
           querySelector:sel=>sel==='.kb-col-count'?count:null};
       });
@@ -155,7 +155,7 @@ function liveBoard(){
         buttons[match[1]]=button;
       }
     }};
-  Object.assign(c,{document:{activeElement:null,getElementById:id=>id==='boss-list'?list:buttons[id]||null},
+  Object.assign(c,{window:{},document:{activeElement:null,getElementById:id=>id==='boss-list'?list:buttons[id]||null},
     setTimeout(fn){const id=++next;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
     loadedOf:()=>true,tasksOf:()=>tasks,
     renderMember(who){renders.push(who);c.renderList(tasks,who,who+'-list',null,'all');},
@@ -182,7 +182,7 @@ test('toggle saves, redraws the person immediately and focuses the replacement b
   assert.equal(b.timers.size,0);
 });
 
-test('a folded shelf highlights, accepts a drop and keeps its count tick after the redraw',()=>{
+test('a folded shelf highlights, accepts a drop and shows the new count after the redraw',()=>{
   const b=liveBoard(),c=b.context,shelf=b.getCols().find(col=>col.status==='done');
   const e={currentTarget:shelf,preventDefault(){},dataTransfer:{setData(){}}};
   c.taskDragStart(e,'boss','moving');
@@ -196,7 +196,6 @@ test('a folded shelf highlights, accepts a drop and keeps its count tick after t
   const updated=b.getCols().find(col=>col.status==='done');
   assert.equal(updated.classList.contains('kb-col-folded'),true);
   assert.equal(updated.querySelector('.kb-col-count').textContent,'2');
-  assert.equal(updated.querySelector('.kb-col-count').classList.contains('kb-count-tick'),true);
 });
 
 test('folding hides body keyboard targets, preserves the head line and provides full touch drop targets',()=>{

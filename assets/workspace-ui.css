@@ -1694,9 +1694,6 @@ html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .o
   border:0;background:transparent;font-size:12px;font-weight:600;color:var(--muted);line-height:1.5;box-shadow:none;
 }
 html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link):hover{text-decoration:underline;background:transparent;}
-.kb-count-tick{animation:kb-count-tick .4s ease-out;}
-@keyframes kb-count-tick{0%{transform:translateY(5px) scale(.85);opacity:.35;}55%{transform:translateY(-2px) scale(1.18);}100%{transform:none;opacity:1;}}
-@media(prefers-reduced-motion:reduce){.kb-count-tick{animation:none;}}
 @media(max-width:600px){
   .member-head .member-head-stats{order:3;flex:1 1 100%;margin:0;gap:0;}
   .member-head .mh-stat{background:transparent;border:0;padding:2px 0;gap:4px;min-height:0;font-size:11px;}
@@ -2263,3 +2260,31 @@ html body .notes-search-wrap .notes-search{padding-left:38px!important;}
 @media(max-width:600px) and (prefers-reduced-motion:reduce){
   .tab-panel :is(.sub-nav,.kb-filter-pills,.kb-search,.evhub-head){transition:none;}
 }
+
+/* Step 121: cards glide to their new place.
+   The movement itself is in assets/ui-motion.js (glide, count); it is left out for people who ask
+   for less motion. */
+/* What changes its column passes over everything between. */
+.m-above{position:relative;z-index:5;}
+/* A card that is gone fades where it stood, in an empty column body that takes no room, and under
+   the cards that take its place: each list is a pile of its own (isolation). */
+.kanban-board,#ov-deadlines,#evb-body{isolation:isolate;}
+.m-leaving{position:fixed;left:0;top:0;z-index:-1;display:block!important;min-height:0!important;margin:0!important;padding:0!important;pointer-events:none;}
+.m-leaving.m-above{z-index:5;}
+.m-leaving>*{height:100%;margin:0!important;}
+/* See-through at rest, solid on the move, and at once: words must not mix with the words
+   underneath. The dark colours are what those cards look like on the page. */
+.m-move{transition:none!important;}
+html.dark .task-card.m-move,html.dark .m-leaving .task-card{background:#181c25;}
+html.dark .ews-ownwrap.m-move>.task-card,html.dark .m-leaving .ews-ownwrap>.task-card{background:#242830;} /* on the lighter page of one event */
+#panel-overview :is(.ov-dl,.evb-row).m-move,#panel-overview .m-leaving>:is(.ov-dl,.evb-row){background:#fff!important;}
+html.dark #panel-overview :is(.ov-dl,.evb-row).m-move,html.dark #panel-overview .m-leaving>:is(.ov-dl,.evb-row){background:#151a26!important;}
+/* A count that rolls, upwards when it grows. The old number is only drawn, so what is read out and
+   copied is the new one. */
+.m-roll{--m-up:1;position:relative;overflow:clip;}
+.m-roll.m-down{--m-up:-1;}
+b.m-roll{display:inline-block;}
+.m-roll::before{content:attr(data-was);position:absolute;inset:0;display:grid;place-items:center;animation:m-roll-out var(--m-large) var(--m-spring) forwards;}
+.m-roll>span{display:inline-block;animation:m-roll-in var(--m-large) var(--m-spring);}
+@keyframes m-roll-out{to{opacity:0;transform:translateY(calc(var(--m-up)*-100%));}}
+@keyframes m-roll-in{from{opacity:0;transform:translateY(calc(var(--m-up)*100%));}}

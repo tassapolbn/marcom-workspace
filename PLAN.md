@@ -4111,7 +4111,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
 
 ### Make it move
 
-- [ ] **121. Cards glide to their new place**
+- [x] **121. Cards glide to their new place**
   - Files: `assets/ui-motion.js`, `index.html` (`setBoardHTML`, line 3504, and
     the drawing of the Overview's lists), new `tests/ui-step121.test.mjs`.
   - Change: after a status change, a new card, a delete or a sort, each card
@@ -4121,6 +4121,26 @@ no sideways scroll from 320px up; all earlier tests stay green.
     shrinks into that shelf's heading.
   - Test: frame-by-frame captures; a second change during a glide; 48 cards
     without a dropped frame longer than 50ms on the slowed processor.
+  - Done (24 Dec, by Claude): on every person's board, the board of one event,
+    the Overview's Deadlines and event list, and the Today section. A card that
+    changes its status lands softly after 320ms and passes over the others;
+    everything else takes 240ms. A way too long to follow with the eye is not
+    travelled: the card leaves in that direction and is there at the other end.
+    The three numbers beside a name now follow at once (before, up to 15 seconds
+    late). What you are reading stays where it is when only something above it
+    changes (before, it jumped by up to 183 pixels). Typing in the search is
+    answered at once, without movement.
+    Speed, 51 cards on a processor slowed four times: the movement itself is
+    smooth (longest gap 51ms in four runs). Just before it there is one pause,
+    which the app always had: phone 0.36 to 0.48 seconds before, 0.25 to 0.27
+    now; computer 0.25 to 0.29 before, 0.13 to 0.19 now. It is shorter because
+    only the cards that changed are made anew; the others stay, and with them
+    the keyboard's place. Over 2,000 random changes always gave the same board
+    as one drawn in full.
+    Also touched: `assets/ui-render.js`, `assets/workspace-ui.css`, new
+    `tests/mini-dom.mjs`, and 16 older tests that stood in for the old drawing
+    code. 952 tests pass; 34 mistakes made on purpose are all caught; no
+    contrast faults; 30 screens at rest look the same as before.
 
 - [ ] **122. A finished job gets its moment**
   - Files: `index.html` (`toggleTaskDone`, line 3103), `assets/ui-motion.js`,

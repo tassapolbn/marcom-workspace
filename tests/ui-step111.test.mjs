@@ -107,11 +107,11 @@ function live(){
     let markup='';
     elements[who+'-list']={contains:()=>false,querySelector:()=>null,
       querySelectorAll(selector){
-        if(selector==='.task-card')return [...markup.matchAll(/data-id="([^"]+)"/g)];
-        return columns(markup).map(col=>({dataset:{status:col.status},querySelector:()=>({textContent:String(col.count),classList:{add(){}}})}));
+        if(selector==='.task-card[data-id]')return [...markup.matchAll(/data-id="([^"]+)"/g)];
+        return columns(markup).map(col=>({dataset:{status:col.status},querySelector:()=>({textContent:String(col.count)})}));
       },get innerHTML(){return markup;},set innerHTML(value){markup=value;}};
   }
-  Object.assign(c,{document:{activeElement:null,getElementById:id=>elements[id]||null,createElement:tag=>element(tag.toUpperCase())},
+  Object.assign(c,{window:{},document:{activeElement:null,getElementById:id=>elements[id]||null,createElement:tag=>element(tag.toUpperCase())},
     setTimeout(fn,delay){const id=++next;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),
     loadedOf:()=>true,skeletonHTML:()=>'<div>Loading</div>',
     renderMember(who){renders.push(who);c.renderList(tasks[who],who,who+'-list',who+'-empty','all');}});

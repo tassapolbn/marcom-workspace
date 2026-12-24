@@ -1714,6 +1714,7 @@ function renderMember(who){
   set(who+'-s-total',active.length);
   set(who+'-s-soon',t.filter(x=>isSoon(x)).length);
   set(who+'-s-done',t.filter(x=>x.status==='done').length);
+  if(window.headCounts)headCounts(who);
   renderList(t,who,who+'-list',who+'-empty',d.filter);
   renderCalendar(t,who);
   renderSickWidget(who);
@@ -3425,7 +3426,8 @@ function taskCardHTML(task,who){
     +(detHtml?'<div class="tc-details'+(detOpen?' open':'')+'">'+detHtml+'</div>':'')
     +'</div>';
 }
-function kanbanHTML(tasks,who,filter){
+/* made: when given, collects each card's own text in the order drawn, for boardPatch below. */
+function kanbanHTML(tasks,who,filter,made){
   var search=kbSearchGet(who);
   return '<div class="kanban-board">'+KB_STATUS_ORDER.map(function(S){
     var sc=SC[S];var col=scColors(S);
@@ -3437,7 +3439,9 @@ function kanbanHTML(tasks,who,filter){
     var foldBtn=shelf&&folded!==null?'<button type="button" class="kb-fold-btn" id="kb-fold-'+who+'-'+S+'" aria-expanded="'+(!folded)+'" aria-controls="'+bodyId+'" aria-label="'+label+'" title="'+label+'" onclick="event.stopPropagation();kbFoldToggle(\''+who+'\',\''+S+'\')"><i class="ti ti-chevron-down" aria-hidden="true"></i></button>':'';
     var head='<div class="kb-col-head"><span class="kb-col-ic" style="background-color:'+col[0]+';color:'+col[1]+';"><i class="ti '+sc.i+'"></i></span><span class="kb-col-name">'+sc.l+'</span><span class="kb-col-count">'+cards.length+'</span>'+foldBtn+'</div>';
     var body=cards.map(function(t){var h=taskCardHTML(t,who),L=tcLingerRec(t,who);
-      return (L&&L.h)?h.replace('<div class="task-card ','<div style="min-height:'+L.h+'px" class="task-card '):h;}).join(''); /* empty: the header's 0 says it (step 64) */
+      if(L&&L.h)h=h.replace('<div class="task-card ','<div style="min-height:'+L.h+'px" class="task-card ');
+      if(made)made.push({id:t.id,html:h});
+      return h;}).join(''); /* empty: the header's 0 says it (step 64) */
     return '<div class="kb-col'+(folded?' kb-col-folded':'')+'" data-status="'+S+'" ondragover="taskColOver(event)" ondragleave="taskColLeave(event)" ondrop="taskColDrop(event,\''+who+'\',\''+S+'\')">'+head+'<div class="kb-col-body"'+(shelf?' id="'+bodyId+'"':'')+'>'+body+'</div></div>';
   }).join('')+'</div>';
 }
@@ -3466,7 +3470,7 @@ function kbSearchRender(who){
   /* Use the existing busy-board guard, flushing only this tab's redraw delay. */
   var listId=who+'-list';
   clearTimeout(__boardTimer[listId]);
-  drawBoard(listId);
+  drawBoard(listId,true);
 }
 function kbSearchSet(who,text){
   __kbSearchText[who]=String(text==null?'':text);
@@ -3596,21 +3600,78 @@ function boardBusy(list){
   }catch(e){}
   return false;
 }
-function setBoardHTML(list,html){
+/* Step 121: what travels on a board when it is drawn again. Headings too: on a phone the columns
+   stand under each other. See glide in assets/ui-motion.js. */
+function boardStatusOf(el){var col=el.closest('.kb-col');return col?col.dataset.status:'';}
+const BOARD_GLIDE={
+  items:'.kb-col-head,.task-card[data-id]',
+  key:function(el){return el.dataset.id||'heading '+boardStatusOf(el);},
+  group:boardStatusOf,
+  into:function(el){return el.closest('.kb-col').querySelector('.kb-col-count');},
+  shell:function(el,status,box){
+    var col=!el.classList.contains('kb-col-head')&&box.querySelector('.kb-col[data-status="'+status+'"]');
+    if(!col)return null;
+    var shell=document.createElement('div');shell.className='kb-col-body';
+    return col.appendChild(shell);
+  },
+  numbers:'.kb-col-count',numberKey:boardStatusOf,
+  around:'.side-col>*'
+};
+/* Step 121: only the cards that changed are made anew. The others stay the very same elements, so a
+   long board answers at once, and nothing you hold, read or have in focus is taken away.
+   A card is the same when its text is, and nobody has touched it since: no class added, no choice
+   made in one of its lists that did not lead to a new text (a save that failed). */
+function boardSameCard(card,html){
+  return !!card&&card.__html===html&&card.__class===card.className&&card.draggable&&
+    Array.prototype.every.call(card.querySelectorAll('select'),function(s){
+      return s.selectedIndex===Math.max(0,Array.prototype.findIndex.call(s.options,function(o){return o.defaultSelected;}));
+    });
+}
+/* Puts these nodes in the parent in this order, and moves only those that stand somewhere else. */
+function boardArrange(parent,nodes){
+  Array.from(parent.childNodes).forEach(function(n){if(nodes.indexOf(n)<0)n.remove();});
+  var at=parent.firstChild;
+  nodes.forEach(function(n){if(n===at)at=at.nextSibling;else parent.insertBefore(n,at);});
+}
+function boardPatch(list,html,made){
+  var board=list.querySelector('.kanban-board'),cards={},kept=[],text='',from=0;
+  if(!board)return false;
+  list.querySelectorAll('.task-card[data-id]').forEach(function(card){cards[card.dataset.id]=card;});
+  made.forEach(function(card){
+    if(!boardSameCard(cards[card.id],card.html))return;
+    var at=html.indexOf(card.html,from);
+    text+=html.slice(from,at)+'<i data-kept="'+(kept.push(cards[card.id])-1)+'"></i>';from=at+card.html.length;
+    delete cards[card.id]; /* one element stands in one place, even if a card were listed twice */
+  });
+  var fresh=document.createElement('template');fresh.innerHTML=text+html.slice(from);
+  boardArrange(board,Array.from(fresh.content.firstElementChild.children).map(function(col){
+    var was=board.querySelector('.kb-col[data-status="'+col.dataset.status+'"]')||col;
+    boardArrange(was.querySelector('.kb-col-body'),Array.from(col.querySelector('.kb-col-body').children).map(function(card){
+      return card.dataset.kept?kept[card.dataset.kept]:card;
+    }));
+    if(was===col)return col;
+    was.className=col.className;
+    if(!was.firstElementChild.isEqualNode(col.firstElementChild))was.firstElementChild.replaceWith(col.firstElementChild);
+    return was;
+  }));
+  return true;
+}
+function setBoardHTML(list,html,still,made){
   /* Keep existing controls and animation state when a snapshot changes nothing. */
   if(list.__boardHTML===html)return;
-  var counts={};
-  list.querySelectorAll('.kb-col').forEach(function(col){
-    counts[col.dataset.status]=Number(col.querySelector('.kb-col-count').textContent);
-  });
-  list.innerHTML=html;
-  list.__boardHTML=html;
-  list.querySelectorAll('.kb-col').forEach(function(col){
-    var count=col.querySelector('.kb-col-count'),old=counts[col.dataset.status];
-    if(old!==undefined&&Number(count.textContent)>old)count.classList.add('kb-count-tick');
-  });
+  function draw(){
+    var patched=false;
+    if(made)try{patched=boardPatch(list,html,made);}catch(e){console.error('[board] drawn again in full',e);}
+    if(!patched)list.innerHTML=html;
+    list.__boardHTML=html;
+    if(made)list.querySelectorAll('.task-card[data-id]').forEach(function(card,i){
+      if(card.__html===undefined){card.__html=made[i].html;card.__class=card.className;}
+    });
+  }
+  if(still||!window.MarcomMotion)draw();else MarcomMotion.glide(list,draw,BOARD_GLIDE);
 }
-function drawBoard(listId){
+/* still: the answer to typing in the search stands there at once. */
+function drawBoard(listId,still){
   __boardTimer[listId]=null;
   var a=__boardArgs[listId]; if(!a)return;
   var list=document.getElementById(listId); if(!list)return;
@@ -3623,8 +3684,9 @@ function drawBoard(listId){
      their event, so nothing is hidden inside a second board. */
   var pool=a.tasks||[];
   if(!pool.length&&empty&&!kbSearchGet(a.who)){setBoardHTML(list,'');empty.style.display='';kbSearchNote(a.who,null);return;}
-  setBoardHTML(list,kanbanHTML(pool,a.who,a.filter));
-  kbSearchNote(a.who,list.querySelectorAll('.task-card').length);
+  var made=[];
+  setBoardHTML(list,kanbanHTML(pool,a.who,a.filter,made),still,made);
+  kbSearchNote(a.who,list.querySelectorAll('.task-card[data-id]').length);
 }
 function renderList(tasks,who,listId,emptyId,filter){
   if(!document.getElementById(listId))return;
@@ -4061,6 +4123,7 @@ function renderBoss(){
   document.getElementById('bs-total').textContent=active.length;
   document.getElementById('bs-soon').textContent=all.filter(t=>isSoon(t)).length;
   document.getElementById('bs-done').textContent=all.filter(t=>t.status==='done').length;
+  if(window.headCounts)headCounts('boss');
   renderList(all,'boss','boss-list','boss-empty',bossFilter);
   renderCalendar(all,'boss');
   renderWidgets(all,'boss');
@@ -5861,20 +5924,34 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
       if(owners.length>1)marks='<span class="ov-dl-owners">'+marks+'</span>';
       if(!owners.length)marks='<span class="ov-dl-who ov-dl-unowned" aria-hidden="true"><i class="ti ti-user-question"></i></span>';
       var action=owners.length?"ovShowTask('"+it.w+"','"+it.t.id+"')":'evbShowTask('+JSON.stringify(it.t.id)+')';
-      return '<div class="ov-dl" role="button" tabindex="0" onkeydown="ovRowKey(event)" onclick="'+esc(action)+'">'+marks+'<div class="ov-dl-main"><div class="ov-dl-topic">'+esc(topicOf(it.t))+'</div><div class="ov-dl-sub"><span class="'+(owners.length?'ov-dl-wn':'ov-dl-no-owner evb-warn')+'">'+esc(who)+' &middot; </span>'+fdt(it.t.dueDate)+'</div></div>'+pri(it.t)+'</div>';
+      return '<div class="ov-dl" data-key="'+esc(it.w+' '+it.t.id)+'" role="button" tabindex="0" onkeydown="ovRowKey(event)" onclick="'+esc(action)+'">'+marks+'<div class="ov-dl-main"><div class="ov-dl-topic">'+esc(topicOf(it.t))+'</div><div class="ov-dl-sub"><span class="'+(owners.length?'ov-dl-wn':'ov-dl-no-owner evb-warn')+'">'+esc(who)+' &middot; </span>'+fdt(it.t.dueDate)+'</div></div>'+pri(it.t)+'</div>';
     }
     /* The All view shows three per group so the list stays short; a filter shows five. */
     var cap=ovDl==='all'?3:5;
     var html=dlGroups(items,ovDl).map(function(g){
       var list=ovDlOpen[g.key]?g.items:g.items.slice(0,cap);
-      return '<div class="ov-dl-grp"><div class="ov-dl-grp-t'+(g.over?' od':'')+'">'+g.title+' <span class="ov-dl-count">'+g.items.length+'</span></div>'
+      return '<div class="ov-dl-grp" data-group="'+g.key+'"><div class="ov-dl-grp-t'+(g.over?' od':'')+'">'+g.title+' <span class="ov-dl-count">'+g.items.length+'</span></div>'
         +list.map(row).join('')
         +(g.items.length>list.length?'<button type="button" class="ov-dl-more" onclick="ovDlMore(\''+g.key+'\')">Show '+(g.items.length-list.length)+' more</button>':'')
         +'</div>';
     }).join('');
     var empty={all:'No deadlines in the next two weeks.',overdue:'Nothing overdue. Nice work.',today:'Nothing due today.',week:'Nothing due in the next 7 days.'}[ovDl];
-    MarcomUI.setHTML(el,html||'<div class="ov-empty-sm">'+empty+'</div>');
+    MarcomUI.setHTML(el,html||'<div class="ov-empty-sm">'+empty+'</div>',DL_GLIDE);
   }
+  /* Step 121: rows travel to their new place, and the cards under the list close the gap. */
+  function dlGroupOf(el){ return el.closest('.ov-dl-grp').dataset.group; }
+  var DL_GLIDE={
+    items:'.ov-dl-grp-t,.ov-dl,.ov-dl-more',
+    key:function(el){ return el.dataset.key||el.className+' '+dlGroupOf(el); },
+    group:dlGroupOf,
+    shell:function(el,group,box){
+      if(!el.dataset.key)return null;
+      var shell=document.createElement('div'); shell.className='ov-dl-grp';
+      return box.appendChild(shell);
+    },
+    numbers:'.ov-dl-count',numberKey:dlGroupOf,
+    around:'.ov-card,#ov-more'
+  };
 
   /* ---------- event countdown ---------- */
   function renderCountdown(){
@@ -9071,6 +9148,15 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
       var d=document.createElement('div'); d.className='stat-desc'; d.textContent=SDESC[key]||''; box.appendChild(d);
     });
   }
+  /* The three numbers beside a person's name. They follow their board at once (step 121). */
+  window.headCounts=function(w){
+    var head=document.querySelector('#panel-'+w+' .member-head'); if(!head) return;
+    ['total','soon','done'].forEach(function(n,i){
+      var from=document.getElementById(w==='boss'?'bs-'+n:w+'-s-'+n),to=head.querySelector(['.mh-stat-active b','.mh-stat-soon b','.mh-stat-done b'][i]);
+      if(!from||!to) return;
+      if(window.MarcomMotion)MarcomMotion.count(to,from.textContent.trim());else putText(to,from.textContent.trim());
+    });
+  };
   function pad(n){return n<10?'0'+n:''+n;}
   var DOWs=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var MOs=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -9081,14 +9167,7 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
     var dt='<i class="ti ti-calendar-event"></i> '+DOWs[now.getDay()]+', '+now.getDate()+' '+MOs[now.getMonth()]+' '+now.getFullYear()+' &middot; '+pad(now.getHours())+':'+pad(now.getMinutes());
     document.querySelectorAll('.mh-greet').forEach(function(e){putText(e,greet);});
     document.querySelectorAll('.mh-dt').forEach(function(e){putHTML(e,dt);});
-    document.querySelectorAll('.member-head').forEach(function(head){
-      var panel=head.closest('[id^="panel-"]'); if(!panel) return;
-      var w=panel.id.replace('panel-','');
-      var ids=(w==='boss')?['bs-total','bs-soon','bs-done']:[w+'-s-total',w+'-s-soon',w+'-s-done'];
-      var g=function(id){var e=document.getElementById(id);return e?e.textContent.trim():null;};
-      var set=function(sel,v){ if(v!=null)putText(head.querySelector(sel),v); };
-      set('.mh-stat-active b',g(ids[0])); set('.mh-stat-soon b',g(ids[1])); set('.mh-stat-done b',g(ids[2]));
-    });
+    Object.keys(DEF).forEach(headCounts);
     if(typeof renderAllMeetings==='function'){ try{ renderAllMeetings(); }catch(e){} }
   }
   function boot(){ upd(); [600,1500,3000,6000].forEach(function(ms){setTimeout(upd,ms);}); setInterval(upd,15000); }
@@ -9724,9 +9803,15 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var box=document.getElementById(w+'-sub-events'); if(!box)return;
     var ae=document.activeElement;
     if(ae&&box.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return; /* don't wipe a form mid-typing */
-    renderPanel(w);
+    if(window.MarcomMotion&&ST[w].open&&ST[w].tab==='tasks')MarcomMotion.glide(box,function(){renderPanel(w);},EWS_GLIDE);
+    else renderPanel(w);
     updateGtHint(w);
   };
+  /* Step 121: the cards of an event's own board travel too, each with the name above it. */
+  var EWS_GLIDE=Object.assign({},BOARD_GLIDE,{
+    items:'.kb-col-head,.ews-ownwrap',
+    key:function(el){var card=el.querySelector('.task-card[data-id]');return card?card.dataset.id:'heading '+boardStatusOf(el);}
+  });
   window.evChipClick=function(id,who){
     if(WS.indexOf(who)>=0){evwsOpenEvent(who,id);}
     else{openEventModal(id,who);}
@@ -12708,8 +12793,17 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
   }
   function renderMyDay(w){
     var host=document.getElementById(w+'-myday'); if(!host)return;
-    host.innerHTML=myDayHTML(w);
+    var html=myDayHTML(w);
+    if(host.keptHTML===html)return;
+    function draw(){putHTML(host,html);}
+    if(window.MarcomMotion)MarcomMotion.glide(host,draw,DAY_GLIDE);else draw();
   }
+  /* Step 121: when this section grows or shrinks, what is below it follows instead of jumping. */
+  var DAY_GLIDE={
+    items:'.myday-label,.myday-row',
+    key:function(el){return el.getAttribute('onclick')||el.textContent;},
+    around:'.main-col>*,.side-col>*'
+  };
   function mountMyDay(){
     members().forEach(function(w){
       var panel=document.getElementById('panel-'+w); if(!panel)return;
@@ -13200,7 +13294,21 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         +(!evbMore[k]&&items.length>5?'<button type="button" class="evb-more" onclick="evbShowMore('+labelArg+')">Show '+(items.length-5)+' more</button>':'')
         +'</div></div>';
     }).join('');
-    MarcomUI.setHTML(body,html);
+    MarcomUI.setHTML(body,html,EVB_GLIDE);
+  };
+  /* Step 121: rows travel to their new place, and the cards under the board close the gap. */
+  function groupOf(el){return el.closest('.evb-g').dataset.label;}
+  var EVB_GLIDE={
+    items:'.evb-g-h,.evb-row,.evb-more',
+    key:function(el){return el.dataset.id||el.className+' '+groupOf(el);},
+    group:groupOf,
+    shell:function(el,label,box){
+      var group=el.dataset.id&&Array.prototype.find.call(box.children,function(g){return g.dataset.label===label;});
+      if(!group)return null;
+      var shell=document.createElement('div');shell.className='evb-g-b';
+      return group.appendChild(shell);
+    },
+    around:'.ov-card,#ov-more'
   };
   function boot(){
     evbRender();
