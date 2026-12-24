@@ -21,12 +21,12 @@ test('dark status and identity text pass AA on raised cards',()=>{
  for(const bg of ['#191d26','#26374b']) for(const colour of [...Object.values(palette),'#e8ad80','#93b4d5','#f4a080','#8ad4a4']) assert.ok((lum(colour)+.05)/(lum(bg)+.05)>=4.5,`${colour} on ${bg}`);
 });
 test('Dew keeps a brown hue and primary actions stay navy with custom colours',()=>{
- const accent=block.match(/body.theme-dew\{--accent:(#[a-f\d]+)/)[1];
+ const accent=block.match(/html\.dark \.tint-dew\{--accent:(#[a-f\d]+)/)[1];
  const [r,g,b]=accent.match(/[a-f\d]{2}/gi).map(v=>parseInt(v,16));
  const hue=60*(g-b)/(r-b);
  assert.ok(hue>=15&&hue<35,`orange-brown hue ${hue}`);
  assert.match(css.split('/* Step 103:')[1],/html.dark \.fpill:is\(\.act-navy,\.act-accent,\.act-coral\)[^{]*\{\s*background:#10243a;[^}]*color:#fff;/);
- assert.match(html,/css\+='html.dark body.theme-'\+w\+.*background:#10243a!important/);
+ assert.match(html,/css\+='html.dark div.tint-'\+w\+.*background:#10243a!important/);
 });
 test('dark event task groups and day agendas are flat; today has the approved gold ring',()=>{
  assert.match(block,/html.dark #evb-card \.evb-g,html.dark #evb-card \.evb-row/);

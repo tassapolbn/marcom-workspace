@@ -89,9 +89,9 @@ test('gold labels, dark theme buttons, status icons, the dock and the day and la
     assert.ok(ratio(shade, '#ffffff') >= 4.5, status + ' icon');
   assert.equal(html.match(/html\.dark \.kb-col\[data-status="[a-z-]+"\]\{--ic:/g).length, 6, 'one deep shade for each status');
   assert.match(html, /\.kb-col\[data-status\] \.kb-col-ic\{background:var\(--ic,var\(--c\)\)!important;color:#ffffff!important;\}/);
-  assert.match(css, /html\.dark \.tab-nav\{--tab-ink:#fff;--tab-disc:#003057;--tab-on:#fff;--tab-rim:0 0 0 1px rgba\(255,255,255,\.3\);\}/);
+  assert.match(css, /html\.dark \.tab-nav \.tab-btn\{--tab-ink:#fff;--tab-disc:#003057;--tab-on:#fff;--tab-rim:0 0 0 1px rgba\(255,255,255,\.3\);\}/);
   for (const who of ['boss', 'dew', 'o', 'junior']) {
-    assert.match(css, new RegExp('html\\.dark body\\.theme-' + who + ' \\.tab-nav\\{--tab-disc:var\\(--member-' + who + '\\);\\}'));
+    assert.match(css, new RegExp('html\\.dark \\.tab-nav \\.tint-' + who + '\\{--tab-disc:var\\(--member-' + who + '\\);\\}'));
     assert.ok(ratio(css.match(new RegExp('--member-' + who + ':(#[0-9A-Fa-f]{6});'))[1], '#ffffff') >= 4.5, who + ' initial');
   }
   assert.match(html, /#lunch-cfg \.lc-day\.on\{background:#003057;border-color:#003057;color:#fff;\}/);

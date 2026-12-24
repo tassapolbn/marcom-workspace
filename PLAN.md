@@ -4082,7 +4082,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
 
 ### Make it quick
 
-- [ ] **120. A person's tab opens in half the time or less**
+- [x] **120. A person's tab opens in half the time or less**
   - Files: `index.html` (`switchTab`, line 2178, and the `.tab-panel` rules at
     line 128), `assets/workspace-ui.css`, new `tests/ui-step120.test.mjs`.
   - Change: the tab bar is measured on the next frame; hidden tabs keep their
@@ -4094,6 +4094,20 @@ no sideways scroll from 320px up; all earlier tests stay green.
     gave 0.15 to 0.17 seconds the first time and 0.08 to 0.12 after that.
     Targets: under 0.2 and under 0.13. Search, "Show", printing, drag and drop
     and the keyboard are tested again on every tab.
+  - Done (24 Dec, by Claude): measured with taps on a processor slowed four times.
+    A person's tab for the first time: phone 0.42 and 0.37 seconds before, 0.15
+    now; computer 0.32 and 0.25 before, 0.12 now. Going back to a tab: phone 0.31
+    to 0.35 before, 0.13 to 0.17 now; computer 0.19 to 0.28 before, 0.09 to 0.10
+    now. So the first target is met everywhere and the second on the computer; a
+    phone is just above it on some returns. The app starts as fast as before.
+    What was slow: every tab carried its own colours and page background on the
+    page itself, so each press made the browser go through all 4,500 parts of the
+    page again. Now a person's colours stay on that person's tab, tab button and
+    dialogs. Clocks no longer rewrite the same words every half minute.
+    Different from the plan: cards below the screen are not drawn late. That
+    saved time on a return but cost more on the first visit and let the page
+    jump. In the dark theme Boss's tab now has the same page colour as the other
+    tabs. 933 tests pass; 30 screens look the same before and after.
 
 ### Make it move
 
@@ -4124,6 +4138,9 @@ no sideways scroll from 320px up; all earlier tests stay green.
     it is a sheet from the bottom, its buttons are always visible, and it can be
     pulled down to close. A pull never loses typing: a new task keeps its draft,
     as now, and an existing card with unsaved changes asks first.
+  - Found while checking step 120: now and then the first field does not get the
+    cursor when the dialog opens (on the live version too), so typing goes
+    nowhere. Mend it here.
   - Test: open from a board, Today, the Overview and search; the keyboard open
     on iPhone size; Escape, focus and drafts.
 

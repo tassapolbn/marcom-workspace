@@ -86,6 +86,7 @@ test('empty labels use Other and object-property labels are safe', () => {
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const eventScript = page.match(/<script id="evt-script">([\s\S]*?)<\/script>/)[1];
+const putText = page.slice(page.indexOf('function putText('), page.indexOf('function putHTML('));
 const renderScript = readFileSync(new URL('../assets/ui-render.js', import.meta.url), 'utf8');
 const escapeHTML = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -131,7 +132,7 @@ function boardFixture(saved = {}, blockedStorage = false) {
     MarcomMotion: {toggle: (...args) => motions.push(args)},
   });
   c.window = c;
-  vm.runInContext(source + renderScript + eventScript, c);
+  vm.runInContext(source + renderScript + putText + eventScript, c);
   return {c, nodes, body, filter, checkbox, card, saved, motions, node,
     flush() { while (timers.length) timers.shift()(); }};
 }

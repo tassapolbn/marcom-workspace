@@ -135,6 +135,10 @@ body{font-family:'Plus Jakarta Sans','Sarabun',sans-serif;background:var(--bg);c
 /* LAYOUT */
 .container{max-width:min(98vw,2560px);margin:0 auto;padding:1.25rem 1.5rem 4.5rem;}
 .tab-panel{display:none;}
+/* A tab that was shown, or made ready while the app was idle, keeps its drawing (step 120).
+   The browser leaves it out of painting, the Tab key, screen readers and find-in-page,
+   just like display:none; browsers that cannot do that never get the class. */
+.tab-panel.kept{display:block;height:0;padding-block:0;overflow:hidden;content-visibility:hidden;}
 .tab-panel.active{display:block;animation:fadeUp var(--m-large) var(--m-enter);}
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
 .two-col{display:grid;grid-template-columns:1fr 352px;gap:var(--hs-gap);align-items:start;}
@@ -489,12 +493,10 @@ html.dark .lieu-tag-use{color:#93b4f5;}
 .chat-empty{text-align:center;color:var(--muted);font-size:12px;margin:auto;padding:20px;}
 @media(max-width:480px){.salary-days-big{font-size:26px;}.form-row{flex-direction:column;}.two-col{gap:14px;}}
 /* ===== REDESIGN: THEME BACKGROUNDS & POLISH ===== */
+body.quiet-pass{outline-color:transparent;} /* shows nothing: see tabsReady */
+/* Step 120: the page has one background on every tab. A tab's own class must never restyle the body
+   itself: the browser would then have to go through everything on the page at the click. */
 body{transition:background-color var(--m-large) var(--m-enter),color var(--m-move) var(--m-enter);}
-body.theme-boss{background:linear-gradient(170deg,#e7edf6 0%,#f2f4f9 30%,#f4f6f9 100%);background-attachment:fixed;}
-body.theme-best{background:linear-gradient(170deg,#fcebe4 0%,#f8f2ef 30%,#f7f4f3 100%);background-attachment:fixed;}
-html.dark body.theme-boss{background:linear-gradient(170deg,#0c1422 0%,#0e1521 55%,#0e1521 100%);}
-html.dark body.theme-best{background:linear-gradient(170deg,#1c1215 0%,#130f10 55%,#110f0f 100%);}
-body.theme-best .app-header{background:#003057!important;}
 
 /* premium button hover */
 .btn-navy,.btn-coral,.btn-teal{background-size:170% 170%;background-position:0% 0%;transition:transform var(--m-small) var(--m-enter),box-shadow var(--m-move) var(--m-enter),filter var(--m-small) var(--m-enter);}
@@ -727,13 +729,18 @@ html.dark .pin-tag-junior{color:#e3c14f;}
 .pin-empty i{font-size:26px;display:block;margin-bottom:7px;opacity:0.4;}
 .note-pin-btn.pinned{color:var(--gold2);}
 /* ===== DEPARTMENT THEMES ===== */
-body.theme-boss{--accent:var(--navy);--accent-light:var(--navy-light);--accent-shadow:rgba(31,58,95,0.5);}
-body.theme-dew{--accent:#e07a1f;--accent-light:#fdeede;--accent-shadow:rgba(224,122,31,0.5);}
-body.theme-o{--accent:#d8381b;--accent-light:#fde7e2;--accent-shadow:rgba(216,56,27,0.5);}
-body.theme-junior{--accent:#14532d;--accent-light:#e9f2ec;--accent-shadow:rgba(20,83,45,0.45);}
-body.theme-junior .member-avatar{color:#ffffff;}
-body.theme-junior .member-role,body.theme-junior .stat-box.stat-accent .stat-num{color:#1d6b3f;}
-html.dark body.theme-junior .member-role,html.dark body.theme-junior .stat-box.stat-accent .stat-num{color:#58b57f;}
+/* Each person's colours belong to that person's tab and tab button for good, and to a dialog
+   while it is open (tintDialog), never to the whole page: a named colour changing up there
+   makes the browser work out every element again each time a tab opens (step 120).
+   Dark shades: step 73 in workspace-ui.css. A picked colour: theme-picker-2026 below. */
+.tint-overview{--accent:var(--navy);--accent-ink:var(--navy);}
+.tint-boss{--accent:var(--navy);--accent-ink:#1f3a5f;--accent-shadow:rgba(31,58,95,.40);}
+.tint-dew{--accent:#e07a1f;--accent-ink:#b16018;--accent-shadow:rgba(224,122,31,.40);}
+.tint-o{--accent:#c2410c;--accent-ink:#c2410c;--accent-shadow:rgba(194,65,12,.40);}
+.tint-junior{--accent:#14532d;--accent-ink:#14532d;--accent-shadow:rgba(20,83,45,.45);}
+div.tint-junior .member-avatar{color:#ffffff;}
+div.tint-junior .member-role,div.tint-junior .stat-box.stat-accent .stat-num{color:#1d6b3f;}
+html.dark div.tint-junior .member-role,html.dark div.tint-junior .stat-box.stat-accent .stat-num{color:#58b57f;}
 
 .stat-box.stat-accent .stat-num{color:var(--accent);}
 .tab-btn.a-active{color:#fff;border-bottom-color:var(--accent);}
@@ -885,13 +892,13 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     <div id="sal-badge"></div>
   </div>
   <nav class="tab-nav" role="tablist" aria-label="Workspaces">
-    <button class="tab-btn a-boss a-active" role="tab" aria-selected="true" aria-controls="panel-boss" onclick="switchTab('boss')" id="tab-boss"><span class="tab-mono" aria-hidden="true">B</span><i class="ti ti-user"></i><span class="tab-name">Boss</span></button>
+    <button class="tab-btn tint-boss a-boss a-active" role="tab" aria-selected="true" aria-controls="panel-boss" onclick="switchTab('boss')" id="tab-boss"><span class="tab-mono" aria-hidden="true">B</span><i class="ti ti-user"></i><span class="tab-name">Boss</span></button>
   </nav>
  </div>
 </div>
 
 <!-- ===== BOSS TAB ===== -->
-<div class="container tab-panel active" id="panel-boss">
+<div class="container tab-panel active tint-boss" id="panel-boss">
   <div class="member-head">
     <div class="member-avatar"><i class="ti ti-user"></i></div>
     <div class="member-head-text"><div class="member-name" id="boss-headname">Boss</div><div class="member-role">MARCOM Manager</div></div>
@@ -1728,6 +1735,7 @@ let modalLinks=[];
 function toggleDark(){
   const root=document.getElementById('html-root');
   const isDark=root.classList.toggle('dark');
+  tabsStale();
   localStorage.setItem('bb_dark',isDark?'1':'0');
   document.getElementById('dm-icon').className=isDark?'ti ti-sun':'ti ti-moon';
 }
@@ -1742,7 +1750,7 @@ if(localStorage.getItem('bb_dark')!=='0'){
 function memberPanelHTML(w){
   const M=MEMBERS[w];
   return ''
-  +'<div class="container tab-panel" id="panel-'+w+'">'
+  +'<div class="container tab-panel tint-'+w+'" id="panel-'+w+'">'
   +  '<div class="member-head">'
   +    '<div class="member-avatar"><i class="ti '+M.icon+'"></i></div>'
   +    '<div class="member-head-text"><div class="member-name" id="'+w+'-headname"></div><div class="member-role">'+M.role+'</div></div>'
@@ -1815,7 +1823,7 @@ function buildDepartment(){
     ['dew','o','junior'].forEach(w=>{
       if(document.getElementById('tab-'+w))return;
       const b=document.createElement('button');
-      b.className='tab-btn';b.id='tab-'+w;
+      b.className='tab-btn tint-'+w;b.id='tab-'+w;
       b.setAttribute('onclick',"switchTab('"+w+"')");
       b.innerHTML='<span class="tab-mono" aria-hidden="true"></span><i class="ti '+MEMBERS[w].icon+'"></i><span class="tab-name" id="'+w+'-tablabel"></span>';
       b.firstChild.textContent=tabLabel(w).charAt(0).toUpperCase();
@@ -2184,12 +2192,62 @@ function initSalary(){
 initSalary();
 
 // TABS
+/* Step 120: a tab keeps its drawing while it is hidden, and the ones not opened yet are made
+   ready one at a time when nothing else is going on. So a tab opens without being drawn from
+   nothing. Where the browser cannot keep a drawing, tabs are hidden the way they always were. */
+const KEEPS_TABS=!!(window.CSS&&CSS.supports&&CSS.supports('content-visibility','hidden'));
+let tabsTimer=0;
+function tabsSoon(){if(!KEEPS_TABS)return;clearTimeout(tabsTimer);tabsTimer=setTimeout(tabsReady,500);}
+function tabsReady(){
+  const idle=window.requestIdleCallback?f=>window.requestIdleCallback(f,{timeout:3000}):f=>setTimeout(f,80);
+  const list=[...document.querySelectorAll('.tab-panel:not(.active)')].filter(p=>{
+    const tab=document.getElementById(p.id.replace('panel-','tab-'));return tab&&tab.getClientRects().length;
+  });
+  const next=()=>{
+    const p=list.shift();if(!p)return;
+    /* Asking for a size makes the browser work the hidden tab out now. Nothing to do costs nothing. */
+    if(!p.classList.contains('active')){p.classList.add('kept');if(p.firstElementChild)p.firstElementChild.getBoundingClientRect();}
+    if(list.length)idle(next);
+  };
+  /* Letters that arrive after the page was drawn leave the browser one full pass over the page to do,
+     at the next change of the body: a tab click. So the body changes here, in a quiet moment. */
+  document.body.classList.toggle('quiet-pass');
+  idle(next);
+}
+/* For text that a clock refreshes: writing the same words again would make every hidden tab stale. */
+function putText(el,v){if(el&&el.textContent!==v)el.textContent=v;}
+function putHTML(el,v){if(el&&el.keptHTML!==v){el.keptHTML=v;el.innerHTML=v;}}
+/* When every tab changes its look at once (theme, side column, window width) the kept drawings are
+   dropped, or they would fade from the old look to the new one in front of the person. */
+function tabsStale(){document.querySelectorAll('.tab-panel.kept').forEach(p=>p.classList.remove('kept'));tabsSoon();}
+function watchTabs(){
+  if(!KEEPS_TABS)return;
+  if(typeof MutationObserver==='function'){
+    const seen=new MutationObserver(tabsSoon);
+    document.querySelectorAll('.tab-panel').forEach(p=>seen.observe(p,{childList:true,subtree:true}));
+  }
+  let width=window.innerWidth;
+  window.addEventListener('resize',()=>{if(window.innerWidth!==width){width=window.innerWidth;tabsStale();}});
+  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',tabsSoon);
+  tabsSoon();
+}
+window.addEventListener('load',watchTabs);
+/* A dialog that shows a person's colour takes it from the open tab each time it opens. A closed
+   dialog is left alone, so it costs nothing at a click. */
+function tintDialog(id){
+  const m=document.getElementById(id),open=(document.body.className.match(/\btheme-(\w+)/)||[])[1];
+  if(!m)return;
+  [...m.classList].forEach(c=>{if(c.indexOf('tint-')===0)m.classList.remove(c);});
+  if(open)m.classList.add('tint-'+open);
+}
 function switchTab(t){
   const panel=document.getElementById('panel-'+t),tab=document.getElementById('tab-'+t);
   if(!panel||!tab)return;
   /* Step 60: a tab opens at its top, not at the last tab's scroll position. */
   if(!panel.classList.contains('active')){try{window.scrollTo(0,0);}catch(e){}}
   document.querySelectorAll('.tab-panel').forEach(p=>{
+    if(p===panel)p.classList.remove('kept');
+    else if(KEEPS_TABS&&p.classList.contains('active'))p.classList.add('kept');
     p.classList.toggle('active',p===panel);
     p.setAttribute('role','tabpanel');
     p.setAttribute('aria-labelledby',p.id.replace('panel-','tab-'));
@@ -2206,11 +2264,13 @@ function switchTab(t){
   });
   document.body.classList.remove('theme-overview','theme-boss','theme-best','theme-dew','theme-o','theme-junior');
   document.body.classList.add('theme-'+t);
+  /* Measured on the next frame, once the new tab is drawn, so nothing is worked out twice. */
   const nav=tab.closest('.tab-nav');
-  if(nav&&nav.scrollWidth>nav.clientWidth){
+  if(nav)requestAnimationFrame(()=>{
+    if(nav.scrollWidth<=nav.clientWidth)return;
     const nr=nav.getBoundingClientRect(),tr=tab.getBoundingClientRect();
     if(tr.left<nr.left||tr.right>nr.right)nav.scrollTo({left:nav.scrollLeft+tr.left-nr.left-(nav.clientWidth-tr.width)/2,behavior:motionBehavior()});
-  }
+  });
 }
 function motionBehavior(){return window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';}
 /* Step 60: bring a task into view on its person's tab and mark it for a moment,
@@ -2751,6 +2811,7 @@ function openAdd(who){
   if(window.rcTaskPanel)try{rcTaskPanel(null);}catch(e){}
   setTaskType((who==='o'||who==='dew')?'role':'standard');
   taskForFill(who);
+  tintDialog('modal');
   document.getElementById('modal').classList.add('open');
   autoGrowDesc();
   tfSync();
@@ -2809,6 +2870,7 @@ function openEdit(who,id){
   setTaskType(_mode);
   if(window.rcTaskPanel)try{rcTaskPanel(task);}catch(e){}
   tfSync();
+  tintDialog('modal');
   document.getElementById('modal').classList.add('open');
   autoGrowDesc();
 }
@@ -5198,8 +5260,6 @@ setInterval(function(){renderAllMeetings();renderAllUpcoming();},30000);
 <!-- ===== TEAM OVERVIEW TAB (additive: nothing above this line was changed) ===== -->
 <style id="ov-style">
 /* ===== TEAM OVERVIEW (additive, scoped) ===== */
-body.theme-overview{--accent:var(--navy);background:linear-gradient(170deg,#e7edf6 0%,#f2f4f9 30%,#f4f6f9 100%);background-attachment:fixed;}
-html.dark body.theme-overview{background:linear-gradient(170deg,#0c1422 0%,#0e1521 55%,#0e1521 100%);}
 #tab-overview.a-active{color:#fff;border-bottom-color:var(--gold);}
 #tab-overview i{font-size:18px;}
 
@@ -5568,13 +5628,13 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     var nav=document.querySelector('.tab-nav');
     if(nav&&!document.getElementById('tab-overview')){
       var b=document.createElement('button');
-      b.className='tab-btn'; b.id='tab-overview';
+      b.className='tab-btn tint-overview'; b.id='tab-overview';
       b.setAttribute('onclick','ovGo()');
       b.innerHTML='<span class="tab-mono" data-mark aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.5"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.5"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.5"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.5"/></svg></span><i class="ti ti-layout-dashboard"></i><span class="tab-name">Overview</span>';
       nav.insertBefore(b, nav.firstChild);
     }
     var panel=document.createElement('div');
-    panel.className='container tab-panel'; panel.id='panel-overview';
+    panel.className='container tab-panel tint-overview'; panel.id='panel-overview';
     panel.innerHTML=SHELL;
     var bp=document.getElementById('panel-boss');
     if(bp&&bp.parentNode){ bp.parentNode.insertBefore(panel,bp); } else { document.body.appendChild(panel); }
@@ -5707,7 +5767,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   }
   function renderCal(){
     var grid=document.getElementById('ov-cal-grid'); if(!grid)return;
-    var title=document.getElementById('ov-cal-title'); if(title)title.textContent=MSH[ovCalM]+' '+ovCalY;
+    putText(document.getElementById('ov-cal-title'),MSH[ovCalM]+' '+ovCalY);
     var firstDow=new Date(ovCalY,ovCalM,1).getDay();
     var dim=new Date(ovCalY,ovCalM+1,0).getDate();
     var t=tdy(); var html='';
@@ -6069,15 +6129,6 @@ html.dark #panel-overview .ov-st-sick,html.dark #panel-overview .ov-lv-pill.sick
 html.dark #panel-overview .ov-pri.high{color:#e45858 !important;}
 html.dark #panel-overview .ov-pri.low{color:#6d96f2 !important;}
 html:not(.dark){--muted:#667182;}
-body.theme-dew{--accent-ink:#b16018;}
-html.dark body.theme-dew{--accent-ondark:#e07a1f;}
-body.theme-o{--accent-ink:#d8381b;}
-html.dark body.theme-o{--accent-ondark:#e1644d;}
-body.theme-junior{--accent-ink:#14532d;}
-html.dark body.theme-junior{--accent-ondark:#4e9e6e;}
-body.theme-boss{--accent-ink:#1f3a5f;}
-html.dark body.theme-boss{--accent-ondark:#7b8ba1;}
-body.theme-overview{--accent-ink:var(--navy);}
 #panel-dew .member-role,#panel-o .member-role,#panel-junior .member-role{color:var(--accent-ink) !important;}
 html.dark #panel-dew .member-role,html.dark #panel-o .member-role,html.dark #panel-junior .member-role{color:var(--accent-ondark) !important;}
 
@@ -6085,26 +6136,19 @@ html.dark #panel-dew .member-role,html.dark #panel-o .member-role,html.dark #pan
 </style>
 <style id="ov-workspace-theme">
 /* ===== PER-WORKSPACE COLOUR THEMES (additive, accessible) ===== */
-body.theme-dew{--accent:#e07a1f;--accent-light:#fbeddd;--accent-shadow:rgba(224,122,31,.40);--accent-ink:#b16018;--accent-ondark:#e07a1f;}
-html.dark body.theme-dew{--accent-ondark:#e07a1f;}
-body.theme-o{--accent:#c2410c;--accent-light:#faf0ec;--accent-shadow:rgba(194,65,12,.40);--accent-ink:#c2410c;--accent-ondark:#d16f46;}
-html.dark body.theme-o{--accent-ondark:#d16f46;}
-body.theme-junior{--accent:#14532d;--accent-light:#e9f2ec;--accent-shadow:rgba(20,83,45,.45);--accent-ink:#14532d;--accent-ondark:#4e9e6e;}
-html.dark body.theme-junior{--accent-ondark:#4e9e6e;}
-html.dark body.theme-boss{--accent-ondark:#7b8ba1;}
 .tab-nav .tab-btn#tab-dew:not(.a-active){color:#efb988 !important;}
 .tab-nav #tab-dew.a-active{color:#f9e6d4 !important;border-bottom-color:#e07a1f !important;}
 .tab-nav .tab-btn#tab-o:not(.a-active){color:#e9bba8 !important;}
 .tab-nav #tab-o.a-active{color:#f7e6df !important;border-bottom-color:#c2410c !important;}
 .tab-nav .tab-btn#tab-junior:not(.a-active){color:#9dc4ab !important;}
 .tab-nav #tab-junior.a-active{color:#dcebe0 !important;border-bottom-color:#1e7d43 !important;}
-body.theme-dew .member-name,body.theme-o .member-name,body.theme-junior .member-name{color:var(--accent-ink) !important;}
-body.theme-dew .evhub-title,body.theme-o .evhub-title,body.theme-junior .evhub-title{color:var(--accent-ink);}
+div.tint-dew .member-name,div.tint-o .member-name,div.tint-junior .member-name{color:var(--accent-ink) !important;}
+div.tint-dew .evhub-title,div.tint-o .evhub-title,div.tint-junior .evhub-title{color:var(--accent-ink);}
 
-body.theme-dew .meet-card:not(.none),body.theme-o .meet-card:not(.none),body.theme-junior .meet-card:not(.none){background:linear-gradient(135deg,var(--accent-ink),var(--accent-ink));}
+div.tint-dew .meet-card:not(.none),div.tint-o .meet-card:not(.none),div.tint-junior .meet-card:not(.none){background:linear-gradient(135deg,var(--accent-ink),var(--accent-ink));}
 
-body.theme-junior .stat-box.stat-accent .stat-num{color:var(--accent) !important;}
-html.dark body.theme-junior .stat-box.stat-accent .stat-num{color:var(--accent-ondark) !important;}
+div.tint-junior .stat-box.stat-accent .stat-num{color:var(--accent) !important;}
+html.dark div.tint-junior .stat-box.stat-accent .stat-num{color:var(--accent-ondark) !important;}
 </style>
 <style id="ov-lieu-style">
 /* ===== LEAVE IN LIEU v2 (additive, accessible) ===== */
@@ -6780,7 +6824,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
       side.appendChild(c); }
     renderTpls();
   }
-  function buildTplModal(){ if(el('tpl-modal'))return;
+  function buildTplModal(){ if(el('tpl-modal')){tintDialog('tpl-modal');return;}
     var m=document.createElement('div'); m.className='modal-overlay'; m.id='tpl-modal'; m.setAttribute('onclick',"if(event.target===this)tplClose()");
     m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title" id="tpl-title">New Template</div><button class="modal-close" onclick="tplClose()"><i class="ti ti-x"></i></button></div><div class="modal-body">'
       +'<div class="form-group"><label class="form-label">Event / Task name</label><input class="form-input" id="tpl-name" placeholder="e.g. Friday Market Coverage"></div>'
@@ -6792,6 +6836,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
       +'<div style="font-size:11px;color:var(--muted);line-height:1.5;">Recurring templates auto-create a task on the due day when someone opens the app. Use the Use button to create one immediately.</div>'
       +'</div><div class="modal-footer"><button class="btn btn-ghost" style="flex:0 0 auto;" onclick="tplClose()">Cancel</button><button class="btn btn-accent" style="flex:1;justify-content:center;" onclick="tplSave()"><i class="ti ti-check"></i> Save template</button></div></div>';
     document.body.appendChild(m);
+    tintDialog('tpl-modal');
     var dc=el('tpl-days'); if(dc)dc.innerHTML=['Su','Mo','Tu','We','Th','Fr','Sa'].map(function(n,i){ return '<button type="button" class="tpl-day" data-d="'+i+'" onclick="tplToggleDay('+i+')">'+n+'</button>'; }).join('');
   }
   window.tplClose=function(){ var m=el('tpl-modal'); if(m)m.classList.remove('open'); };
@@ -8853,7 +8898,6 @@ html.dark .stat-box.stat-accent .stat-ic{color:var(--accent-ondark,#8fb4dc);}
 @media(max-width:760px){.meet-list{flex-wrap:wrap;}.meet-item{flex:1 1 100%;}}
 
 /* ---- 10) NAME BAR (member-head): identity + task recap + date ------- */
-body.theme-boss{--accent:var(--navy);--accent-light:var(--navy-light);--accent-shadow:rgba(31,58,95,.40);}
 .member-head{gap:14px;align-items:center;}
 .member-head .member-avatar{width:50px;height:50px;font-size:23px;}
 
@@ -8947,7 +8991,7 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
     var esc=(typeof escHtml==='function')?escHtml:function(s){return (s==null?'':String(s));};
     if(!up.length){
       card.classList.add('none');
-      card.innerHTML='<div class="meet-ico"><i class="ti ti-calendar-time"></i></div><div class="meet-body"><div class="meet-label">Next Meeting</div><div class="meet-title">No upcoming meetings</div></div>';
+      putHTML(card,'<div class="meet-ico"><i class="ti ti-calendar-time"></i></div><div class="meet-body"><div class="meet-label">Next Meeting</div><div class="meet-title">No upcoming meetings</div></div>');
       return;
     }
     card.classList.remove('none');
@@ -8967,9 +9011,9 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
         +'</div>';
     }).join('');
     var more=up.length>3?'<span class="meet-more">+'+(up.length-3)+' more</span>':'';
-    card.innerHTML='<div class="meet-ico"><i class="ti ti-calendar-time"></i></div>'
+    putHTML(card,'<div class="meet-ico"><i class="ti ti-calendar-time"></i></div>'
       +'<div class="meet-head-col"><div class="meet-label">Upcoming</div><div class="meet-headnum">'+up.length+' meeting'+(up.length>1?'s':'')+'</div></div>'
-      +'<div class="meet-list">'+items+'</div>'+more;
+      +'<div class="meet-list">'+items+'</div>'+more);
   }
   if(typeof renderMeeting==='function'){ try{ renderMeeting=rmeet; }catch(e){ window.renderMeeting=rmeet; } }
   else { window.renderMeeting=rmeet; }
@@ -9035,14 +9079,14 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
     var now=new Date(), h=now.getHours();
     var greet=h<12?'Good morning':(h<17?'Good afternoon':'Good evening');
     var dt='<i class="ti ti-calendar-event"></i> '+DOWs[now.getDay()]+', '+now.getDate()+' '+MOs[now.getMonth()]+' '+now.getFullYear()+' &middot; '+pad(now.getHours())+':'+pad(now.getMinutes());
-    document.querySelectorAll('.mh-greet').forEach(function(e){e.textContent=greet;});
-    document.querySelectorAll('.mh-dt').forEach(function(e){e.innerHTML=dt;});
+    document.querySelectorAll('.mh-greet').forEach(function(e){putText(e,greet);});
+    document.querySelectorAll('.mh-dt').forEach(function(e){putHTML(e,dt);});
     document.querySelectorAll('.member-head').forEach(function(head){
       var panel=head.closest('[id^="panel-"]'); if(!panel) return;
       var w=panel.id.replace('panel-','');
       var ids=(w==='boss')?['bs-total','bs-soon','bs-done']:[w+'-s-total',w+'-s-soon',w+'-s-done'];
       var g=function(id){var e=document.getElementById(id);return e?e.textContent.trim():null;};
-      var set=function(sel,v){var e=head.querySelector(sel); if(e&&v!=null) e.textContent=v;};
+      var set=function(sel,v){ if(v!=null)putText(head.querySelector(sel),v); };
       set('.mh-stat-active b',g(ids[0])); set('.mh-stat-soon b',g(ids[1])); set('.mh-stat-done b',g(ids[2]));
     });
     if(typeof renderAllMeetings==='function'){ try{ renderAllMeetings(); }catch(e){} }
@@ -12094,6 +12138,7 @@ html.dark .uxp-rail-btn{color:#8fb4dc;}
   }
   function applyCollapsed(v){
     document.body.classList.toggle('uxp-sb-collapsed',!!v);
+    tabsStale();
     try{localStorage.setItem(KEY,v?'1':'0');}catch(e){}
     if(v)document.querySelectorAll('.side-col').forEach(buildRail);
     paintToggles();
@@ -12492,8 +12537,6 @@ html.dark .salary-dock .sal-ring-bg{stroke:rgba(255,255,255,.15);}
 </style>
 <style id="uxp-style6">
 /* ===== One design format for the Name bar and the Event Hub bar (all tabs) ===== */
-/* Boss theme gains the same accent ink/on-dark variables the other members have */
-body.theme-boss{--accent-ink:#1f3a5f;--accent-ondark:#8fb4dc;}
 /* Step 102 keeps the Event Hub surface plain and its title in the person colour. */
 
 html.dark .evhub-title{color:var(--accent-ondark,#e8edf6);}
@@ -13122,7 +13165,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       MarcomUI.setHTML(sel,optionsHtml);
     }
     var result=MarcomEventBoard.groups(evtList(),{showDone:evbShowDone,filter:flt,assignees:taskAssignees});
-    document.getElementById('evb-done-count').textContent=String(result.finishedCount);
+    putText(document.getElementById('evb-done-count'),String(result.finishedCount));
     if(!result.groups.length){
       MarcomUI.setHTML(body,'<div class="evb-empty"><i class="ti ti-calendar-star" style="font-size:24px;display:block;margin-bottom:6px;opacity:.6;"></i>'
         +(!evbShowDone&&result.finishedCount?'All shared event tasks are done.<br>Use "Show completed" to see them.':'No shared event tasks yet. Create one from any board by ticking "Share this card with the team".')+'</div>');
@@ -13991,7 +14034,7 @@ html.dark{
   --shadow-brand:0 10px 34px -10px rgba(240,179,35,.5);
   --ring:0 0 0 3px rgba(240,179,35,.32);
 }
-html.dark body,html.dark body.theme-overview{background:#070b12;background-attachment:fixed;}
+html.dark body{background:#070b12;background-attachment:fixed;}
 
 /* ---- 2. Aurora light field (soft blurred colour, edges only so text stays clean) ---- */
 html.dark body::before{content:'';position:fixed;inset:-10%;z-index:0;pointer-events:none;filter:blur(30px);
@@ -14047,12 +14090,7 @@ html.dark .modal-overlay{background:rgba(2,5,10,.72);-webkit-backdrop-filter:blu
 html.dark .modal-header{background:rgba(16,22,33,.92);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);}
 html.dark .modal-close{background:rgba(255,255,255,.08);color:var(--muted);}
 
-/* ---- 8. Matched accent palette per tab (luminous on dark) ---- */
-html.dark body.theme-overview{--accent:#f0b323;--accent-ondark:#f7cf6a;--accent-ink:#f0b323;--accent-shadow:rgba(240,179,35,.45);}
-html.dark body.theme-boss{--accent:#38bdf8;--accent-ondark:#7dd3fc;--accent-ink:#38bdf8;--accent-shadow:rgba(56,189,248,.45);}
-html.dark body.theme-dew{--accent:#fbbf24;--accent-ondark:#fcd34d;--accent-ink:#fbbf24;--accent-shadow:rgba(251,191,36,.45);}
-html.dark body.theme-o{--accent:#fb7185;--accent-ondark:#fda4af;--accent-ink:#fb7185;--accent-shadow:rgba(251,113,133,.45);}
-html.dark body.theme-junior{--accent:#34d399;--accent-ondark:#6ee7b7;--accent-ink:#34d399;--accent-shadow:rgba(52,211,153,.45);}
+/* ---- 8. Tab labels on dark ---- */
 html.dark .tab-btn.a-overview{color:#f7cf6a;border-bottom-color:#f0b323;}
 html.dark .tab-btn.a-boss{color:#7dd3fc;border-bottom-color:#38bdf8;}
 html.dark .tab-btn.a-best{color:#6ee7b7;border-bottom-color:#34d399;}
@@ -14142,7 +14180,7 @@ html.dark .kb-col[data-status="done"]{border-top-color:#5fdcb4;}
 html.dark .kb-col[data-status="canceled"]{border-top-color:#f5738d;}
 
 /* ---- 2. Luxurious light canvas (Cloud Dancer base with colour drift) ---- */
-html:not(.dark) body,html:not(.dark) body.theme-overview{
+html:not(.dark) body{
   background:
     radial-gradient(60rem 40rem at 88% -10%, rgba(240,179,35,.17), transparent 60%),
     radial-gradient(52rem 38rem at 2% 0%, rgba(18,164,160,.15), transparent 58%),
@@ -14211,7 +14249,7 @@ html.dark{
   --text:#EAF0F8;--muted:#93A3B8;
   --st-pending:#38D6E8;--st-progress:#7C8CFF;--st-waiting:#FFB020;--st-hold:#D07CFF;
   --st-done:#22D39A;--st-cancel:#FF5C7A;--st-overdue:#FF5C7A;--st-archived:#8FA0B4;}
-html.dark body,html.dark body.theme-overview{background:#0A0E18;}
+html.dark body{background:#0A0E18;}
 html.dark body::before{inset:-15%;filter:blur(60px);background:
   radial-gradient(50rem 34rem at 88% -8%, rgba(34,211,238,.16), transparent 62%),
   radial-gradient(46rem 34rem at 4% 4%, rgba(99,102,241,.15), transparent 60%),
@@ -14223,7 +14261,7 @@ html.dark .app-header{background:#003057!important;}
 html:not(.dark){
   --st-pending:#0E7490;--st-progress:#3B4FCF;--st-waiting:#96610A;--st-hold:#8B3FC7;
   --st-done:#077A58;--st-cancel:#B92A42;--st-overdue:#B92A42;--st-archived:#6C7A8A;}
-html:not(.dark) body,html:not(.dark) body.theme-overview{
+html:not(.dark) body{
   background:linear-gradient(180deg,#F7F5F1 0%,#F1EFEA 46%,#EBE9E4 100%);background-attachment:fixed;}
 html:not(.dark) body::before{inset:-15%;filter:blur(60px);opacity:1;background:
   radial-gradient(50rem 34rem at 88% -8%, rgba(18,164,160,.16), transparent 62%),
@@ -14293,7 +14331,7 @@ html.dark .kb-col[data-status="canceled"]{--ic:#b92a42;}
 html:not(.dark){--surface:rgba(255,255,255,.82);--surface-2:rgba(255,255,255,.92);
   --border:rgba(20,35,60,.10);--border-strong:rgba(20,35,60,.18);
   --text:#101A2B;--muted:#55637A;}
-html:not(.dark) body,html:not(.dark) body.theme-overview{
+html:not(.dark) body{
   background:linear-gradient(180deg,#F7F9FC 0%,#EFF3F9 50%,#E7EEF7 100%);background-attachment:fixed;}
 html:not(.dark) body::before{inset:-15%;filter:blur(70px);opacity:1;background:
   radial-gradient(52rem 36rem at 90% -8%, rgba(14,116,144,.13), transparent 62%),
@@ -14449,7 +14487,7 @@ html:not(.dark){
   --shadow-lg:0 2px 6px rgba(16,24,40,.07),0 24px 52px -12px rgba(16,24,40,.22);}
 
 /* a clean white canvas, no tinted light pools */
-html:not(.dark) body:not(.request-mode),html:not(.dark) body.theme-overview:not(.request-mode){background:#FFFFFF!important;}
+html:not(.dark) body:not(.request-mode){background:#FFFFFF!important;}
 html:not(.dark) body::before,html:not(.dark) body::after{background:none!important;filter:none!important;}
 
 /* solid white panels that float on their shadow */
@@ -14564,13 +14602,12 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
       var ink=readable(c,'#EFF3F9',4.5);
       var bright=readable(c,'#26374b',4.5); /* readable on tinted dark cards too */
       var headerInk=readable(c,'#31566A',4.5); /* gold-tinted end of the navy header */
-      var tint='rgba('+a[0]+','+a[1]+','+a[2]+',.14)';
       var sh='rgba('+a[0]+','+a[1]+','+a[2]+',.42)';
       /* html.dark / html:not(.dark) prefixes match the specificity of the aurora
          and refine layers, and the sheet is placed last so it wins on order. */
       css+=':root{--member-'+w+':'+ink+';}';
-      css+='html:not(.dark) body.theme-'+w+'{--accent:'+c+';--accent-ink:'+ink+';--accent-ondark:'+ink+';--accent-light:'+tint+';--accent-shadow:'+sh+';}';
-      css+='html.dark body.theme-'+w+'{--accent:'+bright+';--accent-ink:'+bright+';--accent-ondark:'+bright+';--accent-light:'+tint+';--accent-shadow:'+sh+';}';
+      css+='html:not(.dark) .tint-'+w+'{--accent:'+c+';--accent-ink:'+ink+';--accent-shadow:'+sh+';}';
+      css+='html.dark .tint-'+w+'{--accent:'+bright+';--accent-ink:'+bright+';--accent-ondark:'+bright+';--accent-shadow:'+sh+';}';
       /* Match the fixed identity shades so a chosen colour wins in both modes. */
       var identity='#panel-'+w+' :is(#'+w+'-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title)';
       css+='html:not(.dark) '+identity+'{color:'+ink+'!important;}';
@@ -14581,7 +14618,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
           +'{color:'+headerInk+'!important;}';
       css+='html.dark .tab-nav .tab-btn#tab-'+w+':not(.a-active):not(.a-boss)'
           +'{color:'+bright+'!important;}';
-      css+='html.dark body.theme-'+w+' .btn-accent.btn-full,html.dark body.theme-'+w+' .fpill.act-accent{background:#10243a!important;border-color:#647e9a!important;color:#fff!important;}';
+      css+='html.dark div.tint-'+w+' .btn-accent.btn-full,html.dark div.tint-'+w+' .fpill.act-accent{background:#10243a!important;border-color:#647e9a!important;color:#fff!important;}';
       /* Step 103: light actions and selected filters use the shared navy. */
     });
     var st=document.getElementById('tc-themes');

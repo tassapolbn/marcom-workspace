@@ -322,12 +322,12 @@ function contrast(a, b) {
 }
 
 test('the selected tab reads at AA in the school colours and in each member colour', () => {
-  assert.match(css, /html:not\(\.dark\) body\.theme-overview \.tab-nav\{--tab-ink:#003057;--tab-disc:#003057;--tab-on:#fff;\}/, 'Overview: navy on the white pill, white on its navy disc');
+  assert.match(css, /html:not\(\.dark\) \.tab-nav \.tint-overview\{--tab-ink:#003057;--tab-disc:#003057;--tab-on:#fff;\}/, 'Overview: navy on the white pill, white on its navy disc');
   assert.ok(contrast('#003057', '#ffffff') >= 4.5);
-  assert.match(step34, /html:not\(\.dark\) \.tab-nav\{--tab-ink:var\(--accent-ink,#003057\);--tab-disc:var\(--accent-ink,#003057\);--tab-on:#fff;\}/,
+  assert.match(step34, /html:not\(\.dark\) \.tab-nav \.tab-btn\{--tab-ink:var\(--accent-ink,#003057\);--tab-disc:var\(--accent-ink,#003057\);--tab-on:#fff;\}/,
     'members use their own ink, so saved custom colours carry through');
   for (const [who, ink] of [['dew', '#b16018'], ['o', '#c2410c'], ['junior', '#14532d'], ['boss', '#1f3a5f']]) {
-    assert.match(html, new RegExp('body\\.theme-' + who + '\\{[^}]*--accent-ink:' + ink), who + ' ink is ' + ink);
+    assert.match(html, new RegExp('\\n\\.tint-' + who + '\\{[^}]*--accent-ink:' + ink), who + ' ink is ' + ink);
     assert.ok(contrast(ink, '#ffffff') >= 4.5, who + ' on the white pill, and white on its disc');
   }
 });

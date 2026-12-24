@@ -37,7 +37,7 @@ function harness(cur=admin,task={id:'t1',topic:'Brief',status:'pending',dueDate:
     eventsOf:()=>[],closeModal(){},uiToast(){},uiConfirm:()=>Promise.resolve(true),
     tcLinger(){},todayStr:()=> '2026-11-16',evtPeopleGet:()=>c.people||[],
     setTimeout(){},taskForFill(){},resetRoleDetails(){},evtFill(){},setTaskCategory(){},
-    t24Set(){},renderModalLinks(){},styleModal(){},populateEventSelect(){},designEventName:()=>'',
+    t24Set(){},renderModalLinks(){},styleModal(){},tintDialog(){},populateEventSelect(){},designEventName:()=>'',
     setTaskType(){},tfSync(){},autoGrowDesc(){},statusToDz:()=> 'Brief Received',
     daysUntil:()=>1,isSoon:()=>false,escHtml:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
     safeUrl:s=>s,fmtDate:s=>s,fmtDue:s=>s,oCardExtra:()=>'',dewCardExtra:()=>'',

@@ -12,6 +12,7 @@ function calendar(){
     tdy:()=> '2026-09-06',pad2:n=>String(n).padStart(2,'0'),fdt:s=>s,esc:s=>s,nm:s=>s,
     tOf:w=>[{dueDate:'2026-09-06',topic:w+' task'}],eOf:()=>[],sOf:()=>[],lOf:()=>[],isActive:()=>true,topicOf:t=>t.topic,
     MarcomUI:{setHTML:(el,html)=>{el.innerHTML=html;}}});
+  vm.runInContext(source.slice(source.indexOf('function putText('),source.indexOf('function putHTML(')),context);
   vm.runInContext(source.slice(source.indexOf('  function calMembers(){'),source.indexOf('  /* ---------- deadlines ---------- */')),context);
   vm.runInContext(source.slice(source.indexOf('  window.ovCalPrev='),source.indexOf('  window.marcomFind=')),context);
   return {context,nodes};

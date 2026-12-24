@@ -377,7 +377,7 @@ test('on phones every tab ends with room to scroll its last item clear of the fl
   assert.ok(pad>stackTop,'the panel ends '+pad+'px up, clear of the '+stackTop+'px stack');
   assert.doesNotMatch(media(stepBlock(98),'max-width:600px'),/\.tab-panel\{[^}]*padding-bottom/,'step 98 preserves this room on phones');
   /* Each panel is also the page container; this replaces its old bottom padding. */
-  assert.match(source,/class="container tab-panel active" id="panel-boss"/);
+  assert.match(source,/class="container tab-panel active tint-boss" id="panel-boss"/);
   assert.ok(css26.indexOf('.tab-panel{padding-bottom')>css26.indexOf('.container{max-width:100%;padding:14px 12px 48px;}'),'the phone padding cannot win back');
 });
 

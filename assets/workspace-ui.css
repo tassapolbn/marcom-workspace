@@ -507,8 +507,7 @@ html.dark{
 }
 
 /* 1. Page and cards */
-html:not(.dark) body:not(.request-mode),
-html:not(.dark) body:is(.theme-overview,.theme-boss,.theme-dew,.theme-o,.theme-junior):not(.request-mode){background:var(--canvas)!important;}
+html:not(.dark) body:not(.request-mode){background:var(--canvas)!important;}
 .ov-card,.member-head{
   transition:box-shadow var(--m-move) var(--m-enter),border-color var(--m-move) var(--m-enter);
 }
@@ -813,16 +812,17 @@ html.dark .tab-nav .tab-ind{background:rgba(255,255,255,.14);box-shadow:inset 0 
 .tab-nav .tab-ink .rc-tabbadge{visibility:hidden;}
 .tab-nav:not(.has-ind) .tab-ind,.tab-nav:not(.has-ind) .tab-ink{display:none;}
 /* The selected person's colours: their ink on the white pill (custom tab colours
-   arrive through --accent-ink), the school gold for the team Overview. */
-html:not(.dark) .tab-nav{--tab-ink:var(--accent-ink,#003057);--tab-disc:var(--accent-ink,#003057);--tab-on:#fff;}
+   arrive through --accent-ink), the school navy for the team Overview. Each tab holds
+   its own for good, so a click restyles two tabs and not the whole bar (step 120). */
+html:not(.dark) .tab-nav .tab-btn{--tab-ink:var(--accent-ink,#003057);--tab-disc:var(--accent-ink,#003057);--tab-on:#fff;}
 /* Dark theme (step 118a): a white initial on the person's deep colour, with a fine
    light rim so a deep disc is still seen on the dark dock. */
-html.dark .tab-nav{--tab-ink:#fff;--tab-disc:#003057;--tab-on:#fff;--tab-rim:0 0 0 1px rgba(255,255,255,.3);}
-html.dark body.theme-boss .tab-nav{--tab-disc:var(--member-boss);}
-html.dark body.theme-dew .tab-nav{--tab-disc:var(--member-dew);}
-html.dark body.theme-o .tab-nav{--tab-disc:var(--member-o);}
-html.dark body.theme-junior .tab-nav{--tab-disc:var(--member-junior);}
-html.dark body.theme-overview .tab-nav{--tab-disc:var(--hs-blue-strong);}
+html.dark .tab-nav .tab-btn{--tab-ink:#fff;--tab-disc:#003057;--tab-on:#fff;--tab-rim:0 0 0 1px rgba(255,255,255,.3);}
+html.dark .tab-nav .tint-boss{--tab-disc:var(--member-boss);}
+html.dark .tab-nav .tint-dew{--tab-disc:var(--member-dew);}
+html.dark .tab-nav .tint-o{--tab-disc:var(--member-o);}
+html.dark .tab-nav .tint-junior{--tab-disc:var(--member-junior);}
+html.dark .tab-nav .tint-overview{--tab-disc:var(--hs-blue-strong);}
 /* The indicator replaces the selected tab's own fill and underline. */
 html:not(.dark) .tab-nav.has-ind .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o,#tab-junior).a-active,
 html.dark .tab-nav.has-ind .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o,#tab-junior).a-active{background:transparent!important;}
@@ -1567,7 +1567,7 @@ html.dark #evb-card .evb-claim{background:transparent;color:#bdc7d5;}
 }
 
 /* Step 72b: gold belongs to the logo; red means overdue or canceled in light mode */
-html:not(.dark) body.theme-overview .tab-nav{--tab-ink:#003057;--tab-disc:#003057;--tab-on:#fff;}
+html:not(.dark) .tab-nav .tint-overview{--tab-ink:#003057;--tab-disc:#003057;--tab-on:#fff;}
 html:not(.dark) .tab-nav .tab-btn#tab-overview{color:rgba(255,255,255,.72)!important;}
 
 html:not(.dark) .uxp-undo{color:#fff;font-weight:800;text-decoration:underline;}
@@ -1610,11 +1610,11 @@ html:not(.dark) .meet-cd.urgent{background:#e5e7eb;color:#34445c;border-color:#4
 
 /* Step 73: dark mode keeps the light mode colour meanings */
 html.dark{--st-pending:#a3b1c4;--st-progress:#93b4f5;--st-waiting:#f0b86e;--st-hold:#c0a5f0;--st-done:#86d9a0;--st-cancel:#fda4a4;--st-overdue:#fda4a4;--st-archived:#a3b1c4;}
-html.dark body.theme-overview{--accent:#93b4d5;--accent-ink:#93b4d5;--accent-ondark:#93b4d5;}
-html.dark body.theme-boss{--accent:#93b4d5;--accent-ink:#93b4d5;--accent-ondark:#93b4d5;}
-html.dark body.theme-dew{--accent:#e8ad80;--accent-ink:#e8ad80;--accent-ondark:#e8ad80;--accent-shadow:rgba(232,173,128,.3);}
-html.dark body.theme-o{--accent:#f4a080;--accent-ink:#f4a080;--accent-ondark:#f4a080;}
-html.dark body.theme-junior{--accent:#8ad4a4;--accent-ink:#8ad4a4;--accent-ondark:#8ad4a4;}
+html.dark .tint-overview{--accent:#93b4d5;--accent-ink:#93b4d5;--accent-ondark:#93b4d5;--accent-shadow:rgba(147,180,213,.3);}
+html.dark .tint-boss{--accent:#93b4d5;--accent-ink:#93b4d5;--accent-ondark:#93b4d5;--accent-shadow:rgba(147,180,213,.3);}
+html.dark .tint-dew{--accent:#e8ad80;--accent-ink:#e8ad80;--accent-ondark:#e8ad80;--accent-shadow:rgba(232,173,128,.3);}
+html.dark .tint-o{--accent:#f4a080;--accent-ink:#f4a080;--accent-ondark:#f4a080;--accent-shadow:rgba(244,160,128,.3);}
+html.dark .tint-junior{--accent:#8ad4a4;--accent-ink:#8ad4a4;--accent-ondark:#8ad4a4;--accent-shadow:rgba(138,212,164,.3);}
 html.dark .tab-nav .tab-btn#tab-overview:not(.a-active),html.dark .tab-nav .tab-btn#tab-boss:not(.a-active){color:#93b4d5!important;}
 html.dark .tab-nav .tab-btn#tab-dew:not(.a-active){color:#e8ad80!important;}
 html.dark .tab-nav .tab-btn#tab-o:not(.a-active){color:#f4a080!important;}

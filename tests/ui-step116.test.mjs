@@ -30,7 +30,7 @@ function harness(task={id:'t1',topic:'Saved title',description:'Saved descriptio
     escHtml:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
     setTimeout:fn=>timers.push(fn),taskMarkSeen(){},resetRoleDetails(){},taskForFill(){},
     todayStr:()=> '2026-11-16',setTaskCategory(){},evtFill(){},renderModalLinks(){},styleModal(){},
-    populateEventSelect(){},setTaskType(){},tfSync(){},autoGrowDesc(){},t24Set(){},
+    tintDialog(){},populateEventSelect(){},setTaskType(){},tfSync(){},autoGrowDesc(){},t24Set(){},
     designEventName:()=>'',statusToDz:()=> 'Brief Received'
   });
   c.window=c;
