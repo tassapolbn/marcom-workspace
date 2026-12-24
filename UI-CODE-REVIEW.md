@@ -1,3 +1,34 @@
+# UX tidy-up — 24 October 2026
+
+The plan is in `PLAN.md`; steps 1 to 24 are done. `README.md` section 9 describes the new layout.
+
+Fixed:
+- **Forms:** typed-in dialogs no longer close on an outside click, and new tasks keep a draft.
+- **Overview:** each "today" number shows once. Four people cards became Team today, and less-used cards are folded into Resources & more. At 1280 x 860 the page is about 2.7 screens, down from 6.7.
+- **Event Board:** shows open tasks only. It no longer re-renders while an Assign dropdown is open.
+- **Event countdown:** deletes in one click with Undo. Older per-member events are now deleted and saved in their own collection; before, the delete silently did nothing.
+- **Add Task:** shorter. Design requests no longer repeat fields, and Category offers MARCOM types.
+- **Member tabs:** widgets start folded and show their key numbers. Tablets and phones get a drawer, and the two calendars are one.
+- **Motion:** shared fold motion, and dropdowns fade out as well as in.
+- **Look:** calmer design tokens in `assets/workspace-ui.css`.
+- **Live site:** project files are hidden.
+
+Follow-up, steps 16 to 19, on the same day:
+- Codex reviewed steps 8 to 15, and its seven findings were fixed.
+- P1 is resolved: tracking now needs the request number and the email together.
+- P2 is resolved: impossible dates and times are refused with a message on each field.
+- 84 dead CSS rules were removed.
+
+Follow-up 2, steps 20 to 24, on the same day:
+- Team Announcements are the first thing on the Overview, under the payday strip.
+- Light mode: every text reaches 4.5:1. The Boss board's selected filter had been white on white
+  since September, and the Request Centre's Submit Request button was white on gold after the design refresh.
+- Dark mode: the same check; the Move dropdown on task cards had been almost invisible.
+- Phones: the Overview no longer scrolls sideways at 375 px, Add Task's buttons fit, iPhones no longer
+  zoom into fields, and small buttons and labels are bigger.
+
+Still open: an emailed one-time code for tracking (once email sending is set up), and folding the older inline style layers into `workspace-ui.css`.
+
 # UI and code review — 6 September 2026
 
 The app's main interaction defects can be improved without changing its familiar

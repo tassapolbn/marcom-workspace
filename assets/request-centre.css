@@ -65,7 +65,7 @@ body.request-mode #rc-root .rc-form-head {flex-wrap:wrap;gap:12px;}
 body.request-mode #rc-root .rc-back {width:44px;height:44px;}
 body.request-mode #rc-root .rc-lead {background:#fff3d4;color:#624400;border:1px solid #F0B323;font-size:.875rem;padding:16px;}
 body.request-mode #rc-root .rc-lead i {color:#825a00;}
-body.request-mode #rc-root .rc-submit-btn {background:#F0B323!important;background-image:none!important;color:#003057;min-height:52px;font-size:1rem;min-width:0;}
+body.request-mode #rc-root .rc-submit-btn {background:#F0B323!important;background-image:none!important;color:#003057!important;min-height:52px;font-size:1rem;min-width:0;}
 body.request-mode #rc-root .rc-submit-btn:hover {background:#ffd16b!important;}
 body.request-mode #rc-root #rc-form>.rc-note {color:#e3edf5;}
 body.request-mode #rc-root #rc-step-err {color:#8d2118!important;background:#fff0ee;padding:14px 16px;border-radius:12px;}
@@ -86,3 +86,7 @@ body.request-mode #rc-root .rc-lang button:focus-visible {outline:2px solid #fff
   body.request-mode #rc-root .rc-link-row {flex-wrap:wrap;}
   body.request-mode #rc-root .rc-link-row .form-input {min-width:0;flex:1 1 180px;}
 }
+.rc-field-msg{margin-top:5px;font-size:12px;font-weight:600;color:#b42318;}
+html.dark .rc-field-msg{color:#ffb4a8;}
+.t24.rc-err select{border-color:#b42318!important;box-shadow:0 0 0 3px rgba(180,35,24,.12);}
+html.dark .t24.rc-err select{border-color:#ffb4a8!important;}

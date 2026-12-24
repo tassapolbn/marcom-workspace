@@ -55,16 +55,48 @@ function fixtureBootstrap() {
     docs.set(member + '_notes/sample', { title: 'Campaign checklist', content: 'Confirm artwork, review Thai copy, and check all event dates.', createdAt: Timestamp.now() });
     docs.set(member + '_links/sample', { title: 'Brand guidelines', url: '#preview-brand', category: 'Resources', createdAt: Timestamp.now() });
   }
+  [
+    ['School Open Day', 'Prepare welcome packs', 'pending', '', 2],
+    ['School Open Day', 'Approve the campaign', 'in-progress', 'boss', 1],
+    ['School Open Day', 'Design the invitation', 'waiting', 'dew', 3],
+    ['School Open Day', 'Book event photography', 'on-hold', 'o', 4],
+    ['School Open Day', 'Publish registration form', 'done', 'junior', -2],
+    ['School Open Day', 'Confirm the venue', 'done', 'boss', -1],
+    ['School Open Day', 'Print extra banners', 'canceled', 'dew', 5],
+    ['Christmas Fair', 'Design fair posters', 'done', 'dew', -5],
+    ['Christmas Fair', 'Photograph the stalls', 'done', 'o', -4],
+    ['Christmas Fair', 'Send the fair recap', 'done', 'junior', -3],
+    ['Sports Day', 'Prepare the sports schedule', 'pending', 'boss', 14],
+    ['Sports Day', 'Plan sports photography', 'in-progress', 'o', 18],
+  ].forEach(([eventLabel, title, status, owner, offset], i) => {
+    docs.set('event_tasks/preview-evt-' + (i + 1), {
+      topic: title, title, status, priority: i === 0 ? 'high' : 'normal', dueDate: date(offset),
+      eventLabel, owner, assignees: owner ? [owner] : [],
+      createdBy: 'preview@example.test', createdAt: Timestamp.now(),
+    });
+  });
   /* One open Director request, so the card panel and the bell group are visible here. */
   docs.set('director_notes/preview-request', { status: 'new', taskKey: 'boss_tasks/sample-1',
     taskColl: 'boss_tasks', taskId: 'sample-1', taskTopic: 'Prepare the September newsletter',
     action: 'deadline', actionLabel: 'Needs to be done by', sentence: 'Needs to be done by 20 Sept 2026',
     value: '2026-09-20', note: 'Before the parent evening, please.', from: 'Khun Miki',
     owners: ['boss'], source: 'team-board', createdAtIso: new Date().toISOString(), createdAt: Timestamp.now() });
-  docs.set('acl/preview@example.test', { role: 'admin', workspace: null, disabled: false });
+  /* ?role=designer|media|junior signs in as that member instead of the admin. */
+  const previewRole = ['designer', 'media', 'junior'].includes(new URLSearchParams(location.search).get('role')) ? new URLSearchParams(location.search).get('role') : 'admin';
+  docs.set('acl/preview@example.test', { role: previewRole, workspace: null, disabled: false });
   docs.set('dept_settings/team', { names: { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' } });
   docs.set('boss_settings/theme', { color: '#4B8FD0', textColor: 'auto' });
   docs.set('school_events/open-day', { title: 'School Open Day', name: 'School Open Day', date: date(7), category: 'School Event', color: '#4B8FD0', notes: 'Synthetic visual QA event' });
+  /* Events coloured the way the team colours theirs: a fill with its own text
+     colour (white, cream or dark), and one light colour with no text colour.
+     Without them the checks never see an event's chosen colours (step 44). */
+  [['teacher-day', 'Teacher Day', 4, '#e6a417', '#16202e'], ['sports-day', 'Sports Day', 21, '#d6336c', '#ffffff'],
+    ['book-week', 'Book Week', 25, '#0d9488', ''], ['alumni-reunion', 'Alumni Reunion', 42, '#556b2f', '#fdf3da'],
+  ].forEach(([id, name, offset, color, textColor]) => docs.set('school_events/' + id,
+    { title: name, name, date: date(offset), category: 'School Event', color, textColor, notes: 'Synthetic visual QA event' }));
+  /* Two of Boss's tasks linked to coloured events, so their labels are checked too. */
+  Object.assign(docs.get('boss_tasks/sample-0'), { eventId: 'open-day' });
+  Object.assign(docs.get('boss_tasks/sample-1'), { eventId: 'sports-day', eventName: 'Sports Day' });
   docs.set('dept_settings/announcements', { items: [{ id: 'preview', title: 'September planning', text: 'Coordinate the next campaign with your team.', body: 'Coordinate the next campaign with your team.', author: 'Boss', createdAt: Date.now() }] });
   function docSnapshot(key) {
     return { id: key.split('/').at(-1), ref: new Ref(key, true), exists: docs.has(key), metadata: { fromCache: false, hasPendingWrites: false }, data: () => docs.get(key), get: field => docs.get(key)?.[field] };
@@ -116,7 +148,11 @@ function fixtureBootstrap() {
   firestore.Timestamp = Timestamp;
   firestore.FieldValue = { serverTimestamp: () => Timestamp.now(), delete: () => null, increment: value => value, arrayUnion: (...values) => values, arrayRemove: () => [] };
   const user = { uid: 'local-preview', email: 'preview@example.test', displayName: 'Preview', getIdToken: async () => 'local-preview' };
-  const authState = { currentUser: user, onAuthStateChanged(fn) { const id = setTimeout(() => fn(user), 0); return () => clearTimeout(id); }, setPersistence: async () => {}, signOut: async () => {}, signInWithPopup: async () => ({ user }), signInWithEmailAndPassword: async () => ({ user }) };
+  /* ?auth=out starts signed out; ?authDelay=<ms> slows the session check. */
+  const fixtureParams = new URLSearchParams(location.search);
+  const authUser = fixtureParams.get('auth') === 'out' ? null : user;
+  const authDelay = Math.max(0, Number(fixtureParams.get('authDelay')) || 0);
+  const authState = { currentUser: authUser, onAuthStateChanged(fn) { const id = setTimeout(() => fn(authUser), authDelay); return () => clearTimeout(id); }, setPersistence: async () => {}, signOut: async () => {}, signInWithPopup: async () => ({ user }), signInWithEmailAndPassword: async () => ({ user }) };
   const auth = () => authState;
   auth.Auth = { Persistence: { LOCAL: 'LOCAL', SESSION: 'SESSION' } };
   auth.GoogleAuthProvider = class { setCustomParameters() {} };
@@ -127,10 +163,13 @@ function fixtureBootstrap() {
     localStorage.removeItem('bb_dark'); localStorage.removeItem('uxp_sal'); localStorage.removeItem('uxp_sb_collapsed');
     sessionStorage.setItem('preview-initialized', '1');
   }
+  /* ?theme=light opens in light mode even on a fresh session (the app defaults to dark). */
+  if (params.get('theme') === 'light') localStorage.setItem('bb_dark', '0');
   window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (params.get('theme') === 'dark') document.documentElement.classList.add('dark');
-    const tab = params.get('tab') || 'boss';
-    if (typeof window.switchTab === 'function') window.switchTab(tab);
+    /* Only an explicit ?tab= moves the preview; otherwise the app opens where it really would. */
+    const tab = params.get('tab');
+    if (tab && typeof window.switchTab === 'function') window.switchTab(tab);
     window.dispatchEvent(new Event('preview-ready'));
   }, 600));
   window.previewReport = function() {
@@ -194,7 +233,7 @@ const server = http.createServer(async (request, response) => {
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
       return response.end(html);
     }
-    if (/^\/assets\/[\w.-]+$/.test(url.pathname) || url.pathname === '/site.webmanifest') {
+    if (/^\/assets\/(?:brand\/)?[\w.-]+$/.test(url.pathname) || url.pathname === '/site.webmanifest') {
       const filepath = path.join(root, url.pathname.slice(1));
       const mime = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' }[path.extname(filepath)] || 'application/octet-stream';
       response.setHeader('Content-Type', mime); return response.end(await fs.readFile(filepath));

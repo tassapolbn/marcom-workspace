@@ -12,7 +12,10 @@ and Video Editor), Eye (Junior Events Coordinator).
 | Path | Purpose |
 |---|---|
 | `index.html` | The whole application (internal workspace + public Request Centre) |
-| `assets/` | Static images (the support staff calendar was moved out of the HTML, saving ~650 KB per visit) |
+| `assets/` | Static images (the support staff calendar was moved out of the HTML, saving ~650 KB per visit) and the small UI helpers listed in section 9 |
+| `assets/workspace-ui.css` | Shared styles loaded after every inline layer, ending with the design tokens (radius, spacing, type, canvas, cards, controls) |
+| `assets/sheet-sync.js` | Which card field goes in which Google Sheet column |
+| `google-apps-script/marcom-sheet-sync.gs` | The Google Sheet link script; see [SHEET-SETUP.md](google-apps-script/SHEET-SETUP.md) |
 | `netlify/functions/submit-request.js` | Public request submission endpoint (validation, sanitising, rate limiting, honeypot, server request number, task auto-creation, failure log, optional email notifications) |
 | `netlify/functions/request-status.js` | Secure status lookup by requester email, returns a minimal summary only |
 | `netlify/functions/team-board.js` | The Director's board page (`/team-board?token=...`), server rendered |
@@ -21,7 +24,8 @@ and Video Editor), Eye (Junior Events Coordinator).
 | `netlify/functions/lib/admin.js` | Shared Firebase Admin bootstrap and helpers |
 | `firestore.rules` | Least-privilege Firestore rules (deploy AFTER the site, see below) |
 | `tests/rules.test.mjs` | Emulator tests for every role |
-| `netlify.toml`, `firebase.json`, `package.json` | Build and tooling configuration |
+| `netlify.toml`, `firebase.json`, `package.json` | Build and tooling configuration. `netlify.toml` also hides every non-app file from the live site |
+| `CLAUDE.md`, `PLAN.md` | How Claude and Codex work on this project, and the current plan with its ticked steps |
 
 ## 1. Put the project on GitHub
 
@@ -66,7 +70,7 @@ function needs a Firebase service account:
 2. Set the environment variable above; trigger a redeploy.
 3. Test the Request Centre: submit a test request at `<site>?request=1`,
    confirm it appears in the workspace and the task is created, and test the
-   tracker with the requester's email address.
+   tracker with the requester's email address and the request number.
 4. ONLY THEN deploy the new rules:
    `npx firebase deploy --only firestore:rules` (or paste `firestore.rules`
    into Firebase Console -> Firestore -> Rules).
@@ -92,8 +96,11 @@ email/password, they must verify their email address first.
 - The public page has NO direct database access. Rules deny unauthenticated
   reads and writes everywhere; the Netlify Function validates and writes with
   the Admin SDK.
-- Request tracking uses the requester's email address and returns only a
-  minimal status summary.
+- Request tracking needs the request number and the requester's email
+  address together, and returns only a minimal status summary for those
+  requests. Requests sent from the same device list automatically.
+- Request dates and times are checked on the server (real calendar dates,
+  real 24-hour times, and an end after the start for photography).
 - Every collection is explicitly matched or whitelisted; unknown collections
   are denied, including for the admin.
 - ACL: users read only their own record; only the admin lists or edits users.
@@ -223,3 +230,204 @@ menu and the server validation both read that one list.
 - Phased refactor of `index.html` into modules (shell, auth, data, features).
 - Boss dashboard upgrades (workload, overdue, capacity) per the improvement
   plan.
+
+## 9. Workspace layout (October 2026 tidy-up)
+
+**Overview**, top to bottom:
+
+- Team Announcements first, right under the payday strip and above the
+  greeting: full width and always open. On wide screens the newest three sit
+  side by side (two on tablets, stacked on phones); pinned ones come first, and
+  New opens the composer.
+- One row of five tiles: Overdue, Due today, Next 7 days, New requests and
+  Meetings today. Each number appears once on the page. The three task tiles
+  filter Upcoming Deadlines, which has All / Overdue / Today / 7 days pills.
+- Main column: Upcoming Deadlines, the Event Board, then the Master Calendar.
+  The Event Board shows open shared tasks only, folded by event and sorted by
+  what is due next, with a Show completed switch.
+- Side column: Team today, Event Countdown, Request Centre, then watermark
+  deletions (only when one is due within 3 days). Team today replaces the old
+  availability, "who is free", workload and leave cards.
+- A folded **Resources & more** section holds Resources (tabs for department
+  links, brand guidelines and the asset library), Today's Menu, Recent Team
+  Activity and the Support Staff Calendar preview. It remembers whether it was
+  left open.
+- `ovLayout()` in the Overview script keeps every card in its slot, including
+  cards other scripts add later, and moves only the cards that are out of
+  place.
+
+**Member tabs:**
+
+- Side widgets start folded on a first visit. Each header shows its key
+  number, so the list fits on one screen.
+- On desktop the sidebar slides away to an icon rail. On tablets and phones it
+  opens as a drawer from the Widgets button.
+- Google Calendar and Upcoming Events are one Calendar widget, with Month and
+  Upcoming views.
+- The header chips (Active, Due Soon, Done) filter the board.
+- The light/dark switch and Settings are in the "..." menu. Each device
+  remembers the choice; dark is the default until someone picks light.
+
+**Forms and events:**
+
+- A dialog the user has typed into does not close on an outside click.
+  Closing the task or event form asks "Discard your changes?".
+- A new task keeps a draft in the browser, and the next Add Task offers to
+  restore it.
+- Add Task starts short: description and More details open on demand.
+- Design requests ask for the status, the requester and the campaign once.
+- Event countdowns delete in one click, with Undo, or after one question if
+  the event holds work. Past events fold away, with Clear past events.
+
+**Readability and phones:**
+
+- Every text reaches the 4.5:1 contrast standard in light and dark mode.
+  `tests/ui-contrast.test.mjs` checks each colour pair that was fixed.
+- On screens up to 640 px, filter pills and small buttons are at least 36 px
+  tall (task card dropdowns 32 px) and no text is smaller than 11 px. The
+  Overview and Add Task fit a 360 px phone without sideways scrolling.
+- iPhones and iPads do not zoom into a field when it is tapped: a small script
+  next to the viewport tag adds `maximum-scale=1` on iOS only, and pinch-zoom
+  still works. `tests/ui-mobile.test.mjs` covers it.
+
+**Small helpers in `assets/`:**
+
+| File | Purpose |
+|---|---|
+| `ui-motion.js` | One fold and unfold animation, and the dropdown helper. Both respect reduced motion |
+| `ui-dialogs.js` | Background-click protection and the discard question |
+| `task-draft.js` | New-task drafts |
+| `event-board.js` | Grouping and sorting for the Event Board |
+| `widget-summary.js` | Key numbers in widget headers |
+| `sheet-sync.js` | Google Sheet columns for each member's tab; tested in `tests/ui-sheet-sync.test.mjs` |
+
+Each helper has a matching `tests/ui-*.test.mjs` file.
+
+**Live site:** `netlify.toml` returns "not found" for the plans, README,
+review notes, rules, package files, tests, Apps Script and function sources.
+A test fails if a new top-level file is added without a rule.
+
+## 10. Google Sheet link (November 2026)
+
+Once the link is set up, a new card is also added as one row in its owner's
+tab of the team's **Marketing & Communications Tracker** sheet: **Boss**,
+**Dew**, **O** or **Eye**. A shared card gets a row in **every** assigned
+person's tab, each in that tab's own columns and words (plan 10); the card
+remembers them as `sheetRows`, one entry per person (older cards keep the
+single `sheetRow`, which is still understood). A shared card with nobody
+assigned gets no row. Cards that existed before the link was set up are not
+copied automatically: the card button and Refresh all (below) send them.
+
+Editing a linked card updates each of its rows, and only the cells that changed.
+This includes the form, the status menu, Dew's design stage, the done tick and
+Undo. Someone added to a shared card gets a row; someone taken off gets their
+row's Status set to their tab's cancel word. Deleting the card sets every row's
+Status to that tab's cancel word: **Canceled**, **CANCELLED** or **Cancel**.
+Undo puts the status back. **When a card is completed, reopened, deleted or
+restored, the Status follows the app without asking**, in every row, even if
+someone changed it in the sheet. Task rows are never deleted.
+
+Every other tab is never touched. The script only accepts the four tab names.
+It never writes headings or overwrites formula cells. New rows go under the
+last task. Dew's tab runs newest first, so its new rows go right under the
+newest tasks at the top. Empty spacers and rows with only formulas do not count
+as tasks. The script inserts a fresh row so the sheet's table grows with it.
+It copies row formulas shared by neighbouring rows, such as Dew's Duration and
+O's watermark date.
+
+**Nothing in the sheet is overwritten without asking (Boss's rule, plan 9).**
+Before changing a cell, the script looks at what is there. It writes only into
+an empty cell, a cell that already holds the new value, or a cell that still
+holds what the app wrote before (the app sends that as `expect`). If someone
+typed something else, nothing is written: the app shows the difference
+("sheet ..., card ...") with **Update the sheet** and **Keep the sheet**, and
+only "Update" overwrites those cells (`force`). A field emptied in the app never
+blanks a cell on its own. Rows are never deleted.
+
+**The Google Sheet button on each card** (after Calendar, shown while the link
+is on) adds an old card or refreshes one already in the sheet. When the same
+task is typed once in the owner's tab (same name, and the same due date when
+both have one), the card is linked to that row instead of being added twice;
+several rows with that name are left for a person to sort out.
+
+**Refresh all** (Settings > Google Sheet link, Boss only) compares open cards and
+cards already in the sheet with the sheet, in batches of 25. It shows what would
+change first (to add, to link, to update, already matching, need a look, rows of
+deleted cards) and writes nothing until **Apply**. It works per card and
+person, so shared cards that were only in their first person's tab get their
+missing rows. Differences are listed unticked, except the Status of a card that
+is done in the app, which is ticked; only ticked cells are overwritten. Rows the
+app added for cards that were later deleted, and rows of people taken off a
+card, are listed ticked and get Status Canceled; rows typed by hand are never
+touched. The script actions behind these are `sync` and `sweep`, both with a
+check mode that writes nothing; both work on one person's tab at a time.
+
+**What goes in each column:**
+
+| Tab | Sheet columns and card values |
+|---|---|
+| Boss | Event = event name; Task = title; Status = status; Due Date = due date; Assigned by = assigned by; Note = Description and Notes |
+| Eye | Event, Task, Status and Due date = as Boss; Event owner = assigned by; Notes = Description and Notes |
+| Dew | Assigned by = assigned by (or the design requestor); Task = title; Priority = High, Medium or Low; Due date = due date; Status = design stage or general status; Details Provided = Description; Additional Details = Notes |
+| O | Task = title; Time = shoot start - end; Assigned by = assigned by; Status = status; Date = shoot date; Due Date = due date; Photo - FIle Location = shoot location; FIle Location = file location |
+| O (continued) | Notes = "ส่งเมลแล้ว" when Mail sent is ticked, otherwise empty; Media = Photo, Video or Photo&VDO for Photos, Videos or Both; Upload date = upload date; Watermark deleting date = watermark date, unless the cell has a formula |
+
+Event name comes from the shared card label, event picker, O's event or Dew's
+brand. Dates are written as real dates. Dew's Estimate Time, Start and Finish
+are left for Dew; Duration keeps its formula. O's Watermark is left for O.
+
+**Status words per tab:**
+
+| App | Boss and Eye | O | Dew (general card) |
+|---|---|---|---|
+| Pending | Not started | Not started | Ready to do! |
+| In Progress | In progress | In progress | In progress |
+| Waiting | Waiting for approval | Blocked | Waiting for response |
+| On Hold | On hold | Blocked | " Hold" (leading space) |
+| Done | Completed | Completed | Completed |
+| Canceled | Canceled | CANCELLED | Cancel |
+
+Dew's design stage supplies the status while the card is Pending, In Progress
+or Waiting: Waiting for Brief → Information needed; Brief Received → Ready to
+do!; In Progress → In progress; Review → Waiting for response; Revision
+Required → Edit; Approved → "File Prepared " (trailing space); Delivered →
+Completed. On Hold, Done and Canceled use the table above.
+
+**Setting it up:** follow [google-apps-script/SHEET-SETUP.md](google-apps-script/SHEET-SETUP.md).
+Boss pastes the Web app URL and secret in **Settings > Google Sheet link**,
+tests the connection, then clicks **Save**. They are stored in
+`dept_settings/sheetsync`: everyone in the team reads, only the admin writes,
+so no rule change is needed. **Test connection** lists the four tabs, their
+headings and whether the script can write there. The script must run from a
+Google account that can edit all four tabs. O's tab is protected.
+
+**Keeping it safe:** text that starts with `=`, `+`, `-` or `@`, or looks like a
+number, is stored as plain text. Nothing typed in the app or the public Request
+Centre can become a formula through the link. Treat the URL and secret together
+like a key and keep them private. The script refuses to work with its sample
+secret. This repository is public, so the sheet's ID and the secret are never
+committed. A test copy of the sheet should not be shared as "anyone with the
+link can edit".
+
+**Which sheet:** the sheet's ID lives only in the Apps Script project
+(`SPREADSHEET_ID`), never in this public repository. To change sheets, change
+it there. Choose **Deploy > Manage deployments > pencil icon > Version:
+New version > Deploy**. The URL stays the same. Press **Test connection** in
+Settings and check all four tabs' headings and write access. Heading matching
+ignores emoji, capitals and punctuation. If a column is renamed to something
+else, that column is skipped until `assets/sheet-sync.js` is updated. Each tab
+still needs a Task heading so the script can find its heading row.
+
+**Tests:** `tests/ui-sheet-script.test.mjs` runs the script against a fake
+Google Sheet shaped like the real tabs. `tests/ui-sheet-sync.test.mjs` checks
+columns and status words. `tests/ui-sheet-link.test.mjs` and
+`tests/ui-sheet-edit.test.mjs` check the app side.
+`tests/ui-sheet-request.test.mjs` checks server-created Request Centre cards.
+`tests/ui-sheet-refresh.test.mjs` and `tests/ui-sheet-refresh-all.test.mjs`
+check the card button and Refresh all.
+Run them with the rest of the UI checks using `npm run test:ui`.
+
+Request Centre cards created by the server are sent too:
+`netlify/functions/submit-request.js` reads the same settings and sends the new
+Dew or O card after creating it. A sheet problem never fails the request and
+is recorded in `rc_failures` (stage `sheet-link`) for Boss to follow up.

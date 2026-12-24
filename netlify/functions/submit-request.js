@@ -4,6 +4,8 @@
    the assigned task with the Admin SDK, and records any automation failure. */
 const crypto = require('crypto');
 const { admin, getDb, rateLimited, json, clientIp } = require('./lib/admin');
+const { scheduleErrors } = require('./lib/request-validation');
+const { sendCardToSheet } = require('./lib/sheet-link');
 
 const TYPES = {
   design: { label: 'Graphic Design Request', short: 'Graphic Design', ws: 'dew',
@@ -15,8 +17,6 @@ const TYPES = {
 const LONG = new Set(['purpose', 'wording', 'instructions', 'comments', 'moments', 'deliverablesText']);
 const SHORT_MAX = 300, LONG_MAX = 5000, NAME_MAX = 120;
 const ARRAY_FIELDS = new Set(['photoTypes', 'deliverables', 'usage']);
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^\d{2}:\d{2}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CTRL_RE = new RegExp('[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]', 'g');
 
@@ -113,7 +113,7 @@ async function notify(refNo, T, d) {
     if (d.email) {
       await send([d.email], 'MARCOM received your request ' + refNo,
         'Dear Khun ' + (d.reqName || '') + ',\n\nThank you for your ' + T.short.toLowerCase() +
-        ' request. Your request number is ' + refNo + '.\nTo check the progress at any time, open the Request Centre page and enter this email address under Track My Requests. Please quote the number above if you contact the MARCOM team about this request.\n\nMARCOM Team, HeadStart International School Phuket');
+        ' request. Your request number is ' + refNo + '.\nTo check the progress at any time, open the Request Centre page and enter this email address and the request number above under Track My Requests. Please quote the number above if you contact the MARCOM team about this request.\n\nMARCOM Team, HeadStart International School Phuket');
     }
   } catch (e) { /* notifications must never fail the submission */ }
 }
@@ -138,9 +138,8 @@ exports.handler = async (event) => {
   const missing = T.required.filter(k => !d[k]);
   if (missing.length) return json(400, { ok: false, error: 'Missing required fields: ' + missing.join(', ') });
   if (!EMAIL_RE.test(d.email)) return json(400, { ok: false, error: 'Invalid email address' });
-  if (!DATE_RE.test(d.deadline)) return json(400, { ok: false, error: 'Invalid deadline date' });
-  if (d.eventDate && !DATE_RE.test(d.eventDate)) return json(400, { ok: false, error: 'Invalid event date' });
-  for (const tk of ['startTime', 'endTime']) if (d[tk] && !TIME_RE.test(d[tk])) d[tk] = '';
+  const fieldErrors = scheduleErrors(body.type, d);
+  if (Object.keys(fieldErrors).length) return json(400, { ok: false, error: 'Please check the highlighted fields.', fields: fieldErrors });
 
   let db;
   try { db = getDb(); } catch (e) { console.error(e); return json(500, { ok: false, error: 'Service not configured' }); }
@@ -170,9 +169,10 @@ exports.handler = async (event) => {
 
   /* Auto-create the task for the assigned team member. A failure here must not
      lose the request: it is logged to rc_failures for Boss to follow up. */
+  let task, taskRef;
   try {
     const title = (d.eventName || 'Request') + ': ' + (body.type === 'design' ? ('Design ' + (d.designType || 'Artwork')) : 'Photography Coverage');
-    const task = {
+    task = {
       topic: title.slice(0, 300),
       description: buildBrief(T, d, refNo),
       dueDate: d.deadline || '', status: 'pending', priority: 'medium', category: '',
@@ -190,7 +190,7 @@ exports.handler = async (event) => {
     if (body.type === 'photo') {
       task.mdEvent = d.eventName || ''; task.mdLocation = d.venue || ''; task.mdCategory = 'Photos';
     }
-    const taskRef = await db.collection(T.ws + '_tasks').add(task);
+    taskRef = await db.collection(T.ws + '_tasks').add(task);
     await db.collection('requests').doc(reqRef.id).update({ taskId: taskRef.id });
   } catch (e) {
     console.error('task automation failed', e);
@@ -203,7 +203,24 @@ exports.handler = async (event) => {
     } catch (e2) { console.error('failure log failed', e2); }
   }
 
-  try { await notify(refNo, T, d); } catch (e) { /* never fail the submission */ }
+  async function sheetStep() {
+    if (!taskRef) return;
+    try {
+      await sendCardToSheet({ db, who: T.ws, cardId: taskRef.id, task, taskRef });
+    } catch (e) {
+      try {
+        await db.collection('rc_failures').add({
+          refNo, requestId: reqRef.id, stage: 'sheet-link',
+          error: String((e && e.message) || e).slice(0, 1000),
+          createdAtIso: nowIso, createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (e2) { console.error('failure log failed', e2); }
+    }
+  }
+  async function notifyStep() {
+    try { await notify(refNo, T, d); } catch (e) { /* never fail the submission */ }
+  }
+  await Promise.all([sheetStep(), notifyStep()]);
 
   return json(200, { ok: true, refNo });
 };

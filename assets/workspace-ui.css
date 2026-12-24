@@ -13,8 +13,7 @@ html.dark .tab-nav .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o
   color:#fff!important;border-bottom-color:#f0b323!important;background:rgba(255,255,255,.13)!important;
 }
 .tab-nav .tab-btn:not(.a-active){border-bottom-color:transparent!important;}
-.icon-btn{color:var(--muted);}
-.kb-empty{opacity:1;}
+
 .salary-dock .sal-cell-label i{color:currentColor;-webkit-text-fill-color:currentColor;}
 .salary-dock .sal-cell-sub i{color:inherit;}
 
@@ -30,7 +29,7 @@ html.dark .tab-nav .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o
 .two-col>*{min-width:0;}
 .stats-row{grid-template-columns:repeat(3,minmax(0,1fr));}
 .stat-box{min-width:0;}
-.sub-nav{overflow-x:auto;}
+
 .sub-tab{white-space:nowrap;}
 .member-head-text{min-width:0;overflow-wrap:anywhere;}
 .task-actions{flex-wrap:wrap;max-width:100%;}
@@ -46,7 +45,6 @@ html.dark .tab-nav .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o
 }
 @media(max-width:1100px){
   .salary-dock .salary-strip{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);gap:14px 20px;}
-  .salary-dock .sal-cell-prog{grid-column:2 / -1;}
   .salary-dock #sal-badge{grid-column:1;grid-row:2;text-align:center;}
   .salary-dock .salary-badge{padding:6px 9px;}
 }
@@ -66,17 +64,16 @@ html.dark .tab-nav .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o
   .salary-dock .sal-ring{width:64px;height:64px;}
   .salary-dock .salary-days-big{font-size:25px;}
   .salary-dock .sal-cell:nth-of-type(5){grid-column:2;grid-row:2;}
-  .salary-dock .sal-cell-prog{grid-column:1 / -1;grid-row:3;}
   .salary-dock .salary-badge{font-size:10px;padding:5px 7px;}
-  .sub-nav{gap:4px;padding:5px;}
-  .sub-tab{flex:0 0 auto;min-height:42px;padding:9px 12px;}
+  .sub-nav{gap:4px;}
+
   .stats-row{gap:8px;}
   .stat-box{padding:14px 10px;flex-direction:column;align-items:flex-start;gap:8px;}
   .stat-main{flex-direction:column;align-items:flex-start;gap:4px;}
   .stat-num{font-size:26px;}
   .stat-desc{max-width:100%;margin-left:0;text-align:left;font-size:11px;}
   .stat-ic{width:32px;height:32px;font-size:18px;}
-  .member-head{padding:14px;gap:10px;}
+  .member-head{gap:10px;}
   .member-head-stats{justify-content:flex-start;margin-left:0;}
   .widget-head{flex-wrap:wrap;gap:8px;}
   .widget-head .cal-nav-mini{margin-left:auto;}
@@ -100,7 +97,7 @@ html.dark .tab-nav .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o
 #panel-overview .ov-cal-grid .cal-day:not(.empty):hover{border-color:var(--gray-mid);}
 #panel-overview .ov-cal-grid .cal-day.today{background:var(--navy);color:#fff;}
 #panel-overview .ov-cal-grid .cal-day.sel{outline:2px solid var(--focus-ink);outline-offset:-2px;}
-#panel-overview .ov-cal-grid .cal-day.today.sel{outline-color:var(--gold);}
+
 #panel-overview .ov-cal-grid .ov-dots{height:6px;margin-top:4px;gap:3px;}
 #panel-overview .ov-cal-grid .cal-day.today .ov-cd{background:#fff;}
 html.dark #panel-overview .ov-calendar-card .ov-cd-dl{background:#9bd6ff;}
@@ -109,7 +106,6 @@ html.dark #panel-overview .ov-calendar-card .ov-cd-dl{background:#9bd6ff;}
   margin:0;padding:20px;border:1px solid var(--border);border-radius:16px;
   background:var(--gray-light);min-width:0;
 }
-#panel-overview .ov-agenda-eyebrow{font-size:10px;letter-spacing:1px;font-weight:700;color:var(--muted);margin-bottom:8px;}
 #panel-overview .ov-cal-detail-title{font-size:18px;letter-spacing:0;text-transform:none;color:var(--text);margin-bottom:4px;}
 #panel-overview .ov-agenda-count{font-size:12px;color:var(--muted);margin-bottom:16px;}
 #panel-overview .ov-agenda-items{max-height:260px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
@@ -177,4 +173,2047 @@ html.dark #panel-overview .ov-calendar-card .ov-cd-dl{background:#9bd6ff;}
     transition-delay:0s!important;scroll-behavior:auto!important;
   }
   .btn:not(:disabled):active,.modal-close:not(:disabled):active{transform:none;}
+}
+@keyframes ui-shake{
+  0%,100%{transform:translateX(0);}
+  20%,60%{transform:translateX(-6px);}
+  40%,80%{transform:translateX(6px);}
+}
+.modal.ui-shake{animation:ui-shake .36s ease-in-out;}
+@media(prefers-reduced-motion:reduce){
+  .modal.ui-shake{animation:none;transform:none;outline:2px solid var(--muted);outline-offset:2px;}
+}
+.task-draft-banner{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:10px 12px;margin-bottom:14px;border-radius:12px;font-size:13px;
+  background:rgba(230,164,23,.12);border:1px solid rgba(184,134,11,.35);color:var(--text);
+  animation:task-draft-in 180ms ease-out;
+}
+.task-draft-banner>button:first-of-type{margin-left:auto;}
+html.dark .task-draft-banner{background:rgba(240,179,35,.14);border-color:rgba(240,179,35,.35);}
+@keyframes task-draft-in{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+/* Shared dropdown surfaces and discrete enter/exit motion. */
+.ui-menu{
+  position:absolute;background:var(--surface);border:1px solid var(--border);
+  padding:6px;min-width:200px;z-index:640;display:none;
+}
+.ui-menu.open{display:block;}
+.ui-menu-item{
+  display:flex;align-items:center;width:100%;gap:10px;padding:9px 12px;border-radius:10px;
+}
+.ui-menu-item:hover,.ui-menu-item:focus-visible{background:var(--gray-light);}
+@supports(transition-behavior:allow-discrete){
+  :is(.ui-menu,#uxp-more-panel,#uxp-bell-panel){
+    opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;
+    transition:opacity 140ms ease-in,transform 140ms ease-in,display 140ms ease-in allow-discrete;
+  }
+  :is(.ui-menu,#uxp-more-panel,#uxp-bell-panel).open{
+    opacity:1;transform:none;animation:none;
+    transition-duration:200ms;transition-timing-function:cubic-bezier(.2,.8,.2,1);
+  }
+  :is(.ui-menu,#uxp-more-panel,#uxp-bell-panel):not(.open){pointer-events:none;}
+  @starting-style{
+    :is(.ui-menu,#uxp-more-panel,#uxp-bell-panel).open{opacity:0;transform:translateY(-6px) scale(.98);}
+  }
+}
+
+/* Event countdown deletion and folded past events. */
+.ev-chip{position:relative;}
+.ev-chip-date,.ev-chip-name{padding-right:23px;}
+.ev-chip-del{
+  position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;flex-shrink:0;
+  display:inline-flex;align-items:center;justify-content:center;border-radius:50%;
+  background:var(--surface);border:1px solid var(--border);color:var(--muted);
+  cursor:pointer;opacity:0;transition:opacity 120ms;
+}
+.ev-chip:hover .ev-chip-del,.ev-chip:focus-within .ev-chip-del,
+.ev-tl-item:hover .ev-chip-del,.ev-tl-item:focus-within .ev-chip-del{opacity:1;}
+.ev-chip-del:hover{background:var(--danger-light);color:var(--danger);}
+.ev-chip-del:focus-visible{outline:2px solid var(--danger);outline-offset:2px;}
+.ev-tl-item>.ev-chip-del{position:static;margin-left:auto;}
+.ev-tl-item{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;}
+.ev-tl-date,.ev-tl-name,.ev-tl-cd{grid-column:1;}
+.ev-tl-item>.ev-chip-del{grid-column:2;grid-row:1 / 4;align-self:start;}
+.ev-past-toggle{
+  display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 10px;
+  border:1px solid var(--border);border-radius:99px;background:var(--surface);
+  color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;
+}
+.ev-past-toggle i{transition:transform 200ms;}
+.ev-past-toggle[aria-expanded="true"] i{transform:rotate(180deg);}
+.ev-past{margin-top:10px;}
+.ev-past.ev-past-closed{display:none;}
+.ev-chip-past{opacity:.72;}
+.ev-chip-past:hover{opacity:1;}
+.ev-past-clear{
+  margin-top:10px;padding:5px 8px;border:0;border-radius:6px;
+  background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;
+}
+.ev-past-clear:hover,.ews-del:hover{background:var(--danger-light);color:var(--danger);}
+@media(prefers-reduced-motion:reduce){.ev-chip-del,.ev-past-toggle i{transition:none;}}
+
+/* Compact shared Event Board with remembered event folds. */
+#evb-card .evb-g-h{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;
+  background:transparent;padding:10px 12px;border-radius:10px;font-weight:700;
+  font-family:inherit;cursor:pointer;
+}
+#evb-card .evb-g-h:hover{background:var(--gray-light);}
+#evb-card .evb-summary{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400;}
+#evb-card .evb-chevron{transition:transform 200ms;}
+#evb-card .evb-g-closed .evb-chevron{transform:rotate(-90deg);}
+#evb-card .evb-g{border:1px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden;}
+#evb-card .evb-g.evb-g-closed .evb-g-b{display:none;}
+#evb-card .evb-warn{color:var(--amber);font-weight:700;}
+#evb-card .evb-more{
+  padding:6px 10px;margin:4px 12px 8px;border:0;border-radius:6px;background:transparent;
+  color:var(--muted);font-family:inherit;font-size:12px;cursor:pointer;
+}
+#evb-card .evb-more:hover{background:var(--gray-light);}
+#evb-card .evb-row-done{opacity:.6;}
+.evb-done-toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);}
+@media(prefers-reduced-motion:reduce){#evb-card .evb-chevron{transition:none;}}
+
+/* Short task form with optional description and secondary details. */
+#modal .form-row.form-row-3>.form-group{flex:1 1 0;min-width:0;}
+#modal .tf-add{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 0;border:0;
+  background:transparent;color:var(--navy);font-family:inherit;font-size:13px;
+  font-weight:700;cursor:pointer;
+}
+#modal .tf-add:hover,#modal .tf-add:focus-visible{text-decoration:underline;}
+#modal .tf-hidden{display:none;}
+#modal .tf-more{border:1px solid var(--border);border-radius:12px;margin-top:6px;}
+#modal .tf-more-toggle{
+  display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;
+  background:transparent;border:0;border-radius:12px;font-family:inherit;
+  font-size:13px;font-weight:700;color:var(--text);text-align:left;cursor:pointer;
+}
+#modal .tf-more-sum{
+  margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--muted);font-size:12px;font-weight:400;
+}
+#modal .tf-chev{flex-shrink:0;transition:transform 200ms;}
+#modal .tf-more-toggle[aria-expanded="true"] .tf-chev{transform:rotate(180deg);}
+#modal .tf-more-toggle:hover{background:var(--gray-light);}
+#modal .tf-more-body{padding:4px 14px 14px;}
+#modal .tf-more.tf-more-closed .tf-more-body{display:none;}
+
+/* Foldable role request details. */
+#modal .role-fold{
+  width:100%;background:transparent;border:0;padding:14px 0 0;
+  border-top:1px solid var(--border);font-family:inherit;text-align:left;cursor:pointer;
+}
+#modal .role-fold .role-chevron{margin-left:auto;transition:transform 200ms;}
+#modal .role-fold[aria-expanded="false"] .role-chevron{transform:rotate(-90deg);}
+#modal .role-fold:focus-visible{outline:2px solid var(--accent,var(--navy));outline-offset:3px;}
+#modal .role-closed .role-body{display:none;}
+@media(prefers-reduced-motion:reduce){#modal .role-fold .role-chevron{transition:none;}}
+
+/* The Upcoming Deadlines filter. */
+#panel-overview #ov-dl-card .ov-card-head{flex-wrap:wrap;gap:8px;}
+#panel-overview .ov-dl-filters{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;}
+#panel-overview .ov-dl-more{
+  display:block;width:100%;margin-top:4px;padding:7px 10px;border:0;border-radius:8px;
+  background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;
+  text-align:center;cursor:pointer;
+}
+#panel-overview .ov-dl-more:hover,#panel-overview .ov-dl-more:focus-visible{background:var(--gray-light);color:var(--navy);}
+html.dark #panel-overview .ov-dl-more:hover,html.dark #panel-overview .ov-dl-more:focus-visible{color:#9bd6ff;}
+#ov-dl-title:focus{outline:none;}
+#ov-dl-title:focus-visible{outline:2px solid var(--focus-ink);outline-offset:3px;}
+
+/* Overview layout: a folded "Resources & more" section for less-used cards. */
+#panel-overview .ov-more{margin:0;background:var(--surface);}
+#panel-overview .ov-more-toggle{
+  display:flex;align-items:center;gap:10px;width:100%;padding:16px var(--hs-pad-card);border:0;border-radius:var(--hs-radius-card);
+  background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer;
+}
+#panel-overview .ov-more-toggle:hover{background:var(--gray-light);}
+#panel-overview .ov-more-toggle:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;}
+
+#panel-overview .ov-more-title{white-space:nowrap;}
+#panel-overview .ov-more-sum{
+  flex:1;min-width:0;color:var(--muted);font-size:12px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#panel-overview .ov-more-chev{transition:transform 200ms ease;}
+#panel-overview .ov-more-toggle[aria-expanded="true"] .ov-more-chev{transform:rotate(180deg);}
+#panel-overview .ov-more-body{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--hs-gap);align-items:start;padding:0 var(--hs-pad-card) 20px;
+}
+#panel-overview .ov-more.ov-more-closed .ov-more-body{display:none;}
+#panel-overview .ov-more-body>*{margin:0!important;min-width:0;}
+#panel-overview .ov-more-body>#sscal-card{grid-column:1 / -1;}
+@media(max-width:1100px){#panel-overview .ov-more-body{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:700px){
+  #panel-overview .ov-more-body{grid-template-columns:minmax(0,1fr);padding:0 var(--hs-pad-card) 20px;}
+  #panel-overview .ov-more-sum{display:none;}
+}
+#panel-overview #ov-wm-card[hidden]{display:none!important;}
+/* App feedback, now inside Settings. */
+#settings-modal #trq-card{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:14px;box-shadow:none;background:var(--surface);}
+#settings-modal #trq-card .trq-hint{font-size:12px;color:var(--muted);margin:-4px 0 12px;}
+@media(prefers-reduced-motion:reduce){#panel-overview .ov-more-chev{transition:none;}}
+
+/* Compact Overview cards. */
+/* Announcements: the composer opens from New. */
+#ov-ann-card .ov-card-head{gap:8px;}
+#ov-ann-card .ov-ann-new{margin-left:auto;width:auto;}
+#ov-ann-card.ov-ann-closed .ov-ann-compose{display:none;}
+#panel-overview .ov-more-link{
+  display:block;width:100%;margin-top:6px;padding:7px 10px;border:0;border-radius:8px;background:transparent;
+  color:var(--muted);font:inherit;font-size:12px;font-weight:700;text-align:center;cursor:pointer;
+}
+#panel-overview .ov-more-link:hover,#panel-overview .ov-more-link:focus-visible{background:var(--gray-light);color:var(--navy);}
+html.dark #panel-overview .ov-more-link:hover,html.dark #panel-overview .ov-more-link:focus-visible{color:#9bd6ff;}
+/* One Resources card with tabs. */
+#ov-resx-card .ov-resx-tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:12px;background:var(--gray-light);}
+#ov-resx-card .ov-resx-tab{
+  flex:1;padding:7px 8px;border:0;border-radius:9px;background:transparent;color:var(--muted);
+  font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background 160ms ease,color 160ms ease,box-shadow 160ms ease;
+}
+#ov-resx-card .ov-resx-tab.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,.12);}
+html.dark #ov-resx-card .ov-resx-tab.on{background:rgba(255,255,255,.12);}
+#ov-resx-card .ov-resx-tab:focus-visible{outline:2px solid var(--focus-ink);outline-offset:1px;}
+#ov-resx-card .ov-resx-panel>.ov-card{background:transparent!important;margin:0!important;}
+#ov-resx-card .ov-resx-panel>.ov-card>.ov-card-head{justify-content:flex-end;margin-bottom:6px;}
+#ov-resx-card .ov-resx-panel>.ov-card>.ov-card-head .ov-card-title,
+#ov-resx-card .ov-resx-panel>.ov-card>.ov-card-head .uxp-col-btn{display:none;}
+/* Today's Menu: today only, in two columns. */
+#ov-menu-card:not(.menu-week-open) .menu-days,#ov-menu-card:not(.menu-week-open) #menu-week{display:none;}
+#ov-menu-card .menu-week-toggle{
+  margin-left:auto;margin-right:6px;padding:4px 10px;border:1px solid var(--border);border-radius:99px;background:transparent;
+  color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;
+}
+#ov-menu-card .menu-week-toggle:hover,#ov-menu-card .menu-week-toggle:focus-visible{background:var(--gray-light);color:var(--text);}
+#ov-menu-card .menu-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;}
+#ov-menu-card .menu-row{margin:0;padding:8px 10px;border-radius:10px;background:var(--gray-light);min-width:0;}
+#ov-menu-card .menu-cat{font-size:11px;}
+#ov-menu-card .menu-item{font-size:12.5px;line-height:1.35;overflow-wrap:anywhere;}
+#ov-menu-card .menu-item-th{font-size:11px;}
+/* Support Staff Calendar: a short preview that opens full size. */
+#panel-overview .ov-more-body>#sscal-card{grid-column:auto;}
+#sscal-card .sscal-imgwrap{position:relative;max-height:240px;overflow:hidden;border-radius:12px;cursor:zoom-in;}
+#sscal-card .sscal-imgwrap img{display:block;width:100%;height:auto;}
+#sscal-card .sscal-imgwrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(rgba(255,255,255,0),var(--surface));pointer-events:none;}
+#sscal-card .sscal-note{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+/* Payday: one compact line with a small progress bar. */
+.uxp-sal-mini{display:inline-block;width:56px;height:6px;border-radius:99px;background:rgba(16,24,40,.12);overflow:hidden;vertical-align:middle;margin-left:4px;}
+.uxp-sal-mini>span{display:block;height:100%;border-radius:inherit;background:var(--gold,#f0b323);}
+html.dark .uxp-sal-mini{background:rgba(255,255,255,.18);}
+/* Request Centre: counts in a compact grid. */
+#ov-rc-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+#ov-rc-card>.ov-card-head,#ov-rc-card>.ov-rc-btns{grid-column:1 / -1;}
+#ov-rc-card .ov-rc-row{margin:0;padding:7px 9px;min-width:0;}
+#ov-rc-card .ov-rc-lbl{font-size:12px;line-height:1.25;min-width:0;}
+/* Upcoming Deadlines: one line per task on wider screens. */
+@media(min-width:900px){
+  #ov-dl-card .ov-dl{padding-top:7px;padding-bottom:7px;}
+  #ov-dl-card .ov-dl-main{display:flex;align-items:baseline;gap:10px;min-width:0;}
+  #ov-dl-card .ov-dl-topic{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #ov-dl-card .ov-dl-sub{flex-shrink:0;margin:0;}
+}
+@media(prefers-reduced-motion:reduce){#ov-resx-card .ov-resx-tab{transition:none;}}
+
+/* Member tabs: folded widgets show their key number. */
+.widget-head>.widget-sum{
+  margin-left:auto;padding:0 8px;color:var(--muted);font-size:11.5px;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;
+}
+.widget:not(.collapsed)>.widget-head>.widget-sum,.widget-head>.widget-sum:empty{display:none;}
+/* Desktop sidebar: widgets fade out before the column closes and fade in after it opens. */
+.tab-panel .two-col>.side-col>*{transition:opacity 180ms ease;}
+body.uxp-sb-leaving .tab-panel .two-col>.side-col>*:not(.uxp-sb-head):not(.uxp-sb-rail){opacity:0;transition-duration:140ms;}
+body.uxp-sb-entering .tab-panel .two-col>.side-col>*:not(.uxp-sb-head):not(.uxp-sb-rail){opacity:0;transition:none;}
+/* Tablets and phones: the widgets open as a drawer from the right. */
+.uxp-drawer-btn,.uxp-drawer-head{display:none;}
+.uxp-drawer-backdrop{position:fixed;inset:0;z-index:640;background:rgba(0,23,40,.45);opacity:0;visibility:hidden;transition:opacity 200ms ease,visibility 0s linear 200ms;}
+@media(max-width:980px){
+  .tab-panel .two-col>.side-col{
+    position:fixed;top:0;right:0;bottom:0;z-index:650;width:min(420px,92vw);overflow-y:auto;overscroll-behavior:contain;
+    padding:0 14px 24px;background:var(--bg,#fff);
+    transform:translateX(105%);visibility:hidden;
+    transition:transform 260ms cubic-bezier(.2,.8,.2,1),visibility 0s linear 260ms;
+  }
+  html.dark .tab-panel .two-col>.side-col{background:#0d1422;}
+  body.uxp-drawer-open .tab-panel.active .two-col>.side-col{transform:none;visibility:visible;transition:transform 260ms cubic-bezier(.2,.8,.2,1),visibility 0s;}
+  body.uxp-drawer-open .uxp-drawer-backdrop{opacity:1;visibility:visible;transition:opacity 200ms ease;}
+  html.uxp-drawer-lock,html.uxp-drawer-lock body{overflow:hidden;}
+  .uxp-drawer-head{
+    display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;margin:0 -14px 12px;padding:14px;
+    background:inherit;border-bottom:1px solid var(--border);
+  }
+  .uxp-drawer-title{flex:1;font-size:15px;font-weight:800;}
+  .uxp-drawer-close{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:17px;}
+  .uxp-drawer-btn{
+    display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:7px 12px;border:1px solid var(--border);border-radius:99px;
+    background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;
+  }
+  .uxp-drawer-btn:hover,.uxp-drawer-btn:focus-visible{background:var(--gray-light);}
+}
+/* One Calendar widget with Month and Upcoming views. */
+.uxp-cal-seg{display:inline-flex;gap:2px;padding:2px;margin-left:auto;margin-right:6px;border-radius:9px;background:var(--gray-light);}
+.uxp-cal-seg button{padding:4px 9px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;}
+.uxp-cal-seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.12);}
+html.dark .uxp-cal-seg button[aria-pressed="true"]{background:rgba(255,255,255,.12);}
+.widget.collapsed .uxp-cal-seg{display:none;}
+.uxp-cal-month[hidden],.uxp-cal-upcoming[hidden]{display:none!important;}
+/* No repeated numbers: the member header chips are the board's quick filters. */
+.tab-panel .sub-panel>.stats-row{display:none;}
+.member-head button.mh-stat{font-family:inherit;cursor:pointer;transition:background 150ms ease,box-shadow 150ms ease;}
+.member-head button.mh-stat:hover{box-shadow:0 0 0 2px rgba(240,179,35,.45);}
+.member-head button.mh-stat:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;}
+/* Header: dark mode and settings live in the More menu; the sync status is a light. */
+#hdr-more{display:inline-flex;}
+#dm-btn,#settings-btn{display:none!important;}
+.sync-pill #sync-text{display:none;}
+.sync-pill{padding:6px;}
+@media(prefers-reduced-motion:reduce){
+  .tab-panel .two-col>.side-col,.tab-panel .two-col>.side-col>*,.uxp-drawer-backdrop{transition:none!important;}
+}
+/* Folded widget headers stay on one line: reorder arrows return when a widget is open. */
+.widget.collapsed .widget-title>.wmove{display:none;}
+.widget-head>.widget-title{min-width:0;flex:1 1 auto;}
+.widget.collapsed>.widget-head>.widget-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.widget-head>.widget-sum{flex:0 1 auto;max-width:55%;}
+.widget.collapsed>.widget-head .cal-nav-mini{display:none;}
+/* Tab panels set z-index:1, which would trap the drawer under the header and its backdrop. */
+@media(max-width:980px){body.uxp-drawer-open .tab-panel.active{z-index:auto!important;}}
+
+/* =====================================================================
+   DESIGN REFRESH (October 2026): calm, elegant, easy to read.
+   One radius, spacing and type scale; a softly tinted page with crisp
+   white cards; quiet shadows; consistent controls. Colour is kept for
+   meaning: status, people and alerts. Loaded last, so it wins; the
+   !important flags only answer earlier layers that use them too.
+   ===================================================================== */
+:root{
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;
+  --fs-xs:11.5px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:16px;--fs-xl:20px;
+  --ease:cubic-bezier(.2,.8,.2,1);--t-fast:140ms;--t-med:220ms;
+}
+html:not(.dark){
+  --canvas:#F4F6FA;--card:#FFFFFF;--card-border:rgba(16,24,40,.08);
+  --card-shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.05);
+  --card-shadow-hover:0 2px 4px rgba(16,24,40,.05),0 12px 28px -14px rgba(16,24,40,.22);
+  --field:#FFFFFF;--field-border:rgba(16,24,40,.16);--ring:0 0 0 3px rgba(0,48,87,.16);
+  --icon-chip:rgba(0,48,87,.07);
+}
+html.dark{
+  --card-border:rgba(255,255,255,.08);--card-shadow:none;
+  --card-shadow-hover:0 12px 28px -14px rgba(0,0,0,.65);
+  --field:rgba(255,255,255,.04);--field-border:rgba(255,255,255,.16);--ring:0 0 0 3px rgba(155,214,255,.24);
+  --icon-chip:rgba(155,214,255,.10);
+}
+
+/* 1. Page and cards */
+html:not(.dark) body:not(.request-mode),
+html:not(.dark) body:is(.theme-overview,.theme-boss,.theme-dew,.theme-o,.theme-junior):not(.request-mode){background:var(--canvas)!important;}
+.ov-card,.member-head{
+  transition:box-shadow var(--t-med) var(--ease),border-color var(--t-med) var(--ease);
+}
+.widget,.stat-box{
+  border-radius:var(--r-lg)!important;border:1px solid var(--card-border)!important;
+  box-shadow:var(--card-shadow)!important;
+  transition:box-shadow var(--t-med) var(--ease),border-color var(--t-med) var(--ease);
+}
+#panel-overview .ov-card{margin-bottom:var(--hs-gap);}
+@media(hover:hover){
+  .tab-panel .side-col>.widget:hover{box-shadow:var(--card-shadow-hover)!important;}
+}
+
+.kb-col{border-radius:var(--r-lg)!important;}
+#panel-overview .ov-col-main>.ov-card,#panel-overview .ov-col-side>.ov-card{margin-bottom:var(--hs-gap);}
+#panel-overview .ov-grid{gap:var(--hs-gap);}
+
+/* Card headers and titles */
+.ov-card-head,.widget-head{gap:var(--sp-3);}
+#panel-overview .ov-card-head{margin-bottom:var(--sp-3);}
+.ov-card-title,.widget-title{letter-spacing:-.1px;}
+.ov-card-title>i.ti:first-child,.widget-title>i.ti:first-of-type{
+  display:inline-flex;align-items:center;justify-content:center;
+  margin-right:2px;
+}
+
+/* 2. Controls */
+.btn{transition:background var(--t-fast) ease,border-color var(--t-fast) ease,color var(--t-fast) ease,box-shadow var(--t-fast) ease,transform 80ms ease;}
+
+.form-input,.form-select,.form-textarea{background:var(--field)!important;transition:border-color var(--t-fast) ease,box-shadow var(--t-fast) ease;
+}
+
+.form-label{font-size:var(--fs-xs);font-weight:700;letter-spacing:.3px;color:var(--muted);margin-bottom:6px;}
+.fpill,.ov-fpill{transition:background var(--t-fast) ease,color var(--t-fast) ease,border-color var(--t-fast) ease;}
+
+/* Dialogs */
+
+.modal-header{border-bottom:1px solid var(--card-border);}
+.modal-footer{border-top:1px solid var(--card-border);}
+
+/* Empty states */
+.ov-empty-sm,.empty-state,.evb-empty{color:var(--muted);font-size:var(--fs-sm);text-align:center;}
+.ov-empty-sm{padding:var(--sp-5) var(--sp-3);}
+
+/* 3. Tabs and navigation */
+.tab-nav .tab-btn{transition:background var(--t-fast) ease,color var(--t-fast) ease,border-color 200ms ease;}
+@media(hover:hover){.tab-nav .tab-btn:not(.a-active):hover{background:rgba(255,255,255,.08)!important;}}
+.sub-nav .sub-tab{transition:background var(--t-fast) ease,color var(--t-fast) ease,box-shadow var(--t-fast) ease;}
+
+/* 4. Numbers line up */
+.stat-num,.ov-rc-num,.lieu-num,.sick-num,.pc-bal-num,.mh-stat b,.ov-dl-count{font-variant-numeric:tabular-nums;}
+
+@media(prefers-reduced-motion:reduce){
+  .ov-card,.widget,.stat-box,.btn,.form-input,.form-select,.form-textarea,.tab-nav .tab-btn,.sub-nav .sub-tab,.fpill,.ov-fpill{transition:none!important;}
+}
+
+/* Dialogs opened from the widget drawer sit above it; merged widgets stay hidden. */
+body.uxp-drawer-open .modal-overlay,body.uxp-drawer-open .confirm-overlay,body.uxp-drawer-open .cmdk-overlay{z-index:700!important;}
+body .tab-panel .two-col>.side-col>.widget[hidden]{display:none!important;}
+
+/* Step 20: Team Announcements at the very top of the Overview */
+#ov-top{margin-top:0;margin-bottom:var(--sp-4,16px);}
+#ov-top>#ov-ann-card{margin:0;}
+@media(min-width:600px){
+  #ov-top .ov-ann-list{display:grid;gap:12px;}
+  #ov-top .ov-ann-item{margin-bottom:0;display:flex;flex-direction:column;}
+  #ov-top .ov-ann-foot{margin-top:auto;}
+  #ov-top .ov-ann-text{margin-bottom:9px;}
+  #ov-top .ov-more-link,#ov-top .ov-empty-sm{grid-column:1/-1;}
+}
+@media(min-width:600px) and (max-width:899.98px){
+  #ov-top .ov-ann-list{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(min-width:900px){
+  #ov-top .ov-ann-list{grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+#ov-top .ov-ann-item:hover{transform:translateY(-1px);}
+
+/* Step 21: light mode readability */
+
+html:not(.dark) .kb-col .kb-col-count{background:#fff!important;}
+html:not(.dark) #panel-boss :is(#boss-headname,.member-name,.member-role,.member-role i,.mh-greet){color:#366a9c!important;}
+html:not(.dark) #panel-dew :is(#dew-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title){color:#a25816!important;}
+html:not(.dark) #panel-o :is(#o-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title){color:#b73d0b!important;}
+html:not(.dark) button[onclick^="confirmReset"]{color:#be123c!important;}
+html:not(.dark) .myday-chip.warn,html:not(.dark) .myday-chip.warn b{color:#9a4a07;}
+html:not(.dark) body .menu-cat{color:#7f5704!important;}
+html:not(.dark) .meet-label{opacity:1;}
+html:not(.dark) .cmdk-trigger kbd{background:rgba(0,0,0,.24);color:#fff;}
+html:not(.dark) body:not(.request-mode) :is(input,textarea):not(.kb-search-input)::placeholder{color:#5f6b7a!important;opacity:1;}
+
+/* Step 22: phone-friendly layout */
+/* Columns may shrink below their content, so a long one-line title truncates instead of widening the page. */
+#panel-overview .ov-col-main,#panel-overview .ov-col-side{min-width:0;}
+/* The Event Board header wraps onto two lines instead of pushing its card past the screen edge. */
+#evb-card>.ov-card-head{flex-wrap:wrap;row-gap:8px;}
+/* Add Task on a narrow screen: Save + Calendar gets its own full-width row. */
+@media(max-width:480px){
+  #modal .modal-footer{flex-wrap:wrap;}
+  #modal #modal-save-cal{flex:1 1 100%!important;justify-content:center;}
+}
+/* Phones: finger-sized buttons and no text under 11px. */
+@media(max-width:640px){
+  #panel-overview :is(.ov-fpill,.ov-mini-btn,.cal-arrow,.ov-ann-act,.menu-week-toggle,.ov-dl-more,.ov-more-link),
+  .tab-panel :is(.filter-tabs .fpill,.mh-stat,.evhub-btn,.uxp-drawer-btn){min-height:36px;}
+  #panel-overview :is(.ov-mini-btn,.cal-arrow,.ov-ann-act),.tab-panel .evhub-btn.icon-only{min-width:36px;justify-content:center;}
+  .ev-tl-item>.ev-chip-del{width:36px;height:36px;}
+  .ev-chip>.ev-chip-del{width:32px;height:32px;top:4px;right:4px;}
+  .ev-chip-date,.ev-chip-name{padding-right:34px;}
+  .tab-panel :is(.tcard-sel,.tcard-move,.role-btn){min-height:32px;}
+  /* Event Board header: title and fold button on the first line, the filter and Show completed below. */
+  #evb-card>.ov-card-head>.ov-card-title{flex:1 1 calc(100% - 56px);}
+  #evb-card .ov-card-title{flex-wrap:wrap;row-gap:2px;}
+  #evb-card .ov-card-title>span{flex-basis:100%;}
+  #evb-card>.ov-card-head>.uxp-col-btn{order:1;}
+  #evb-card>.ov-card-head>#evb-filter,#evb-card>.ov-card-head>.evb-done-toggle{order:2;}
+  :is(.ev-chip-date,.meet-label,.ov-pri,.ov-dl-count,.dzsel-tag,.ov-act-t,.ov-res-go,.ov-leg,.mb,.dirq-h){font-size:11px!important;}
+}
+
+/* Step 23: dark mode readability */
+/* Grey text, "in progress" and "canceled" one step brighter, so they read on raised dark surfaces. */
+html.dark{--muted:#a3b1c4;--st-progress:#95a2ff;--st-cancel:#ff8aa0;}
+/* The Move dropdown on task cards kept light mode's navy text and arrow. */
+html.dark .tcard-move{color:#e6edf5;border-color:rgba(255,255,255,.28);background-color:rgba(255,255,255,.08);background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23e6edf5' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");}
+/* Dew, O and Eye: the selected filter sits on a tint of their colour, so its text uses the light shade. */
+
+/* Today's date and the bright buttons take dark text. */
+
+/* Canceled cards fade less, so their small coloured labels stay readable. */
+html.dark .task-card.tc-canceled{opacity:.88;}
+/* Small coloured labels. */
+html.dark [id$="sick-mode-label"]{color:#fb7185!important;}
+html.dark button[onclick^="confirmReset"]{color:#fda4af!important;}
+@media(max-width:980px){html.dark .mh-stat-soon b{color:#f6879d!important;}}
+html.dark #panel-overview .ov-pri{color:#a3adba!important;}
+html.dark #panel-overview .ov-pri.high{color:#f08a8a!important;}
+html.dark #evb-card .evb-g.unassigned .evb-g-h,html.dark #evb-card .evb-g.unassigned .evb-g-h i{color:#f59e0b;}
+
+/* Field hints. */
+html.dark body:not(.request-mode) :is(input,textarea):not(.kb-search-input)::placeholder{color:#9aa6b8!important;opacity:1;}
+
+/* Step 26: one quiet status strip */
+/* Payday and lunch share one line of plain text under the tab bar, aligned to the
+   cards below. Ambient information should never be the loudest thing on screen. */
+.salary-dock{padding:0 24px;margin-top:6px;}
+.uxp-sal-bar{justify-content:flex-start;flex-wrap:wrap;gap:2px 20px;margin:0 0 4px;}
+.uxp-sal-toggle{background:transparent;border-color:transparent;box-shadow:none;color:var(--muted);font-size:13px;font-weight:600;min-height:44px;padding:6px 10px;margin-left:-10px;}
+.uxp-sal-toggle b{color:var(--text);font-weight:700;}
+.uxp-sal-toggle:hover,.uxp-sal-toggle:focus-visible{background:var(--surface-3);color:var(--text);border-color:transparent;}
+/* Lunch: the same line, no band. A gold dot stands in for the icon, so it still
+   shows when the icon font fails to load. */
+#lunch-banner{background:none;border:0;box-shadow:none;padding:0;position:static;z-index:auto;justify-content:flex-start;gap:8px;text-align:left;}
+#lunch-banner.show{display:inline-flex;}
+#lunch-banner .lb-ico{width:8px;height:8px;border-radius:50%;background:var(--gold,#f0b323);font-size:0;}
+#lunch-banner .lb-ico i{display:none;}
+#lunch-banner .lb-text{justify-content:flex-start;gap:6px;}
+#lunch-banner .lb-title{font-size:13px;font-weight:700;}
+#lunch-banner .lb-sub{font-size:13px;font-weight:500;opacity:1;}
+#lunch-banner .lb-close{position:static;transform:none;width:44px;height:44px;margin:0 -10px 0 -6px;background:transparent;font-size:17px;}
+#lunch-banner .lb-close:hover,#lunch-banner .lb-close:focus-visible{background:rgba(16,24,40,.07);}
+/* The same component in dark mode: the band goes there too; its text colour stays. */
+html.dark #lunch-banner{background:none;border-bottom:0;}
+html.dark #lunch-banner .lb-close{background:transparent;}
+html.dark #lunch-banner .lb-close:hover,html.dark #lunch-banner .lb-close:focus-visible{background:rgba(255,255,255,.1);}
+@media(max-width:1024px){.salary-dock{padding:0 1.1rem;}}
+@media(max-width:600px){.salary-dock{padding:0 12px;}}
+
+/* Step 27: one greeting on a member tab */
+/* "Good morning" appears once, in the my-day line, which also knows the time of
+   day and whose desk you are on ("Dew's day" on someone else's tab). */
+.member-head-extra .mh-greet{display:none;}
+/* The greeting and today's counts share one line; the focus list runs below. */
+.myday{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;row-gap:8px;}
+.myday-top{flex:0 1 auto;}
+.myday-chips{margin-top:0;}
+.myday-list{flex:1 1 100%;margin-top:2px;}
+/* An empty "No upcoming meetings" card is not drawn. Both meeting renderers set
+   .none only when nothing is booked, so a real meeting still shows as before. */
+.meet-card.none{display:none;}
+/* Light mode: the header card and the my-day card read as one card, who then
+   today, with one hairline border, one radius and one light shadow.
+   Step 102 now joins these halves in both themes with the shared card values. */
+
+html:not(.dark) .myday{border-top-color:var(--border);}
+
+/* Step 28: one card language */
+/* One card everywhere: white surface, hairline border, one 16px radius and one
+   calm shadow. The design refresh defined --r-lg and --card-shadow for this, but
+   older rules kept most cards on the heavy --shadow, so every card floated. In
+   light mode --shadow now means the calm card shadow; anything that should stay
+   raised names its own elevation. */
+html:not(.dark){--shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.05);--shadow-hover:0 2px 4px rgba(16,24,40,.05),0 10px 22px -8px rgba(16,24,40,.14);}
+/* Raised on purpose: hover still deepens as cards lift, and search results float. */
+html:not(.dark) .rq-card:hover,html:not(.dark) #panel-overview .ov-res-card:hover{box-shadow:var(--shadow-hover)!important;}
+/* One card radius: task cards were 14px and the Resources fold 18px. */
+
+/* Decorative side rails go. Rails that carry meaning stay: task status, a pinned
+   announcement and a Director request. */
+
+#panel-overview .ov-ann-item:not(.pinned){border-left:1px solid var(--border);}
+html:not(.dark) #panel-overview .ov-ann-item.pinned{box-shadow:var(--shadow);}
+/* Team Announcements loses its navy header and reads like every other card. */
+
+html:not(.dark) #panel-overview .ov-ann>.ov-card-head .ov-card-title{letter-spacing:normal;}
+
+/* Removing Event Hub's 4px rail widened its grid just enough to add a column at
+   1440, shrinking chips to the 150px minimum, where names like "School Open Day"
+   wrap. That minimum was already too tight at other widths, so it rises to 176px.
+   Phones keep their two columns. */
+@media(min-width:481px){.ev-grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));}}
+
+/* Step 30: one status palette with the Team Board */
+/* The Team Board's status scale in its three tiers: an accent for rails, icons
+   and fills, a darker ink for text, and the pale tints its fills mix down to.
+   Alone, the accent is too light for text in two cases (Pending 4.4:1, Waiting
+   3.8:1 on white), so everything that writes a status as text uses the ink.
+   Status is always written out as well as coloured, so it is never colour-only.
+   Done and Canceled have no board equivalent and keep their colours. Light mode. */
+html:not(.dark){
+  --st-pending:#6b7a8c;--st-progress:#0e6ba8;--st-waiting:#a97614;--st-hold:#7a5ea7;
+  --st-pending-ink:#4a5866;--st-progress-ink:#0b4f7d;--st-waiting-ink:#7d5406;--st-hold-ink:#584079;}
+html:not(.dark) .kb-col[data-status="pending"]{--c-ink:var(--st-pending-ink);}
+html:not(.dark) .kb-col[data-status="in-progress"]{--c-ink:var(--st-progress-ink);}
+html:not(.dark) .kb-col[data-status="waiting"]{--c-ink:var(--st-waiting-ink);}
+html:not(.dark) .kb-col[data-status="on-hold"]{--c-ink:var(--st-hold-ink);}
+html:not(.dark) .kb-col[data-status] .kb-col-name{color:var(--c-ink,var(--c));}
+html:not(.dark) .evc-cd.u-amber,html:not(.dark) .rq-due.soon{color:var(--st-waiting-ink);}
+html:not(.dark) .trq-status.s-progress{color:var(--st-progress-ink);}
+
+/* Step 31: the last light-mode readability failures */
+/* Finished work receded by fading whole cards (done to 85%, canceled to 72%),
+   which dragged every topic, badge and button inside them below AA. The cards
+   now stay fully opaque and recede through colour instead: a faint grey surface,
+   the struck muted topic, their Done or Canceled column and their rail. */
+html:not(.dark) .task-card:is(.tc-done,.tc-canceled){opacity:1;background-color:#f8fafc;}
+/* Step 30 wrote kanban counts in the status accent, too light for text on
+   Pending (4.4:1) and Waiting (3.8:1); counts use the ink like the names. An
+   older rule forces the accent with !important, so this needs it too. */
+html:not(.dark) .kb-col[data-status] .kb-col-count{color:var(--c-ink,var(--c))!important;}
+
+/* Step 32: flatten the nested cards */
+/* Nested task groups become rows separated by hairlines in light mode.
+   Pinned announcements and Director requests keep their meaningful colours. */
+html:not(.dark) #ov-dl-card .ov-dl,
+html:not(.dark) #evb-card .evb-g{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent;border-top:1px solid var(--border)!important;}
+html:not(.dark) #ov-dl-card .ov-dl:first-of-type,
+html:not(.dark) #evb-card .evb-g:first-of-type{border-top-color:transparent!important;}
+/* Rows still answer the pointer, without a box around them. */
+html:not(.dark) #ov-dl-card .ov-dl:hover{background:var(--surface-3);}
+/* The day agenda is a section of the calendar card, not a card within it. */
+html:not(.dark) #ov-cal-card .ov-cal-detail{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;border-top:1px solid var(--border)!important;}
+/* Announcements sit side by side as plain blocks; a pinned one keeps its gold. */
+html:not(.dark) #panel-overview .ov-ann-item{border:0!important;box-shadow:none!important;background:transparent;border-radius:0;padding-left:0;padding-right:0;}
+html:not(.dark) #panel-overview .ov-ann-item.pinned{background:var(--gold-light);border-left:3px solid var(--gold2)!important;border-radius:8px;padding-left:12px;padding-right:12px;}
+/* A Director request is a tinted section at the foot of its task, not a card. */
+html:not(.dark) .task-card .dirq{border-top:1px solid #f0d8b6!important;border-right:0!important;border-bottom:0!important;border-radius:0!important;box-shadow:none!important;}
+
+/* Step 33: the floating buttons stop covering content */
+/* Team Chat and Quick Add float over the page while it scrolls, as floating
+   buttons do, but every tab now ends with room for them, so the last item can
+   always scroll clear. Their stack reaches 140px above the bottom edge; the
+   panel ends 160px clear of it. --dock-h stays 0 until step 34's iPhone dock
+   sets it; it lifts everything that floats above the dock and the home bar. */
+:root{--dock-h:0px;--float-lift:calc(var(--dock-h) + env(safe-area-inset-bottom,0px));}
+.tab-panel{padding-bottom:calc(160px + var(--float-lift));}
+.chat-fab,#uxp-toasts,.chat-panel{bottom:calc(22px + var(--float-lift));}
+.quickadd-fab{bottom:calc(88px + var(--float-lift));}
+.chat-panel{max-height:calc(100vh - 90px - var(--float-lift));}
+
+/* Step 34: the tab bar, a sliding pill on desktop and a dock on iPhone */
+/* One indicator glides to the selected tab and changes width as it goes.
+   assets/ui-tabs.js sets --ind-x and --ind-w from the selected tab; the browser
+   animates them. Inside the indicator each tab is drawn in the selected
+   person's colours by a copy clipped to the indicator (.tab-ink), so no label
+   is ever dark on navy or light on white, even halfway through a move. Without
+   the script the bar keeps its earlier look (no .has-ind). */
+@property --ind-x{syntax:'<length>';inherits:true;initial-value:0px;}
+@property --ind-w{syntax:'<length>';inherits:true;initial-value:0px;}
+.tab-nav{position:relative;display:flex;gap:2px;width:max-content;max-width:calc(100% - 36px);margin:0 18px 10px;padding:4px;
+  border-radius:14px;background:rgba(0,12,28,.24);box-shadow:inset 0 1px 2px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.07);
+  --ind-r:10px;--ind-inset:4px;overflow:hidden;-webkit-user-select:none;user-select:none;}
+html:not(.dark) .tab-nav,html.dark .tab-nav{border-top:0!important;}
+@media(max-width:900px){.tab-nav{margin-left:12px;margin-right:12px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;}}
+@media(max-width:720px){.tab-nav{margin-left:14px;margin-right:14px;max-width:calc(100% - 28px);}}
+.tab-nav .tab-btn{position:relative;z-index:1;flex:0 0 auto;min-height:36px;padding:0 14px;gap:7px;border-radius:var(--ind-r);border-bottom-width:0;
+  font-size:13px;font-weight:700;-webkit-tap-highlight-color:transparent;transition:background-color .14s ease,color .14s ease;}
+.tab-nav .tab-btn:is(.a-active,.a-boss,.a-best){font-weight:700;}
+@media(pointer:coarse){.tab-nav .tab-btn{min-height:44px;}}
+.tab-nav .tab-name{white-space:nowrap;}
+/* A press reads differently from a hover: the tab under your finger or pointer darkens. */
+.tab-nav .tab-btn:not(.a-active):active{background:rgba(255,255,255,.16)!important;}
+.tab-nav .tab-mono{display:none;}
+.tab-nav .tab-ind{position:absolute;z-index:0;left:0;top:var(--ind-inset);bottom:var(--ind-inset);width:var(--ind-w);
+  transform:translateX(var(--ind-x));border-radius:var(--ind-r);pointer-events:none;}
+html:not(.dark) .tab-nav .tab-ind{background:#fff;box-shadow:0 1px 2px rgba(0,16,36,.3),0 2px 6px -2px rgba(0,16,36,.3);}
+html.dark .tab-nav .tab-ind{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);}
+.tab-nav .tab-ink{position:absolute;inset:0;z-index:1;display:flex;flex-direction:inherit;align-items:inherit;justify-content:inherit;
+  gap:inherit;padding:inherit;pointer-events:none;color:var(--tab-ink);transition:color .33s ease;
+  -webkit-clip-path:inset(0 calc(100% - var(--ind-x) - var(--ind-w) + var(--tab-x,0px)) 0 calc(var(--ind-x) - var(--tab-x,0px)) round var(--ind-r));
+  clip-path:inset(0 calc(100% - var(--ind-x) - var(--ind-w) + var(--tab-x,0px)) 0 calc(var(--ind-x) - var(--tab-x,0px)) round var(--ind-r));}
+.tab-nav .tab-ink .rc-tabbadge{visibility:hidden;}
+.tab-nav:not(.has-ind) .tab-ind,.tab-nav:not(.has-ind) .tab-ink{display:none;}
+/* The selected person's colours: their ink on the white pill (custom tab colours
+   arrive through --accent-ink), the school gold for the team Overview. */
+html:not(.dark) .tab-nav{--tab-ink:var(--accent-ink,#003057);--tab-disc:var(--accent-ink,#003057);--tab-on:#fff;}
+html:not(.dark) body.theme-overview .tab-nav{--tab-ink:#8a5b00;--tab-disc:#f0b323;--tab-on:#003057;}
+html.dark .tab-nav{--tab-ink:#fff;--tab-disc:var(--accent-ondark,#f7cf6a);--tab-on:#0b1220;}
+html.dark body.theme-overview .tab-nav{--tab-disc:#f0b323;}
+/* The indicator replaces the selected tab's own fill and underline. */
+html:not(.dark) .tab-nav.has-ind .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o,#tab-junior).a-active,
+html.dark .tab-nav.has-ind .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o,#tab-junior).a-active{background:transparent!important;}
+html:not(.dark) .tab-nav.has-ind .tab-btn.a-active:focus-visible{outline-color:var(--tab-ink);}
+/* The glide: a third of a second on a spring (its curve is in step 53). */
+.tab-nav.has-ind{transition-property:--ind-x,--ind-w;transition-duration:.33s;}
+.tab-nav.ind-snap,.tab-nav.ind-snap .tab-ink,.tab-nav.ind-snap .tab-ink .tab-mono{transition:none!important;}
+/* The new view enters from the side you moved towards, in the same beat as the
+   pill. It starts partly visible, so the page is never blank between views;
+   the switch itself is immediate, and the old view simply goes. */
+@keyframes tab-in-next{from{opacity:.25;transform:translateX(16px);}to{opacity:1;transform:none;}}
+@keyframes tab-in-prev{from{opacity:.25;transform:translateX(-16px);}to{opacity:1;transform:none;}}
+html[data-tab-dir="next"] .tab-panel.active{animation:tab-in-next .3s cubic-bezier(.2,.8,.2,1);}
+html[data-tab-dir="prev"] .tab-panel.active{animation:tab-in-prev .3s cubic-bezier(.2,.8,.2,1);}
+/* The 16px slide must never widen the page: on a phone that zooms the layout
+   out and drops the dock off screen. With html set too, body clips the slide
+   itself instead of handing the setting to the window. */
+html,body{overflow-x:clip;}
+@media(prefers-reduced-motion:reduce){
+  html[data-tab-dir] .tab-panel.active{animation:none;}
+  .tab-nav,.tab-nav .tab-btn,.tab-nav .tab-ink,.tab-nav .tab-ink .tab-mono{transition:none!important;}
+}
+/* viewport-fit=cover also lets a phone on its side draw under the notch. Keep the
+   page, the floating buttons and the widget drawer clear of it; the header
+   already pads itself, so it reaches under the notch with its colour only.
+   Every inset is 0 on computers and on phones held upright. */
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
+.app-header{margin-left:calc(-1 * env(safe-area-inset-left,0px));margin-right:calc(-1 * env(safe-area-inset-right,0px));}
+.chat-fab,.quickadd-fab,.chat-panel{right:calc(22px + env(safe-area-inset-right,0px));}
+@media(max-width:980px){.tab-panel .two-col>.side-col{padding-right:max(14px,env(safe-area-inset-right,0px));padding-bottom:max(24px,env(safe-area-inset-bottom,0px));}}
+/* iPhone: the same tabs become a dock along the bottom of the screen, clear of
+   the home bar. It is as wide as its tabs, so a member who sees two tabs gets
+   a small two-slot dock. --dock-h lifts the floating buttons above it (step 33). */
+@media(max-width:600px){
+  :root{--dock-h:max(44px,calc(64px - env(safe-area-inset-bottom,0px)));}
+  html{scroll-padding-bottom:calc(var(--float-lift) + 12px);}
+  .tab-nav{position:fixed;z-index:390;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
+    bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 10px));width:max-content;max-width:calc(100% - 20px);height:62px;
+    margin:0 auto;padding:5px;gap:2px;overflow:hidden;border-radius:22px;--ind-r:17px;--ind-inset:5px;
+    -webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);}
+  html:not(.dark) .tab-nav{--dock-bg:rgba(0,35,63,.9);background:var(--dock-bg);
+    box-shadow:0 14px 32px -12px rgba(0,22,44,.55),0 2px 8px rgba(0,22,44,.18),inset 0 0 0 1px rgba(255,255,255,.08);}
+  html.dark .tab-nav{--dock-bg:rgba(10,15,26,.92);background:var(--dock-bg);
+    box-shadow:0 14px 32px -12px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08);}
+  .tab-nav .tab-btn{flex:0 1 72px;width:72px;min-width:0;min-height:0;flex-direction:column;justify-content:center;gap:3px;padding:3px 2px 4px;}
+  .tab-nav .tab-btn i{display:none;}
+  .tab-nav .tab-mono{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;
+    box-shadow:inset 0 0 0 1.5px currentColor;font-size:13px;font-weight:800;line-height:1;letter-spacing:0;}
+  .tab-nav .tab-mono svg{width:13px;height:13px;fill:currentColor;}
+  .tab-nav .tab-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:700;line-height:1.15;}
+  .tab-nav .tab-ink .tab-mono{background:var(--tab-disc);color:var(--tab-on);box-shadow:0 3px 8px -3px rgba(0,16,36,.5);
+    transform:translateY(-1px);transition:background-color .33s ease,color .33s ease,transform .1s ease;}
+  /* A press squeezes the monogram, never the tab, so measurements stay true. */
+  .tab-nav .tab-mono{transition:transform .1s ease;}
+  .tab-nav .tab-btn:active .tab-mono{transform:scale(.9);}
+  .tab-nav .tab-btn:active .tab-ink .tab-mono{transform:translateY(-1px) scale(.9);}
+  .tab-nav .rc-tabbadge{position:absolute;top:2px;left:calc(50% + 7px);z-index:2;height:16px;min-width:16px;padding:0 4px;font-size:10px;
+    box-shadow:0 0 0 2px var(--dock-bg);}
+  /* A blurred header would hold the dock inside itself instead of the screen. */
+  html.dark .app-header{-webkit-backdrop-filter:none;backdrop-filter:none;background:#003057;}
+}
+
+/* Step 37: the Overview's first screen puts the work first */
+/* The five number tiles are gone: their numbers already head the work list. The
+   announcements stay first (Boss, 24 Oct) as one slim line, Team today is a
+   strip of people showing only what needs attention, then the work list. */
+/* Announcements: the pinned or newest one on a single line; "All N" opens the rest. */
+#ov-ann-card:not(.ov-ann-all){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:14px;row-gap:10px;padding:16px var(--hs-pad-card);}
+#ov-ann-card:not(.ov-ann-all)>.ov-card-head{display:contents;}
+#ov-ann-card:not(.ov-ann-all)>.ov-card-head .ov-card-title{grid-column:1;grid-row:1;margin:0;white-space:nowrap;}
+#ov-ann-card:not(.ov-ann-all)>.ov-card-head .ov-ann-new{grid-column:3;grid-row:1;margin:0;}
+#ov-ann-card:not(.ov-ann-all)>.ov-ann-compose{grid-column:1/-1;grid-row:2;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all)>.ov-ann-list{grid-column:2;grid-row:1;min-width:0;display:flex;align-items:center;gap:12px;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-item{flex:1 1 auto;min-width:0;display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;
+  padding:2px 0!important;background:transparent!important;border:0!important;border-radius:0;box-shadow:none!important;transform:none;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-pinbadge{flex:0 0 auto;margin:0;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-text{flex:1 1 auto;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-text br{display:none;}
+/* The line's text opens the full list; it reads as text until pointed at. */
+#ov-ann-card .ov-ann-open{display:block;width:100%;padding:0;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;}
+#ov-ann-card .ov-ann-open:hover{text-decoration:underline;text-decoration-color:var(--border-strong,#c3ccd7);text-underline-offset:3px;}
+#ov-ann-card .ov-ann-open:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;border-radius:4px;}
+#ov-ann-list:focus{outline:none;}
+#ov-ann-list:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;border-radius:8px;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-foot{flex:0 0 auto;margin:0;padding:0;border:0;display:flex;align-items:center;gap:8px;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-more-link{flex:0 0 auto;margin:0;white-space:nowrap;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-empty-sm{padding:0;text-align:left;}
+
+/* Team today: one cell per person, showing only what needs attention, written
+   out in the shared status colours with their icons (never colour alone). Plain
+   text runs, not pills, so a busy person still fits one line. The person
+   colours follow saved custom tab colours. */
+:root{--member-boss:#003057;--member-dew:#A65614;--member-o:#C2410C;--member-junior:#14532D;}
+#ov-team{margin:0 0 var(--hs-gap);background:var(--surface);}
+.ov-team-head{display:flex;align-items:center;gap:10px;padding:0 0 12px;}
+.ov-team-title{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap;}
+
+.ov-team-sum{font-size:13px;font-weight:600;color:var(--muted);}
+.ov-team-next{display:block;flex:0 1 auto;min-width:0;margin-left:auto;font-size:13px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ov-team-next i{font-size:15px;vertical-align:-2px;}
+.ov-team-next .nx-btn{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent;}
+.ov-team-next .nx-btn:hover{text-decoration:underline;text-underline-offset:3px;}
+.ov-team-next .nx-btn:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;border-radius:4px;}
+.ov-team-next:empty{display:none;}
+.ov-team-next:empty+.ov-mini-btn{margin-left:auto;}
+.ov-team-head .ov-mini-btn{flex:0 0 auto;}
+.ov-team-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+.tm{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"mono name open" "mono st st" "mono lv lv";
+  align-items:center;align-content:start;column-gap:10px;row-gap:2px;min-width:0;padding:6px 8px;border:0;border-radius:12px;background:transparent;
+  color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .14s ease;}
+.tm+.tm::before{content:'';position:absolute;left:-1px;top:10px;bottom:10px;width:1px;background:var(--border);}
+.tm:hover{background:var(--surface-3,#f3f5f8);}
+.tm:focus-visible{outline:2px solid var(--focus-ink);outline-offset:1px;}
+.tm-mono{grid-area:mono;align-self:start;margin-top:1px;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;line-height:1;color:#fff;background:var(--tm-c,var(--navy));}
+.tm[data-member="boss"]{--tm-c:var(--member-boss);}
+.tm[data-member="dew"]{--tm-c:var(--member-dew);}
+.tm[data-member="o"]{--tm-c:var(--member-o);}
+.tm[data-member="junior"]{--tm-c:var(--member-junior);}
+.tm-body{display:contents;}
+.tm-top{display:contents;}
+.tm-name{grid-area:name;min-width:0;font-size:14px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tm-open{grid-area:open;font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.tm-st{grid-area:st;display:flex;flex-wrap:wrap;column-gap:10px;row-gap:0;min-width:0;}
+.tm-x{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;line-height:1.5;white-space:nowrap;}
+.tm-x i{font-size:14px;}
+.tm-n{font-variant-numeric:tabular-nums;}
+.tm-s{display:none;}
+.tm-over{color:#b91c1c;}
+.tm-wait{color:var(--st-waiting-ink,#7d5406);}
+.tm-hold{color:var(--st-hold-ink,#584079);}
+.tm-out{color:var(--st-pending-ink,#4a5866);}
+.tm-meet{color:var(--st-progress-ink,#0b4f7d);}
+.tm-clear,.tm-soon{font-weight:600;color:var(--muted);}
+/* Sick days and the lieu balance, kept from the old Leave card: quiet, one line. */
+.tm-lv{grid-area:lv;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+html.dark .tm:hover{background:rgba(255,255,255,.05);}
+html.dark .tm-over{color:#fca5a5;}
+html.dark .tm-wait{color:#fcd34d;}
+html.dark .tm-hold{color:#c4b5fd;}
+html.dark .tm-out{color:#cbd5e1;}
+html.dark .tm-meet{color:#93c5fd;}
+@media(prefers-reduced-motion:reduce){.tm{transition:none;}}
+/* Two people per row below 1100px, with hairlines between them. */
+@media(max-width:1100px){
+  .ov-team-list{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .tm:nth-child(odd)::before{display:none;}
+  .tm:nth-child(n+3)::after{content:'';position:absolute;top:-1px;left:10px;right:10px;height:1px;background:var(--border);}
+}
+/* A phone: two people per row, each showing the icon and count of what needs
+   attention (the words stay in the label and tooltip; "Out" stays a word), so
+   the work list still starts on the first screen. The greeting and the calendar
+   setup note give way (Settings still connects a calendar); search, refresh and
+   a next meeting stay; the deadline filters share the title line. */
+@media(max-width:600px){
+
+  .ov-team-head{padding:0 0 12px;}
+  .ov-team-sum,.ov-team-done{white-space:nowrap;}
+  .ov-team-sum-w,.nx-l{display:none;}
+  /* A next meeting needs the room more than the week's done count. */
+  .ov-team-head:has(.nx-btn) .ov-team-done{display:none;}
+  /* Each person reads like a line of text: the name, then the flags, which wrap
+     under the name instead of being cut off when a narrow phone runs out of room. */
+  .tm{display:flex;align-items:flex-start;column-gap:7px;padding:5px 2px;line-height:22px;}
+  .tm-mono{flex:0 0 22px;width:22px;height:22px;margin:0;font-size:11.5px;}
+  .tm-body{display:block;flex:1 1 auto;min-width:0;}
+  .tm-top,.tm-st{display:inline;}
+  .tm-name{display:inline;margin-right:6px;white-space:normal;}
+  .tm-x{vertical-align:top;margin-right:6px;gap:2px;line-height:22px;}
+  .tm-open,.tm-w,.tm-lv{display:none;}
+  .tm-s{display:inline;}
+  .tm:nth-child(n+3)::after{left:6px;right:6px;}
+  /* A 12px rhythm on a phone, so the first deadline clears the dock even at lunch. */
+  #ov-top,#ov-team{margin-bottom:var(--hs-gap);}
+  #panel-overview #ov-dl-card{padding-top:16px;}
+  #panel-overview #ov-dl-card>.ov-card-head{margin-bottom:8px;}
+  #panel-overview .ov-dl-filters{flex-wrap:nowrap;margin-left:4px;}
+  /* On a phone the announcement line keeps its icon, the text and its two buttons. */
+  #ov-ann-card:not(.ov-ann-all){column-gap:10px;padding:16px var(--hs-pad-card);}
+  #ov-ann-card:not(.ov-ann-all)>.ov-card-head .ov-card-title{font-size:0!important;gap:0;}
+
+  html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-foot{display:none;}
+}
+@media(max-width:600px){
+  #panel-overview .ov-dl-filters{overflow-x:auto;scrollbar-width:none;}
+  #panel-overview .ov-dl-filters::-webkit-scrollbar{display:none;}
+  #panel-overview .ov-dl-filters .ov-fpill{flex:0 0 auto;white-space:nowrap;padding-left:11px;padding-right:11px;}
+}
+
+/* Step 38: iPhone person tabs put the work above the dock */
+/* The Widgets button opens a drawer; it is an action, not a tab, so it never
+   wears the white "selected" pill. It ends the row, after a hairline. */
+@media(max-width:980px){
+  .sub-nav .uxp-drawer-btn{order:99;margin-left:auto;padding:7px 12px;border:0;border-radius:10px;background:transparent;color:var(--muted);box-shadow:none;}
+  .sub-nav .uxp-drawer-btn::before{content:'';width:1px;height:18px;margin-right:6px;background:var(--border);}
+  .sub-nav .uxp-drawer-btn:hover,.sub-nav .uxp-drawer-btn:focus-visible{background:rgba(16,24,40,.06);color:var(--text);}
+  .sub-nav .uxp-drawer-btn[aria-expanded="true"]{color:var(--text);}
+  html.dark .sub-nav .uxp-drawer-btn:hover,html.dark .sub-nav .uxp-drawer-btn:focus-visible{background:rgba(255,255,255,.08);}
+}
+@media(max-width:600px){
+  /* The name bar is one row (initial, name, role, colour button) and the three
+     counters one short row below it; today's date gives way, the phone shows it. */
+  .tab-panel .member-head{flex-wrap:wrap;align-items:center;column-gap:10px;row-gap:8px;}
+  .member-head .member-avatar{flex:0 0 36px;width:36px;height:36px;font-size:17px;}
+  .member-head .member-head-text{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:8px;overflow-wrap:normal;}
+  .member-head .member-name{flex:0 0 auto;line-height:1.2;}
+  .member-head .member-role{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;}
+  .member-head .member-role i{vertical-align:-2px;margin-right:4px;}
+  .member-head .member-head-extra{order:2;flex:0 0 auto;margin:0;padding:0;border:0;}
+  .member-head .member-head-extra .mh-dt{display:none;}
+  .member-head .tcp-btn{width:36px;height:36px;}
+  .member-head .member-head-extra .tcp-pop{top:100%;right:0;left:auto;}
+  .member-head .member-head-stats{order:3;flex:1 1 100%;flex-wrap:nowrap;gap:6px;justify-content:flex-start;margin:0;}
+  .member-head .mh-stat{flex:0 0 auto;gap:5px;padding:4px 10px;white-space:nowrap;}
+  /* My day: the due date sits under the task's name, on the left, clear of the
+     round buttons on the right. */
+
+  .myday-chips{gap:6px;}
+  .myday-row{flex-wrap:wrap;align-items:flex-start;row-gap:0;padding:6px 6px;line-height:1.35;}
+  .myday-row i{margin-top:2px;}
+  .myday-row .md-sub{flex:1 1 100%;margin-left:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  /* Dates and counts never break in the middle. */
+  .uxp-sal-toggle{flex-wrap:wrap;white-space:nowrap;row-gap:0;}
+  .mh-stat,.myday-chip{white-space:nowrap;}
+  /* The sub-tabs stay one line and scroll, Widgets last. A fade rides the
+     right edge while more tabs wait beyond it, and the last tab peeks out
+     under it, so the row reads as one that scrolls; nothing covers a tab. */
+  .tab-panel .sub-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .tab-panel .sub-nav::-webkit-scrollbar{display:none;}
+  .tab-panel .sub-nav .sub-tab,.tab-panel .sub-nav .uxp-drawer-btn{flex:0 0 auto;}
+  .tab-panel .sub-nav::after{content:'';position:sticky;right:-5px;flex:0 0 32px;align-self:stretch;margin:-5px -5px -5px 0;
+    pointer-events:none;background:linear-gradient(90deg,rgba(245,247,250,0),#F5F7FA 75%);}
+  html.dark .tab-panel .sub-nav::after{background:linear-gradient(90deg,rgba(15,21,32,0),#0f1520 75%);}
+}
+/* The first iPhone SE and other 320px screens: the counters and today's chips
+   drop their icons and some padding so each stays on one line. */
+@media(max-width:360px){
+  .member-head .mh-stat i{display:none;}
+  .member-head .mh-stat{padding:4px 9px;}
+  .tab-panel .member-head{row-gap:6px;}
+  .myday{row-gap:6px;}
+  .myday-chip{padding:5px 9px;}
+  .myday-row{padding:5px 4px;}
+}
+
+/* Step 39: nothing fixed covers the work; no label is cut off */
+/* Computers and iPads: one Quick Add, the header "+", and Team Chat in the
+   header next to the bell, so nothing floats over the work. Phones keep both
+   as round buttons above the dock (Boss, 27 Oct), and their header has no "+". */
+@media(min-width:601px){
+  .quickadd-fab{display:none!important;}
+  .hdr-chat{position:relative;}
+  .hdr-chat .chat-unread{top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border:0;background:#dc2626;font-size:10px;line-height:1;}
+  body.tc-in-header .chat-panel{top:var(--tc-top,96px);bottom:auto;max-height:calc(100vh - var(--tc-top,96px) - 16px);}
+}
+@media(max-width:600px){#hdr-add{display:none;}}
+/* Sidebar widget headers: see step 56. */
+
+/* Step 40: task cards lead with the task */
+/* The name comes first, with the done tick beside it; a column card allows a
+   third line so a long name is not cut short by the tick. */
+.task-card .task-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:7px;}
+.kb-col .task-card .task-topic{-webkit-line-clamp:3;line-clamp:3;}
+.task-card .task-head .task-topic{flex:1 1 auto;min-width:0;margin:2px 0 0;}
+.task-card .task-head .task-check{flex:0 0 auto;margin:0;}
+/* Then one line of facts, read as text: the status as its own small menu, the
+   due date, priority and the rest. An event keeps its coloured chip. */
+.task-card .task-meta{column-gap:10px;row-gap:5px;}
+.task-card .task-meta .mb:not(.mb-event):not(.mb-shared):not(.mb-new){padding:0;background:none;border-radius:0;font-size:12px;}
+/* The other actions wait in a quiet row at the foot. */
+.task-card .task-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);}
+.task-card .task-foot .task-acts{display:flex;align-items:center;gap:2px;margin-left:auto;}
+
+.task-card .tc-open-hint{display:none;}
+/* Inside a status column the column already names the status: no coloured rail. */
+/* An older layer forces a 5px rail with !important, so this answers in kind. */
+.kb-col .task-card{border-left-width:1px!important;border-left-color:var(--border)!important;}
+html.dark .kb-col .task-card{border-left-color:rgba(255,255,255,.10)!important;}
+
+/* Step 41: gold back to the brand; red only for trouble */
+/* Gold is the brand mark, the header rule and the Overview tab's own colour.
+   Everything else that was gold returns to navy or to the status scale. */
+.uxp-sal-mini>span{background:var(--navy,#003057);}
+html.dark .uxp-sal-mini>span{background:#8fb4dc;}
+#lunch-banner .lb-ico{background:var(--navy,#003057);}
+html.dark #lunch-banner .lb-ico{background:#8fb4dc;}
+/* ADMIN is a quiet outline on the header, not a gold pill. */
+.auth-banner-role{background:transparent;color:rgba(255,255,255,.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);}
+/* An event on the master calendar wears the event teal, as event chips do. */
+#panel-overview .ov-cd-ev{background:var(--teal,#0d9488);}
+/* Timeline and list countdowns keep the shared urgency scale. */
+.evu-calm{color:var(--navy,#003057);}
+.evc-cd.u-calm{background:var(--navy-light);color:var(--navy,#003057);}
+html.dark .evu-calm,html.dark .evc-cd.u-calm{color:#8fb4dc;}
+html:not(.dark) .evu-amber{color:var(--st-waiting-ink,#7d5406);}
+html.dark .evu-amber{color:#fcd34d;}
+/* Due soon or today is close, not trouble: amber. Only overdue is red. */
+.mh-stat-soon i,.mh-stat-soon b{color:var(--st-waiting-ink,#7d5406);}
+@media(max-width:980px){html.dark .mh-stat-soon b,html.dark .mh-stat-soon i{color:#fcd34d!important;}}
+.fpill .pill-dot{background:var(--st-waiting,#a97614);}
+/* A due date that is not close is just a date. */
+.task-card .task-meta .mb-date{color:var(--muted);}
+
+/* Step 42: quiet details */
+/* The chip beside the product name repeated the selected tab: the tab bar says
+   it. The role line drops the icon its avatar already shows. */
+.hdr-context{display:none!important;}
+.member-head .member-role i{display:none;}
+/* Two left edges: the page edge for anything outside a card, and one inner
+   edge 16px inside every card, for headings, rows and icons alike. */
+
+#panel-overview .ov-more-toggle{padding-left:var(--hs-pad-card);padding-right:var(--hs-pad-card);}
+.myday-list{margin-left:-8px;margin-right:-8px;}
+@media(min-width:601px){.tm{padding-left:6px;}}
+@media(max-width:600px){.myday-list{margin-left:-6px;margin-right:-6px;}}
+/* Event tiles share the available space on computers. */
+@media(min-width:481px){.ev-grid{grid-template-columns:repeat(auto-fit,minmax(176px,1fr));}}
+/* A phone or small tablet on its side: the header is two slim rows, the
+   brand with its controls and then the tabs, instead of three. */
+@media(max-height:500px) and (min-width:601px){
+  .app-header .header-top{flex-wrap:nowrap;padding-top:6px;padding-bottom:4px;}
+  .app-header .app-logo{flex:0 1 auto;min-width:0;}
+  .app-header .app-tagline{display:none;}
+  .app-header .header-right{width:auto;flex:1 1 auto;}
+  .app-header .header-right .auth-banner{margin-right:0;}
+  .app-header .auth-banner-em{display:none;}
+  .tab-nav{margin-top:0;margin-bottom:6px;}
+  .tab-nav .tab-btn{min-height:36px;padding-top:6px;padding-bottom:6px;}
+  html{scroll-padding-top:110px;}
+}
+
+/* Step 43: the final check's fixes */
+/* iPhone: Team Chat opens as a sheet with even margins, below the header. */
+@media(max-width:600px){
+  .chat-panel{left:12px;right:12px;width:auto;max-width:none;top:var(--tc-top,118px);height:auto;max-height:none;}
+  /* The two round buttons match, one above the other. */
+  .chat-fab{width:52px;height:52px;font-size:21px;}
+  /* Task card menus are full touch targets. */
+  .task-card .tcard-sel,.task-card .tcard-move{min-height:40px;}
+}
+/* An announcement's edit, pin and delete read at 3:1 at least. */
+#panel-overview .ov-ann-act{color:var(--muted);}
+/* The header casts its shadow only once something scrolls under it. */
+body:not(.hdr-scrolled) .app-header{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;}
+/* Opened details show the whole description. */
+.tc-details.open .task-desc{display:block;-webkit-line-clamp:unset;line-clamp:unset;max-height:none;overflow:visible;}
+/* The person header no longer carries a clock; the colour button stays. */
+.member-head .member-head-extra .mh-dt{display:none;}
+.member-head .member-head-extra{border-left:0;padding-left:0;}
+/* A person with no sick days and no lieu balance has no leave line. */
+.tm-lv:empty{display:none;}
+
+/* Step 44: event colours the team chose stay readable */
+/* Filled event tiles now share the Step 99 rules in both themes. */
+
+/* Step 45: the Revisions buttons on iPhone */
+/* The filled colour follows a mouse pointer. A touch screen keeps :hover after a
+   tap, which looked like a stuck button, so there a short press shows instead. */
+@media(hover:none){.rev-btn:hover{background:var(--surface);color:var(--text);}}
+.rev-btn:active{background:var(--accent-ink,var(--navy));color:#fff;}
+/* Big enough to tap on a phone. */
+@media(max-width:600px){.rev-step .rev-btn{width:32px;height:32px;font-size:18px;}}
+
+/* Step 46: event colours readable as text */
+/* In light mode an event colour too light for text on white (a name in the
+   Timeline, a number in the Overview countdown) shows a darker shade of itself.
+   Dots, tiles and dark mode keep the colour as chosen. */
+html:not(.dark) .ev-ink{color:var(--evc-ink)!important;}
+
+/* Step 47: iPhone, the header gives its height back to the work */
+.uxp-mi-who{display:none;}
+@media(max-width:600px){
+  /* One height, scrolled or not, so the pinned row never jumps. */
+  body.hdr-scrolled .header-top{padding:12px 14px 8px;}
+  /* The logo row scrolls away with the page; the row with payday, the bell and
+     "⋯" stays pinned. In the Home Screen app a band in the header's colour keeps
+     the status bar covered (zero tall in Safari). */
+  .app-header{top:-60px;}
+  .app-header::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:inherit;z-index:2;pointer-events:none;}
+  /* Payday sits where ADMIN was; ADMIN and Sign out are in the "⋯" menu. */
+  #auth-banner{display:none;}
+  .header-right .uxp-sal-toggle{margin:0 auto 0 -6px;min-height:42px;padding:6px 8px;border-radius:12px;font-size:13px;color:rgba(255,255,255,.82);flex-wrap:nowrap;white-space:nowrap;}
+  .header-right .uxp-sal-toggle b{color:#fff;}
+  .header-right .uxp-sal-toggle:hover,.header-right .uxp-sal-toggle:focus-visible{background:rgba(255,255,255,.1);color:#fff;}
+  .header-right .uxp-sal-toggle :is(.uxp-sal-date,.uxp-sal-left,.uxp-sal-mini){display:none;}
+  /* Under the header only the lunch notice remains, at lunchtime. */
+  .salary-dock:not(:has(#lunch-banner.show)) .uxp-sal-bar{display:none;}
+  .uxp-mi-who{display:flex;align-items:center;gap:8px;padding:10px 12px 9px;margin-bottom:4px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;color:var(--text);}
+  .uxp-mi-who i{font-size:18px;color:var(--muted);}
+  .uxp-mi-who .uxp-mi-role{margin-left:auto;padding:2px 8px;border:1px solid var(--border-strong,#d6dbe4);border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--text);}
+}
+/* The smallest iPhones: the banknote and "2 days". */
+@media(max-width:360px){.header-right .uxp-sal-toggle :is(.uxp-sal-word,.uxp-sal-sep){display:none;}}
+
+/* Step 48: one search that finds everything */
+@media(max-width:600px){
+  /* The header search is one tap away on every tab, beside the bell. */
+  .header-right .cmdk-trigger{display:inline-flex;align-items:center;justify-content:center;width:42px;padding:0;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.92);}
+  html.dark .header-right .cmdk-trigger{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.85);}
+  .header-right .cmdk-trigger i{font-size:16px;}
+}
+
+/* Step 49: person colours as small marks only */
+/* Light mode: a person's colour marks them at small sizes (their initial, their
+   name, the tab label and the tab bar) and fills no large area, so it never reads
+   as a status. The name bar and the Event Hub bar are plain; primary buttons and
+   the selected filter are the same navy on every tab. */
+
+/* Step 50: task cards are calm at rest */
+/* At rest a card is its tick and name, one line of facts, and one bar: Details
+   and "⋯" together on the left. "⋯" opens the action row under it, the same way
+   with a mouse, a finger or the keyboard; a click on the card still opens it. A
+   row that appeared on hover would make the cards below jump under the pointer. */
+.task-card .tc-bar{display:flex;align-items:center;gap:8px;margin-top:8px;min-height:28px;}
+.task-card .tc-bar .tc-more{margin:0;}
+.task-card .tc-acts-btn{margin-left:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+
+.task-card:not(.acts-open) .task-foot{display:none;}
+/* The status menu sits on the facts line, except in a status column: the column
+   names the status, so the menu waits in the action row. */
+.task-card .task-foot .tc-row-sel{display:none;}
+.kb-col .task-card .task-meta .tcard-sel{display:none;}
+.kb-col .task-card .task-foot .tc-row-sel{display:inline-flex;}
+@media(max-width:600px){}
+
+/* Step 51: the Overview, one heavy block and columns that end together */
+/* The Event Board holds the next events ("Coming up") above the shared tasks,
+   whose filter now sits with them. */
+#evb-card .evb-sec-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:2px 0 6px;}
+#evb-card .evb-soon{margin-bottom:16px;}
+#evb-card .evb-tasks-h .evb-sel{margin-left:auto;}
+#evb-card .evb-tasks-h :is(.evb-sel,.evb-done-toggle){text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;}
+/* Nothing new or due: one quiet line instead of a grid of zeros. */
+#ov-rc-card.rc-quiet .ov-rc-none{grid-column:1 / -1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
+#ov-rc-card.rc-quiet .ov-rc-none-t{flex:1 1 100%;font-size:13px;color:var(--muted);}
+@media(max-width:600px){#evb-card .evb-tasks-h .evb-sel{margin-left:0;}}
+/* The band under the two columns. */
+#panel-overview .ov-wide{margin-top:0;}
+#panel-overview .ov-wide:empty{display:none;}
+
+/* Step 52: Team today, what needs Boss reads first */
+/* Overdue reads strongest, waiting next, on hold quietest; a person with nothing
+   waiting fades back beside a quiet "Clear". */
+.tm-x.tm-over{font-weight:800;}
+.tm-x.tm-hold{font-weight:500;}
+.tm-x.tm-clear{font-weight:500;}
+.tm.tm-calm .tm-name{color:var(--muted);font-weight:600;}
+/* Each deadline row opens with its owner's initial in their colour. */
+#panel-overview .ov-dl .ov-dl-who{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;line-height:1;color:#fff;background:var(--tm-c,var(--navy,#003057));}
+#panel-overview .ov-dl-who[data-member="boss"]{--tm-c:var(--member-boss);}
+#panel-overview .ov-dl-who[data-member="dew"]{--tm-c:var(--member-dew);}
+#panel-overview .ov-dl-who[data-member="o"]{--tm-c:var(--member-o);}
+#panel-overview .ov-dl-who[data-member="junior"]{--tm-c:var(--member-junior);}
+/* The written name is for screen readers only; the initial says it at a glance. */
+#panel-overview .ov-dl-wn{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+
+/* Step 56: sidebar widget headers, the name first */
+/* One row reads: the drag handle (computers), the name, then the widget's own
+   buttons on the right. A button that does not fit beside the name, such as the
+   month switcher, moves to its own line under it, still on the right, so it
+   never covers the name. A folded widget's summary takes the last line and
+   starts under the name's first letter. (Step 39's grid had no set place for
+   the buttons: below 981px they took the hidden drag handle's place.) */
+.side-col .widget-head{--wh-name-x:52px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;column-gap:10px;row-gap:6px;}
+/* 52px: the fold arrow and the icon tile. From 981px the drag handle (21px)
+   and its gap come first; it hides below that width (see .uxp-wh-drag). */
+@media(min-width:981px){.side-col .widget-head{--wh-name-x:83px;}}
+.side-col .widget-head>.widget-title{flex:1 1 auto;}
+/* The narrowest phones: a long folded name wraps to a second line rather than being cut. */
+.side-col .widget.collapsed>.widget-head>.widget-title{white-space:normal;}
+/* The Calendar's Month and Upcoming switch comes after its refresh button, so a
+   small button stays beside the name and only the wide switch moves down. */
+.side-col .widget-head>.uxp-cal-seg{order:1;}
+.side-col .widget-head>.widget-sum{order:2;flex:0 0 auto;width:calc(100% - var(--wh-name-x));max-width:none;margin:-5px 0 0 var(--wh-name-x);padding:0;text-align:left;}
+
+/* Step 57: event colours readable as text in dark mode too */
+/* The days-left number and the Timeline name of an event whose colour is too
+   dark for the dark card use a lighter shade of it (evInkDark); the event's
+   colour itself stays as chosen everywhere else. */
+html.dark .ev-ink-d{color:var(--evc-ink-d)!important;}
+
+/* Step 53: a livelier tab spring */
+/* The pill overshoots by about 4% and settles, in the same third of a second
+   (Boss's choice, 28 Oct); a browser without linear() gets one overshoot of
+   about the same size. At either end of the row of tabs the pill squashes
+   against the edge instead of sliding out of the bar: its edges are held
+   between the first tab's left and the last tab's right (--ind-min and
+   --ind-max, from assets/ui-tabs.js). Between tabs nothing is held back. */
+.tab-nav.has-ind{transition-timing-function:cubic-bezier(.32,1.35,.62,1);
+  transition-timing-function:linear(0,0.035,0.12,0.234,0.36,0.486,0.603,0.707,0.795,0.868,0.925,0.968,0.999,1.019,1.032,1.038,1.04,1.039,1.035,1.031,1.026,1.021,1.016,1.012,1.008,1.005,1.003,1.001,1,0.999,0.999,0.998,1);}
+.tab-nav.has-ind .tab-ind{--ind-a:max(var(--ind-min,-100000px),var(--ind-x));--ind-b:min(var(--ind-max,100000px),calc(var(--ind-x) + var(--ind-w)));
+  width:calc(var(--ind-b) - var(--ind-a));transform:translateX(var(--ind-a));}
+
+/* Step 58: the Deadlines legend tells its three marks apart */
+/* A sick day tints the whole date, so the legend shows a tinted square, not a dot
+   that could be read as a deadline due soon. */
+.cal-leg-sick{width:10px;height:10px;border-radius:3px;background:var(--sick-light);box-shadow:inset 0 0 0 1px var(--sick);}
+
+/* Step 59: readable event tiles; no content text under 13px */
+/* A tile's date is drawn at full strength in the event's text colour (it was 78%
+   opacity), at the 11px the phone layout already used. The event names, the
+   day summary rows and the director request lines were 12.5px. */
+.ev-chip-date{font-size:11px;}
+.ev-chip-name,.dirq-s,.dirq-note,.myday-row{font-size:13px;}
+
+/* Step 60: after you add or open a task, you see it */
+/* The card you came to see wears a ring in the focus colour that fades away;
+   with Reduce Motion it stays still and simply goes after a moment. */
+@keyframes tc-found{from{outline-color:var(--focus-ink);}to{outline-color:transparent;}}
+.task-card.tc-found{outline:3px solid transparent;outline-offset:2px;animation:tc-found 2.4s ease-in forwards;}
+@media(prefers-reduced-motion:reduce){.task-card.tc-found{animation:none;outline-color:var(--focus-ink);}}
+/* On iPhone and iPad the page behind an open sheet stays still. */
+.modal-overlay,.modal-overlay .modal{overscroll-behavior:contain;}
+@media(max-width:980px){html:has(.modal-overlay.open),html:has(.modal-overlay.open) body{overflow:hidden;}}
+/* "For" sits at the top of Add Task, for an admin adding a task. */
+.m-for[hidden]{display:none;}
+
+/* Step 61: iPhone, the round buttons never cover a control */
+/* They slide down out of sight while the page scrolls down and return when it
+   scrolls up (the scroll watcher sets body.fab-away); with Reduce Motion they
+   simply fade. */
+@media(max-width:600px){
+  .quickadd-fab,.chat-fab{transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .18s ease,visibility 0s linear 0s;}
+  body.fab-away .quickadd-fab,body.fab-away .chat-fab{transform:translateY(calc(100% + var(--float-lift) + 48px));opacity:0;visibility:hidden;pointer-events:none;
+    transition:transform .24s ease-in,opacity .18s ease,visibility 0s linear .24s;}
+}
+@media(max-width:600px) and (prefers-reduced-motion:reduce){
+  .quickadd-fab,.chat-fab,body.fab-away .quickadd-fab,body.fab-away .chat-fab{transition:opacity .12s linear,visibility 0s linear .12s;}
+  body.fab-away .quickadd-fab,body.fab-away .chat-fab{transform:none;}
+}
+
+/* Step 62: person tabs open on the person's work */
+/* The Event Hub now follows the tasks in the page itself. On iPhone the Add
+   Task bar goes (the round "+" opens the same sheet) and the filters are one
+   row that scrolls, as on the Overview. */
+@media(max-width:600px){
+  .tab-panel .addtask-bar{display:none;}
+  .tab-panel .kb-filter-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .tab-panel .kb-filter-pills::-webkit-scrollbar{display:none;}
+  .tab-panel .filter-tabs .fpill{flex:0 0 auto;white-space:nowrap;}
+}
+/* The name card is one line: initial, name, the three counters (their icon and
+   number; screen readers still hear "Active", "Due Soon", "Done") and the
+   colour button. On 320px screens it keeps step 38's two rows. */
+@media(min-width:361px) and (max-width:600px){
+  .member-head .member-role{display:none;}
+  .member-head .member-head-stats{order:1;flex:0 0 auto;margin-left:auto;gap:5px;}
+  .member-head .mh-stat{padding:4px 8px;gap:4px;}
+  .member-head .mh-stat .mh-l{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+}
+
+/* Step 63: colour on a card means a status, a person or the event */
+/* Due soon reads in plain ink with a clock (overdue stays red), so Waiting
+   amber appears only on Waiting. Medium priority, a pending upload and a shoot
+   time are quiet facts; uploaded and mail sent keep Done's green. */
+.mb-soon,.mb-wmsoon{background:var(--gray-light);color:var(--text);}
+.task-card .task-meta .mb-soon{color:var(--text);font-weight:700;}
+.mb-med,.mb-pending,.mb-time,.mb-rev{background:var(--gray-light);color:var(--muted);}
+html.dark .mb-med,html.dark .mb-pending,html.dark .mb-time,html.dark .mb-rev{background:rgba(255,255,255,.06);color:var(--muted);}
+/* A request number and an old "Together" category are facts in the navy of
+   the other facts, not In progress blue or Done green. */
+.mb-req,.mb-together{background:var(--navy-light);color:var(--navy);}
+html.dark .mb-req,html.dark .mb-together{color:#8fb4dc;}
+/* One event tag, in the event's own colours: filled, or tinted with a readable
+   shade of the colour as its text. An event without a colour is quiet, never teal. */
+.mb-event:not(.mb-event-filled):not(.mb-event-tint){background:var(--gray-light);}
+html:not(.dark) .mb-event:not(.mb-event-filled):not(.mb-event-tint){color:var(--text);}
+html.dark .mb-event:not(.mb-event-filled):not(.mb-event-tint){background:rgba(255,255,255,.08);color:var(--text);}
+html:not(.dark) .mb-event.mb-event-tint{color:var(--evc-ink);}
+html.dark .mb-event.mb-event-tint{color:var(--evc-ink-d);}
+/* People on a shared card: each one's initial in their colour, the names in ink. */
+.mb-shared{background:var(--gray-light);color:var(--text);}
+html.dark .mb-shared{background:rgba(255,255,255,.08);color:var(--text);}
+/* The initials overlap a little, like a stack of avatars, and keep the tag the
+   height of the others. */
+.mb-who{display:inline-grid;place-items:center;width:16px;height:16px;margin:-2px -8px -2px 0;border-radius:50%;box-shadow:0 0 0 1.5px var(--surface);
+  font-size:9.5px;font-weight:800;line-height:1;color:#fff;background:var(--tm-c,var(--navy,#003057));}
+.mb-who:last-of-type{margin-right:2px;}
+.mb-who[data-member="boss"]{--tm-c:var(--member-boss);}
+.mb-who[data-member="dew"]{--tm-c:var(--member-dew);}
+.mb-who[data-member="o"]{--tm-c:var(--member-o);}
+.mb-who[data-member="junior"]{--tm-c:var(--member-junior);}
+/* A finished card fades in dark mode; a deeper dot keeps its white letter readable. */
+html.dark .task-card:is(.tc-done,.tc-canceled) .mb-who{background:color-mix(in srgb,var(--tm-c,var(--navy,#003057)) 72%,#000);}
+
+/* Step 64: trim what says a thing twice or only helps a keyboard */
+/* The search sheet closes with a real button: "ESC" on computers, "Cancel" on
+   touch screens, where the row of keyboard hints is no use either. */
+.cmdk-esc{cursor:pointer;font-family:inherit;line-height:1.2;}
+.cmdk-esc:hover{color:var(--text);}
+.cmdk-esc:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;}
+.cmdk-esc-t{display:none;}
+@media(max-width:600px),(hover:none) and (pointer:coarse){
+  .cmdk-hint,.uxp-mi-kbd{display:none;}
+  .cmdk-esc{min-height:44px;margin:-10px -6px -10px 0;padding:0 6px;border:0;background:none;font-size:15px;font-weight:700;color:var(--navy);}
+  html.dark .cmdk-esc{color:#8fb4dc;}
+  .cmdk-esc-k{display:none;}
+  .cmdk-esc-t{display:inline;}
+}
+/* The payday panel: the ring, then the payday and the period side by side with
+   their labels on one line. The badge speaks only on payday. */
+.salary-dock .salary-strip{grid-template-columns:80px max-content max-content minmax(0,1fr);column-gap:48px;align-items:start;}
+.salary-dock .sal-ring-wrap{align-self:center;}
+.salary-dock #sal-badge{justify-self:end;align-self:center;}
+#sal-badge:empty{display:none;}
+@media(max-width:1100px){.salary-dock .salary-strip{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);column-gap:20px;}}
+@media(max-width:600px){.salary-dock .salary-strip{grid-template-columns:64px minmax(0,1fr);column-gap:14px;}}
+/* Calendar setup lives in Settings now. */
+.gcs-team{margin:-2px 0 8px;font-size:12px;line-height:1.5;color:var(--muted);}
+.gcs-team:empty{display:none;}
+/* On touch screens an event is deleted from its own page (tap the tile), so no
+   delete button sits on every tile and row; computers show it on hover. */
+@media(hover:none){
+  .ev-chip-del{display:none;}
+  .ev-chip-date,.ev-chip-name{padding-right:0;}
+}
+/* An empty column is its header and its 0; it opens a drop area while a card
+   is dragged over it. */
+.kb-col-body:empty{min-height:0;padding:0!important;}
+.kb-col.kb-over>.kb-col-body:empty{min-height:56px;}
+
+/* Step 65: polish */
+/* iPhone: Upcoming Deadlines keeps its title, with the fold button beside it,
+   and the four filters get a row of their own, so "7 days" is never cut off. */
+@media(max-width:600px){
+  #panel-overview #ov-dl-card .ov-card-head{flex-wrap:wrap;row-gap:10px;}
+  #panel-overview #ov-dl-card .ov-card-title{flex:1 1 auto;}
+  #panel-overview #ov-dl-card .ov-dl-filters{order:3;flex:1 1 100%;margin-left:0;}
+}
+/* Deadline rows answer the keyboard; the focus ring follows the row. */
+#panel-overview .ov-dl:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;border-radius:8px!important;}
+/* One set of left edges. Every card title starts after the same 28px icon chip,
+   Team today's too. In light mode, where rows are flat, a row's first mark
+   starts at the card's edge like the label above it, and its hover tint
+   reaches into the card's padding instead. */
+.ov-team-title{gap:8px;}
+.ov-team-title>i.ti:first-child{display:inline-flex;align-items:center;justify-content:center;
+  margin-right:2px;}
+html:not(.dark) #ov-dl-card .ov-dl,
+html:not(.dark) #evb-card .evb-row{padding-left:0;padding-right:0;}
+html:not(.dark) #ov-dl-card .ov-dl:hover{background:var(--surface-3);box-shadow:-11px 0 0 var(--surface-3),11px 0 0 var(--surface-3)!important;}
+html:not(.dark) #evb-card .evb-g{overflow:visible;}
+html:not(.dark) #evb-card .evb-g-h{width:calc(100% + 24px);margin-left:-12px;margin-right:-12px;}
+html:not(.dark) #evb-card .evb-more{margin-left:-10px;}
+/* A widget's name keeps its place when it unfolds: the reorder arrows follow it. */
+.widget-title>.wmove{order:2;margin:0 0 0 8px;}
+/* On computers the Overview's two columns end together: the last card of each
+   fills its column. */
+@media(min-width:981px){
+  #panel-overview .ov-grid{align-items:stretch;}
+  #panel-overview :is(.ov-col-main,.ov-col-side){display:flex;flex-direction:column;}
+  #panel-overview :is(.ov-col-main,.ov-col-side)>.ov-card:last-child:not(.uxp-collapsed){flex-grow:1;}
+}
+/* The Director request: one quote and one action. The amber rule marks it; the
+   rest is plain text and one quiet button. */
+html:not(.dark) .task-card .dirq,html.dark .task-card .dirq{margin-top:10px;padding:0 0 0 12px;border:0!important;
+  border-left:3px solid #d98324!important;border-radius:0!important;background:none!important;box-shadow:none!important;}
+.dirq-h{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);}
+html.dark .dirq-h{color:var(--muted);}
+.dirq-h i{font-size:14px;}
+.dirq-i{margin-top:4px;padding-top:0;border-top:0;}
+.dirq-i+.dirq-i{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+html.dark .dirq-i+.dirq-i{border-top-color:var(--border);}
+.dirq-m{font-size:12px;}
+.dirq-ok{margin-top:4px;min-height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--navy);font-size:13px;}
+.dirq-ok:hover{background:none;color:var(--navy);text-decoration:underline;text-underline-offset:3px;}
+html.dark .dirq-ok,html.dark .dirq-ok:hover{color:#8fb4dc;}
+.dirq-ok:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;}
+@media(max-width:600px){.dirq-ok{min-height:40px;}}
+/* Priority on the deadline rows: plain 13px text beside a 13px date; High in
+   red, Medium and Low in the quiet ink of the other facts. */
+#panel-overview #ov-dl-card .ov-dl-sub{font-size:13px;}
+#panel-overview .ov-pri{font-size:13px!important;font-weight:600;padding:0;background:none!important;}
+#panel-overview .ov-pri.low{color:#636e7e!important;}
+html.dark #panel-overview .ov-pri.low{color:#a3adba!important;}
+/* A round focus ring in the search field, like the field itself. */
+#cmdk-input{border-radius:8px;}
+#cmdk-input:focus-visible{outline:2px solid var(--focus-ink);outline-offset:4px;}
+/* One calendar style: day numbers straight on the card, today filled navy, the
+   picked day ringed, and deadlines as navy dots on every tab, as the legends say. */
+#panel-overview .ov-cal-grid .cal-day{background:transparent;}
+#panel-overview .ov-cal-grid .cal-day:not(.empty):hover{border-color:transparent;background:var(--gray-light);}
+#panel-overview .ov-cal-grid .cal-day.today{background:var(--navy);}
+html.dark .cal-day.today{color:#fff;}
+
+/* Step 67: a finished task keeps its Today row */
+.myday-row.done{color:var(--muted);}
+.myday-row.done .md-title{text-decoration:line-through;}
+.myday-row.done i{color:#166534;}
+.myday-chip.ok{background:#dcfce7;border-color:transparent;color:#166534;}
+.myday-chip.ok b{color:inherit;}
+html.dark .myday-row.done{color:var(--muted);}
+html.dark .myday-row.done .md-title{text-decoration:line-through;}
+html.dark .myday-row.done i{color:#86efac;}
+html.dark .myday-chip.ok{background:#143523;color:#86efac;}
+html.dark .myday-chip.ok b{color:inherit;}
+
+/* Step 69: work with no owner on the Overview */
+#panel-overview .ov-dl .ov-dl-unowned,
+#panel-overview .ov-dl .ov-dl-extra{background:#e5e7eb;color:#4b5563;}
+html.dark #panel-overview .ov-dl .ov-dl-unowned,
+html.dark #panel-overview .ov-dl .ov-dl-extra{background:#374151;color:#f3f4f6;}
+#panel-overview .ov-dl-owners{display:inline-flex;flex:0 0 auto;align-items:center;}
+#panel-overview .ov-dl-owners .ov-dl-who+.ov-dl-who{margin-left:-5px;box-shadow:0 0 0 2px var(--surface);}
+#panel-overview .ov-dl-no-owner,#panel-overview .ov-no-owner-btn{color:var(--amber);font-weight:700;}
+#panel-overview .ov-no-owner-btn{background:none;border:0;padding:3px 5px;font:inherit;font-weight:700;cursor:pointer;}
+#panel-overview .ov-no-owner-btn:hover{text-decoration:underline;}
+#panel-overview .ov-no-owner-btn:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;}
+#evb-card .evb-row.tc-found{outline:3px solid transparent;outline-offset:2px;animation:tc-found 2.4s ease-in forwards;}
+@media(prefers-reduced-motion:reduce){#evb-card .evb-row.tc-found{animation:none;outline-color:var(--focus-ink);}}
+
+/* Step 70: one team view of each event */
+#evb-card .evb-t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;}
+#evb-card .evb-priority{color:#4b5563;font-weight:400;}
+#evb-card .evb-claim{background:transparent;color:#34445c;border:1px solid currentColor;font-weight:500;}
+#evb-card .evb-claim:hover{filter:none;text-decoration:underline;}
+html.dark #evb-card .evb-priority{color:#bdc7d5;}
+html.dark #evb-card .evb-claim{background:transparent;color:#bdc7d5;}
+#evb-card .evb-g.tc-found{outline:3px solid transparent;outline-offset:2px;animation:tc-found 2.4s ease-in forwards;}
+@media(prefers-reduced-motion:reduce){#evb-card .evb-g.tc-found{animation:none;outline-color:var(--focus-ink);}}
+
+/* Step 68: the tick leads the name; actions stay on the left */
+.task-card{--tc-name-inset:35px;}
+.task-card .task-meta{position:relative;margin-left:var(--tc-name-inset);}
+.task-card .tc-bar{margin-left:var(--tc-name-inset);justify-content:flex-start;}
+.task-card .tc-facts-end{position:absolute;top:0;left:calc(-1 * var(--tc-name-inset));width:calc(var(--tc-name-inset) - 10px);display:flex;justify-content:center;}
+@media(max-width:640px){
+  .task-card{--tc-name-inset:50px;}
+}
+
+/* Step 71: desktop work on the first screen */
+@media(min-width:981px){
+  .tab-panel .filter-tabs{align-items:center;}
+  .tab-panel .filter-tabs .addtask-bar{margin-left:0;flex:0 0 auto;}
+  html :is(#panel-boss,#panel-dew,#panel-o,#panel-junior) .filter-tabs .addtask-bar .btn{width:auto;white-space:nowrap;}
+  .tab-panel .myday-row .md-title{flex:0 1 auto;min-width:0;}
+  .tab-panel .myday-row .md-sub{margin-left:0;flex:0 0 auto;}
+}
+
+/* Step 72b: gold belongs to the logo; red means overdue or canceled in light mode */
+html:not(.dark) body.theme-overview .tab-nav{--tab-ink:#003057;--tab-disc:#003057;--tab-on:#fff;}
+html:not(.dark) .tab-nav .tab-btn#tab-overview{color:rgba(255,255,255,.72)!important;}
+
+html:not(.dark) .uxp-undo{color:#fff;font-weight:800;text-decoration:underline;}
+html:not(.dark) .note-pin-btn.pinned{color:#4b5563!important;}
+html:not(.dark) .pin-search:focus{border-color:#003057;box-shadow:0 0 0 3px rgba(0,48,87,.12);}
+html:not(.dark) .pin-act:hover{background:#003057;border-color:#003057;color:#fff;}
+html:not(.dark) .task-card .mb-high,
+html:not(.dark) #panel-overview .ov-pri.high{background:transparent!important;color:#34445c!important;font-weight:800;}
+html:not(.dark) .myday-chip.warn{background:#e5e7eb;border-color:transparent;}
+html:not(.dark) .myday-chip.warn,html:not(.dark) .myday-chip.warn b,
+html:not(.dark) .rq-due.soon,html:not(.dark) .evc-cd.u-amber{color:#34445c!important;}
+@media(max-width:980px){html:not(.dark) .mh-stat-soon i,html:not(.dark) .mh-stat-soon b{color:#34445c!important;}}
+html:not(.dark) .cd-urgent{background:transparent!important;border:1.5px solid #003057;box-sizing:border-box;}
+html:not(.dark) .cal-day.today .cd-urgent{border-color:#fff;}
+html:not(.dark) .cal-day.sick-day,html:not(.dark) .cal-day.dayoff{background:#e5e7eb;color:#34445c;}
+html:not(.dark) .cal-day.sick-day.today{background:#003057;color:#fff;}
+html:not(.dark) .cal-leg-sick{background:#e5e7eb;box-shadow:inset 0 0 0 1px #4b5563;}
+html:not(.dark) .cal-off-mark{color:#4b5563;}
+html:not(.dark) #panel-overview .ov-cd-sick{background:#4b5563;}
+html:not(.dark) #panel-overview .ov-cd-leave{background:transparent;border:1.5px solid #4b5563;box-sizing:border-box;}
+html:not(.dark) #panel-overview .ov-ann-item.pinned{border-color:#003057;background:#fff;box-shadow:none;}
+html:not(.dark) #panel-overview .ov-ann-pinbadge{color:#4b5563!important;}
+html:not(.dark) .uxp-sal-mini>span,html:not(.dark) #lunch-banner .lb-ico{background:#003057;}
+html:not(.dark) .myday-row.warn i{color:#34445c;}
+html:not(.dark) .cal-grid,html:not(.dark) .cal-detail,html:not(.dark) .cal-legend{--sick:#4b5563;--sick-light:#e5e7eb;--teal:#4b5563;--teal-light:#e5e7eb;}
+html:not(.dark) #panel-overview .ov-dl-no-owner,html:not(.dark) #panel-overview .ov-no-owner-btn{color:#4b5563;}
+/* Older widgets still refer to the brand tokens. Keep those facts neutral,
+   without changing the logo or the header's line and glows. */
+html:not(.dark) .tab-panel,
+html:not(.dark) .salary-dock,
+html:not(.dark) #lunch-banner,
+html:not(.dark) #lunch-cfg{--gold:#003057;--gold2:#4b5563;--gold-light:#e5e7eb;}
+html:not(.dark) #panel-overview .ov-ann-item.pinned{border-left-color:#003057!important;}
+html:not(.dark) .app-header button:focus-visible{outline-color:#fff;}
+html:not(.dark) .sal-cell-label i{-webkit-text-fill-color:#4b5563;color:#4b5563;}
+html:not(.dark) .salary-badge,html:not(.dark) .salary-dock .salary-badge.sb-pay,
+html:not(.dark) .meet-cd.urgent,html:not(.dark) #lunch-cfg .lc-day.on{background:#e5e7eb;color:#34445c;border-color:#4b5563;}
+
+/* Step 72c: widget icons now use step 102; outline actions use step 103. */
+
+/* Step 73: dark mode keeps the light mode colour meanings */
+html.dark{--st-pending:#a3b1c4;--st-progress:#93b4f5;--st-waiting:#f0b86e;--st-hold:#c0a5f0;--st-done:#86d9a0;--st-cancel:#fda4a4;--st-overdue:#fda4a4;--st-archived:#a3b1c4;}
+html.dark body.theme-overview{--accent:#93b4d5;--accent-ink:#93b4d5;--accent-ondark:#93b4d5;}
+html.dark body.theme-boss{--accent:#93b4d5;--accent-ink:#93b4d5;--accent-ondark:#93b4d5;}
+html.dark body.theme-dew{--accent:#e8ad80;--accent-ink:#e8ad80;--accent-ondark:#e8ad80;--accent-shadow:rgba(232,173,128,.3);}
+html.dark body.theme-o{--accent:#f4a080;--accent-ink:#f4a080;--accent-ondark:#f4a080;}
+html.dark body.theme-junior{--accent:#8ad4a4;--accent-ink:#8ad4a4;--accent-ondark:#8ad4a4;}
+html.dark .tab-nav .tab-btn#tab-overview:not(.a-active),html.dark .tab-nav .tab-btn#tab-boss:not(.a-active){color:#93b4d5!important;}
+html.dark .tab-nav .tab-btn#tab-dew:not(.a-active){color:#e8ad80!important;}
+html.dark .tab-nav .tab-btn#tab-o:not(.a-active){color:#f4a080!important;}
+html.dark .tab-nav .tab-btn#tab-junior:not(.a-active){color:#8ad4a4!important;}
+/* Extra specificity keeps saved person colours on identities, away from actions. */
+
+html.dark .kb-col[data-status="pending"]{border-top-color:var(--st-pending);}
+html.dark .kb-col[data-status="in-progress"]{border-top-color:var(--st-progress);}
+html.dark .kb-col[data-status="waiting"]{border-top-color:var(--st-waiting);}
+html.dark .kb-col[data-status="on-hold"]{border-top-color:var(--st-hold);}
+html.dark .kb-col[data-status="done"]{border-top-color:var(--st-done);}
+html.dark .kb-col[data-status="canceled"]{border-top-color:var(--st-cancel);}
+html.dark .task-card .mb-high,html.dark #panel-overview .ov-pri.high{background:transparent!important;color:#bdc7d5!important;}
+html.dark .myday-chip.warn,html.dark .myday-chip.warn b,
+html.dark .rq-due.soon,html.dark .evc-cd.u-amber,html.dark .myday-row.warn i{color:#bdc7d5!important;}
+@media(max-width:980px){html.dark .mh-stat-soon i,html.dark .mh-stat-soon b{color:#bdc7d5!important;}}
+html.dark .myday-chip.warn{background:#293343;border-color:transparent;}
+
+html.dark .note-pin-btn.pinned,html.dark #panel-overview .ov-ann-pinbadge{color:#bdc7d5!important;}
+html.dark .tab-panel,html.dark .salary-dock,html.dark #lunch-banner,html.dark #lunch-cfg{--gold:#93b4d5;--gold2:#bdc7d5;--gold-light:#293343;}
+html.dark .uxp-undo{color:#0b1a2b;font-weight:800;text-decoration:underline;}
+html.dark .cd-urgent{background:transparent!important;border:1.5px solid #93b4d5;box-sizing:border-box;}
+html.dark #evb-card .evb-g,html.dark #evb-card .evb-row,
+html.dark #ov-cal-card .ov-cal-detail,html.dark .cal-detail{border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;}
+html.dark #panel-dew :is(#dew-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title),
+html.dark #panel-o :is(#o-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title),
+html.dark #panel-junior :is(#junior-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title){color:var(--accent-ondark)!important;}
+html.dark body.theme-overview .tab-nav{--tab-disc:#93b4d5;}
+html.dark .salary-dock .salary-days-big,html.dark .uxp-chip.warn .uxp-chip-n,html.dark #evb-card .evb-g.unassigned .evb-g-h,
+html.dark #evb-card .evb-g.unassigned .evb-g-h i{color:#bdc7d5!important;}
+html.dark #lunch-banner{background:#1b2c44;color:#bdc7d5;border-color:var(--border);}
+html.dark #lunch-banner .lb-close{color:#bdc7d5;}
+html.dark .cal-grid,html.dark .cal-detail,html.dark .cal-legend{--sick:#bdc7d5;--sick-light:#293343;--teal:#bdc7d5;--teal-light:#293343;}
+html.dark .cal-day.sick-day,html.dark .cal-day.dayoff{background:#293343;color:#bdc7d5;}
+html.dark #panel-overview .ov-st-sick,html.dark #panel-overview .ov-st-leave{color:#bdc7d5!important;}
+html.dark .tab-nav .tab-btn.a-active{border-bottom-color:#93b4d5!important;}
+html.dark .uxp-sal-mini>span,html.dark #lunch-banner .lb-ico{background:#93b4d5;}
+html.dark .sal-cell-label i{color:#bdc7d5;-webkit-text-fill-color:#bdc7d5;}
+html.dark .salary-badge,html.dark .salary-dock .salary-badge.sb-pay,
+html.dark .meet-cd.urgent,html.dark #lunch-cfg .lc-day.on{background:#293343;color:#bdc7d5;border-color:#bdc7d5;}
+
+/* Step 74: a flat header and one quiet sidebar */
+html body .app-header{background:#003057!important;border-bottom:0!important;box-shadow:none!important;}
+html body .app-header::after{content:none!important;display:none!important;background:none!important;}
+html body .member-head .member-avatar{box-shadow:none!important;filter:none!important;}
+html body #quickadd-fab,html body #tc-fab{background:#003057!important;box-shadow:0 2px 6px #0003!important;}
+html body .tab-panel .two-col>.side-col{background:var(--surface);border:1px solid var(--border);gap:0;}
+html body .tab-panel .side-col>.widget,
+html body .tab-panel .side-col>.widget:hover{background:transparent!important;border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;box-shadow:none!important;margin:0;}
+html body .tab-panel .side-col>.widget:first-child{border-top:0!important;}
+html body .tab-panel .side-col .widget-head{background:transparent;border-bottom:0;}
+html body .tab-panel .side-col .widget.collapsed .widget-head>button:not(.uxp-wh-drag){display:none;}
+html body .tab-panel .side-col .widget.collapsed .widget-head>.btn:last-of-type{display:inline-flex;}
+html body .tab-panel .side-col .pc-widget.collapsed .widget-head button[onclick="openPcSettings()"]{display:none;}
+html body .tab-panel .side-col .uxp-wh-drag{display:inline-flex;opacity:1;touch-action:none;color:var(--muted);}
+@media(hover:hover) and (pointer:fine){
+  html body .tab-panel .side-col .uxp-wh-drag{opacity:0;}
+  html body .tab-panel .side-col .widget-head:hover .uxp-wh-drag,
+  html body .tab-panel .side-col .widget-head:focus-within .uxp-wh-drag{opacity:1;}
+}
+html body .tab-panel .side-col>.widget.uxp-drop-above{border-top:2px solid var(--focus-ink)!important;}
+html body .tab-panel .side-col>.widget.uxp-drop-below{border-bottom:2px solid var(--focus-ink)!important;}
+
+
+/* Step 75: quiet card controls and fewer repeated signals. */
+html body .task-card .tcard-move{flex:0 0 auto;min-width:100px;width:auto;max-width:150px;}
+
+html body .fpill[data-f="soon"] .pill-dot{background:var(--muted);}
+#ov-rc-card .ov-rc-btns{flex-wrap:wrap;}
+#ov-rc-card .ov-rc-btns>.btn{min-width:max-content;}
+
+/* Step 76: consistent dates, quiet links and responsive polish with gentle motion. */
+.task-card .task-topic{text-wrap:pretty;}
+html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link){
+  display:inline-flex;align-items:center;width:auto;min-height:0;height:auto;padding:3px 0;margin:4px 0;
+  border:0;background:transparent;font-size:12px;font-weight:600;color:var(--muted);line-height:1.5;box-shadow:none;
+}
+html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link):hover{text-decoration:underline;background:transparent;}
+.kb-count-tick{animation:kb-count-tick .4s ease-out;}
+@keyframes kb-count-tick{0%{transform:translateY(5px) scale(.85);opacity:.35;}55%{transform:translateY(-2px) scale(1.18);}100%{transform:none;opacity:1;}}
+@media(prefers-reduced-motion:reduce){.kb-count-tick{animation:none;}}
+@media(max-width:600px){
+  .member-head .member-head-stats{order:3;flex:1 1 100%;margin:0;gap:0;}
+  .member-head .mh-stat{background:transparent;border:0;padding:2px 0;gap:4px;min-height:0;font-size:11px;}
+  .member-head .mh-stat+.mh-stat::before{content:'·';margin:0 7px;color:var(--muted);}
+  .member-head .mh-stat i{display:none;}
+  .member-head .mh-stat .mh-l{position:static;width:auto;height:auto;margin:0;padding:0;overflow:visible;clip:auto;white-space:nowrap;}
+  .tab-panel .sub-nav{gap:0;}
+  .tab-panel .sub-nav::after{content:none;}
+  .tab-panel .sub-nav :is(.sub-tab,.uxp-drawer-btn){margin:0;min-width:0;}
+  .tab-panel .sub-nav .sub-tab i,.tab-panel .sub-nav .uxp-drawer-btn i{display:none;}
+  body::after{content:'';position:fixed;z-index:389;left:0;right:0;bottom:0;height:115px;pointer-events:none;
+    background:linear-gradient(transparent,var(--bg) 65%);}
+  html #panel-overview #ov-ann-card.ov-ann-all .ov-ann-list{display:flex;flex-direction:column;gap:6px;}
+  html #panel-overview #ov-ann-card.ov-ann-all .ov-ann-item{margin:0;}
+  html #panel-overview #ov-ann-card.ov-ann-all .ov-more-link{align-self:flex-start;margin:0;}
+}
+
+/* Step 78: Boss brings back the gold payday ring and its soft glow. */
+html body .salary-dock #salary-card .sal-ring-fg{
+  stroke:#f0b323;filter:drop-shadow(0 0 4px rgba(230,164,23,.55));
+}
+html:not(.dark) body .salary-dock #salary-card .salary-days-big{color:#8a5b00;}
+html:not(.dark) body .salary-dock #salary-card .salary-days-label{color:#5b4619;}
+html.dark body .salary-dock #salary-card .salary-days-big{color:#ffd569!important;}
+html.dark body .salary-dock #salary-card .salary-days-label{color:#e9edf3;}
+@media(prefers-reduced-motion:reduce){
+  html body .salary-dock #salary-card .sal-ring-fg{transition:none;}
+}
+
+/* Step 98: a tidy top and bottom on every page. */
+.uxp-sal-today{display:none;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;}
+@media(min-width:601px){
+  .salary-dock{margin-top:8px;}
+  .uxp-sal-bar{height:40px;flex-wrap:nowrap;align-items:center;margin:0;}
+  .uxp-sal-toggle{height:40px;min-height:40px;flex-shrink:0;}
+  .uxp-sal-today{display:block;order:1;flex-shrink:0;margin-left:auto;}
+  .tab-panel{padding-top:8px;padding-bottom:56px;}
+  #panel-overview .ov-more{margin-bottom:0;}
+}
+@media(max-width:600px){
+  .ov-team-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 8px;}
+  .ov-team-title{grid-column:1;grid-row:1;min-width:0;white-space:normal;}
+  .ov-team-sum{grid-column:1/-1;grid-row:2;white-space:normal;}
+  .ov-team-sep{display:none;}
+  .ov-team-next{grid-column:1/-1;grid-row:3;margin-left:0;}
+  #panel-overview .ov-team-head>.ov-mini-btn{grid-column:2;grid-row:1;width:44px;height:44px;margin:0;}
+}
+
+/* Step 99: shared filled event tiles, with one scrolling row on iPhone. */
+.evhub,.evhub-body,.ev-past,.ev-grid-wrap,.ev-grid,#evb-card,#evb-soon,.ov-countdown,.ov-wide{min-width:0;}
+.ev-grid-wrap{position:relative;}
+.ev-grid{align-items:stretch;}
+.ev-chip-filled{border:0;min-width:0;}
+.ev-chip-filled .ev-chip-del{background:#ffffff;color:#16202e;border:0;}
+.ev-chip-filled .ev-chip-del:hover{background:#16202e;color:#ffffff;}
+.ev-chip:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;}
+@media(max-width:600px){
+  .ev-grid{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;gap:10px;scrollbar-width:none;padding:3px;}
+  .ev-grid::-webkit-scrollbar{display:none;}
+  .ev-grid>.ev-chip{box-sizing:border-box;flex:0 0 150px;width:150px;min-height:84px;scroll-snap-align:start;}
+  .ev-grid-wrap::after{content:"";position:absolute;top:0;right:0;bottom:0;width:18px;background:linear-gradient(to right,transparent,var(--surface));pointer-events:none;}
+  .ev-chip:hover{transform:none;}
+}
+@media(prefers-reduced-motion:reduce){.ev-chip{transition:none;}}
+
+/* Step 100: equal working columns and full-width Done and Canceled shelves. */
+@media(min-width:601px){
+  .kanban-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+  .kb-col[data-status="done"],.kb-col[data-status="canceled"]{grid-column:1/-1;}
+  .kb-col[data-status="done"]>.kb-col-body,.kb-col[data-status="canceled"]>.kb-col-body{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;
+  }
+}
+@media(min-width:981px){
+  .kanban-board,.kb-col[data-status="done"]>.kb-col-body,.kb-col[data-status="canceled"]>.kb-col-body{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+}
+
+/* Step 101: figures beside the person and two full-width Today columns. */
+@media(min-width:981px){
+  .member-head{column-gap:14px;}
+  .member-head .member-head-stats{margin-left:10px;gap:0;flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-start;}
+  .member-head .member-head-extra{margin-left:auto;}
+  .member-head .mh-stat{background:transparent;border:0;border-radius:4px;padding:4px 0;gap:6px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;}
+  .member-head .mh-stat+.mh-stat{margin-left:16px;padding-left:16px;border-left:1px solid var(--border);}
+  .member-head .mh-stat i{display:none;}
+  .member-head .mh-stat b{font-size:18px;font-weight:800;color:var(--text);}
+  .myday-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;width:100%;}
+  .myday-column{min-width:0;}
+  .myday-label{margin:0 8px 7px;}
+  .myday-empty{padding:7px 8px;font-size:13px;font-weight:600;color:var(--muted);}
+  .myday-column .md-title{overflow-wrap:anywhere;}
+}
+@media(max-width:980px){
+  .myday-label,.myday-empty{display:none;}
+}
+@media(prefers-reduced-motion:reduce){.member-head button.mh-stat{transition:none;}}
+
+/* Step 102: shared card surfaces, spacing, titles and today's gold ring. */
+:root{
+  --hs-radius-card:16px; --hs-radius-tile:12px;
+  --hs-shadow-card:0 1px 2px rgba(16,36,62,.04),0 10px 24px -18px rgba(16,36,62,.22);
+  --hs-shadow-tile:0 1px 2px rgba(16,36,62,.05);
+  --hs-shadow-float:0 16px 40px -16px rgba(16,36,62,.34);
+  --hs-pad-card:20px; --hs-gap:16px;
+  --hs-icon-tile-bg:rgba(0,48,87,.06); --hs-icon-tile-ink:#003057;
+}
+html.dark{
+  --hs-shadow-card:0 1px 2px rgba(0,0,0,.30); --hs-shadow-tile:none;
+  --hs-shadow-float:0 16px 40px -16px rgba(0,0,0,.6);
+  --hs-icon-tile-bg:rgba(255,255,255,.08); --hs-icon-tile-ink:#cfe0f5;
+}
+@media(max-width:600px){ :root{ --hs-pad-card:16px; --hs-gap:12px; } }
+
+#panel-overview .ov-card,#ov-ann-card,#ov-team,#panel-overview .ov-more,
+.tab-panel .member-head,.tab-panel .myday,.tab-panel .evhub,
+html body .tab-panel .two-col>.side-col,
+.tab-panel .sub-panel:is([id$="-sub-events"],[id$="-sub-links"],[id$="-sub-notes"],[id$="-sub-sop"]),
+.tab-panel :is(.evc-card,.ews-head,.ews-card,.link-card,.note-card){
+  border-radius:var(--hs-radius-card);border:1px solid var(--border);box-shadow:var(--hs-shadow-card);
+}
+.tab-panel .member-head{background:var(--surface);background-image:none;min-height:40px;padding:16px var(--hs-pad-card);margin-bottom:var(--hs-gap);}
+.tab-panel .evhub-head{background:transparent;background-image:none;}
+.tab-panel .sub-panel:is([id$="-sub-events"],[id$="-sub-links"],[id$="-sub-notes"],[id$="-sub-sop"]){background:var(--surface);padding:16px var(--hs-pad-card);}
+.task-card{border-radius:var(--hs-radius-tile);box-shadow:var(--hs-shadow-tile);}
+.ev-chip{border-radius:var(--hs-radius-tile);}
+.modal,.confirm-box,.cmdk-box{border-radius:var(--hs-radius-card);box-shadow:var(--hs-shadow-float);}
+.ui-menu,.tc-pop,.tcp-pop,#uxp-bell-panel,#uxp-more-panel{border-radius:var(--hs-radius-tile);box-shadow:var(--hs-shadow-float);}
+
+/* The existing name row and Today slot remain two adjoining halves of one card. */
+.tab-panel .member-head:has(+[id$="-myday"]>.myday){
+  border-radius:var(--hs-radius-card) var(--hs-radius-card) 0 0;border-bottom:0;box-shadow:none;margin-bottom:0;
+}
+.tab-panel .member-head+[id$="-myday"]>.myday{
+  border-radius:0 0 var(--hs-radius-card) var(--hs-radius-card);border-top:1px solid var(--border);
+}
+.tab-panel .myday{padding:16px var(--hs-pad-card);margin-bottom:var(--hs-gap);}
+#panel-overview .ov-card,#ov-team{padding:16px var(--hs-pad-card) 20px;}
+#panel-overview .ov-card.uxp-collapsed{padding-bottom:16px;}
+.tab-panel .evhub-head{padding:16px var(--hs-pad-card) 12px;}
+.tab-panel .evhub-body{padding:16px var(--hs-pad-card) 20px;}
+#panel-overview .ov-more-toggle{padding:16px var(--hs-pad-card);border-radius:var(--hs-radius-card);}
+#panel-overview .ov-more-body{padding:0 var(--hs-pad-card) 20px;gap:var(--hs-gap);}
+.ov-team-head{padding:0 0 12px;}
+
+/* Existing grids and shelves keep their columns; only the space between cards changes. */
+.tab-panel .two-col,#panel-overview .ov-grid{gap:var(--hs-gap);}
+#ov-top,#ov-team{margin-bottom:var(--hs-gap);}
+#panel-overview .ov-card,.tab-panel .evhub,.tab-panel .sub-nav,
+.tab-panel :is(.ews-head,.ews-card){margin-bottom:var(--hs-gap);}
+#panel-overview .ov-col-main>.ov-card,#panel-overview .ov-col-side>.ov-card{margin-bottom:var(--hs-gap);}
+#panel-overview .ov-more{margin:0;}
+.tab-panel :is(.evc-grid,.links-grid,.notes-grid,.sop-body){gap:var(--hs-gap);}
+
+#panel-overview .ov-card-head,.ov-team-head,.tab-panel .evhub-head,
+.tab-panel .side-col .widget-head{min-height:40px;align-items:center;}
+#panel-overview .ov-card-head{background:transparent;border-bottom:0;padding:0;margin-bottom:12px;}
+#panel-overview .ov-card-title,.ov-team-title,.tab-panel .widget-title,
+#panel-overview .ov-more-title,.uxp-sb-title{font-size:16px;font-weight:700;color:var(--text);}
+.tab-panel .evhub-title,.member-head .member-name{font-size:16px;font-weight:700;}
+#panel-overview .ov-card-title,.ov-team-title,.tab-panel .evhub-title,.tab-panel .widget-title{display:flex;align-items:center;gap:10px;min-height:40px;}
+#panel-overview .ov-card-title>i.ti:first-child,.ov-team-title>i.ti:first-child,
+.tab-panel .evhub-title>i.ti:first-child,.tab-panel .widget-title>i.ti:first-of-type,
+#panel-overview .ov-more-toggle>.ti:first-child{
+  display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:0 0 32px;
+  border-radius:10px;background:var(--hs-icon-tile-bg);color:var(--hs-icon-tile-ink);font-size:17px;box-shadow:none;margin-right:0;
+}
+.ov-team-sum,.ov-team-next,#panel-overview .ov-more-sum,.tab-panel .widget-sum{font-size:13px;color:var(--muted);}
+/* The announcement's grid remains one centred header row, including its preview. */
+#ov-ann-card:not(.ov-ann-all){min-height:40px;}
+html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-text{font-size:13px;color:var(--muted);}
+#panel-overview .ov-card-head>.ov-card-title{margin-right:auto;}
+.tab-panel .side-col .widget-head{--wh-name-x:56px;}
+@media(min-width:981px){.tab-panel .side-col .widget-head{--wh-name-x:87px;}}
+body.uxp-sb-collapsed .uxp-sb-title{display:none;}
+body.uxp-sb-collapsed .uxp-sb-head{padding:0;}
+
+.ov-dl-grp-t,.evb-sec-h,.myday-label{
+  font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+}
+#panel-overview .ov-dl-grp-t.od{color:var(--danger);}
+/* Boss's choice reverses the navy today ring from step 72b, in both themes. */
+.cal-day.today,#panel-overview .ov-cal-grid .cal-day.today{
+  background:#003057;color:#fff;box-shadow:0 0 0 2px var(--surface),0 0 0 4px #F0B323;
+}
+.cal-day.today.sel,#panel-overview .ov-cal-grid .cal-day.today.sel{outline:0;}
+.cal-grid,#panel-overview .ov-cal-grid{overflow:visible;padding:4px;gap:8px;}
+
+/* Step 103: shared buttons, pills, sub-tabs, fields and keyboard focus. */
+:root{ --hs-ctl-h:36px; --hs-ctl-h-sm:30px; --hs-ctl-radius:10px; --hs-pill-h:30px; --hs-field-h:44px;
+  --hs-btn-main:#003057; --hs-btn-main-hover:#0b3f6b; --hs-btn-line:#cfd8e3; --hs-btn-hover:rgba(0,48,87,.06);
+  --hs-focus:0 0 0 3px rgba(0,48,87,.18); }
+html.dark{ --hs-btn-line:rgba(255,255,255,.18); --hs-btn-hover:rgba(255,255,255,.08); --hs-focus:0 0 0 3px rgba(143,180,220,.35); }
+@media(max-width:600px),(pointer:coarse){ :root{ --hs-ctl-h:44px; --hs-ctl-h-sm:40px; } }
+
+.btn,.auth-btn,.task-link,.icon-btn:not(.tc-sheet-btn),.uxp-col-btn,.task-card .tc-acts-btn,.task-card .tc-more,
+.gcal-refresh,.cal-arrow,#panel-overview .ov-mini-btn,.evhub-btn{display:inline-flex;}
+.btn,.auth-btn,.task-link,.icon-btn,.uxp-col-btn,.task-card .tc-acts-btn,.task-card .tc-more,
+.gcal-refresh,.cal-arrow,#panel-overview .ov-mini-btn,.evhub-btn{
+  align-items:center;justify-content:center;gap:6px;height:var(--hs-ctl-h);min-height:0;
+  padding:0 14px;border-radius:var(--hs-ctl-radius);font-size:13.5px;line-height:1;white-space:nowrap;
+  border:1px solid var(--hs-btn-line);background:var(--surface);color:var(--text);font-weight:600;box-shadow:none;
+}
+.btn-sm,.task-card .tc-more,.task-card .tc-acts-btn{
+  height:var(--hs-ctl-h-sm);padding:0 11px;font-size:13px;
+}
+.btn i,.auth-btn i,.task-link i,.icon-btn i,.uxp-col-btn i,.tc-acts-btn i,.tc-more i,
+.gcal-refresh i,.cal-arrow i,#panel-overview .ov-mini-btn i,.evhub-btn i{font-size:16px;}
+.btn-accent,.btn-navy,.btn-coral,.btn-teal,.btn-gold,.auth-btn{
+  background:var(--hs-btn-main);background-image:none;border-color:transparent;color:#fff;font-weight:700;box-shadow:none;
+}
+.btn-accent:hover,.btn-navy:hover,.btn-coral:hover,.btn-teal:hover,.btn-gold:hover,.auth-btn:hover{
+  background:var(--hs-btn-main-hover);box-shadow:none;filter:none;
+}
+/* Retain the current dark fills, with a flat finish. */
+html.dark .btn-accent{background:var(--accent);color:var(--accent-on,#fff);}
+html.dark .btn-navy,html.dark .btn-gold{background:#f0b323;color:#0b1220;}
+html.dark .btn-coral{background:var(--coral);}
+html.dark .btn-teal{background:#2dd4bf;color:#032b28;}
+html.dark .tab-panel .btn-accent{background:#10243a;color:#fff;}
+html.dark :is(.btn-accent,.btn-navy,.btn-coral,.btn-teal,.btn-gold):hover{filter:brightness(1.08);}
+.btn-ghost,.task-link,.task-card .tc-more,.tab-panel .side-col .widget-head .btn,
+.tab-panel .sick-widget button[onclick^="addSickDay"]{
+  background:var(--surface);border:1px solid var(--hs-btn-line);color:var(--text);font-weight:600;box-shadow:none;
+}
+.btn-ghost:hover,.task-link:hover,.task-card .tc-more:is(.open,:hover),#panel-overview .ov-ann-new:hover,.evhub-btn:not(.icon-only):hover,
+.tab-panel .side-col .widget-head .btn:hover,.tab-panel .sick-widget button[onclick^="addSickDay"]:hover{
+  background:var(--hs-btn-hover);color:var(--text);filter:none;
+}
+.icon-btn,.uxp-col-btn,.task-card .tc-acts-btn,.gcal-refresh,.cal-arrow,
+#panel-overview .ov-mini-btn:not(.ov-ann-new),.evhub-btn.icon-only{
+  width:var(--hs-ctl-h);min-width:var(--hs-ctl-h);padding:0;border:0;background:transparent;color:var(--muted);
+}
+.task-card .tc-acts-btn{width:var(--hs-ctl-h-sm);min-width:var(--hs-ctl-h-sm);}
+.icon-btn:hover,.uxp-col-btn:hover,.task-card .tc-acts-btn:hover,.task-card.acts-open .tc-acts-btn,
+.gcal-refresh:hover,.cal-arrow:hover,#panel-overview .ov-mini-btn:not(.ov-ann-new):hover,.evhub-btn.icon-only:hover{
+  background:var(--hs-btn-hover);color:var(--text);
+}
+.btn-danger,.uxp-btn-danger{background:var(--surface);color:var(--danger);border:1px solid var(--danger);font-weight:600;}
+.btn-danger:hover,.uxp-btn-danger:hover{background:var(--hs-btn-hover);color:var(--danger);}
+.dm-toggle,.cmdk-trigger{height:var(--hs-ctl-h);min-height:0;border-radius:var(--hs-ctl-radius);}
+.dm-toggle{width:var(--hs-ctl-h);min-width:var(--hs-ctl-h);}
+@media(max-width:600px){.header-right .cmdk-trigger{width:var(--hs-ctl-h);}}
+button:disabled,.btn.disabled,[aria-disabled="true"]{opacity:.5;pointer-events:none;cursor:not-allowed;}
+
+.fpill,#panel-overview .ov-fpill{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--hs-pill-h);padding:0 12px;
+  border-radius:999px;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;
+  background:var(--surface);border:1px solid var(--hs-btn-line);color:var(--muted);box-shadow:none;
+}
+.fpill:hover,#panel-overview .ov-fpill:hover{background:var(--hs-btn-hover);color:var(--text);}
+.fpill:is(.act-navy,.act-accent,.act-coral),#panel-overview .ov-fpill.on{background:#003057;border-color:#003057;color:#fff;box-shadow:none;}
+html.dark .fpill:is(.act-navy,.act-accent,.act-coral),html.dark #panel-overview .ov-fpill.on{
+  background:#10243a;border-color:#647e9a;color:#fff;
+}
+.kb-col-count,#panel-overview .ov-dl-count,.sub-tab :is(.badge,.count),.wf-count,.widget :is(.count,.widget-count){
+  display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:22px;padding:0 6px;
+  border-radius:999px;font-size:12px;font-weight:700;line-height:1;
+}
+
+.tab-panel .sub-nav{
+  display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:0;padding:0;background:transparent;
+  border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;overflow-x:auto;
+}
+.tab-panel .sub-nav .uxp-drawer-btn{height:40px;padding:0 14px;font-size:13.5px;border-radius:0;}
+.tab-panel .sub-nav .sub-tab{
+  position:relative;flex:0 0 auto;height:40px;min-height:0;padding:0 14px;font-size:13.5px;font-weight:600;
+  color:var(--muted);background:transparent;border:0;border-radius:0;box-shadow:none;white-space:nowrap;
+}
+.tab-panel .sub-nav .sub-tab:hover{color:var(--text);}
+.tab-panel .sub-nav .sub-tab.act{color:#003057;background:transparent;font-weight:700;box-shadow:none;}
+.tab-panel .sub-nav .sub-tab.act::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:#003057;
+}
+html.dark .tab-panel .sub-nav .sub-tab.act{color:#cfe0f5;}
+html.dark .tab-panel .sub-nav .sub-tab.act::after{background:#8fb4dc;}
+
+html body :is(.form-input,.form-select,.form-textarea,select,.auth-field input,.notes-search,.trq-input,.tc-gif-input,.gcal-url-input,.co-time-input),
+html body :is(.modal,.uxp-modal,.widget,[role="dialog"]) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+html body textarea{
+  height:var(--hs-field-h);border-radius:var(--hs-ctl-radius);border:1px solid var(--hs-btn-line);font-size:14px;padding:0 12px;
+}
+html body :is(textarea,.form-textarea){height:auto;min-height:88px;padding:10px 12px;}
+html body .notes-search{padding-left:37px;}
+html body :is(.form-input,.form-select,.form-textarea,select,.auth-field input,.notes-search,.trq-input,.tc-gif-input,.gcal-url-input,.co-time-input):focus,
+html body :is(.modal,.uxp-modal,.widget,[role="dialog"]) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus,
+html body textarea:focus{border-color:#003057;box-shadow:var(--hs-focus);outline:none;}
+/* Status, design and Move to menus retain their colours and arrow icons. */
+html body select:is(.tcard-sel,.tcard-move){
+  height:var(--hs-ctl-h-sm);min-height:0;padding:0 24px 0 11px;font-size:13px;line-height:1;border-radius:var(--hs-ctl-radius);
+}
+html body select:is(.tcard-sel,.tcard-move):focus{box-shadow:none;}
+html body .app-header :is(.dm-toggle,.cmdk-trigger):focus-visible,
+html body :is(button,a,[tabindex],.fpill,.ov-fpill,.sub-tab,.task-card,.ev-chip,select.tcard-sel,select.tcard-move):focus-visible{
+  outline:2px solid var(--focus-ink,#1d4ed8);outline-offset:2px;
+}
+.tab-panel .side-col .widget-title{font-size:14.5px;font-weight:700;}
+@media(max-width:600px),(pointer:coarse){
+  /* Compact controls keep a full touch target; desktop pills never shrink a phone target. */
+  .btn,.auth-btn,.task-link,.icon-btn,.uxp-col-btn,.task-card .tc-more,.task-card .tc-acts-btn,
+  .gcal-refresh,.cal-arrow,#panel-overview .ov-mini-btn,.evhub-btn,
+  html body select:is(.tcard-sel,.tcard-move){min-height:44px;}
+  .task-card .tc-acts-btn{min-width:44px;}
+  .fpill,#panel-overview .ov-fpill{height:44px;min-height:44px;}
+  .tab-panel .sub-nav .sub-tab,.tab-panel .sub-nav .uxp-drawer-btn{height:44px;min-height:44px;}
+}
+@media(max-width:600px){
+  /* The Event Hub title stays on one line beside its three 44px buttons on iPhone. */
+  .tab-panel .evhub-title{white-space:nowrap;flex:0 0 auto;}
+  .tab-panel .evhub-tools{gap:4px;flex:0 0 auto;}
+  .tab-panel .evhub-btn.eh-tl-btn{padding:0 10px;}
+}
+@media(max-width:380px){
+  /* Narrow iPhones: Timeline shows its icon only; the word stays in the button for screen readers. */
+  .tab-panel .evhub-btn.eh-tl-btn{width:44px;padding:0;gap:0;font-size:0;}
+  .tab-panel .evhub-btn.eh-tl-btn i{font-size:16px;}
+}
+@media(max-width:340px){
+  .tab-panel .evhub-title>i.ti:first-child{display:none;}
+}
+
+/* Step 104: full-height status drop areas and a shared pointer label. */
+@media(min-width:601px){
+  .kanban-board{align-items:stretch;}
+  .kb-col>.kb-col-body{flex:1 1 auto;}
+}
+#kb-drop-hint{
+  display:none;position:fixed;pointer-events:none;z-index:10001;
+  background:#003057;color:#fff;font-size:12.5px;font-weight:700;
+  padding:6px 10px;border-radius:8px;box-shadow:var(--hs-shadow-float);
+  max-width:calc(100vw - 16px);box-sizing:border-box;
+}
+html.dark #kb-drop-hint{background:#cfe0f5;color:#0b1a2b;}
+
+/* Step 106: readable menu day pills and a compact week picker. */
+.menu-days{display:flex;gap:6px;margin-bottom:11px;}
+.menu-day-pill{
+  display:flex;align-items:center;justify-content:center;flex:1;min-width:0;
+  height:var(--hs-pill-h);padding:0;border-radius:var(--hs-ctl-radius);
+  font-size:12.5px;font-weight:600;line-height:1;text-align:center;cursor:pointer;
+  background:var(--surface);border:1px solid var(--hs-btn-line);color:var(--muted);box-shadow:none;
+}
+.menu-day-pill:not(.act):hover{background:var(--hs-btn-hover);color:var(--text);}
+.menu-day-pill.today-pill:not(.act){border:1.5px solid #F0B323;color:var(--text);font-weight:700;}
+.menu-day-pill.act{background:#003057;border-color:#003057;color:#fff;font-weight:700;}
+html.dark .menu-day-pill.act{background:#10243a;border-color:#647e9a;color:#fff;}
+/* Match the specificity of the shared field rule so this picker stays compact. */
+html body select.menu-week-sel{
+  height:var(--hs-ctl-h-sm);min-height:0;padding:0 11px;border-radius:var(--hs-ctl-radius);
+  border:1px solid var(--hs-btn-line);background:var(--surface);color:var(--text);
+  font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+}
+html body .menu-day-pill:focus-visible,html body select.menu-week-sel:focus-visible{
+  outline:2px solid var(--focus-ink,#1d4ed8);outline-offset:2px;box-shadow:none;
+}
+@media(max-width:600px),(pointer:coarse){
+  .menu-day-pill,html body select.menu-week-sel{height:44px;min-height:44px;}
+}
+@media(prefers-reduced-motion:reduce){.menu-day-pill{transition:none;}}
+
+/* Step 107: counted menu weeks, a viewing note and Boss's week setting. */
+.menu-week-note{font-size:12.5px;color:var(--muted);text-align:center;margin-bottom:8px;line-height:1.5;}
+.menu-week-note:empty{display:none;}
+.menu-week-actions{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.menu-week-back,.menu-week-set{
+  display:inline-flex;align-items:center;justify-content:center;min-width:0;max-width:100%;
+  height:var(--hs-ctl-h-sm);padding:0 11px;border-radius:var(--hs-ctl-radius);
+  font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.25;cursor:pointer;box-shadow:none;
+}
+.menu-week-back{border:0;background:transparent;color:#003057;}
+.menu-week-back:hover{text-decoration:underline;}
+html.dark .menu-week-back{color:#cfe0f5;}
+.menu-week-set{background:var(--surface);color:var(--text);border:1px solid var(--hs-btn-line);}
+.menu-week-set:hover{background:var(--hs-btn-hover);color:var(--text);}
+@media(max-width:600px),(pointer:coarse){
+  .menu-week-back,.menu-week-set{height:44px;min-height:44px;}
+}
+
+/* Step 108: one-tap board status on touch, beside Details and more actions. */
+/* A bare card's bar stays out of the desktop flow, anchored where its facts
+   begin. The hidden menu adds neither height nor a keyboard stop. */
+.task-card .tc-body{position:relative;}
+.task-card .tc-bar.tc-facts-end{left:0;margin:0;min-height:0;}
+.task-card .tc-quick-sel{display:none;}
+@media(max-width:600px),(pointer:coarse){
+  .kb-col .task-card .tc-body{display:flex;flex-direction:column;}
+  .kb-col .task-card .tc-bar{
+    display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px;
+    position:static;width:auto;min-width:0;margin:10px 0 0;
+  }
+  .kb-col .task-card .tc-bar.tc-facts-end{order:1;grid-template-columns:auto minmax(0,1fr);}
+  .kb-col .task-card select.tc-quick-sel{
+    display:inline-flex;justify-self:end;width:128px;min-width:min(108px,100%);max-width:100%;
+    height:var(--hs-ctl-h-sm);min-height:44px;border-radius:var(--hs-ctl-radius);font-size:13px;font-weight:700;
+  }
+  .kb-col .task-card .task-foot .tc-row-sel{display:none;}
+}
+/* The status menu's text reads at 4.5 to 1 in the light theme: the three lighter status colours use their darker inks. */
+html:not(.dark) .kb-col[data-status="pending"] select.tc-quick-sel{color:var(--st-pending-ink,#4a5866)!important;}
+html:not(.dark) .kb-col[data-status="waiting"] select.tc-quick-sel{color:var(--st-waiting-ink,#7d5406)!important;}
+html:not(.dark) .kb-col[data-status="on-hold"] select.tc-quick-sel{color:var(--st-hold-ink,#584079)!important;}
+
+/* Step 110: remembered folds for each person's Done and Canceled shelves. */
+.kb-col.kb-col-folded{align-self:start;}
+.kb-col.kb-col-folded>.kb-col-body{display:none;}
+.kb-col.kb-col-folded.kb-over{min-height:56px;}
+.kb-fold-btn{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:30px;height:30px;padding:0;border:0;border-radius:var(--hs-ctl-radius);
+  background:transparent;color:var(--muted);cursor:pointer;
+}
+.kb-fold-btn:hover{background:var(--hs-btn-hover);color:var(--text);}
+.kb-fold-btn i{font-size:16px;transition:transform .18s;}
+.kb-col-folded .kb-fold-btn i{transform:rotate(-90deg);}
+/* The shared step 103 button focus ring applies to these buttons too. */
+@media(max-width:600px),(pointer:coarse){
+  .kb-fold-btn{width:44px;height:44px;}
+}
+@media(prefers-reduced-motion:reduce){.kb-fold-btn i{transition:none;}}
+
+/* Step 111: a search field for each person's task board. */
+.tab-panel .filter-tabs{flex-wrap:nowrap;align-items:center;column-gap:8px;}
+.kb-filter-pills{display:flex;gap:6px;flex:0 1 auto;min-width:0;overflow-x:auto;}
+.tab-panel .kb-filter-pills .fpill{flex:0 0 auto;}
+.tab-panel .filter-tabs .addtask-bar{flex:0 0 auto;}
+.kb-search{
+  display:flex;align-items:center;gap:6px;flex:0 1 220px;width:220px;min-width:160px;
+  height:var(--hs-ctl-h);margin-left:auto;padding:0 4px 0 10px;box-sizing:border-box;
+  border:1px solid var(--hs-btn-line);border-radius:var(--hs-ctl-radius);background:var(--surface);color:var(--text);
+}
+.kb-search>i{flex:0 0 auto;font-size:16px;color:var(--muted);}
+html body .kb-search-input{
+  flex:1 1 auto;min-width:0;width:100%;height:100%;padding:0;border:0;border-radius:0;
+  background:transparent;color:var(--text);font-family:inherit;font-size:13.5px;box-shadow:none;outline:none;
+}
+.kb-search-input::placeholder{color:var(--muted);opacity:1;}
+.kb-search-input::-webkit-search-cancel-button{display:none;}
+html body .kb-search-input:focus{border:0;box-shadow:none;outline:none;}
+.kb-search:focus-within{border-color:#003057;box-shadow:var(--hs-focus);outline:none;}
+html.dark .kb-search:focus-within{border-color:#8fb4dc;}
+.kb-search-clear{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:28px;height:28px;padding:0;border:0;border-radius:var(--hs-ctl-radius);
+  background:transparent;color:var(--muted);cursor:pointer;
+}
+.kb-search-clear i{font-size:16px;}
+.kb-search-clear:hover{background:var(--hs-btn-hover);color:var(--text);}
+.kb-search-clear[hidden],.kb-search-note[hidden],.kb-search-note:empty{display:none;}
+.kb-search-note{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:12.5px;color:var(--muted);}
+.kb-search-count{color:var(--text);font-weight:600;}
+.kb-search-reset{padding:0;border:0;background:transparent;color:#003057;font-family:inherit;font-size:inherit;font-weight:600;cursor:pointer;}
+.kb-search-reset:hover{text-decoration:underline;}
+html.dark .kb-search-reset{color:#cfe0f5;}
+@media(max-width:600px){
+  .tab-panel .filter-tabs{flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+  .tab-panel .kb-filter-pills{flex:0 0 100%;width:100%;}
+  .kb-search{order:-1;flex:0 0 100%;width:100%;min-width:0;height:44px;margin-left:0;padding-right:0;}
+  html body .kb-search-input{font-size:16px;}
+}
+@media(max-width:600px),(pointer:coarse){
+  .kb-search-clear{width:44px;height:44px;}
+  .kb-search-reset{min-height:44px;}
+}
+
+/* Step 113: a gold label for a card its recipient has not seen yet. */
+.task-card .task-meta .mb-new{
+  padding:4px 9px;border-radius:99px;font-size:10.5px;font-weight:700;
+  background:#F0B323;color:#0b1a2b;border:0;
+}
+.task-card .mb-new i{color:inherit;}
+.task-card button.mb-new{position:relative;font-family:inherit;line-height:inherit;cursor:pointer;}
+.task-card button.mb-new:hover{background:#f7c948;}
+@media(max-width:600px),(pointer:coarse){
+  .task-card button.mb-new::after{content:"";position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%);}
+}
+
+/* Step 114: announce new cards in Today and briefly ring the revealed card. */
+.myday-chip.new{position:relative;background:#F0B323;color:#0b1a2b;font-weight:700;border:0;}
+.myday-chip.new b,.myday-chip.new i{color:#0b1a2b;font-weight:700;}
+.myday-chip.new:hover{background:#f7c948;}
+/* Keep the tile shadow in the light theme; the dark theme's tile has none.
+   A transparent shadow can be added to a ring, whereas the keyword none cannot. */
+.task-card.tc-new-flash{
+  --tc-new-shadow:var(--hs-shadow-tile);
+  box-shadow:0 0 0 3px #F0B323,var(--tc-new-shadow);
+  animation:tcNewFlash 1.6s ease-out;
+}
+html.dark .task-card.tc-new-flash{--tc-new-shadow:0 0 0 0 transparent;}
+@keyframes tcNewFlash{
+  from{box-shadow:0 0 0 3px #F0B323,var(--tc-new-shadow);}
+  to{box-shadow:0 0 0 3px transparent,var(--tc-new-shadow);}
+}
+@media(max-width:600px),(pointer:coarse){
+  .myday-chip.new::after{content:"";position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%);}
+}
+@media(prefers-reduced-motion:reduce){
+  .task-card.tc-new-flash{animation:none;transition:none;}
+}
+
+/* Step 116: delete a saved card from its dialog, with the existing confirmation and Undo. */
+.btn.modal-delete{
+  margin-right:auto;flex:0 0 auto;background:var(--surface);
+  border:1px solid #f2b8b5;color:#b42318;font-weight:600;
+}
+.btn.modal-delete i{color:inherit;}
+.btn.modal-delete:hover{background:rgba(180,35,24,.06);color:#b42318;}
+html.dark .btn.modal-delete{border-color:#874747;color:#fda4a4;}
+html.dark .btn.modal-delete:hover{background:rgba(253,164,164,.08);color:#fda4a4;}
+.modal-delete[hidden]{display:none;}
+@media(max-width:600px){
+  /* Delete gets its own row; the existing save buttons retain their phone layout. */
+  #modal .modal-footer:has(>.modal-delete:not([hidden])){
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  }
+  /* Last on the phone: Save keeps its place, and the destructive button is the furthest to reach. */
+  #modal .modal-delete{grid-column:1/-1;justify-self:start;order:3;}
+}
+@media(max-width:480px){
+  #modal:has(.modal-delete:not([hidden])) #modal-save{grid-column:2/-1;}
+  #modal:has(.modal-delete:not([hidden])) #modal-save-cal{grid-column:1/-1;}
+}
+@media(max-width:600px),(pointer:coarse){
+  .btn.modal-delete{height:44px;min-height:44px;}
 }
