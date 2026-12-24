@@ -1433,7 +1433,7 @@ test('due soon reads in ink with a clock, overdue stays red, and medium priority
   assert.match(step63,/\.mb-soon,\.mb-wmsoon\{background:var\(--gray-light\);color:var\(--text\);\}/,'a watermark due this week reads the same');
   assert.match(step63,/\.task-card \.task-meta \.mb-soon\{color:var\(--text\);font-weight:700;\}/);
   assert.match(step63,/\.mb-med,\.mb-pending,\.mb-time,\.mb-rev\{background:var\(--gray-light\);color:var\(--muted\);\}/,'medium priority, a pending upload, a shoot time and a revision count are facts');
-  assert.match(step63,/\.mb-req,\.mb-together\{background:var\(--navy-light\);color:var\(--navy\);\}/);
+  assert.match(step63,/\.mb-req,\.mb-together\{background:var\(--navy-light\);color:var\(--navy-ink\);\}/);
   assert.doesNotMatch(css26,/\.mb-soon\{background:var\(--amber-light\)/,'no amber due date left');
   assert.doesNotMatch(source,/html:not\(\.dark\) \.mb-together/,'no old rule keeps "Together" green');
 });
@@ -1612,7 +1612,7 @@ test('the Director request is one quote and one action',()=>{
   assert.match(step65,/html:not\(\.dark\) \.task-card \.dirq,html\.dark \.task-card \.dirq\{margin-top:10px;padding:0 0 0 12px;border:0!important;\s*border-left:3px solid #d98324!important;border-radius:0!important;background:none!important;box-shadow:none!important;\}/);
   assert.match(step65,/\.dirq-h\{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var\(--muted\);\}/,'a quiet label, not an amber banner');
   assert.match(step65,/\.dirq-i\{margin-top:4px;padding-top:0;border-top:0;\}/,'no dashed rule');
-  assert.match(step65,/\.dirq-ok\{margin-top:4px;min-height:32px;padding:0;border:0;border-radius:6px;background:none;color:var\(--navy\);font-size:13px;\}/,'one quiet action');
+  assert.match(step65,/\.dirq-ok\{margin-top:4px;min-height:32px;padding:0;border:0;border-radius:6px;background:none;color:var\(--navy-ink\);font-size:13px;\}/,'one quiet action');
   assert.doesNotMatch(source+css26,/\.dirq-n(?![\w-])|class="dirq-n"/,'no count badge');
   assert.ok(contrast('#003057','#ffffff')>=4.5&&contrast('#8fb4dc','#262b36')>=4.5);
 });

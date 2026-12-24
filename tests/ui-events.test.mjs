@@ -358,8 +358,9 @@ test('every event colour has a shade that reads on the dark card, and a readable
 test('every event fill reads at 4.5:1 under the text colour the team chose, keeping its hue', () => {
   const { context: c } = fixture();
   vm.runInContext(extract('function evOkClr(', 'const EV_TEXT_COLORS'), c);
-  const texts = JSON.parse(source.match(/const EV_TEXT_COLORS=(\[[^\]]+\])/)[1].replace(/'/g, '"'));
-  assert.deepEqual(texts, ['#ffffff', '#16202e', '#fdf3da']);
+  const offered = JSON.parse(source.match(/const EV_TEXT_COLORS=(\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  assert.deepEqual(offered, ['#ffffff', '#fdf3da'], 'the form offers light letters only (step 118a)');
+  const texts = [...offered, '#16202e'];
   for (const fill of presets.concat(['#4a9be0', '#556b2f', '#7a5c1e'])) for (const text of texts) {
     const out = c.evFill(fill, text);
     assert.ok(ratio(out, text) >= 4.5, fill + ' under ' + text + ' -> ' + out + ' reads at ' + ratio(out, text).toFixed(2));
@@ -403,24 +404,23 @@ test('Timeline names use readable shades and Overview uses the shared filled til
 });
 
 
-test('tile colours meet AA for automatic text, navy fallbacks and existing saved pairs', () => {
+test('tile letters are white or a light shade on a readable fill, for automatic, light and dark saved text', () => {
   const { context: c } = fixture();
   vm.runInContext(extract('function evOkClr(', 'const EV_TEXT_COLORS'), c);
   for (const color of presets.concat(['#4B8FD0','#0d9488','#808080','#ffffff','#000000'])) {
     const out = c.evTileColours({color});
     assert.ok(ratio(out.fill,out.text)>=4.5, color+' gives '+ratio(out.fill,out.text));
-    const white = ratio(color,'#ffffff'), dark = ratio(color,'#16202e');
-    assert.equal(out.text,white>=4.5?'#ffffff':dark>=4.5?'#16202e':white>=dark?'#ffffff':'#16202e');
-    if (Math.max(white,dark)>=4.5) assert.equal(out.fill,color,'a readable original fill stays');
+    assert.equal(out.text,'#ffffff');
+    if (ratio(color,'#ffffff')>=4.5) assert.equal(out.fill,color,'a readable original fill stays');
     const invalidText = c.evTileColours({color,textColor:'invalid'});
     assert.deepEqual(plain(invalidText),plain(out));
   }
   for (const color of [undefined,'','red','#fff','#12345g'])
     assert.deepEqual(plain(c.evTileColours({color,textColor:'#16202e'})),{fill:'#003057',text:'#ffffff'});
   for (const color of presets) for (const textColor of ['#ffffff','#16202e','#fdf3da']) {
-    const out = c.evTileColours({color,textColor});
-    assert.equal(out.fill,c.evFill(color,textColor),'existing pairs keep the same fill');
-    assert.equal(out.text,textColor);
+    const out = c.evTileColours({color,textColor}), letters = textColor==='#16202e'?'#ffffff':textColor;
+    assert.equal(out.fill,c.evFill(color,letters),'the fill is the one those letters need');
+    assert.equal(out.text,letters,'dark letters saved before step 118a show white');
     assert.ok(ratio(out.fill,out.text)>=4.5);
   }
 });

@@ -32,13 +32,13 @@ test('button families use a common shape, compact controls use the small value a
   assert.match(rule('.task-card .tc-acts-btn'),/width:var\(--hs-ctl-h-sm\);min-width:var\(--hs-ctl-h-sm\)/);
 });
 
-test('main actions are flat navy in light mode, with their existing dark fills',()=>{
+test('main actions are flat navy in light mode, and a clear blue with white letters in dark',()=>{
   const main=containing('.btn-accent,.btn-navy').body;
   assert.match(main,/background:var\(--hs-btn-main\);background-image:none;[^}]*color:#fff;font-weight:700;box-shadow:none/);
   assert.match(containing('.btn-accent:hover,').body,/background:var\(--hs-btn-main-hover\);box-shadow:none;filter:none/);
   assert.equal(rule('html.dark .tab-panel .btn-accent'),'background:#10243a;color:#fff;');
-  assert.equal(rule('html.dark .btn-navy,html.dark .btn-gold'),'background:#f0b323;color:#0b1220;');
-  assert.equal(rule('html.dark .btn-teal'),'background:#2dd4bf;color:#032b28;');
+  assert.equal(rule('html.dark :is(.btn-accent,.btn-navy,.btn-gold)'),'background:var(--hs-blue-strong);color:#fff;');
+  assert.equal(rule('html.dark .btn-teal'),'background:#0f766e;color:#fff;');
   for(const {selector,body} of rules(inline+'\n'+older)){
     if(/\.btn-accent(?![\w-])/.test(selector))assert.doesNotMatch(body,/gradient\(|box-shadow:[^;]*(?:rgba|--accent-shadow|--shadow-(?:brand|yellow))/i,selector);
   }

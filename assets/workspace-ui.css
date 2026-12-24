@@ -278,7 +278,7 @@ html.dark .task-draft-banner{background:rgba(240,179,35,.14);border-color:rgba(2
 #modal .form-row.form-row-3>.form-group{flex:1 1 0;min-width:0;}
 #modal .tf-add{
   display:inline-flex;align-items:center;gap:6px;padding:4px 0;border:0;
-  background:transparent;color:var(--navy);font-family:inherit;font-size:13px;
+  background:transparent;color:var(--navy-ink);font-family:inherit;font-size:13px;
   font-weight:700;cursor:pointer;
 }
 #modal .tf-add:hover,#modal .tf-add:focus-visible{text-decoration:underline;}
@@ -318,7 +318,7 @@ html.dark .task-draft-banner{background:rgba(240,179,35,.14);border-color:rgba(2
   background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;
   text-align:center;cursor:pointer;
 }
-#panel-overview .ov-dl-more:hover,#panel-overview .ov-dl-more:focus-visible{background:var(--gray-light);color:var(--navy);}
+#panel-overview .ov-dl-more:hover,#panel-overview .ov-dl-more:focus-visible{background:var(--gray-light);color:var(--navy-ink);}
 html.dark #panel-overview .ov-dl-more:hover,html.dark #panel-overview .ov-dl-more:focus-visible{color:#9bd6ff;}
 #ov-dl-title:focus{outline:none;}
 #ov-dl-title:focus-visible{outline:2px solid var(--focus-ink);outline-offset:3px;}
@@ -365,7 +365,7 @@ html.dark #panel-overview .ov-dl-more:hover,html.dark #panel-overview .ov-dl-mor
   display:block;width:100%;margin-top:6px;padding:7px 10px;border:0;border-radius:8px;background:transparent;
   color:var(--muted);font:inherit;font-size:12px;font-weight:700;text-align:center;cursor:pointer;
 }
-#panel-overview .ov-more-link:hover,#panel-overview .ov-more-link:focus-visible{background:var(--gray-light);color:var(--navy);}
+#panel-overview .ov-more-link:hover,#panel-overview .ov-more-link:focus-visible{background:var(--gray-light);color:var(--navy-ink);}
 html.dark #panel-overview .ov-more-link:hover,html.dark #panel-overview .ov-more-link:focus-visible{color:#9bd6ff;}
 /* One Resources card with tabs. */
 #ov-resx-card .ov-resx-tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:12px;background:var(--gray-light);}
@@ -816,9 +816,14 @@ html.dark .tab-nav .tab-ind{background:rgba(255,255,255,.14);box-shadow:inset 0 
 /* The selected person's colours: their ink on the white pill (custom tab colours
    arrive through --accent-ink), the school gold for the team Overview. */
 html:not(.dark) .tab-nav{--tab-ink:var(--accent-ink,#003057);--tab-disc:var(--accent-ink,#003057);--tab-on:#fff;}
-html:not(.dark) body.theme-overview .tab-nav{--tab-ink:#8a5b00;--tab-disc:#f0b323;--tab-on:#003057;}
-html.dark .tab-nav{--tab-ink:#fff;--tab-disc:var(--accent-ondark,#f7cf6a);--tab-on:#0b1220;}
-html.dark body.theme-overview .tab-nav{--tab-disc:#f0b323;}
+/* Dark theme (step 118a): a white initial on the person's deep colour, with a fine
+   light rim so a deep disc is still seen on the dark dock. */
+html.dark .tab-nav{--tab-ink:#fff;--tab-disc:#003057;--tab-on:#fff;--tab-rim:0 0 0 1px rgba(255,255,255,.3);}
+html.dark body.theme-boss .tab-nav{--tab-disc:var(--member-boss);}
+html.dark body.theme-dew .tab-nav{--tab-disc:var(--member-dew);}
+html.dark body.theme-o .tab-nav{--tab-disc:var(--member-o);}
+html.dark body.theme-junior .tab-nav{--tab-disc:var(--member-junior);}
+html.dark body.theme-overview .tab-nav{--tab-disc:var(--hs-blue-strong);}
 /* The indicator replaces the selected tab's own fill and underline. */
 html:not(.dark) .tab-nav.has-ind .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o,#tab-junior).a-active,
 html.dark .tab-nav.has-ind .tab-btn:is(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o,#tab-junior).a-active{background:transparent!important;}
@@ -869,7 +874,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
     box-shadow:inset 0 0 0 1.5px currentColor;font-size:13px;font-weight:800;line-height:1;letter-spacing:0;}
   .tab-nav .tab-mono svg{width:13px;height:13px;fill:currentColor;}
   .tab-nav .tab-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:700;line-height:1.15;}
-  .tab-nav .tab-ink .tab-mono{background:var(--tab-disc);color:var(--tab-on);box-shadow:0 3px 8px -3px rgba(0,16,36,.5);
+  .tab-nav .tab-ink .tab-mono{background:var(--tab-disc);color:var(--tab-on);box-shadow:var(--tab-rim,0 0 0 0 transparent),0 3px 8px -3px rgba(0,16,36,.5);
     transform:translateY(-1px);transition:background-color .33s ease,color .33s ease,transform .1s ease;}
   /* A press squeezes the monogram, never the tab, so measurements stay true. */
   .tab-nav .tab-mono{transition:transform .1s ease;}
@@ -1384,7 +1389,7 @@ html.dark .ev-ink-d{color:var(--evc-ink-d)!important;}
 html.dark .mb-med,html.dark .mb-pending,html.dark .mb-time,html.dark .mb-rev{background:rgba(255,255,255,.06);color:var(--muted);}
 /* A request number and an old "Together" category are facts in the navy of
    the other facts, not In progress blue or Done green. */
-.mb-req,.mb-together{background:var(--navy-light);color:var(--navy);}
+.mb-req,.mb-together{background:var(--navy-light);color:var(--navy-ink);}
 html.dark .mb-req,html.dark .mb-together{color:#8fb4dc;}
 /* One event tag, in the event's own colours: filled, or tinted with a readable
    shade of the colour as its text. An event without a colour is quiet, never teal. */
@@ -1417,7 +1422,7 @@ html.dark .task-card:is(.tc-done,.tc-canceled) .mb-who{background:color-mix(in s
 .cmdk-esc-t{display:none;}
 @media(max-width:600px),(hover:none) and (pointer:coarse){
   .cmdk-hint,.uxp-mi-kbd{display:none;}
-  .cmdk-esc{min-height:44px;margin:-10px -6px -10px 0;padding:0 6px;border:0;background:none;font-size:15px;font-weight:700;color:var(--navy);}
+  .cmdk-esc{min-height:44px;margin:-10px -6px -10px 0;padding:0 6px;border:0;background:none;font-size:15px;font-weight:700;color:var(--navy-ink);}
   html.dark .cmdk-esc{color:#8fb4dc;}
   .cmdk-esc-k{display:none;}
   .cmdk-esc-t{display:inline;}
@@ -1487,8 +1492,8 @@ html.dark .dirq-h{color:var(--muted);}
 .dirq-i+.dirq-i{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
 html.dark .dirq-i+.dirq-i{border-top-color:var(--border);}
 .dirq-m{font-size:12px;}
-.dirq-ok{margin-top:4px;min-height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--navy);font-size:13px;}
-.dirq-ok:hover{background:none;color:var(--navy);text-decoration:underline;text-underline-offset:3px;}
+.dirq-ok{margin-top:4px;min-height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--navy-ink);font-size:13px;}
+.dirq-ok:hover{background:none;color:var(--navy-ink);text-decoration:underline;text-underline-offset:3px;}
 html.dark .dirq-ok,html.dark .dirq-ok:hover{color:#8fb4dc;}
 .dirq-ok:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;}
 @media(max-width:600px){.dirq-ok{min-height:40px;}}
@@ -1600,7 +1605,7 @@ html:not(.dark) #panel-overview .ov-ann-item.pinned{border-left-color:#003057!im
 html:not(.dark) .app-header button:focus-visible{outline-color:#fff;}
 html:not(.dark) .sal-cell-label i{-webkit-text-fill-color:#4b5563;color:#4b5563;}
 html:not(.dark) .salary-badge,html:not(.dark) .salary-dock .salary-badge.sb-pay,
-html:not(.dark) .meet-cd.urgent,html:not(.dark) #lunch-cfg .lc-day.on{background:#e5e7eb;color:#34445c;border-color:#4b5563;}
+html:not(.dark) .meet-cd.urgent{background:#e5e7eb;color:#34445c;border-color:#4b5563;}
 
 /* Step 72c: widget icons now use step 102; outline actions use step 103. */
 
@@ -1638,7 +1643,6 @@ html.dark #ov-cal-card .ov-cal-detail,html.dark .cal-detail{border:0!important;b
 html.dark #panel-dew :is(#dew-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title),
 html.dark #panel-o :is(#o-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title),
 html.dark #panel-junior :is(#junior-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title){color:var(--accent-ondark)!important;}
-html.dark body.theme-overview .tab-nav{--tab-disc:#93b4d5;}
 html.dark .salary-dock .salary-days-big,html.dark .uxp-chip.warn .uxp-chip-n,html.dark #evb-card .evb-g.unassigned .evb-g-h,
 html.dark #evb-card .evb-g.unassigned .evb-g-h i{color:#bdc7d5!important;}
 html.dark #lunch-banner{background:#1b2c44;color:#bdc7d5;border-color:var(--border);}
@@ -1650,7 +1654,7 @@ html.dark .tab-nav .tab-btn.a-active{border-bottom-color:#93b4d5!important;}
 html.dark .uxp-sal-mini>span,html.dark #lunch-banner .lb-ico{background:#93b4d5;}
 html.dark .sal-cell-label i{color:#bdc7d5;-webkit-text-fill-color:#bdc7d5;}
 html.dark .salary-badge,html.dark .salary-dock .salary-badge.sb-pay,
-html.dark .meet-cd.urgent,html.dark #lunch-cfg .lc-day.on{background:#293343;color:#bdc7d5;border-color:#bdc7d5;}
+html.dark .meet-cd.urgent{background:#293343;color:#bdc7d5;border-color:#bdc7d5;}
 
 /* Step 74: a flat header and one quiet sidebar */
 html body .app-header{background:#003057!important;border-bottom:0!important;box-shadow:none!important;}
@@ -1883,7 +1887,9 @@ body.uxp-sb-collapsed .uxp-sb-head{padding:0;}
 
 /* Step 103: shared buttons, pills, sub-tabs, fields and keyboard focus. */
 :root{ --hs-ctl-h:36px; --hs-ctl-h-sm:30px; --hs-ctl-radius:10px; --hs-pill-h:30px; --hs-field-h:44px;
-  --hs-btn-main:#003057; --hs-btn-main-hover:#0b3f6b; --hs-btn-line:#cfd8e3; --hs-btn-hover:rgba(0,48,87,.06);
+  --hs-btn-main:#003057; --hs-btn-main-hover:#0b3f6b;
+  /* Step 118a (Boss): white letters on strong colours, so gold and the dark theme's buttons are deep enough for them. */
+  --hs-gold-deep:#8a6000; --hs-gold-deep-hover:#775200; --hs-blue-strong:#2b6cab; --hs-btn-line:#cfd8e3; --hs-btn-hover:rgba(0,48,87,.06);
   --hs-focus:0 0 0 3px rgba(0,48,87,.18); }
 html.dark{ --hs-btn-line:rgba(255,255,255,.18); --hs-btn-hover:rgba(255,255,255,.08); --hs-focus:0 0 0 3px rgba(143,180,220,.35); }
 @media(max-width:600px),(pointer:coarse){ :root{ --hs-ctl-h:44px; --hs-ctl-h-sm:40px; } }
@@ -1907,11 +1913,10 @@ html.dark{ --hs-btn-line:rgba(255,255,255,.18); --hs-btn-hover:rgba(255,255,255,
 .btn-accent:hover,.btn-navy:hover,.btn-coral:hover,.btn-teal:hover,.btn-gold:hover,.auth-btn:hover{
   background:var(--hs-btn-main-hover);box-shadow:none;filter:none;
 }
-/* Retain the current dark fills, with a flat finish. */
-html.dark .btn-accent{background:var(--accent);color:var(--accent-on,#fff);}
-html.dark .btn-navy,html.dark .btn-gold{background:#f0b323;color:#0b1220;}
-html.dark .btn-coral{background:var(--coral);}
-html.dark .btn-teal{background:#2dd4bf;color:#032b28;}
+/* Dark theme: a clear blue under white letters; coral and teal keep their hue, deep enough for white. */
+html.dark :is(.btn-accent,.btn-navy,.btn-gold){background:var(--hs-blue-strong);color:#fff;}
+html.dark .btn-coral{background:var(--coral2);color:#fff;}
+html.dark .btn-teal{background:#0f766e;color:#fff;}
 html.dark .tab-panel .btn-accent{background:#10243a;color:#fff;}
 html.dark :is(.btn-accent,.btn-navy,.btn-coral,.btn-teal,.btn-gold):hover{filter:brightness(1.08);}
 .btn-ghost,.task-link,.task-card .tc-more,.tab-panel .side-col .widget-head .btn,
@@ -2160,19 +2165,19 @@ html.dark .kb-search-reset{color:#cfe0f5;}
 /* Step 113: a gold label for a card its recipient has not seen yet. */
 .task-card .task-meta .mb-new{
   padding:4px 9px;border-radius:99px;font-size:10.5px;font-weight:700;
-  background:#F0B323;color:#0b1a2b;border:0;
+  background:var(--hs-gold-deep);color:#fff;border:0;box-shadow:inset 0 0 0 1px rgba(240,179,35,.55);
 }
 .task-card .mb-new i{color:inherit;}
 .task-card button.mb-new{position:relative;font-family:inherit;line-height:inherit;cursor:pointer;}
-.task-card button.mb-new:hover{background:#f7c948;}
+.task-card button.mb-new:hover{background:var(--hs-gold-deep-hover);}
 @media(max-width:600px),(pointer:coarse){
   .task-card button.mb-new::after{content:"";position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%);}
 }
 
 /* Step 114: announce new cards in Today and briefly ring the revealed card. */
-.myday-chip.new{position:relative;background:#F0B323;color:#0b1a2b;font-weight:700;border:0;}
-.myday-chip.new b,.myday-chip.new i{color:#0b1a2b;font-weight:700;}
-.myday-chip.new:hover{background:#f7c948;}
+.myday-chip.new{position:relative;background:var(--hs-gold-deep);color:#fff;font-weight:700;border:0;box-shadow:inset 0 0 0 1px rgba(240,179,35,.55);}
+.myday-chip.new b,.myday-chip.new i{color:#fff;font-weight:700;}
+.myday-chip.new:hover{background:var(--hs-gold-deep-hover);}
 /* Keep the tile shadow in the light theme; the dark theme's tile has none.
    A transparent shadow can be added to a ring, whereas the keyword none cannot. */
 .task-card.tc-new-flash{
@@ -2217,3 +2222,11 @@ html.dark .btn.modal-delete:hover{background:rgba(253,164,164,.08);color:#fda4a4
 @media(max-width:600px),(pointer:coarse){
   .btn.modal-delete{height:44px;min-height:44px;}
 }
+
+/* Step 118a: white letters on strong colours. The round picture in a person's
+   heading follows the dock: in the dark theme a white icon on the deep colour. */
+html.dark #panel-boss .member-avatar{background:var(--member-boss)!important;}
+html.dark #panel-dew .member-avatar{background:var(--member-dew)!important;}
+html.dark #panel-o .member-avatar{background:var(--member-o)!important;}
+html.dark #panel-junior .member-avatar{background:var(--member-junior)!important;}
+html.dark .member-head .member-avatar{border:1px solid rgba(255,255,255,.3);}

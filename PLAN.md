@@ -3929,6 +3929,10 @@ planned after this plan is built (see "The ten tools Boss chose" at the end).
 Boss also said: "ไม่ค่อยชอบให้เป็นคำตัวอักษรสีดำบนพื้นหลังที่เป็นสีเข้มๆ" (no black
 letters on strong colours). That is now a standing rule and the first step, 118a.
 
+**Who builds (Boss, 24 Dec):** "Codex usage has run out, you do all the build".
+Claude builds every step of this plan, with the same review, tests and one
+commit for each step.
+
 ## What the review found (live app, 24 Dec 2026)
 
 Measured on all five tabs, light and dark, computer (1440x900), iPhone
@@ -4013,7 +4017,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
 
 ### Put right
 
-- [ ] **118a. White letters on strong colours (Boss, 24 Dec)**
+- [x] **118a. White letters on strong colours (Boss, 24 Dec)**
   - Files: `index.html` (`evTagHTML`, `evTileColours`, `updateEvPreview`, the
     text colour choices of the event form, the run-up timeline's event day),
     `assets/workspace-ui.css` (new step 118a block), new
@@ -4029,6 +4033,15 @@ no sideways scroll from 320px up; all earlier tests stay green.
     letters. The other places get white letters on a deep gold, a clear blue or
     the status's own deep shade.
   - Test: the same scan finds nothing; every pair at least 4.5 to 1.
+  - Done (24 Dec, by Claude): everything above. The round picture in a person's
+    heading follows the dock in the dark theme. The scan was widened to every
+    letter under 4.5 to 1 and every icon under 3 to 1, on all tabs, dialogs and
+    menus, in both themes, on a computer and at iPhone size, and it now finds
+    none. That also mended navy words that were lost on dark cards (Add
+    description, the icons of the search, an event's own checklist) and three
+    pale teal labels. Removed: "Label colour" in a person's colour picker. It no
+    longer changed anything, and its Dark choice was the look Boss does not want.
+    A label colour saved earlier stays in the database, unused. 907 tests pass.
 
 - [ ] **118. The seven small faults**
   - Files: `index.html` (lines 848, 1318, 14227 and the Add Task dialog),

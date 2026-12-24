@@ -321,10 +321,9 @@ function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
-test('the selected tab reads at AA in the school gold and in each member colour', () => {
-  assert.match(step34, /html:not\(\.dark\) body\.theme-overview \.tab-nav\{--tab-ink:#8a5b00;--tab-disc:#f0b323;--tab-on:#003057;\}/);
-  assert.ok(contrast('#8a5b00', '#ffffff') >= 4.5, 'Overview on the white pill');
-  assert.ok(contrast('#003057', '#f0b323') >= 4.5, 'the navy mark on the gold disc');
+test('the selected tab reads at AA in the school colours and in each member colour', () => {
+  assert.match(css, /html:not\(\.dark\) body\.theme-overview \.tab-nav\{--tab-ink:#003057;--tab-disc:#003057;--tab-on:#fff;\}/, 'Overview: navy on the white pill, white on its navy disc');
+  assert.ok(contrast('#003057', '#ffffff') >= 4.5);
   assert.match(step34, /html:not\(\.dark\) \.tab-nav\{--tab-ink:var\(--accent-ink,#003057\);--tab-disc:var\(--accent-ink,#003057\);--tab-on:#fff;\}/,
     'members use their own ink, so saved custom colours carry through');
   for (const [who, ink] of [['dew', '#b16018'], ['o', '#c2410c'], ['junior', '#14532d'], ['boss', '#1f3a5f']]) {

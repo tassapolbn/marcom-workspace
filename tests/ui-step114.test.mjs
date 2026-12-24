@@ -210,12 +210,11 @@ function contrast(a,b){
 }
 test('new chip inherits chip sizing and focus, with accessible gold colours in both themes',()=>{
   const chip=declarations(block,'.myday-chip.new');
-  assert.equal(property(chip,'background'),'#F0B323');assert.equal(property(chip,'color'),'#0b1a2b');
+  assert.equal(property(chip,'background'),'var(--hs-gold-deep)');assert.equal(property(chip,'color'),'#fff');
   assert.equal(property(chip,'font-weight'),'700');assert.equal(property(chip,'border'),'0');
-  assert.match(block,/\.myday-chip\.new b,\.myday-chip\.new i\{color:#0b1a2b;font-weight:700;/);
-  assert.equal(property(declarations(block,'.myday-chip.new:hover'),'background'),'#f7c948');
-  assert.ok(contrast(property(chip,'color'),property(chip,'background'))>=4.5);
-  assert.ok(contrast(property(chip,'color'),'#f7c948')>=4.5);
+  assert.match(block,/\.myday-chip\.new b,\.myday-chip\.new i\{color:#fff;font-weight:700;/);
+  assert.equal(property(declarations(block,'.myday-chip.new:hover'),'background'),'var(--hs-gold-deep-hover)');
+  for(const token of ['--hs-gold-deep','--hs-gold-deep-hover'])assert.ok(contrast('#ffffff',css.match(new RegExp(token+':(#[0-9a-f]{6});'))[1])>=4.5,token);
   assert.doesNotMatch(chip,/padding:|border-radius:|font-size:|min-height:|outline:/);
   assert.doesNotMatch(block,/html.dark \.myday-chip/,'identical chip colours in both themes');
   assert.match(css,/html body :is\(button,[^\n]+:focus-visible\{\s*outline:2px solid var\(--focus-ink,#1d4ed8\);outline-offset:2px;/);

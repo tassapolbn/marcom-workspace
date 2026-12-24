@@ -111,7 +111,7 @@ const darkPairs = [
   ['html.dark{', '--st-cancel', '#ff8aa0', '#3c2a36'],
   ['.tcard-move', 'color', '#e6edf5', '#1b2c44'],
   ['#panel-boss .btn-accent', 'color', '#ffffff', '#10243a'],
-  ['.btn-teal', 'color', '#032b28', '#2dd4bf'],
+  ['.btn-teal', 'color', '#ffffff', '#0f766e'],
   ['sick-mode-label', 'color', '#fb7185', '#252c37'],
   ['confirmReset', 'color', '#fda4af', '#370f1a'],
   ['.mh-stat-soon b', 'color', '#f6879d', '#3f3a31'],
@@ -139,7 +139,7 @@ for (const [fragment, property, value, background] of darkPairs) {
 
 test('dark mode buttons keep readable text on their fills', () => {
   assert.ok(!darkRules.some(({ selector }) => selector.includes('.dirq-n')), 'the request badge went in step 65');
-  assert.ok(contrast('#032b28', '#2dd4bf') >= 4.5, 'dark text on the retained flat teal fill');
+  assert.ok(contrast('#ffffff', '#0f766e') >= 4.5, 'white text on the flat teal fill (step 118a)');
   assert.ok(contrast('#c0334d','#ffffff')>=4.5,'light danger outline reads on its surface');
   assert.ok(contrast('#f5738d','#192231')>=4.5,'dark danger outline reads on its surface');
 });
