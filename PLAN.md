@@ -3909,3 +3909,281 @@ Boss asked that each card have the option to delete it.
 **Boss's answers (16 Nov):** 1. Delete in the card's dialog; the bin inside
 "⋯" stays; nothing is added to the face of the cards. 2. Approved (116 and
 117).
+
+
+# Plan 16 (24 Dec 2026): a faster, livelier and more beautiful app, waiting for Boss's approval
+
+Boss asked for a review of the live app, a better UX and UI (animation and
+design, more beautiful and fancy but still easy, efficient and smooth),
+research into the 2026 trends that suit this app, and suggestions of more
+widgets, tools and features for the Marcom team's workflow.
+
+A private working preview with sample tasks was made so that Boss can feel the
+new motion before deciding. It is separate from the app; no app file has been
+changed.
+
+## What the review found (live app, 24 Dec 2026)
+
+Measured on all five tabs, light and dark, computer (1440x900), iPhone
+(390x844) and tablet, with 48 cards on each person's board and a processor
+slowed four times to act like a phone.
+
+1. **Opening a person's tab makes one wait.** The tab is on screen after 0.28
+   to 0.36 seconds the first time and 0.2 to 0.3 seconds after that. Changing a
+   status or ticking a card takes about 0.1 seconds, and searching less, so the
+   tab is the one slow moment. Three causes: the whole tab is laid out again on
+   every visit because hidden tabs are `display:none`; every card is drawn even
+   when it is far below the screen; and `switchTab` measures the tab bar
+   (`nav.scrollWidth`, line 2201 of `index.html`) at the worst moment.
+2. **Nothing travels.** When a status changes, the card vanishes from one place
+   and appears in another; only the small count moves (`setBoardHTML`, line
+   3504). The eye has to look for the card.
+3. **The Overview is tall for a first glance.** 2,006px on a computer (2.2
+   screens) and 3,432px on an iPhone. A deadline's date sits 609px to the right
+   of its title.
+4. **Motion has no common rhythm.** 29 animations and 173 transitions use 20
+   different lengths, from 0 to 700ms; 53 of them are `transition:all`, which
+   animates everything at once.
+5. **Seven small faults.**
+   - iPhone: the photo circle in a person's heading is an oval, 36 by 42px
+     (`index.html` line 14227 against `assets/workspace-ui.css` line 1029).
+   - Notes: the search icon is printed over the text of the field
+     (`workspace-ui.css` line 1979 is beaten by the field rule at line 1973).
+   - iPhone: the buttons of the Add Task dialog end at 874px while the dialog
+     ends at 832px, so Save + Calendar is cut off.
+   - The + button covers the Templates sub-tab, and the chat button covers the
+     end of the search row.
+   - The search button shows the Mac shortcut (line 848) on Windows too.
+   - The first widgets on the tabs of Dew and O are drawn as separate boxes,
+     unlike the others, with a blank gap between heading and body when open.
+   - Eye's dot in Settings is yellow (line 1318) but green everywhere else.
+6. **The Event Hub's Timeline** is a narrow list inside a wide empty card.
+
+What works well and stays: the tick on the left, Today first, the folded Done
+shelf, the search on each board, the status button on every card on iPhone, the
+flat navy header, Undo, and the "New" label.
+
+## What 2026 is doing, and what suits this app
+
+- **Take: things travel instead of blinking.** View transitions work in every
+  main browser since October 2025 and on iPhone since iOS 18.
+  https://caniuse.com/view-transitions
+- **Take: short, springy movement.** 100 to 400ms; at 500ms animation starts to
+  drag; the more often it is seen, the smaller it should be.
+  https://www.nngroup.com/articles/animation-duration/
+- **Take: a quieter frame around louder work.** Linear's refresh of March 2026
+  dimmed the menus, used fewer and smaller icons and softened the lines.
+  https://linear.app/now/behind-the-latest-design-refresh
+- **Take lightly: bolder colour, shape and size.** In a Google study, 48 people
+  using 10 apps looked at the right thing 33% faster and finished 20% faster;
+  some people preferred calmer versions.
+  https://research.google/pubs/usability-hasnt-peaked-exploring-how-expressive-design-overcomes-the-usability-plateau/
+- **Take lightly: glass and blur.** Text over glass often has too little
+  contrast. Only the floating bar on the phone.
+  https://www.nngroup.com/articles/liquid-glass/
+- **Later: AI.** "2026 is shaping up to be the year of AI fatigue." Worth
+  adding for one clear job at a time, with a person checking.
+  https://www.nngroup.com/articles/state-of-ux-2026/
+- **Leave (Claude's judgement):** content that fades in on scrolling, and points
+  or leaderboards.
+
+## Boss's standing decisions that this plan keeps
+
+Tick on the left. Event Hub under Today on the person tabs. Payday line where
+it is. No greeting on the Overview, date kept. Flat navy header with the full
+school logo, no gradient or glow. Gold glowing payday circle. Navy gradient
+loading screen. A little gold. Done and Canceled start folded. Delete in the
+card's dialog only. Status button on every card on iPhone. "New" label rules.
+Boss sets the menu week. The Google Sheet sync, `firestore.rules` and the way
+data is saved do not change in this plan.
+
+## Steps
+
+Rules for every step: all colours pass 4.5 to 1 in both themes; everything
+keeps still when a device asks for reduced motion; no movement delays a press;
+no sideways scroll from 320px up; all earlier tests stay green.
+
+### Put right
+
+- [ ] **118. The seven small faults**
+  - Files: `index.html` (lines 848, 1318, 14227 and the Add Task dialog),
+    `assets/workspace-ui.css` (new step 118 block), new
+    `tests/ui-step118.test.mjs`.
+  - Change: the faults of finding 5, each mended at its cause. The shortcut
+    reads "Ctrl K" on Windows and the Mac sign on a Mac. The + and chat buttons
+    keep clear of the sub-tabs and the search row.
+  - Test: unit tests; Claude measures each spot at 320, 390, 820 and 1440px in
+    both themes.
+
+- [ ] **119. One set of timings for all motion**
+  - Files: `index.html` (the 53 `transition:all` rules and the `:root` block),
+    `assets/workspace-ui.css`, `assets/ui-motion.js`, new
+    `tests/ui-step119.test.mjs`.
+  - Change: four named lengths (press 100ms, small 160ms, move 240ms, large
+    320ms) and three named curves (enter, leave, a soft spring). Every
+    `transition:all` names what it really changes. Colour changes no longer
+    move layout.
+  - Test: a test that fails if a new `transition:all` or an unnamed length is
+    added; hover and press on each kind of button compared before and after.
+
+### Make it quick
+
+- [ ] **120. A person's tab opens in half the time or less**
+  - Files: `index.html` (`switchTab`, line 2178, and the `.tab-panel` rules at
+    line 128), `assets/workspace-ui.css`, new `tests/ui-step120.test.mjs`.
+  - Change: the tab bar is measured on the next frame; hidden tabs keep their
+    drawing (`content-visibility:hidden`) instead of being thrown away; cards
+    below the screen are drawn when they come near; hidden tabs are prepared
+    while the app is idle. Hidden tabs stay out of reach of the Tab key,
+    screen readers and find-in-page, as today.
+  - Test: the same measurement as finding 1. Claude's trial on a temporary copy
+    gave 0.15 to 0.17 seconds the first time and 0.08 to 0.12 after that.
+    Targets: under 0.2 and under 0.13. Search, "Show", printing, drag and drop
+    and the keyboard are tested again on every tab.
+
+### Make it move
+
+- [ ] **121. Cards glide to their new place**
+  - Files: `assets/ui-motion.js`, `index.html` (`setBoardHTML`, line 3504, and
+    the drawing of the Overview's lists), new `tests/ui-step121.test.mjs`.
+  - Change: after a status change, a new card, a delete or a sort, each card
+    slides from its old place to its new one in 240ms while its neighbours close
+    the gap, and the counts roll. Only cards on screen move. A change made by
+    another person moves the same way. If the target status is folded, the card
+    shrinks into that shelf's heading.
+  - Test: frame-by-frame captures; a second change during a glide; 48 cards
+    without a dropped frame longer than 50ms on the slowed processor.
+
+- [ ] **122. A finished job gets its moment**
+  - Files: `index.html` (`toggleTaskDone`, line 3103), `assets/ui-motion.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step122.test.mjs`.
+  - Change: the tick draws itself, a line passes through the title, a few gold
+    sparks appear once, then the card glides to Done. The card still waits in
+    place while Undo is offered, as Boss approved in plan 7. No sound.
+  - Test: tick, Undo, tick twice quickly, a shared task, reduced motion.
+
+- [ ] **123. A card opens out of itself**
+  - Files: `index.html` (`openEdit`, `openAdd`, `closeModal`, lines 2696 to
+    2853), `assets/ui-dialogs.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step123.test.mjs`.
+  - Change: the dialog grows from the pressed card and returns to it. On iPhone
+    it is a sheet from the bottom, its buttons are always visible, and it can be
+    pulled down to close. A pull never loses typing: a new task keeps its draft,
+    as now, and an existing card with unsaved changes asks first.
+  - Test: open from a board, Today, the Overview and search; the keyboard open
+    on iPhone size; Escape, focus and drafts.
+
+- [ ] **124. Lift and carry; swipe on iPhone**
+  - Files: `index.html` (the drag functions, lines 3140 to 3160),
+    `assets/ui-motion.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step124.test.mjs`.
+  - Change: a dragged card lifts and tilts slightly, and the column under it
+    lights up. On iPhone, a swipe to the right finishes a card and a swipe to
+    the left opens its status list. The tick and the status button stay, so the
+    swipe is a shortcut and never the only way. (Decision 3)
+  - Test: drag to a long column, drop outside, scrolling up and down is never
+    taken for a swipe, a swipe that is let go too early returns.
+
+### Make it beautiful
+
+- [ ] **125. The new look**
+  - Files: `assets/workspace-ui.css`, `index.html` (colour tokens), new
+    `tests/ui-step125.test.mjs`.
+  - Change: a soft daylight behind the page, white cards with gentle depth,
+    softer lines, clearer numbers, and a person's heading with a light wash of
+    their colour and a ring that shows how much of the work is done. Dark mode
+    gets the same care. The header stays flat navy. (Decision 2)
+  - Test: contrast scan of all tabs in both themes at 1440 and 390px;
+    screenshots for Boss.
+
+- [ ] **126. The week ahead on the Overview**
+  - Files: `index.html` (the Overview's drawing code), `assets/workspace-ui.css`,
+    new `tests/ui-step126.test.mjs`.
+  - Change: a strip with Late, Today and the next six days, each with small
+    marks in the colours of the people who have work due; pressing a day lists
+    its tasks. Dates sit beside titles. The team is shown as four rings with
+    what is open and waiting. Nothing is taken away; announcements, requests and
+    the calendar follow below, more compact.
+  - Test: numbers compared with the boards; empty days; no-owner and shared
+    tasks counted once; target about 1.4 screens on a computer.
+
+- [ ] **127. Events that show progress**
+  - Files: `index.html` (`evHubHTML`, line 4728, and `wsTimelineHTML`, line
+    9876), `assets/workspace-ui.css`, new `tests/ui-step127.test.mjs`.
+  - Change: each event tile shows the days left and a ring of finished tasks.
+    The Event Hub's Timeline and the run-up timeline use the full width, with a
+    line for today.
+  - Test: past events, no tasks, more than eight events, iPhone.
+
+- [ ] **128. The small moments**
+  - Files: `index.html`, `assets/ui-motion.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step128.test.mjs`.
+  - Change: dark mode opens as a circle from its button; loading shows the
+    shapes of the cards to come; empty lists say something useful; the bell
+    moves only when something is new.
+  - Test: slow connection, an empty board, reduced motion.
+
+- [ ] **129. Final check**
+  - Files: `PLAN.md`, tests.
+  - Change: all tests; contrast scans in both themes; iPhone widths 320 to 440;
+    speed measured again; screenshots for Boss; merge and deploy when Boss says.
+
+## Tools that would help the team
+
+Checked against the app: none of the items below repeats what it already does.
+Each one that Boss chooses gets its own plan. Small is 1 to 2 steps, Medium 3
+to 4, Large 5 or more.
+
+Recommended first:
+
+1. **Content calendar** (Large). Every post and newsletter in one month view,
+   from idea to posted, for Facebook, Instagram, LINE and the website. The app
+   has nowhere to plan posts today.
+2. **Approval button** (Medium). Dew asks for approval on the card; Boss, or the
+   Director on the Team Board, presses Approve or Ask for changes, and the
+   revision count moves by itself. In a 2026 survey of 203 B2B content leaders,
+   45% named approvals as their biggest bottleneck (a vendor's survey, so a hint
+   and not proof). https://www.contentoo.com/blog/state-of-content-teams-statistics
+3. **Waiting for whom** (Small). A card in Waiting says who holds it up and for
+   how long; after three days it turns amber and offers a polite reminder in
+   English or Thai.
+4. **Checklist in a card** (Small). Brief, draft, Thai proof, print, with a bar
+   on the card. Templates can carry the list.
+5. **Event plan with real dates** (Small to Medium). The SOP templates hold task
+   names only, and Add All Tasks opens the form once for each task. Give each
+   task a number of days before the event and an owner; one press makes the plan.
+
+Good next:
+
+6. **Weekly report** (Small). Finished, next and stuck, ready for an email.
+7. **Workload planner** (Medium). Who is full this week, with leave shown.
+8. **Event-day run sheet and shot list** (Medium). For the phone, on the day.
+9. **Weekly meeting mode** (Medium). One person at a time, full screen.
+10. **One-line task** (Small). "Posters for Sports Day, Dew, Friday, high", in
+    English or Thai.
+11. **Phone app with notifications** (Medium). Opens at once, works on weak
+    Wi-Fi, alerts for new cards. Each iPhone must first add it to the Home
+    Screen. https://webkit.org/blog/16535/meet-declarative-web-push/
+12. **Print and supplier tracker** (Medium). Adds proof approved, delivered and
+    the last day the artwork can change to today's supplier status.
+13. **Equipment booking** (Medium). Who has the camera, with a clash warning.
+14. **Phrase library** (Small). Approved wording in English and Thai.
+15. **Results log** (Small). A few monthly numbers as simple charts.
+16. **My three for today** (Small). Three cards that stay on top.
+
+Not recommended: a list of children without photo consent. It is children's
+personal data and belongs in the school's own system; the shot list can link to
+it. Also not possible as it once was: LINE Notify closed on 31 March 2025; LINE
+messages would need LINE's Messaging API, which has a monthly limit on free
+messages. https://developers.line.biz/en/news/tags/end-of-life/1/
+
+## Decisions needed from Boss (plan 16)
+
+1. **The plan:** approve all of 118 to 129 (recommended), or only "Put right"
+   and "Make it quick" (118 to 120) for now.
+2. **The look:** the new look in the preview (recommended), or keep today's
+   look and add only the motion (step 125 is then left out).
+3. **Swipe on iPhone:** on (recommended), or off.
+4. **The tools:** which ones to plan next, once this plan is built.
+5. **Who builds:** Codex, after Boss signs it in again on this new machine, or
+   Claude with the same routine of review, tests and commits.
