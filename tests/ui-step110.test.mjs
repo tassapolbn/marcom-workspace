@@ -210,7 +210,7 @@ test('folding hides body keyboard targets, preserves the head line and provides 
   assert.match(block,/background:transparent;color:var\(--muted\);/);
   assert.match(block,/\.kb-fold-btn:hover\{background:var\(--hs-btn-hover\);color:var\(--text\);\}/);
   assert.match(block,/@media\(max-width:600px\),\(pointer:coarse\)\{\s*\.kb-fold-btn\{width:44px;height:44px;\}/);
-  assert.match(block,/\.kb-fold-btn i\{font-size:16px;transition:transform \.18s;\}/);
+  assert.match(block,/\.kb-fold-btn i\{font-size:16px;transition:transform var\(--m-small\) var\(--m-enter\);\}/);
   assert.match(block,/\.kb-col-folded \.kb-fold-btn i\{transform:rotate\(-90deg\);\}/);
   assert.match(block,/@media\(prefers-reduced-motion:reduce\)\{\.kb-fold-btn i\{transition:none;\}\}/);
   assert.match(css,/html body :is\(button,[^}]+:focus-visible\{\s*outline:2px solid var\(--focus-ink,#1d4ed8\);outline-offset:2px;/);

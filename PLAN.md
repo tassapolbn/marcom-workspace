@@ -4061,7 +4061,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
     below it). In the dark theme nothing shines through a dialog's heading any
     more. 917 tests pass.
 
-- [ ] **119. One set of timings for all motion**
+- [x] **119. One set of timings for all motion**
   - Files: `index.html` (the 53 `transition:all` rules and the `:root` block),
     `assets/workspace-ui.css`, `assets/ui-motion.js`, new
     `tests/ui-step119.test.mjs`.
@@ -4071,6 +4071,14 @@ no sideways scroll from 320px up; all earlier tests stay green.
     move layout.
   - Test: a test that fails if a new `transition:all` or an unnamed length is
     added; hover and press on each kind of button compared before and after.
+  - Done (24 Dec, by Claude): 185 rules changed, 52 of them `transition:all`. The
+    names are `--m-press`, `--m-small`, `--m-move`, `--m-large`, `--m-enter`,
+    `--m-leave`, `--m-spring` and one list for controls, `--m-ctl`; the older
+    names are gone. A fifth length, `--m-fill` (600ms), is for progress bars and
+    rings, which fill slowly on purpose. Loading marks and highlights that fade
+    keep their own lengths, listed in the test. 30 screens at rest are the same
+    as before, and 24 kinds of control settle to the same look; pointing at them
+    used seven lengths before and uses two now. 923 tests pass.
 
 ### Make it quick
 

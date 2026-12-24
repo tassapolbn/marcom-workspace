@@ -87,7 +87,7 @@ test('collapse keeps content visible until finish and restores inline overflow',
   assert.equal(node.style.overflow, 'hidden');
   const animation = node.animations[0];
   assert.deepEqual(animation.frames, [{ height: '180px' }, { height: '40px' }]);
-  assert.deepEqual(animation.options, { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  assert.deepEqual(animation.options, { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
   assert.equal(Object.hasOwn(node.style, 'height'), false);
   animation.finish();
   assert.equal(node.classList.contains('collapsed'), true);

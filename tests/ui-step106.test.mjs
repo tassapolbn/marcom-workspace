@@ -74,7 +74,7 @@ test('old menu presentation rules are removed at source and no other layer resty
   assert.doesNotMatch(inline,/\.menu-week-sel|\.menu-days\s*\{/);
   const remaining=[...inline.matchAll(/([^{}]*\.menu-day-pill[^{}]*)\{([^{}]*)\}/g)];
   assert.equal(remaining.length,1);
-  assert.equal(remaining[0][2],'transition:all 0.16s ease;','the existing shared transition is the only remaining day rule');
+  assert.equal(remaining[0][2],'transition:var(--m-ctl);','the existing shared transition is the only remaining day rule');
   assert.doesNotMatch(css.slice(0,start),/\.menu-day-pill|\.menu-week-sel/);
 });
 

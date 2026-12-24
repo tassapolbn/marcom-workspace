@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   var running = new WeakMap();
-  var timing = {duration:220, easing:'cubic-bezier(.2,.8,.2,1)'};
+  var timing = {duration:240, easing:'cubic-bezier(.2,.8,.2,1)'}; /* --m-move, --m-enter */
 
   function reduced(){
     return typeof root.matchMedia === 'function' && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
