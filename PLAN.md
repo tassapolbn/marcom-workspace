@@ -3911,7 +3911,7 @@ Boss asked that each card have the option to delete it.
 117).
 
 
-# Plan 16 (24 Dec 2026): a faster, livelier and more beautiful app, waiting for Boss's approval
+# Plan 16 (24 Dec 2026): a faster, livelier and more beautiful app, approved by Boss
 
 Boss asked for a review of the live app, a better UX and UI (animation and
 design, more beautiful and fancy but still easy, efficient and smooth),
@@ -3921,6 +3921,13 @@ widgets, tools and features for the Marcom team's workflow.
 A private working preview with sample tasks was made so that Boss can feel the
 new motion before deciding. It is separate from the app; no app file has been
 changed.
+
+**Boss's answers (24 Dec):** "เริ่มจาก redesign ก่อนได้เลย" (start with the
+redesign first). Read as approval of the whole plan with the recommended
+choices: the new look, and the swipe on iPhone. The ten tools Boss chose are
+planned after this plan is built (see "The ten tools Boss chose" at the end).
+Boss also said: "ไม่ค่อยชอบให้เป็นคำตัวอักษรสีดำบนพื้นหลังที่เป็นสีเข้มๆ" (no black
+letters on strong colours). That is now a standing rule and the first step, 118a.
 
 ## What the review found (live app, 24 Dec 2026)
 
@@ -3994,7 +4001,8 @@ it is. No greeting on the Overview, date kept. Flat navy header with the full
 school logo, no gradient or glow. Gold glowing payday circle. Navy gradient
 loading screen. A little gold. Done and Canceled start folded. Delete in the
 card's dialog only. Status button on every card on iPhone. "New" label rules.
-Boss sets the menu week. The Google Sheet sync, `firestore.rules` and the way
+Boss sets the menu week. **No dark letters on strong colours (new, 24 Dec):
+white letters on a colour deep enough for 4.5 to 1.** The Google Sheet sync, `firestore.rules` and the way
 data is saved do not change in this plan.
 
 ## Steps
@@ -4004,6 +4012,23 @@ keeps still when a device asks for reduced motion; no movement delays a press;
 no sideways scroll from 320px up; all earlier tests stay green.
 
 ### Put right
+
+- [ ] **118a. White letters on strong colours (Boss, 24 Dec)**
+  - Files: `index.html` (`evTagHTML`, `evTileColours`, `updateEvPreview`, the
+    text colour choices of the event form, the run-up timeline's event day),
+    `assets/workspace-ui.css` (new step 118a block), new
+    `tests/ui-step118a.test.mjs`, older tests that pin the dark letters.
+  - Found by a scan of every tab, dialog and menu in both themes, on a computer
+    and at iPhone size: event tiles and event labels; the gold "New" label on
+    cards and in Today; dark theme: the main buttons, the status icons above the
+    columns and the initials in the dock on iPhone; the chosen day in the lunch
+    settings; the language button of the public request page.
+  - Change: an event always has white (or cream, if chosen) letters, and its
+    colour is deepened only as far as the letters need. Events saved with dark
+    letters show white without being rewritten. The form no longer offers dark
+    letters. The other places get white letters on a deep gold, a clear blue or
+    the status's own deep shade.
+  - Test: the same scan finds nothing; every pair at least 4.5 to 1.
 
 - [ ] **118. The seven small faults**
   - Files: `index.html` (lines 848, 1318, 14227 and the Add Task dialog),
@@ -4187,3 +4212,42 @@ messages. https://developers.line.biz/en/news/tags/end-of-life/1/
 4. **The tools:** which ones to plan next, once this plan is built.
 5. **Who builds:** Codex, after Boss signs it in again on this new machine, or
    Claude with the same routine of review, tests and commits.
+
+## The ten tools Boss chose (24 Dec 2026), to be planned after this plan
+
+Content calendar, Approval button, Waiting for whom, Checklist in a card, Event
+plan with real dates, Weekly report, Workload planner, Phone app with
+notifications, Equipment booking, One-line task. Each gets its own plan and
+Boss's approval before any code. What the code study found, so that it is not
+lost:
+
+- **Order that saves work:** One-line task, Waiting for whom and Checklist
+  first (they live on the card and need no new storage); then Approval and Event
+  plan; then Weekly report and Workload planner, which read what those record;
+  then Content calendar and Equipment booking; the phone alerts last, so that
+  they can announce approvals and new cards.
+- **Storage:** new fields on a task need no change to `firestore.rules`. The
+  Content calendar and Equipment booking need new collections, which the rules
+  deny by default, so both need one shared rules update that Boss publishes.
+- **One-line task:** `saveTask` (line 2854) reads the form itself, so its "new
+  card" part must become a function that both the form and the one line use.
+  Members can write only to their own board; a card for someone else must be a
+  shared card, as in the form today.
+- **Checklist:** store the items by id, not as a list, so that two people can
+  tick different items of a shared card at the same moment.
+- **Approval:** the Director's page never edits a task by design. Keep that: an
+  answer is saved as a Director request, and the app of the owner or Boss
+  applies it once, which also keeps the Google Sheet in step. Changing the stage
+  to Revision Required does not raise the revision count today.
+- **Event plan:** `sop_templates/main` holds task names only; each needs days
+  before the event and a person. The sheet script's `sync` action takes many
+  cards in one call, so a whole plan need not be sent row by row.
+- **Weekly report:** only the tick and the status menu record the day a card was
+  finished (`doneOn`); the form and Dew's "Delivered" do not. That must be
+  mended first or the report would miss finished work.
+- **Phone alerts:** Firebase Cloud Messaging is free of charge and can use the
+  service account Netlify already holds, so no new secret is needed; iPhones
+  need iOS 16.4 and the app on the Home Screen. A daily summary can use a
+  Netlify scheduled function (all plans, 30 seconds, live site only).
+  https://firebase.google.com/pricing
+  https://docs.netlify.com/build/functions/scheduled-functions/
