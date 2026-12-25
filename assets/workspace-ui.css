@@ -2946,3 +2946,39 @@ html body .ck-row .ck-text{flex:1 1 0;width:0;min-width:0;min-height:36px;height
   html body .ck-row .ck-text{min-height:44px;height:44px;padding-block:9px;font-size:16px;}
   @supports(field-sizing:content){html body .ck-row .ck-text{height:auto;}}
 }
+
+/* Step 135: ready-made lists. The same small buttons name them on the Templates page and in the form. */
+.sop-lists{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;}
+.sop-lists-name{display:inline-flex;align-items:center;gap:7px;margin-right:6px;font-size:13.5px;font-weight:700;color:var(--text);}
+.sop-lists-name i{font-size:16px;color:var(--muted);}
+.sop-lists small{margin-left:2px;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;}
+.sop-list-new{border-style:dashed;}
+.sop-list-mark{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:12px;font-weight:600;color:var(--muted);}
+#ck-lists{align-items:center;margin-top:8px;font-size:13px;color:var(--muted);}
+#ck-lists span{margin-right:4px;}
+#modal #ck-use{margin-left:18px;}
+:is(#ck-use,#ck-lists,#list-save)[hidden]{display:none;}
+/* While the keyboard of a phone is there, the offer under the first field stays in view with it. */
+#m-checks-wrap:has(#ck-lists:not([hidden])) .ck-text{scroll-margin-bottom:128px;}
+html body #list-steps{min-height:170px;max-height:46vh;font-size:14px;line-height:1.7;field-sizing:content;}
+#list-count{margin-left:4px;font-size:12px;text-transform:none;font-variant-numeric:tabular-nums;}
+#list-hint{font-size:12.5px;line-height:1.5;color:var(--muted);}
+#list-modal .modal-footer>#list-save{flex:1;justify-content:center;}
+#list-modal .modal-footer>#list-cancel{flex:0 0 auto;}
+#uxp-modal .form-input+.form-label{margin-top:14px;}
+@media(max-width:600px),(pointer:coarse){
+  html body #list-name{font-size:16px;}
+  html body #list-steps{min-height:210px;font-size:16px;}
+}
+/* What a message offers is not broken into two lines. */
+.uxp-undo{flex:0 0 auto;white-space:nowrap;}
+/* One line to push along on a phone, like the filters of the board, from edge to edge of the card. A template has the
+   whole line for its words there, and its buttons under them. */
+@media(max-width:600px){
+  .sop-task{flex-wrap:wrap;}
+  .sop-task-title,.sop-task-actions{flex:1 0 100%;}
+  .sop-task-actions>.btn{margin-right:auto;}
+  .sop-lists{flex-wrap:nowrap;margin-inline:calc(var(--hs-pad-card)*-1);padding-inline:var(--hs-pad-card);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;}
+  .sop-lists::-webkit-scrollbar{display:none;}
+  .sop-lists>*{flex:0 0 auto;}
+}

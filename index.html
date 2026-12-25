@@ -1121,6 +1121,8 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
           <div class="form-label">Checklist <span class="form-hint" id="ck-count"></span></div>
           <div id="ck-rows"></div>
           <button type="button" class="tf-add" id="ck-more" onclick="MarcomChecks.more()"><i class="ti ti-plus"></i> Add a step</button>
+          <button type="button" class="tf-add" id="ck-use" aria-expanded="false" aria-controls="ck-lists" onclick="MarcomChecks.choose()" hidden><i class="ti ti-list-check"></i> Use a list</button>
+          <div class="tc-ask-names" id="ck-lists" role="group" aria-label="Ready-made lists" hidden></div>
           <span class="ck-said" id="ck-said" role="status"></span>
         </div>
       </div>
@@ -1280,6 +1282,26 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
       <a class="btn btn-ghost" id="remind-mail" rel="noopener" onclick="MarcomWait.used()"><i class="ti ti-mail" aria-hidden="true"></i> E-mail</a>
       <button type="button" class="btn btn-navy" id="remind-copy" onclick="MarcomWait.copy()"><i class="ti ti-copy" aria-hidden="true"></i> Copy</button>
       <button type="button" class="btn btn-navy" id="remind-share" onclick="MarcomWait.share()"><i class="ti ti-share" aria-hidden="true"></i> Share</button>
+    </div>
+  </div>
+</div>
+
+<!-- READY-MADE LIST MODAL -->
+<div class="modal-overlay" id="list-modal" onclick="if(event.target===this)MarcomLists.close()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="list-title">Checklist</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomLists.close()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="list-name">Name</label><input type="text" class="form-input" id="list-name" maxlength="60" autocomplete="off" placeholder="e.g. Open Day" /></div>
+      <div class="form-group"><label class="form-label" for="list-steps">Steps <span class="form-hint" id="list-count"></span></label><textarea class="form-textarea" id="list-steps" oninput="MarcomLists.count()" placeholder="e.g. Welcome desk"></textarea></div>
+      <p id="list-hint"></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost modal-delete" id="list-del" onclick="MarcomLists.remove()" aria-label="Delete this checklist" hidden><i class="ti ti-trash" aria-hidden="true"></i> Delete</button>
+      <button type="button" class="btn btn-ghost" id="list-cancel" onclick="MarcomLists.close()">Cancel</button>
+      <button type="button" class="btn btn-navy" id="list-save" onclick="MarcomLists.save()"><i class="ti ti-check" aria-hidden="true"></i> Save</button>
     </div>
   </div>
 </div>
@@ -2184,14 +2206,15 @@ function dbErrIsPerm(e){
   var msg=(e&&e.message)||'';
   return (e&&e.code==='permission-denied')||/insufficient permission|permission-denied|missing or insufficient/i.test(msg);
 }
-function dbSaveFailed(e,what){
+/* again: opens the form with what was typed. */
+function dbSaveFailed(e,what,again){
   var msg=(e&&e.message)||'unknown error';
   var text=dbErrIsPerm(e)
     ? ('Could not save '+what+': your account does not have permission for this yet. Ask Boss to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again.')
     : ('Could not save '+what+': '+msg);
   try{console.error('[save] '+what+' failed',e);}catch(_){}
   try{syncErr(e);}catch(_){}
-  try{uiToast(text,{duration:12000});}catch(_){}
+  try{uiToast(text,{duration:12000,action:again,actionLabel:'Open again'});}catch(_){}
   return text;
 }
 
@@ -2646,7 +2669,7 @@ function __uiKeys(e){
   }
   /* Enter uses the focused button's native click behavior, including Cancel. */
   else if(e.key==='Tab'){
-    var f=document.querySelectorAll('#uxp-modal .uxp-x, #uxp-modal input, #uxp-modal textarea, #uxp-modal .uxp-modal-foot button');
+    var f=document.querySelectorAll('#uxp-modal .uxp-x, #uxp-modal input, #uxp-modal textarea, #uxp-modal select, #uxp-modal .uxp-modal-foot button');
     if(!f.length)return;
     var first=f[0],last=f[f.length-1];
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
@@ -2668,6 +2691,7 @@ function uiConfirm(o){
     setTimeout(function(){var b=document.getElementById('uxp-ok');if(b)b.focus();},30);
   });
 }
+/* choice: {label,value,options:[[value,text],...]} puts a menu under the field; the answer is then {text,choice}. */
 function uiPrompt(o){
   o=o||{};
   return new Promise(function(res){
@@ -2675,13 +2699,16 @@ function uiPrompt(o){
     var m=uiModalRoot();
     document.getElementById('uxp-modal-title').innerHTML='<i class="ti '+(o.icon||'ti-pencil')+'"></i> '+escHtml(o.title||'Edit');
     document.getElementById('uxp-modal-body').innerHTML=(o.label?'<label class="form-label" for="uxp-in">'+escHtml(o.label)+'</label>':'')
-      +(o.multiline?'<textarea class="form-textarea" id="uxp-in" rows="4"></textarea>':'<input class="form-input" id="uxp-in" type="text">');
+      +(o.multiline?'<textarea class="form-textarea" id="uxp-in" rows="4"></textarea>':'<input class="form-input" id="uxp-in" type="text">')
+      +(o.choice?'<label class="form-label" for="uxp-pick">'+escHtml(o.choice.label)+'</label><select class="form-select" id="uxp-pick">'
+        +o.choice.options.map(function(p){return '<option value="'+escHtml(p[0])+'"'+(p[0]===o.choice.value?' selected':'')+'>'+escHtml(p[1])+'</option>';}).join('')+'</select>':'');
     document.getElementById('uxp-modal-foot').innerHTML=
       '<button type="button" class="btn btn-ghost" onclick="uiModalClose(null)">'+escHtml(o.cancelLabel||'Cancel')+'</button>'
      +'<button type="button" class="btn btn-navy" id="uxp-ok">'+escHtml(o.okLabel||'Save')+'</button>';
     var inp=document.getElementById('uxp-in'); inp.value=(o.value==null?'':o.value);
-    document.getElementById('uxp-ok').onclick=function(){uiModalClose(inp.value);};
-    if(!o.multiline)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();uiModalClose(inp.value);}});
+    function done(){uiModalClose(o.choice?{text:inp.value,choice:document.getElementById('uxp-pick').value}:inp.value);}
+    document.getElementById('uxp-ok').onclick=done;
+    if(!o.multiline)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();done();}});
     m.classList.add('open');
     document.addEventListener('keydown',__uiKeys,true);
     setTimeout(function(){inp.focus();try{inp.select();}catch(e){}},30);
@@ -9032,7 +9059,8 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   function data(){ return sopData||DEFAULT_SOP; }
   /* They are saved as one piece, so they can only be changed once they are here. */
   function canEdit(){ var c=window.__cur; return !!(answers.sop&&c&&(c.role==='admin'||c.workspace==='boss'||c.workspace==='junior')); }
-  function save(){ try{ if(!docRef)docRef=db.collection('sop_templates').doc('main'); docRef.set(JSON.parse(JSON.stringify(data()))).catch(function(){}); }catch(e){} }
+  /* When it is refused, the database sends the old templates again and the page draws them. */
+  function save(){ if(!docRef)docRef=db.collection('sop_templates').doc('main'); docRef.set(JSON.parse(JSON.stringify(data()))).catch(function(e){ dbSaveFailed(e,'the templates'); }); }
   function findTerm(id){ return data().terms.find(function(t){return t.id===id;}); }
   function findEvent(tid,eid){ var t=findTerm(tid); return t?(t.events||[]).find(function(e){return e.id===eid;}):null; }
   function findEventById(eid){ var r=null; data().terms.forEach(function(t){ (t.events||[]).forEach(function(e){ if(e.id===eid)r=e; }); }); return r; }
@@ -9048,6 +9076,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
         +'<div class="sop-tools"><div class="sop-search-wrap"><i class="ti ti-search"></i>'
           +'<input class="sop-search" id="sop-'+who+'-search" placeholder="Search events or tasks..." oninput="window.__sopSearch(\''+who+'\',this.value)"></div></div>'
       +'</div>'
+      +'<div class="sop-lists" id="sop-'+who+'-lists" role="group" aria-labelledby="sop-'+who+'-lists-name"></div>'
       +'<div class="sop-body"><div class="sop-left" id="sop-'+who+'-left"></div><div class="sop-right" id="sop-'+who+'-right"></div></div>';
     return true;
   }
@@ -9056,7 +9085,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 
   function renderLeft(who){
     var el=document.getElementById('sop-'+who+'-left'); if(!el)return;
-    if(!answers.sop){ el.innerHTML=whenHere(['sop'],'templates',''); return; }
+    if(!answers.sop){ MarcomUI.setHTML(el,whenHere(['sop'],'templates','')); return; }
     var q=(search[who]||'').trim(); var ed=canEdit(); var html='';
     data().terms.forEach(function(t){
       var events=(t.events||[]).filter(function(e){return matchEvent(e,q);});
@@ -9093,14 +9122,14 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       html+='</div>';
     });
     if(ed){ html+='<button class="sop-add-event" style="margin-top:8px;" onclick="window.__sopAddTerm()"><i class="ti ti-plus"></i> Add term</button>'; }
-    el.innerHTML=html;
+    MarcomUI.setHTML(el,html);
   }
 
   function renderRight(who){
     var el=document.getElementById('sop-'+who+'-right'); if(!el)return;
-    if(!answers.sop){ el.innerHTML=answers.sop===false?'':whenHere(['sop'],'templates',''); return; }
+    if(!answers.sop){ MarcomUI.setHTML(el,answers.sop===false?'':whenHere(['sop'],'templates','')); return; }
     var ev=selectedEvent(); var ed=canEdit();
-    if(!ev){ el.innerHTML='<div class="sop-right-empty"><i class="ti ti-clipboard-text"></i><p>Select an event on the left to see its template tasks.</p></div>'; return; }
+    if(!ev){ MarcomUI.setHTML(el,'<div class="sop-right-empty"><i class="ti ti-clipboard-text"></i><p>Select an event on the left to see its template tasks.</p></div>'); return; }
     var q=(search[who]||'').trim().toLowerCase();
     var tasks=(ev.tasks||[]);
     var nameMatch=(ev.name||'').toLowerCase().indexOf(q)>=0;
@@ -9116,7 +9145,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     } else {
       html+='<div class="sop-tasks">';
       shown.forEach(function(k){
-        html+='<div class="sop-task"><span class="sop-task-title">'+esc(k.title)+'</span><span class="sop-task-actions">'
+        html+='<div class="sop-task"><span class="sop-task-title">'+esc(k.title)+(k.list&&window.MarcomLists?MarcomLists.markHTML(k.list):'')+'</span><span class="sop-task-actions">'
           +'<button class="btn btn-navy btn-sm" onclick="window.__sopGenTask(\''+who+'\',\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-plus"></i> Add Task</button>'
           +(ed?'<button class="sop-ib" title="Edit" onclick="window.__sopEditTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-pencil"></i></button>'
               +'<button class="sop-ib" title="Move up" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
@@ -9127,10 +9156,14 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       if(q&&!shown.length){ html+='<div class="sop-empty-mini">No matching tasks.</div>'; }
       html+='</div>';
     }
-    el.innerHTML=html;
+    MarcomUI.setHTML(el,html);
   }
 
-  function renderAll(){ WHO.forEach(function(who){ if(ensureShell(who)){ renderLeft(who); renderRight(who); } }); }
+  function renderLists(who){ if(window.MarcomLists)MarcomUI.setHTML(document.getElementById('sop-'+who+'-lists'),MarcomLists.barHTML(who)); }
+  function renderAll(){ WHO.forEach(function(who){ if(ensureShell(who)){ renderLists(who); renderLeft(who); renderRight(who); } }); }
+  window.__sopDraw=renderAll;
+  /* How many template tasks bring this checklist along. */
+  window.__sopUses=function(list){ var n=0; data().terms.forEach(function(t){ (t.events||[]).forEach(function(e){ (e.tasks||[]).forEach(function(k){ if(k.list===list)n++; }); }); }); return n; };
 
   function ensureDefaultSelection(){
     if(sel.termId&&findEvent(sel.termId,sel.eventId))return;
@@ -9153,17 +9186,28 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   window.__sopRenameEvent=function(tid,eid){ if(!canEdit())return; var e=findEvent(tid,eid); if(!e)return; uiPrompt({title:'Rename event',label:'Event name',value:e.name}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); findEvent(tid,eid).name=n; save(); renderAll(); }); };
   window.__sopDelEvent=function(tid,eid){ if(!canEdit())return; var e=findEvent(tid,eid); if(!e)return; uiConfirm({title:'Delete event',message:'Event "'+e.name+'" and its template tasks will be deleted.',okLabel:'Delete',danger:true}).then(function(ok){ if(!ok)return; var prev=JSON.parse(JSON.stringify(data())); if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var t=findTerm(tid); t.events=(t.events||[]).filter(function(x){return x.id!==eid;}); if(sel.eventId===eid)sel={termId:null,eventId:null}; save(); ensureDefaultSelection(); renderAll(); uiToast('Event deleted',{undo:function(){ sopData=prev; save(); ensureDefaultSelection(); renderAll(); }}); }); };
   window.__sopMoveEvent=function(tid,eid,dir){ if(!canEdit())return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var t=findTerm(tid); var a=t.events||[],i=a.findIndex(function(x){return x.id===eid;}),j=i+dir; if(i<0||j<0||j>=a.length)return; var tmp=a[i];a[i]=a[j];a[j]=tmp; save(); renderAll(); };
-  window.__sopAddTask=function(eid){ if(!canEdit())return; uiPrompt({title:'New template task',label:'Task title',value:''}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var e=findEventById(eid); if(!e)return; e.tasks=e.tasks||[]; e.tasks.push({id:uid('k'),title:n}); save(); renderAll(); }); };
-  window.__sopEditTask=function(eid,kid){ if(!canEdit())return; var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; uiPrompt({title:'Edit template task',label:'Task title',value:k.title}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); findEventById(eid).tasks.find(function(x){return x.id===kid;}).title=n; save(); renderAll(); }); };
+  /* A template task has a title, and it can bring a ready-made checklist along (ready-lists.js). */
+  function askTask(title,k){
+    var lists=window.MarcomLists?MarcomLists.all():[];
+    return uiPrompt({title:title,label:'Task title',value:k.title||'',choice:lists.length?{label:'Checklist',value:k.list||'',options:[['','None']].concat(lists.map(function(l){return [l.id,l.name];}))}:null}).then(function(n){
+      if(n==null)return null;
+      var said=(lists.length?n.text:n).trim();
+      return said?{title:said,list:lists.length?n.choice:k.list||''}:null;
+    });
+  }
+  function putTask(k,said){ k.title=said.title; if(said.list)k.list=said.list; else delete k.list; return k; }
+  window.__sopAddTask=function(eid){ if(!canEdit())return; askTask('New template task',{}).then(function(said){ if(!said)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var e=findEventById(eid); if(!e)return; e.tasks=e.tasks||[]; e.tasks.push(putTask({id:uid('k')},said)); save(); renderAll(); }); };
+  window.__sopEditTask=function(eid,kid){ if(!canEdit())return; var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; askTask('Edit template task',k).then(function(said){ if(!said)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); putTask(findEventById(eid).tasks.find(function(x){return x.id===kid;}),said); save(); renderAll(); }); };
   window.__sopDelTask=function(eid,kid){ if(!canEdit())return; var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; uiConfirm({title:'Delete template task',message:'"'+k.title+'" will be deleted from this event template.',okLabel:'Delete',danger:true}).then(function(ok){ if(!ok)return; var prev=JSON.parse(JSON.stringify(data())); if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var ee=findEventById(eid); ee.tasks=(ee.tasks||[]).filter(function(x){return x.id!==kid;}); save(); renderAll(); uiToast('Template task deleted',{undo:function(){ sopData=prev; save(); renderAll(); }}); }); };
   window.__sopMoveTask=function(eid,kid,dir){ if(!canEdit())return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var e=findEventById(eid); var a=e.tasks||[],i=a.findIndex(function(x){return x.id===kid;}),j=i+dir; if(i<0||j<0||j>=a.length)return; var tmp=a[i];a[i]=a[j];a[j]=tmp; save(); renderAll(); };
 
   /* ---- generation (everyone) ---- */
-  function openForm(who,title,eventName){
+  function openForm(who,title,eventName,list){
     window.__sopBatchOpening=true;
     try{ openAdd(who); }catch(e){}
     window.__sopBatchOpening=false;
     var tf=document.getElementById('m-topic'); if(tf)tf.value=title;
+    if(list&&window.MarcomChecks)MarcomChecks.useList(list,true);
     /* SOP tasks belong to the shared Event Board, labelled with their event. */
     if(eventName){
       var cb=document.getElementById('m-evt-on'); if(cb)cb.checked=true;
@@ -9172,17 +9216,17 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       try{evtToggle();}catch(e){}
     }
   }
-  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; window.__sopBatch=null; openForm(who,e.name+': '+k.title,e.name||''); };
+  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; window.__sopBatch=null; openForm(who,e.name+': '+k.title,e.name||'',k.list); };
   window.__sopOpenNext=function(){
     var b=window.__sopBatch;
     if(!b||b.idx>=b.items.length){ window.__sopBatch=null; return; }
     var item=b.items[b.idx]; b.idx++;
-    openForm(b.who,item,b.eventName||'');
+    openForm(b.who,item.title,b.eventName||'',item.list);
     var mt=document.getElementById('modal-title'); if(mt)mt.textContent='Add Task ('+b.idx+' of '+b.items.length+')';
   };
   window.__sopAddAll=function(who,tid,eid){
     var e=findEvent(tid,eid)||findEventById(eid); if(!e)return;
-    var items=(e.tasks||[]).map(function(k){return e.name+': '+k.title;});
+    var items=(e.tasks||[]).map(function(k){return {title:e.name+': '+k.title,list:k.list};});
     if(!items.length)return;
     window.__sopBatch={who:who,items:items,idx:0,eventName:e.name||''};
     window.__sopOpenNext();
@@ -15261,6 +15305,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/work-days.js"></script>
 <script src="assets/waiting.js"></script>
 <script src="assets/checklist.js"></script>
+<script src="assets/ready-lists.js"></script>
 <script>
 /* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
 MarcomMotion.swipe(document,{

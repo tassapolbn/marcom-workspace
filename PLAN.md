@@ -4728,9 +4728,10 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
     anew; when a teammate's change does draw it anew, the keyboard stays on the
     button it was on; the ring round a card is for the keyboard only; and on a
     computer a message stands above the buttons of a long form, not on them.
-- [ ] **135. Ready-made lists**
+- [x] **135. Ready-made lists**
   - Files: `index.html` (the Templates page and the form), new
-    `tests/ui-step135.test.mjs`.
+    `assets/ready-lists.js`, `assets/checklist.js`, `assets/workspace-ui.css`,
+    new `tests/ui-step135.test.mjs`.
   - Change: the Templates page gets a few lists that Boss and Eye can change
     (`sop_templates/lists`). To begin with: Design (Brief, First draft, Thai
     proof, Approval, Final files, Print or post), Photo and video (Shot list,
@@ -4740,6 +4741,20 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
     refused on the Templates page, silent today, is said.
   - Test: a list changed later leaves the cards alone; an old template works as
     before.
+  - As built: the lists stand by name in one line on the Templates page; a press
+    opens one, with its name and one step in each line. The three of the plan are
+    there from the start, and nothing is saved until Boss or Eye changes one.
+    Each list is saved by itself, so two people can change two of them at the
+    same moment. A deleted list has Undo, and closing with something typed asks
+    first. In the form the lists are offered under the first empty row, later
+    behind "Use a list"; the steps come in after those that are there, none
+    twice, with Undo. A template task can name a list, and "Add Task" and "Add
+    All Tasks" open the form with its steps. What cannot be saved is said, and
+    "Open again" brings back every word.
+  - Also changed for it: the app's question can have a menu under its field; on a
+    phone a template has the whole line for its words, with its buttons under
+    them; on the Templates page the keyboard stays on its button when a
+    teammate's change is drawn; a message keeps its button on one line.
 - [ ] **136. Check of round 1**
   - Files: `PLAN.md`, `README.md`, tests.
   - Change: every page on computer and iPhone in both themes, contrast, speed

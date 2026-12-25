@@ -266,7 +266,7 @@
         return;
       }
     }
-    if(overlay.id === 'modal' || overlay.id === 'event-modal' || !isDirty(overlay))x.click(); /* these two ask themselves */
+    if(/^(modal|event-modal|list-modal)$/.test(overlay.id) || !isDirty(overlay))x.click(); /* these ask themselves */
     else requestClose(overlay.id, 'Discard your changes?', function(){x.click();});
   }
 
@@ -303,5 +303,5 @@
     view.addEventListener('scroll', fitKeyboard);
   }
 
-  root.MarcomDialogs = {isDirty:isDirty, markDirty:markDirty, clearDirty:clearDirty, enter:enter, placeToasts:placeToasts};
+  root.MarcomDialogs = {isDirty:isDirty, markDirty:markDirty, clearDirty:clearDirty, enter:enter, placeToasts:placeToasts, requestClose:requestClose};
 })(window);

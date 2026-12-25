@@ -62,9 +62,9 @@ function page({ phone = false, reduced = false } = {}) {
     closeModal: () => h.shut('modal'), closeEventModal: () => h.shut('event-modal') });
   c.window = c;
   document.body.innerHTML = '<div class="tab-panel active" id="panel-boss"><div class="task-card" data-id="a" onclick="openEdit(a)" id="card"><div class="task-topic" id="topic">A</div><button id="more" onclick="more()"></button></div>'
-    + '<button id="add" onclick="openAdd()">Add Task</button><button id="row" onclick="openEdit(a)">A row of Today</button><button id="note" onclick="openNote()"></button><button id="event" onclick="openEvent()"></button><div id="plain"></div></div>'
+    + '<button id="add" onclick="openAdd()">Add Task</button><button id="row" onclick="openEdit(a)">A row of Today</button><button id="note" onclick="openNote()"></button><button id="event" onclick="openEvent()"></button><button id="list" onclick="openList()"></button><div id="plain"></div></div>'
     + '<div class="tab-panel" id="panel-dew"><div class="task-card" data-id="a" id="hidden"></div></div>'
-    + dialog('modal', 'Edit Task', '<input id="m-topic"><textarea id="m-desc"></textarea><select id="m-priority"></select>') + dialog('note-modal', 'Add Note', '<textarea id="nm-content"></textarea>') + dialog('event-modal', 'Add Event', '<input id="ev-name">') + dialog('settings-modal', 'Team Settings', '<input id="set-name">')
+    + dialog('modal', 'Edit Task', '<input id="m-topic"><textarea id="m-desc"></textarea><select id="m-priority"></select>') + dialog('note-modal', 'Add Note', '<textarea id="nm-content"></textarea>') + dialog('event-modal', 'Add Event', '<input id="ev-name">') + dialog('list-modal', 'Checklist', '<input id="list-name">') + dialog('settings-modal', 'Team Settings', '<input id="set-name">')
     + '<div class="modal-overlay" id="uxp-modal"><div class="modal"><div class="modal-header"><button class="modal-close"></button></div><button id="uxp-ok"></button></div></div><div class="cmdk-overlay" id="cmdk"><button id="found"></button></div><div id="uxp-toasts"></div>';
   const el = id => { const found = document.getElementById(id); assert.ok(found, id); return found; };
   const flush = () => { while (records.length) { const list = records.splice(0); watch(list); } };
@@ -72,9 +72,9 @@ function page({ phone = false, reduced = false } = {}) {
     api: () => c.MarcomDialogs, box: id => el(id || 'modal').querySelector('.modal'), at: () => (document.activeElement.id || document.activeElement.className), open: () => document.querySelectorAll('.modal-overlay.open').map(o => o.id).join('+') || '-',
     moves: id => h.box(id).animations, running: id => h.box(id).getAnimations(),
     show(id) { el(id).classList.add('open'); flush(); return h; }, shut(id) { el(id).classList.remove('open'); flush(); return h; },
-    does: { more() { h.does.openEdit(); }, openEdit() { c.modalState = { who: 'boss', editId: 'a' }; el('modal').classList.add('open'); }, openNote() { el('note-modal').classList.add('open'); }, openEvent() { el('event-modal').classList.add('open'); },
+    does: { more() { h.does.openEdit(); }, openEdit() { c.modalState = { who: 'boss', editId: 'a' }; el('modal').classList.add('open'); }, openNote() { el('note-modal').classList.add('open'); }, openEvent() { el('event-modal').classList.add('open'); }, openList() { el('list-modal').classList.add('open'); },
       openAdd() { c.modalState = { who: 'boss', editId: null }; el('modal').classList.add('open'); const first = el('m-topic'); first.focus({ preventScroll: true }); h.said.push('asked for the cursor'); if (document.activeElement !== first) c.MarcomDialogs.enter(el('modal'), first); },
-      cross(code) { h.said.push(code); if (/\(modal/.test(code)) c.requestCloseModal(); else if (/event/.test(code)) c.requestCloseEventModal(); else el(code.slice(6, -1)).classList.remove('open'); } },
+      cross(code) { h.said.push(code); if (/\(modal/.test(code)) c.requestCloseModal(); else if (/event/.test(code)) c.requestCloseEventModal(); else if (/list/.test(code)) c.MarcomDialogs.requestClose('list-modal', 'Discard your changes?', () => h.shut('list-modal')); else el(code.slice(6, -1)).classList.remove('open'); } },
     send(type, target, extra) {
       const event = { type, target, isTrusted: true, defaultPrevented: false, cancelable: true, timeStamp: clock, ...extra, preventDefault() { if (this.cancelable) this.defaultPrevented = true; }, stopImmediatePropagation() { this.stopped = true; } };
       const path = []; for (let on = target; on && on !== document; on = on.parentNode) path.push(on); if (target !== view) path.push(document, c);
@@ -282,7 +282,7 @@ test('a pull never loses what was typed: a new task keeps its draft, anything el
   const sop = older(page({ phone: true })); sop.c.__sopBatch = true; sop.press('add').type('m-topic', 'x'); pull(sop); assert.deepEqual([sop.open(), sop.asked.length], ['modal', 1]);
   const card = older(page({ phone: true })).press('card').type('m-topic', 'Changed'); pull(card); assert.deepEqual([card.open(), card.asked, kept(card)], ['modal', ['Discard your changes?'], 'A poster']);
   card.reply(false); await tick(); assert.equal(card.open(), 'modal'); pull(card); assert.equal(card.asked.length, 2); card.reply(true); await tick(); assert.equal(card.open(), '-');
-  for (const [press, id, field, title] of [['note', 'note-modal', 'nm-content', 'Discard your changes?'], ['event', 'event-modal', 'ev-name', 'Discard this event?']]) {
+  for (const [press, id, field, title] of [['note', 'note-modal', 'nm-content', 'Discard your changes?'], ['event', 'event-modal', 'ev-name', 'Discard this event?'], ['list', 'list-modal', 'list-name', 'Discard your changes?']]) {
     const h = page({ phone: true }).press(press); pull(h, id); assert.deepEqual([h.open(), h.asked.length], ['-', 0], id);
     h.press(press).type(field, 'x'); pull(h, id); assert.deepEqual([h.open(), h.asked], [id, [title]], 'asked once'); h.reply(true); await tick(); assert.equal(h.open(), '-');
   }

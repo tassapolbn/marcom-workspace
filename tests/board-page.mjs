@@ -1,6 +1,7 @@
 /* The boards of Boss and the team with the app's own code, out of index.html: status, tick, drop, card, search,
-   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js, checklist.js), on a small page
-   (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026, ten o'clock. */
+   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js, checklist.js, ready-lists.js),
+   on a small page (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026,
+   ten o'clock. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -24,11 +25,17 @@ const code = [between('const MONTHS=', 'function getPayday('), between('// DATES
 /* What the form also calls and what is not looked at here. */
 const quiet = ['t24Set', 'evtFill', 'renderModalLinks', 'styleModal', 'populateEventSelect', 'taskForFill', 'tintDialog', 'autoGrowDesc', 'tfSync', 'syncModalDelete', 'resetRoleDetails', 'setTaskCategory', 'designEventName', 'syncErr'];
 
-/* open: whose tab is open; role: who has signed in; closed: the closed days the database holds (null: none saved); phone: a finger instead of a mouse. */
-export function boardPage({ open = 'boss', role = 'admin', closed = null, now = '2026-12-17T10:00:00', phone = false } = {}) {
+/* The Templates page and the app's own questions, for the tests that need them (templates: true). */
+const templateCode = () => between("var __uiLastFocus=null", '/* Step 61: on iPhone') + between('(function(){\n  if(window.__sopInit)return;', '</script>');
+const CLOSED = 'dept_settings/closed_days';
+
+/* open: whose tab is open; role: who has signed in; closed: the closed days the database holds (null: none saved);
+   docs: its other single documents, as 'collection/name'; phone: a finger instead of a mouse. */
+export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: given = {}, templates = false, now = '2026-12-17T10:00:00', phone = false } = {}) {
   const clock = { now }, timers = [], heard = [], h = {}, own = Object.fromEntries(people.map(w => [w, []]));
+  const docs = { [CLOSED]: closed && { days: closed }, 'sop_templates/lists': null, 'sop_templates/main': null, ...given }, told = {};
   class Clock extends Date { constructor(...given) { super(...(given.length ? given : [clock.now])); } static now() { return new Clock().getTime(); } }
-  let at = 0, next = 0, news;
+  let at = 0, next = 0;
   /* Every tab has its places; a page that is put away has none. */
   const dom = miniDom({ layout: el => el.closest('.away') ? null : { left: 0, top: 0, width: 180, height: 120 } }), { document, Element } = dom;
   Object.assign(Element.prototype, {
@@ -36,13 +43,22 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, now = 
     dispatchEvent(event) { event.target ||= this; for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
     scrollIntoView() { h.seen.push(this.className); }, setSelectionRange(from, to) { this.selectionStart = from; this.selectionEnd = to; } });
   Object.defineProperty(Element.prototype, 'form', { get() { return this.closest('form'); } });
-  document.body.innerHTML = people.map(w => '<div class="tab-panel' + (w === open ? ' active' : '') + '" id="panel-' + w + '"><div id="' + w + '-list"></div></div>').join('')
+  /* A menu has the value of the line that is chosen in it. */
+  Object.defineProperty(Element.prototype, 'value', { get() { return this.now ?? (this.localName === 'select' && this.options.length ? this.options[this.selectedIndex].getAttribute('value') : undefined); }, set(value) { this.now = value; } });
+  Object.assign(document, { addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), removeEventListener(type, fn) { const i = heard.findIndex(([t, f]) => t === type && f === fn); if (i >= 0) heard.splice(i, 1); } });
+  document.body.innerHTML = people.map(w => '<div class="tab-panel' + (w === open ? ' active' : '') + '" id="panel-' + w + '"><div id="' + w + '-list"></div>' + (templates && /boss|junior/.test(w) ? '<div id="' + w + '-sub-sop"></div>' : '') + '</div>').join('')
     + between('<div class="modal-overlay" id="modal"', '<!-- LINK MODAL -->') + between('<div class="modal-overlay" id="remind-modal"', '<!-- LIEU MODAL -->')
     + '<div id="settings-modal"><div class="modal-body"><div id="lunch-cfg"></div><div id="users-panel"></div></div></div>';
   /* The database: what is written is put down, and reaches the lists when the test says so (answer). */
   const ref = list => ({ list, add: data => h.write([list, 'new' + ++next, data, 'add']), doc: (id = 'new' + ++next) => ({ id, delete: () => h.write([list, id, null, 'delete']),
-    update: change => h.write([list, id, change]), set: data => h.write([list, id, data, 'set']), onSnapshot(fn) { news = fn; fn(settled()); } }) });
-  const settled = () => ({ exists: !!closed, data: () => ({ days: closed }) });
+    update: change => h.write([list, id, change]), set: (data, how) => h.write([list, id, data, how && how.merge ? 'merge' : 'set']), onSnapshot(fn) { (told[list + '/' + id] ||= []).push(fn); tell(list + '/' + id, [fn]); } }) });
+  const tell = (path, who = told[path] || []) => who.forEach(fn => fn({ exists: !!docs[path], data: () => structuredClone(docs[path]) }));
+  /* What one change makes of a card or a document: a.b.c changes that part only, and what is deleted there is gone. */
+  const part = (thing, name, value) => {
+    const parts = name.split('.'), last = parts.pop(), at = parts.reduce((into, key) => into[key] = { ...into[key] }, thing);
+    if (value === null && parts.length) delete at[last]; else at[last] = value;
+  };
+  const deep = (into, more) => { for (const [name, value] of Object.entries(more)) into[name] = value && typeof value === 'object' && !Array.isArray(value) ? deep({ ...into[name] }, value) : value; return into; };
   const c = vm.createContext({ document, Date: Clock, console: { error(...e) { h.errors.push(e.join(' ')); } }, innerWidth: 1200, innerHeight: 800, performance: { now: () => at },
     Event: class { constructor(type, more) { Object.assign(this, { type }, more); } }, localStorage: { getItem: key => h.saved[key] ?? null, setItem(key, value) { h.saved[key] = value; }, removeItem(key) { delete h.saved[key]; } }, navigator: {}, legacyCopy: () => false, requestAnimationFrame: fn => c.setTimeout(fn, 16),
     matchMedia: query => ({ matches: phone && /coarse/.test(query) }), addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), motionBehavior: () => 'auto',
@@ -52,25 +68,24 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, now = 
     ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: w => names[w], evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
     isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', safeUrl: url => url, showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
-    evRedrawCards(w) { h.draw(w); }, MarcomDialogs: { markDirty() { h.dirty++; }, clearDirty() { h.dirty = 0; }, enter() {} }, ...Object.fromEntries(quiet.map(name => [name, () => {}])) });
+    evRedrawCards(w) { h.draw(w); }, MarcomDialogs: { markDirty() { h.dirty++; }, clearDirty() { h.dirty = 0; }, enter(box, el) { el.focus(); }, requestClose(id, title, close) { if (h.dirty) h.asked.push(title); else close(); } }, ...Object.fromEntries(quiet.map(name => [name, () => {}])) });
   c.window = c;
-  Object.assign(h, { c, dom, document, clock, own, events: [], errors: [], toasts: [], writes: [], seen: [], saved: {}, dirty: 0, refuse: false,
+  Object.assign(h, { c, dom, document, clock, own, events: [], errors: [], toasts: [], writes: [], seen: [], saved: {}, asked: [], docs, dirty: 0, refuse: false,
     write(change) { if (h.refuse) return Promise.reject(Object.assign(new Error('no'), { code: h.refuse })); h.writes.push(plain(change)); return Promise.resolve(); },
     put(who, id, status, more) { own[who].push({ id, topic: 'Task ' + id, status, ...more }); return h; },
     share(id, status, assignees, more) { c.eventTasks.push({ __src: 'event', id, topic: 'Shared ' + id, status, assignees, ...more }); return h; },
     find: id => [...people.flatMap(w => own[w]), ...c.eventTasks].find(t => t.id === id),
     draw(who) { for (const w of who ? [who] : people) { c.__boardArgs[w + '-list'] = { tasks: c.tasksOf(w).map(t => ({ ...t })), who: w, emptyId: '', filter: 'all' }; c.drawBoard(w + '-list'); } return h; },
-    /* The database tells everybody of the changes. a.b.c changes that part only, and what is deleted there is gone. */
-    answer() { for (const [, id, change] of h.writes.splice(0)) h.change(id, change); return h.draw(); },
-    change(id, change) {
-      const card = h.find(id);
-      for (const [name, value] of Object.entries(card && change || {})) {
-        const parts = name.split('.'), last = parts.pop(), at = parts.reduce((into, part) => into[part] = { ...into[part] }, card);
-        if (value === null && parts.length) delete at[last]; else at[last] = value;
-      }
-      return h;
+    /* The database tells everybody of the changes. */
+    answer() { for (const [list, id, change, how] of h.writes.splice(0)) if (list + '/' + id in docs) h.doc(list + '/' + id, change, how); else h.change(id, change); return h.draw(); },
+    change(id, change) { const card = h.find(id); for (const [name, value] of Object.entries(card && change || {})) part(card, name, value); return h; },
+    /* how: 'set' puts it in the place of the old one, 'merge' adds to it; without, it is a change of some of its parts. */
+    doc(path, change, how = '') {
+      if (how === 'set' || !change) docs[path] = change; else if (how === 'merge') docs[path] = deep({ ...docs[path] }, change);
+      else { docs[path] = { ...docs[path] }; for (const [name, value] of Object.entries(change)) part(docs[path], name, value); }
+      tell(path); return h;
     },
-    closed(days) { closed = days; news(settled()); return h; },
+    closed: days => h.doc(CLOSED, days && { days }, 'set'),
     card(id, who = open) { const found = document.getElementById(who + '-list').querySelectorAll('.task-card').filter(card => card.dataset.id === id); assert.equal(found.length, 1, id + ' stands there once'); return found[0]; },
     column: (id, who) => h.card(id, who).closest('.kb-col').dataset.status,
     text: el => el ? el.textContent.replace(/\s+/g, ' ').trim() : null,
@@ -78,7 +93,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, now = 
     press(el) {
       const event = { type: 'click', target: el, preventDefault() {}, stopPropagation() { event.stopped = true; } };
       heard.filter(([type, , capture]) => type === 'click' && capture).forEach(([, fn]) => fn(event));
-      for (let at = el; at && at.getAttribute && !event.stopped; at = at.parentNode) h.run(at, 'onclick', event);
+      for (let at = el; at && at.getAttribute && !event.stopped; at = at.parentNode) { h.run(at, 'onclick', event); if (typeof at.onclick === 'function') at.onclick(event); }
       return h.wait(0);
     },
     run(el, name, event = { preventDefault() {}, stopPropagation() {} }) { const does = el.getAttribute(name); if (does) vm.runInContext('(function(event){' + does + '})', c).call(el, event); return h; },
@@ -89,7 +104,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, now = 
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
     settle: () => new Promise(done => setImmediate(done)) });
   document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
-  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js'), c);
+  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + (templates ? read('assets/ui-render.js') + templateCode() : '') + '\n' + read('assets/ready-lists.js'), c);
   document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
   document.body.focus();
   return h;

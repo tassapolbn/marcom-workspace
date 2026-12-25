@@ -176,7 +176,7 @@
     return '<div class="ck-row" role="group" data-step="' + step.id + '"><button type="button" class="ck-grip" title="Drag it, or use the arrow keys" aria-label="Move this step"'
       + ' onpointerdown="MarcomChecks.grab(event)" ontouchstart="event.stopPropagation()" onkeydown="MarcomChecks.nudge(event)"><i class="ti ti-grip-vertical" aria-hidden="true"></i></button>'
       + '<button type="button" class="ck-tick" role="checkbox" aria-checked="' + !!step.done + '" aria-label="Done" onclick="MarcomChecks.mark(this)"><span class="tc-step-box"><i class="ti ti-check" aria-hidden="true"></i></span></button>'
-      + '<textarea class="form-textarea ck-text" rows="1" maxlength="' + LETTERS + '" enterkeyhint="next" aria-label="Step" placeholder="A step, then Enter for the next"'
+      + '<textarea class="form-textarea ck-text" rows="1" maxlength="' + LETTERS + '" enterkeyhint="next" aria-label="Step" placeholder="A step, then Enter"'
       + ' oninput="MarcomChecks.typed(this)" onkeydown="MarcomChecks.key(event)" onpaste="MarcomChecks.pasteRows(event)"></textarea>'
       + '<button type="button" class="icon-btn ck-del" title="Remove this step" aria-label="Remove this step" onclick="MarcomChecks.drop(this)"><i class="ti ti-x" aria-hidden="true"></i></button></div>';
   }
@@ -196,6 +196,7 @@
     var some = steps.filter(function(s){return tidy(s.text);});
     el('ck-count').textContent = some.length ? ticked(some) + ' of ' + some.length : '';
     el('ck-more').hidden = steps.length >= MOST;
+    offer();
     rows().forEach(function(row, i){row.setAttribute('aria-label', 'Step ' + (i + 1) + ' of ' + steps.length);});
   }
   function draw(){
@@ -206,6 +207,61 @@
     tally();
     /* once the form is on the screen */
     root.requestAnimationFrame(function(){rows().forEach(function(row){fit(row.querySelector('.ck-text'));});});
+  }
+  /* Step 135: the ready-made lists (ready-lists.js). While there is only the first row they are offered at once, later
+     behind "Use a list". */
+  var asked = false, offered = '';
+  function offer(){
+    var lists = root.MarcomLists ? root.MarcomLists.all() : [], first = steps.length < 2, html;
+    html = (first ? '<span>Or use a list</span>' : '') + lists.map(function(l){
+      return '<button type="button" class="tc-ask-name" title="' + escHtml(l.steps.join(', ')) + '" onclick="MarcomChecks.useList(\'' + l.id + '\')">' + escHtml(l.name) + '</button>';
+    }).join('');
+    if(html !== offered)el('ck-lists').innerHTML = offered = html;
+    el('ck-lists').hidden = !lists.length || !(first || asked);
+    el('ck-use').hidden = !lists.length || first;
+    el('ck-use').setAttribute('aria-expanded', String(asked));
+  }
+  function choose(){
+    asked = !asked;
+    offer();
+  }
+  /* Its steps come after those that are there already; one that is there with the same words does not come twice.
+     quiet: the list came along with a template, so nothing was changed by hand yet. */
+  function useList(id, quiet){
+    var list = root.MarcomLists && root.MarcomLists.get(id), mine = steps, have = {}, fresh, room;
+    if(!list)return;
+    steps.forEach(function(s){have[tidy(s.text).toLowerCase()] = true;});
+    fresh = list.steps.filter(function(text){return !have[tidy(text).toLowerCase()];});
+    if(!fresh.length)return uiToast('All the steps of "' + list.name + '" are there already.');
+    for(room = steps.length; room--;)if(!tidy(steps[room].text))steps.splice(room, 1);
+    room = MOST - steps.length;
+    if(fresh.length > room)full();
+    if(!room)return;
+    fresh = fresh.slice(0, room).map(function(text){return newStep(tidy(text));});
+    fresh.forEach(function(s){steps.push(s);});
+    asked = false;
+    draw();
+    if(quiet)return;
+    touched();
+    el(steps.length < MOST ? 'ck-more' : 'ck-use').focus({preventScroll:true});
+    arrive(fresh);
+    uiToast('Added "' + list.name + '", ' + fresh.length + (fresh.length > 1 ? ' steps' : ' step'), {undo:function(){
+      if(steps !== mine || !el('modal').classList.contains('open'))return uiToast('The form is closed by now, so nothing was changed.');
+      fresh.forEach(function(s){
+        var i = steps.indexOf(s);
+        if(i >= 0)steps.splice(i, 1);
+      });
+      if(!steps.length)steps.push(newStep());
+      draw();
+      touched();
+    }});
+  }
+  /* The new rows come in one after the other. */
+  function arrive(list){
+    if(!root.MarcomMotion || root.MarcomMotion.reduced())return;
+    rows().filter(function(row){return list.some(function(s){return s.id === row.dataset.step;});}).forEach(function(row, i){
+      row.animate([{opacity:0, transform:'translateY(-8px)'}, {opacity:1, transform:'none'}], {duration:240, delay:Math.min(i, 10) * 30, easing:'cubic-bezier(.2,.8,.2,1)', fill:'backwards'}); /* --m-move, --m-enter */
+    });
   }
   /* A change that was not typed also counts as one that is not saved yet, and goes into the draft. */
   function touched(){
@@ -243,6 +299,7 @@
 
   function fillForm(card, copied){
     before = {};
+    asked = false;
     steps = stepsOf(card).map(function(s){
       if(copied)return newStep(s.text);
       before[s.id] = s;
@@ -268,6 +325,13 @@
       root.MarcomMotion.toggle(wrap, 'tf-hidden', false, {reveal:':scope>*'});
     }
     toField(0);
+    bringUp(wrap);
+  }
+  /* As long as it opens, the form moves up, until the lists under the first row are seen too (step 135): how far, is said
+     by the scroll-margin of the field. */
+  function bringUp(wrap){
+    if(steps.length)fieldOf(0).scrollIntoView({block:'nearest'});
+    if(wrap.getAnimations && wrap.getAnimations().length)root.requestAnimationFrame(function(){bringUp(wrap);});
   }
   function more(){
     var last = steps.length - 1;
@@ -427,5 +491,6 @@
   }
 
   root.MarcomChecks = {cardHTML:cardHTML, words:words, fold:fold, tick:tick, finish:finish, add:add, leave:leave, paste:paste,
+    lines:linesOf, offer:offer, choose:choose, useList:useList,
     fillForm:fillForm, inForm:inForm, putBack:putBack, fromForm:fromForm, begin:begin, more:more, typed:typed, key:key, pasteRows:pasteRows, drop:drop, mark:mark, nudge:nudge, grab:grab};
 })(window);
