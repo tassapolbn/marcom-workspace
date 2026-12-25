@@ -4514,9 +4514,10 @@ lost:
   plan; then Weekly report and Workload planner, which read what those record;
   then Content calendar and Equipment booking; the phone alerts last, so that
   they can announce approvals and new cards.
-- **Storage:** new fields on a task need no change to `firestore.rules`. The
-  Content calendar and Equipment booking need new collections, which the rules
-  deny by default, so both need one shared rules update that Boss publishes.
+- **Storage:** new fields on a task need no change to `firestore.rules`. Only
+  Equipment booking needs new collections, which the rules deny by default, so
+  it needs one rules update that Boss publishes. The Content calendar does not:
+  a post is a card (plan 24).
 - **One-line task:** `saveTask` (line 2854) reads the form itself, so its "new
   card" part must become a function that both the form and the one line use.
   Members can write only to their own board; a card for someone else must be a
@@ -4530,12 +4531,473 @@ lost:
 - **Event plan:** `sop_templates/main` holds task names only; each needs days
   before the event and a person. The sheet script's `sync` action takes many
   cards in one call, so a whole plan need not be sent row by row.
-- **Weekly report:** only the tick and the status menu record the day a card was
-  finished (`doneOn`); the form and Dew's "Delivered" do not. That must be
-  mended first or the report would miss finished work.
+- **Weekly report:** a person's own cards get their finishing time by themselves;
+  cards shared with the team do not. That must be mended first or the report
+  would miss finished work (step 144).
 - **Phone alerts:** Firebase Cloud Messaging is free of charge and can use the
   service account Netlify already holds, so no new secret is needed; iPhones
   need iOS 16.4 and the app on the Home Screen. A daily summary can use a
   Netlify scheduled function (all plans, 30 seconds, live site only).
   https://firebase.google.com/pricing
   https://docs.netlify.com/build/functions/scheduled-functions/
+
+# Plans 17 to 26 (25 Dec 2026): the ten tools, waiting for Boss's approval
+
+Boss asked for these ten tools on 24 December and wanted the redesign first. The
+redesign (plan 16) is built and waits for Boss's word to go live. What follows
+are plans only: **no code is written before Boss approves**. A private page lets
+Boss try every tool with sample tasks and answer the questions at the end.
+
+## How the ten fit together
+
+- **Nearly everything is a field on the card.** Who a card waits for, its
+  checklist, its approval, its size and the details of a post are saved on the
+  task itself. So the calendar, the search, the Overview, the Team Board and the
+  Google Sheet go on working, and `firestore.rules` stays as it is. Only
+  Equipment booking needs new records, and one update of the rules.
+- **Each tool feeds the next.** An approval is a kind of waiting; a template
+  carries a checklist; the weekly report reads all three; a post is a card, so
+  it can be approved, ticked off and planned like any other; the phone announces
+  what the others record. That gives the order.
+- **Five rounds.** Each round is tried on the preview and goes live on its own,
+  only when Boss says so.
+
+| Round | Plans | Steps |
+| --- | --- | --- |
+| 1. On the card | 17 One-line task, 18 Waiting for whom, 19 Checklist | 130 to 136 |
+| 2. Less chasing | 20 Approval, 21 Event plan with real dates | 137 to 143 |
+| 3. Seeing the week | 22 Weekly report, 23 Workload planner | 144 to 148 |
+| 4. Planning ahead | 24 Content calendar, 25 Equipment booking | 149 to 156 |
+| 5. In the pocket | 26 Phone app with notifications | 157 to 162 |
+
+- **Time.** The steps of plan 16 took a little over an hour each on average (12
+  steps, by their commit times). These are 33 steps, so about 33 hours of
+  Claude's work: about 7, 7, 5, 8 and 6 for the rounds, without pauses.
+- **Before round 1:** the redesign goes live first, so that every round can be
+  its own pull request.
+- **Who builds:** Claude, while Codex's usage is out; after that Codex again, as
+  `CLAUDE.md` says.
+
+### Rules for every step
+
+- Nothing is taken away. A card that uses none of the new things looks as it
+  does today, and old cards need no change.
+- A save that is refused is said, and nothing typed is lost. Every move has Undo.
+- English and Thai; computer and iPhone; light and dark; less motion respected.
+- White letters on strong colours. Red only for late; amber for "look at this".
+- The columns of the Google Sheet stay as they are.
+- One commit for each step, with all tests passing.
+
+## Plan 17: One-line task
+
+**What it is for:** a card in one sentence, for example "Posters for Sports Day,
+Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่งนี้ ด่วน".
+
+- [ ] **130. One way to add a card, and the reader** (nothing to see yet)
+  - Files: `index.html` (`saveTask`), new `assets/task-line.js`, new
+    `tests/ui-step130.test.mjs`.
+  - Change: the "new card" part of the form (whom it is for, the New label, the
+    stamps, the Google Sheet, the message with Show) becomes one function,
+    `addCard`, for the form, the line, the event plan and the calendar. The
+    reader turns a sentence into title, people, day, priority and event. It
+    knows the team's names from Settings; today, tomorrow, Friday, next Friday,
+    in 3 days, 31 Dec, 31/12, end of the month; พรุ่งนี้, วันศุกร์, ศุกร์หน้า,
+    อีก 3 วัน, 31 ธ.ค., สิ้นเดือน and Buddhist years; high, urgent, low, ด่วน,
+    ไม่รีบ; and the names of the events. What it does not know stays in the
+    title.
+  - Test: at least 150 sentences, half of them Thai; days at the end of a month
+    and of a year; "O" as a name and as a letter in a word; the same card from
+    the form and from the line, field by field.
+- [ ] **131. The line on the screen**
+  - Files: `index.html`, `assets/workspace-ui.css`, new
+    `tests/ui-step131.test.mjs`.
+  - Change: a small sheet with one field. Under it stands the card as it will
+    be; person, day, priority and event are buttons to press and change, with
+    the real date written out, so a wrong reading is seen before it is saved.
+    Enter adds the card and waits for the next. Several pasted lines show as a
+    list first. "Full form" opens today's form with everything carried over. On
+    a person's tab a line without a name goes to that person. A member who adds
+    a card for someone else makes a shared card, as today.
+  - Test: keyboard only; Thai typing (Enter that ends a word adds nothing); ten
+    pasted lines; a refused save keeps the line; Undo; iPhone widths.
+
+## Plan 18: Waiting for whom
+
+**What it is for:** a card in Waiting says who holds it up and for how long.
+
+- [ ] **132. Who, and since when**
+  - Files: `index.html` (`setTaskStatus`, `setDesignStatus`, the form, the swipe
+    list, the card, the search, Settings), new `assets/waiting.js` and
+    `assets/work-days.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step132.test.mjs`.
+  - Change: when a card goes to Waiting (menu, drag, swipe, form, or Dew's
+    "Waiting for Brief") a small question stands under it: "Waiting for whom?",
+    with the names used most, the event's suppliers and a field for any other.
+    It can be left alone. Saved as `waitFor` and `waitSince`, and cleared when
+    the card moves on. The card says "Waiting for the printer" and under it "3
+    working days, since 17 Dec". The first day is not counted, every working day
+    after it is; from the third the line turns amber, never red. Weekends and
+    the school's closed days do not count: a short list in Settings that Boss
+    can change (`dept_settings/closed_days`, which the rules allow today). Cards
+    that wait already show "Waiting. For whom?" and count from the day it is
+    answered.
+  - Test: every way into and out of Waiting; the count over a weekend, New Year
+    and Songkran; shared cards; the numbers on the Overview do not change.
+- [ ] **133. A polite reminder, and "Waiting for you"**
+  - Files: `index.html` (Today, the bell), `assets/waiting.js`, new
+    `tests/ui-step133.test.mjs`.
+  - Change: "Remind" writes a short, polite text in English or Thai, with Khun
+    or คุณ, the job and its date, to copy, to share from the phone or to open in
+    an e-mail. The app sends nothing by itself. A teammate who is waited for
+    sees "Waiting for you" in Today.
+  - Test: both languages, long names, no name, a card without a date; the e-mail
+    keeps Thai letters.
+
+## Plan 19: Checklist in a card
+
+**What it is for:** the small steps of a job, with a bar that fills.
+
+- [ ] **134. The list on the card and in the form**
+  - Files: `index.html` (the form, the card, Duplicate, the search), new
+    `assets/checklist.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step134.test.mjs`.
+  - Change: in the form, type an item and press Enter for the next; change the
+    order, change the words, delete. On the card stands "2 of 5" with a bar; a
+    press opens the items to tick there and then. Saved by item (`checks.<id>`),
+    so two people can tick at the same moment; who ticked is kept. When all are
+    ticked the app offers "Mark as done" and never does it by itself. Duplicate
+    copies the items unticked.
+  - Test: two people on a shared card at the same moment; 30 items; Thai; a
+    refused tick goes back and says so; the keyboard.
+- [ ] **135. Ready-made lists**
+  - Files: `index.html` (the Templates page and the form), new
+    `tests/ui-step135.test.mjs`.
+  - Change: the Templates page gets a few lists that Boss and Eye can change
+    (`sop_templates/lists`). To begin with: Design (Brief, First draft, Thai
+    proof, Approval, Final files, Print or post), Photo and video (Shot list,
+    Equipment, Shoot, Select and edit, Upload, Send the link), Event (Venue,
+    Suppliers, Signs, Run sheet, Photographer, Thank-you post). "Use a list" in
+    the form adds one. A task in a template can carry a list. A save that is
+    refused on the Templates page, silent today, is said.
+  - Test: a list changed later leaves the cards alone; an old template works as
+    before.
+- [ ] **136. Check of round 1**
+  - Files: `PLAN.md`, `README.md`, tests.
+  - Change: every page on computer and iPhone in both themes, contrast, speed
+    against the redesign, a preview for Boss; live when Boss says.
+
+## Plan 20: Approval button
+
+**What it is for:** one press to ask, one press to answer, and the revision count
+moves by itself.
+
+- [ ] **137. What an approval is** (nothing to see yet)
+  - Files: new `assets/approval.js`, `index.html` (`statusToDz`, `dzToStatus`,
+    the status menus), new `tests/ui-step137.test.mjs`.
+  - Change: one function for each move. **Ask:** the card waits for Boss or for
+    the Director (plan 18), its design stage is Review. **Approve:** In Progress,
+    stage Approved, ready for the final files. **Ask for changes:** needs a few
+    words; stage Revision Required, one revision more. **Take back.** Each move
+    is kept with name, day and round (`approval` on the card), so "who said yes,
+    and when" can be read later. The form keeps the stage Review on a card that
+    waits for an approval; today it would turn it into Waiting for Brief.
+  - Test: every move from every status; a card finished or canceled while an
+    approval is open; a card without design stages (O, Eye).
+- [ ] **138. In the app**
+  - Files: `index.html` (the card, the form, Today, the bell, the Overview),
+    `assets/workspace-ui.css`, new `tests/ui-step138.test.mjs`.
+  - Change: Dew, O and Eye get "Ask for approval" on the card, with the link to
+    the draft filled in and room for a line. Boss gets "To approve" first in
+    Today and in the bell, with the link, Approve, and Ask for changes. The
+    asker sees "Approved by Boss, 26 Dec", or "Changes wanted: make the logo
+    larger" at the top of the card. Approve has Undo.
+  - Test: two rounds of changes; shared cards; two people answering at the same
+    moment; phone and computer.
+- [ ] **139. On the Director's Team Board**
+  - Files: `netlify/functions/lib/board-actions.js`, `board-action.js`,
+    `team-board.js`, `assets/team-board.js`, `assets/team-board.css`,
+    `index.html` (Director requests), new `tests/ui-step139.test.mjs`.
+  - Change: cards that ask the Director stand first, under "Waiting for your
+    approval", with the link, Approve, and Ask for changes. The page still never
+    edits a card: the answer is saved as a Director request, and the app of the
+    card's owner or of Boss applies it once. Both actions are refused on a card
+    that does not ask. Until round 5 the answer shows on the card as soon as one
+    of those two has the app open.
+  - Test: pressed twice; two apps open; answered in the app meanwhile; the
+    limits of that page stay as they are.
+
+## Plan 21: Event plan with real dates
+
+**What it is for:** one press turns a template into real cards with real dates.
+
+- [ ] **140. Templates with days, a person and a list**
+  - Files: `index.html` (the Templates page), `assets/workspace-ui.css`, new
+    `tests/ui-step140.test.mjs`.
+  - Change: each task of a template can say how many days before (or after) the
+    event, who does it, its priority and its checklist. Old templates work as
+    they are. When Boss and Eye change templates at the same time, neither
+    loses work.
+  - Test: old templates read and saved again unchanged; two people at once.
+- [ ] **141. Make the plan**
+  - Files: `index.html` (the event's page, "Add All Tasks"), new
+    `assets/event-plan.js`, new `tests/ui-step141.test.mjs`.
+  - Change: on an event, "Make the plan" shows every card with its real date and
+    person, each to be changed or left out. One press makes them all in one go,
+    linked to the event, with one Undo for the whole plan and one message to the
+    Google Sheet. A second press makes no doubles. A date on a weekend or closed
+    day moves to the working day before; for a task that comes after the event,
+    to the working day after. A date that has passed already is marked and set
+    to the next working day.
+  - Test: an event in 60 days, in 5 days and yesterday; over New Year; 20 cards;
+    refused half-way (all or nothing); by Boss and by Eye.
+- [ ] **142. When the event moves, and a plan from a past event**
+  - Files: `index.html` (`saveEvent`, the event's page), new
+    `tests/ui-step142.test.mjs`.
+  - Change: when an event's date changes the app asks "Move its 8 open cards
+    too?" and shows the new dates; finished cards stay. "Save as a template"
+    makes one from the real cards of an event that has been. An event whose save
+    is refused, silent today, says so.
+  - Test: earlier and later; cards that were moved by hand; a past event with
+    and without dates.
+- [ ] **143. Check of round 2:** as step 136.
+
+## Plan 22: Weekly report
+
+**What it is for:** one press gathers what was finished, what is next and what is
+stuck, ready to paste.
+
+- [ ] **144. The day a card is finished is always kept**
+  - Files: `index.html` (`setTaskStatus`, `setDesignStatus`, `toggleTaskDone`,
+    `saveTask`, `reconcileDoneAt`, `isAutoArchived`), new
+    `tests/ui-step144.test.mjs`.
+  - Change: the app adds the finishing time to a person's own cards by itself,
+    but not to cards shared with the team. Those are missing from "done" on the
+    Overview, and stay on the Done shelf for good. One function for every way to
+    finish a card, own or shared. The person who made the request then also sees
+    the new status whichever way it was finished; today the tick alone does not
+    tell them. Shared cards finished before this get the day of their last
+    change.
+  - Test: every way to finish and to reopen; own and shared cards; the numbers
+    on the Overview against the boards.
+- [ ] **145. The report**
+  - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
+    `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.
+  - Change: "Weekly report" on the Overview: this week or last week, by person
+    or by event, English or Thai. Finished, next, and stuck (waiting for whom
+    and how long, on hold, late, approvals open). Lines can be left out or
+    reworded before copying. "Copy for e-mail" keeps headings and points; "Copy
+    for Google Sheets" gives rows (week, person, event, task, status, due,
+    finished). Leave is not in the report. Nothing is sent by the app.
+  - Test: the numbers against the boards; a shared card counted once; a week
+    over New Year; pasted into an e-mail and into a sheet.
+
+## Plan 23: Workload planner
+
+**What it is for:** who is full this week, with leave shown, and a drag to put it
+right.
+
+- [ ] **146. The Planner tab and the week**
+  - Files: `index.html`, new `assets/planner.js`, `assets/ui-tabs.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step146.test.mjs`.
+  - Change: a tab "Planner" after Overview, with "Workload" as its first page;
+    Posts and Equipment join it in round 4. A row for each person, a column for
+    each working day, the cards on their day, the events above. Leave, days in
+    lieu and closed days are shaded. Each person has a calm bar: room, busy,
+    full (amber, not red). Late cards and cards without a date wait in a tray.
+    A card can have a size, small, medium or large; without one it counts as
+    medium. On iPhone one day at a time, with the people below each other.
+  - Test: the same numbers as the boards; a shared card with each of its people;
+    a week with leave and a closed day; 50 cards; opening speed.
+- [ ] **147. Move a card in the planner**
+  - Files: `index.html`, `assets/planner.js`, new `tests/ui-step147.test.mjs`.
+  - Change: drag a card to another day, or to another person (Boss only, as on
+    the boards). On iPhone: press the card, then the place. A move onto
+    someone's leave asks first. Undo; the New label for the new person; the
+    Google Sheet follows.
+  - Test: own and shared cards; a member who may move only their own; the
+    keyboard; a refused move goes back.
+- [ ] **148. Check of round 3:** as step 136.
+
+## Plan 24: Content calendar
+
+**What it is for:** every post and newsletter in one month view, from idea to
+posted. The app plans posts and keeps the words ready; the posting itself stays
+in Meta Business Suite and LINE.
+
+**Smaller than first thought:** a post is a card with a few fields more, so it
+needs no new storage and no change of the rules, and approval, checklist,
+waiting, workload, report and alerts work for posts from the first day.
+
+- [ ] **149. A post is a card**
+  - Files: `index.html` (the form, `tasksOf`, `unownedWork`), new
+    `assets/posts.js`, `netlify/functions/team-board.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step149.test.mjs`.
+  - Change: a card can be a post: channels, day and time, words in English and
+    Thai, artwork, and its stage: Idea, Draft, Ready, Scheduled, Posted. Stage
+    and status move together; Posted is done. An idea lives in the calendar
+    only: it is not on a board, not on the Overview or the Team Board, and not
+    in the Google Sheet. From Draft on it is a card like any other.
+  - Test: every stage against every status; ideas counted nowhere else; cards
+    without post fields unchanged.
+- [ ] **150. The month**
+  - Files: `assets/planner.js`, `assets/posts.js`, `index.html`,
+    `assets/workspace-ui.css`, new `tests/ui-step150.test.mjs`.
+  - Change: Planner, "Posts": the month on a computer, a list by day on iPhone,
+    events and closed days behind the posts, ideas in a tray. Filters by channel
+    and person. A press on a day adds a post there.
+  - Test: five and six week months; ten posts on a day; Thai; both themes.
+- [ ] **151. Move and copy**
+  - Files: `assets/planner.js`, `assets/posts.js`, new
+    `tests/ui-step151.test.mjs`.
+  - Change: drag a post to another day and its card follows, with Undo; on
+    iPhone press the post, then the day. Copy a post to another day or channel, for example last
+    week's newsletter.
+  - Test: over the end of a month; a post that is posted already asks first.
+- [ ] **152. From ready to posted**
+  - Files: `assets/posts.js`, `index.html` (the Overview), new
+    `tests/ui-step152.test.mjs`.
+  - Change: "Copy the words" and a link to the place where it is posted; after
+    posting, paste the link of the live post and the card is done. The length of
+    the words is shown against each channel's limit (looked up when built). The
+    Overview gets one line: "3 posts this week, 1 without artwork".
+  - Test: words with line breaks, Thai and emoji are copied unchanged.
+
+## Plan 25: Equipment booking
+
+**What it is for:** cameras, lights, speakers and banner stands: who has them,
+when, and a warning when two bookings clash.
+
+- [ ] **153. The list and the bookings**
+  - Files: `firestore.rules`, `tests/rules.test.mjs`, new `assets/equipment.js`,
+    `index.html`, `assets/workspace-ui.css`, new `tests/ui-step153.test.mjs`.
+  - Change: Planner, "Equipment": the items (name, kind, where it is kept, out
+    of use), kept by Boss and O; under each its bookings for the week. Everyone
+    in the team can book, and change or cancel their own bookings; Boss all.
+    Two new collections, `equipment` and `equipment_bookings`: the only change
+    of the rules among the ten. Boss publishes it with a short guide; until then
+    the page says so and the rest of the app is not touched.
+  - Test: the rules in the emulator, allowed and refused, for each role.
+- [ ] **154. Clashes, and booking from a card**
+  - Files: `assets/equipment.js`, `index.html` (O's photo card), new
+    `tests/ui-step154.test.mjs`.
+  - Change: while booking, the app says "Dew has the Canon R6 until 14:00" and
+    offers a free item of the same kind. On O's photo card "Book equipment"
+    fills in the day, the times and the event; when the shoot moves, the app
+    offers to move the booking.
+  - Test: bookings that touch, overlap and span days; two people at the same
+    second (both are told).
+- [ ] **155. Out and back**
+  - Files: `assets/equipment.js`, `index.html` (Today), new
+    `tests/ui-step155.test.mjs`.
+  - Change: "Taken" and "Returned" in one press. What is not back in time turns
+    amber and stands in Today of the person who has it, and of the next one who
+    booked it.
+  - Test: late over a weekend; returned early; an item out of use with bookings
+    ahead.
+- [ ] **156. Check of round 4:** as step 136.
+
+## Plan 26: Phone app with notifications
+
+**What it is for:** the app opens at once, keeps working on weak Wi-Fi at events,
+and tells people about new cards and approvals.
+
+What was checked for this plan:
+
+- Alerts on an iPhone need iOS 16.4 or later and the app on the Home Screen, and
+  may only be asked for after a press.
+  https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
+- Every message must show an alert, or the iPhone cancels the subscription. So
+  there are no silent ones.
+  https://webkit.org/blog/12945/meet-web-push/
+- Firebase Cloud Messaging is free of charge.
+  https://firebase.google.com/pricing
+- The app's stored data stays on the device until it is cleared, so signing out
+  must clear it.
+  https://firebase.google.com/docs/firestore/manage-data/enable-offline
+- Reports disagree about signing in with Google inside an app on the iPhone's
+  Home Screen. So it is tried on a real iPhone before anything is built; signing
+  in with e-mail and password is the way round it.
+  https://firebase.google.com/docs/auth/web/redirect-best-practices
+- A summary each morning can use a Netlify scheduled function: live site only,
+  30 seconds, UTC times (07:30 in Thailand is 00:30).
+  https://docs.netlify.com/build/functions/scheduled-functions/
+
+- [ ] **157. The iPhone test, then: opens at once**
+  - Files: new `service-worker.js`, `index.html`, `netlify.toml`,
+    `site.webmanifest`, new `tests/ui-step157.test.mjs`.
+  - Change: first a small test page on the preview: sign in from the Home Screen
+    and receive one alert. If that fails the plan stops here and Boss is told.
+    Then the app keeps a copy of itself on the phone. With a connection the
+    newest version always comes first; the copy is used when there is none.
+    There is a tested way to switch the copy off for everyone. Settings shows
+    how to add the app to the Home Screen.
+  - Test: a new release is seen at the next opening; no connection; a very slow
+    one; the switch.
+- [ ] **158. Weak Wi-Fi**
+  - Files: `index.html`, `assets/workspace-ui.css`, new
+    `tests/ui-step158.test.mjs`.
+  - Change: in the app on the Home Screen the tasks can be read without a
+    connection, and changes are kept and sent later: "No connection, your
+    changes are kept". When two people changed the same thing, the later one
+    stays. The copy is not kept in an ordinary browser, and signing out clears
+    it.
+  - Test: tick, add and move without a connection and come back; two people;
+    signed out and in as someone else.
+- [ ] **159. Alerts, and the first one: a new card for you**
+  - Files: new `netlify/functions/alert.js` and `lib/push.js`,
+    `service-worker.js`, `index.html` (Settings), new
+    `tests/ui-step159.test.mjs`.
+  - Change: "Alerts on this phone" in Settings, with a test alert. The function
+    checks who is signed in, reads the card itself and writes the words from it.
+    It keeps the list of phones, out of reach of the app, and removes the ones
+    that no longer answer. A press on an alert opens its card.
+  - Test: not signed in; a card for someone else; two phones; a phone that is
+    gone; never to the person who did it.
+- [ ] **160. Everything worth an alert, and quiet hours**
+  - Files: `netlify/functions/alert.js`, `board-action.js`, `submit-request.js`,
+    `index.html`, new `tests/ui-step160.test.mjs`.
+  - Change: approval asked, approved, changes wanted, a Director request, a new
+    request from the school, "waiting for you". Each person can switch each kind
+    on or off. Outside the hours nothing rings; it waits for the morning.
+    Several at once become one. The app's icon shows how many things wait.
+  - Test: each kind; the edge of the hours; weekends and closed days; ten cards
+    from an event plan give one alert.
+- [ ] **161. The morning summary**
+  - Files: new `netlify/functions/morning.js`, `netlify.toml`, new
+    `tests/ui-step161.test.mjs`.
+  - Change: on working days at 07:30: "3 due today, 1 late, 2 to approve". None
+    on closed days, to someone on leave, or when there is nothing to say.
+  - Test: each of those days; the numbers against the boards.
+- [ ] **162. Check of round 5 and of all ten together:** as step 136, with a real
+  iPhone.
+
+## Decisions needed from Boss (plans 17 to 26)
+
+The recommended answer comes first. Boss can answer on the private page, or with
+"approve all as recommended".
+
+1. **Which tools:** approve all ten, or name the ones to build now.
+2. **"+" and the N key (17):** open the one line, with "Full form" one press
+   away; or keep the full form.
+3. **Closed days (18, 21, 23, 26):** read from the school's work calendar for
+   support staff, Monday to Friday only: 16 October, 7 December, 23 to 25 and 28
+   to 31 December 2026; 1 January, 19 February, 7 to 9 and 12 to 15 April and 4
+   June 2027. Is the list right? The alternate holidays in July and August are
+   not in it, because part of the team works then.
+4. **Who approves (20):** Boss in the app and the Director on the Team Board; or
+   only Boss.
+5. **A date on a weekend or closed day (21):** moves to the working day before;
+   or stays.
+6. **Who can make the weekly report (22):** only Boss; or everyone.
+7. **Where the planner lives (23, 24, 25):** one new tab, "Planner", which is
+   also a sixth place in the iPhone dock; or on the iPhone behind a button on
+   the Overview, with the dock as it is.
+8. **Channels (24):** Facebook, Instagram, LINE, website and newsletter; others
+   such as TikTok or YouTube if the team uses them.
+9. **Who keeps the list of equipment (25):** Boss and O; or everyone.
+10. **Quiet hours (26):** alerts on working days from 07:00 to 18:00, the rest in
+    the morning summary; or at any hour.
+
+What only Boss can do: say when each round goes live; the list of equipment
+(round 4); publish the rules (round 4); make the key pair for web alerts in the
+Firebase Console and try one iPhone (round 5). A short guide comes with each.
