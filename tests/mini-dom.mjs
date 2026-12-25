@@ -31,6 +31,7 @@ export function miniDom({ layout = () => null } = {}) {
     get children() { return this.childNodes.filter(node => node instanceof Element); }
     get firstChild() { return this.childNodes[0] || null; }
     get firstElementChild() { return this.children[0] || null; }
+    get lastElementChild() { return this.children.at(-1) || null; }
     get nextSibling() { return sibling(this); }
     get isConnected() { for (let el = this; el; el = el.parentNode) if (el === document.body) return true; return false; }
     getAttribute(name) { return this.map.has(name) ? this.map.get(name) : null; }
@@ -93,7 +94,7 @@ export function miniDom({ layout = () => null } = {}) {
     isEqualNode(node) { return this.outerHTML === node.outerHTML; }
     matches(selector) {
       /* What stands in brackets is put aside first, so that a comma or a space in it does not count. */
-      const aside = [], short = selector.replace(/\[(?:"(?:\\.|[^"\\])*"|[^\]"])*\]|:not\([^()]*\)/g, part => '\0' + (aside.push(part) - 1) + '\0');
+      const aside = [], short = selector.replace(/\[(?:"(?:\\.|[^"\\])*"|[^\]"])*\]|:not\([^()]*\)|:focus-visible/g, part => '\0' + (aside.push(part) - 1) + '\0');
       return short.split(',').some(one => {
         const steps = one.trim().split(/\s*(>)\s*|\s+/), last = steps.pop();
         const back = text => text.replace(/\0(\d+)\0/g, (_, i) => aside[i]);
@@ -108,6 +109,7 @@ export function miniDom({ layout = () => null } = {}) {
         return (!m[1] || m[1] === '*' || m[1] === this.localName)
           && (m[2].match(/[.#][\w-]+/g) || []).every(name => name[0] === '#' ? this.id === name.slice(1) : this.classList.contains(name.slice(1)))
           && [...m[3].matchAll(/\0(\d+)\0/g)].every(([, i]) => {
+            if (aside[i] === ':focus-visible') return document.activeElement === this && !document.byMouse;
             if (aside[i][0] === ':') return !this.matches(aside[i].slice(5, -1));
             const [, name, value] = aside[i].match(/^\[([\w-]+)(?:="((?:\\.|[^"\\])*)")?\]$/) || [];
             if (!name) throw Error('selector not known here: ' + selector);

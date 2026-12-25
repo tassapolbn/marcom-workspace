@@ -4338,13 +4338,38 @@ no sideways scroll from 320px up; all earlier tests stay green.
     words to press ("Show more", "Show completed", the announcement) have room
     for a finger. A folded card has the same space above and under its title.
 
-- [ ] **127. Events that show progress**
+- [x] **127. Events that show progress**
   - Files: `index.html` (`evHubHTML`, line 4728, and `wsTimelineHTML`, line
     9876), `assets/workspace-ui.css`, new `tests/ui-step127.test.mjs`.
   - Change: each event tile shows the days left and a ring of finished tasks.
     The Event Hub's Timeline and the run-up timeline use the full width, with a
     line for today.
   - Test: past events, no tasks, more than eight events, iPhone.
+  - Done (25 Dec, by Claude): a tile says when, what and how many days are left,
+    and its ring fills with the finished tasks. The tiles stand on the page
+    without a box, in rows as even as they can be, eight at first and the rest
+    behind "Show n more events"; a phone has them in one row to push along. The
+    Event Hub's Timeline and an event's run-up are one drawing: with room, every
+    row has its place on a scale of days, with a golden line for today; on a
+    phone the rows hang on a line and today is a row among them.
+  - Old faults mended: Dew's and O's Event Hub and all open event pages follow a
+    change at once (they needed a reload); an event's page no longer blinks at
+    every change; the days left are counted by the calendar, the same number
+    everywhere; an event is over when its day is, not when it begins, so "Clear
+    past events" cannot delete one that is taking place; canceled tasks no
+    longer count, so the progress can reach 100%; past events are readable.
+    Half-typed text on an event's page stays when a colleague changes something,
+    and the keyboard keeps its place when a list is drawn again.
+  - What reads differently: "Completed" is "Done"; no hours on the last day; from
+    ten finished tasks on the ring shows only that number; all four people can
+    open an event's page from its dialog (it was Boss and Eye), and the page says
+    "Shared by the team".
+  - Checked: 1,069 tests (30 new ones run the app's own event code on a small
+    page; 112 deliberate mistakes, every one caught); 282 checks in a browser on
+    computer, tablet and phone in both themes; contrast of all pages including
+    the event's own, six low ones mended; widths from 320 to 1920px. Opening a
+    tab and ticking a task cost the same as before: a hidden tab's events are
+    drawn in a quiet moment.
 
 - [ ] **128. The small moments**
   - Files: `index.html`, `assets/ui-motion.js`, `assets/workspace-ui.css`, new

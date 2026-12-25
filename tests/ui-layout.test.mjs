@@ -252,7 +252,7 @@ test('in light mode every card shares one calm shadow, and raised things keep th
 test('cards share one radius, decorative rails go and meaningful rails stay',()=>{
   assert.match(stepBlock(102),/\.task-card\{border-radius:var\(--hs-radius-tile\)/);
   assert.match(stepBlock(102),/#panel-overview \.ov-more,[\s\S]*?border-radius:var\(--hs-radius-card\)/);
-  assert.match(stepBlock(102),/\.tab-panel \.evhub,[\s\S]*?border:1px solid var\(--border\)/,'Event Hub loses its decorative rail');
+  assert.doesNotMatch(css26,/\.evhub\{[^}]*(border|background|box-shadow)/,'the Event Hub has no box: its tiles stand on the page (step 127)');
   assert.match(step28,/\.ov-ann-item:not\(\.pinned\)\{border-left:1px solid var\(--border\);\}/,'plain announcements lose theirs');
   assert.doesNotMatch(step28,/\.ov-ann-item\.pinned\{[^}]*border-left/,'a pinned announcement keeps its rail: only pinned items have one');
   assert.doesNotMatch(step28,/\.task-card[^{]*\{[^}]*border-left/,'task status rails are untouched');
@@ -267,9 +267,11 @@ test('Team Announcements reads like every other card',()=>{
   assert.match(shared,/#panel-overview \.ov-card-title,[\s\S]*?font-size:16px;font-weight:700;color:var\(--text\)/);
 });
 
-test('event chips have room for their names on computers',()=>{
-  assert.match(step28,/@media\(min-width:481px\)\{\.ev-grid\{grid-template-columns:repeat\(auto-fill,minmax\(176px,1fr\)\);\}\}/);
-  assert.doesNotMatch(source,/@media\(max-width:480px\)\{\.ev-grid/,'Step 99 replaces the two-column phone grid');
+test('event tiles have room for their names on computers',()=>{
+  assert.doesNotMatch(source+css26,/\.ev-grid\{[^}]*grid-template-columns/,'the older grids are gone');
+  const widths=[...stepBlock(127).matchAll(/@container \(min-width:(\d+)px\)\{\.ev-grid\{--cols:var\(--fit(\d)\);\}\}/g)].map(m=>[+m[1],+m[2]]);
+  assert.deepEqual(widths.map(w=>w[1]),[2,3,4,5,6]);
+  for(const [width,fit] of widths)assert.ok((width-10*(fit-1))/fit>=176,'a tile is at least 176px wide, '+fit+' in a row');
 });
 
 /* ===== Step 29 (the triage tiles) was undone by Step 37: the tiles are gone. ===== */
@@ -757,13 +759,8 @@ const step41=stepBlock(41);
 
 test('a Timeline countdown is amber within a week, calm before that, grey when past, and never red',()=>{
   const context=vm.createContext({});
-  vm.runInContext(slice('function evUrgency(ms){','\nfunction evCountLabel(')+'\nthis.evUrgency=evUrgency;',context);
-  const day=86400000;
-  assert.equal(context.evUrgency(-1),'grey');
-  assert.equal(context.evUrgency(0.5*day),'amber');
-  assert.equal(context.evUrgency(7.6*day),'amber','"7 days" on the label is amber');
-  assert.equal(context.evUrgency(8.1*day),'calm');
-  assert.equal(context.evUrgency(40*day),'calm');
+  vm.runInContext(slice('function evUrgency(days){','\nfunction evShort(')+'\nthis.evUrgency=evUrgency;',context);
+  assert.deepEqual([-30,-1,0,1,7,8,40,null].map(context.evUrgency),['grey','grey','amber','amber','amber','calm','calm','calm'],'"7 days" on the label is amber');
 });
 
 test('a task due today or soon is not red; only overdue work is',()=>{
@@ -803,7 +800,7 @@ test('headings and rows share two left edges: the page edge and one inner edge i
 });
 
 test('event tiles share the row on computers and keep one design for a single event',()=>{
-  assert.match(media(step42,'min-width:481px'),/\.ev-grid\{grid-template-columns:repeat\(auto-fit,minmax\(176px,1fr\)\);\}/);
+  assert.match(stepBlock(127),/\.ev-grid>\.ev-chip\{flex:1 1 /,'the tiles of a row fill it');
   assert.doesNotMatch(css26,/\.ev-grid>\.ev-chip:only-child/,'a lone event keeps the same tile parts and height');
 });
 
@@ -843,8 +840,7 @@ test('all event tiles keep their fill and text colours in both themes',()=>{
     .filter(([,sel,decl])=>/\.ev-chip(?![\w-])/.test(sel)&&/background:\s*(transparent|none|var\(--surface\))/.test(decl));
   assert.equal(clears.length,0,'no rule clears a filled tile');
   assert.doesNotMatch(css26,/html\.dark[^{}]*ev-chip[^{}]*\{[^}]*color:[^}]*!important/,'dark mode respects the helper colours');
-  assert.match(stepBlock(99),/\.ev-chip-filled\{border:0;min-width:0;\}/);
-  assert.match(stepBlock(102),/\.ev-chip\{border-radius:var\(--hs-radius-tile\);\}/);
+  assert.match(stepBlock(127),/\.ev-chip\{[^}]*border-radius:var\(--hs-radius-tile\);[^}]*background:linear-gradient\(155deg,var\(--ev\),/);
 });
 
 test("a task label on a coloured event keeps the event's own colours",()=>{
@@ -1005,7 +1001,7 @@ const step49=stepBlock(49);
 
 test('in light mode a person colour fills no large area: plain name and Event Hub bars, navy buttons',()=>{
   assert.match(stepBlock(102),/\.tab-panel \.member-head\{background:var\(--surface\);background-image:none;/);
-  assert.match(stepBlock(102),/\.tab-panel \.evhub-head\{background:transparent;background-image:none;\}/);
+  assert.doesNotMatch(css26,/\.evhub-head\{[^}]*background/);
   assert.match(stepBlock(103),/\.btn-accent,[^{]+\{\s*background:var\(--hs-btn-main\);[^}]*color:#fff;/,
     'Add Task and the other primary buttons are the same navy on every tab');
   assert.match(stepBlock(103),/\.fpill:is\(\.act-navy,\.act-accent,\.act-coral\)[^{]*\{background:#003057;/,'so is the selected filter');
@@ -1103,9 +1099,9 @@ test('each deadline shows its owner\'s initial in their colour; screen readers s
   assert.equal(boss.querySelector('.ov-dl-wn').textContent.replace('&middot;','·'),'Boss · ','the name stays in the text for screen readers');
   assert.equal(dew.querySelector('.ov-dl-who').textContent,'<','the initial is the first letter shown');
   assert.ok(!dew.querySelector('b'),'names are escaped');
-  assert.match(step52,/#panel-overview \.ov-dl \.ov-dl-who\{flex:0 0 auto;width:28px;height:28px;border-radius:50%;[^}]*color:#fff;background:var\(--tm-c,var\(--navy,#003057\)\);\}/);
+  assert.match(step52,/:is\(#panel-overview \.ov-dl,\.tl\) \.ov-dl-who\{flex:0 0 auto;width:28px;height:28px;border-radius:50%;[^}]*color:#fff;background:var\(--tm-c,var\(--navy,#003057\)\);\}/);
   for(const w of ['boss','dew','o','junior'])
-    assert.match(step52,new RegExp('#panel-overview \\.ov-dl-who\\[data-member="'+w+'"\\]\\{--tm-c:var\\(--member-'+w+'\\);\\}'));
+    assert.match(step52,new RegExp(':is\\(#panel-overview,\\.tl\\) \\.ov-dl-who\\[data-member="'+w+'"\\]\\{--tm-c:var\\(--member-'+w+'\\);\\}'));
   assert.match(step52,/#panel-overview \.ov-dl-wn\{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect\(0 0 0 0\);white-space:nowrap;border:0;\}/);
 });
 
@@ -1114,9 +1110,7 @@ test('white initials read on every person colour, the defaults and any saved tab
     const c=hex(css26,'member-'+w);
     assert.ok(contrast('#ffffff',c)>=4.5,w+': white on '+c+' is '+contrast('#ffffff',c).toFixed(2));
   }
-  /* A saved colour becomes an ink that reads at 4.5:1 on #EFF3F9, so white,
-     which is lighter still, reads on it at least as well. */
-  assert.match(source,/var ink=readable\(c,'#EFF3F9',4\.5\);/);
+  /* A saved colour becomes an ink that reads on white, so white reads on it: "a chosen colour reads on the page…". */
   assert.match(source,/css\+=':root\{--member-'\+w\+':'\+ink\+';\}';/);
 });
 
@@ -1188,9 +1182,10 @@ test('every Deadlines legend tells a deadline, one due soon and a sick day apart
 /* ===== Step 59: readable event tiles; no content text under 13px ===== */
 const step59=stepBlock(59);
 
-test('tile dates at full strength and 11px; event names, day rows and director lines at 13px',()=>{
-  assert.match(step59,/\.ev-chip-date\{font-size:11px;\}/);
-  assert.match(step59,/\.ev-chip-name,\.dirq-s,\.dirq-note,\.myday-row\{font-size:13px;\}/);
+test('tile dates at full strength; dates, event names, day rows and director lines at 13px or more',()=>{
+  assert.match(stepBlock(127),/\.ev-chip-date\{font-size:13px;/);
+  assert.match(stepBlock(127),/\.ev-chip-name\{[^}]*font-size:15\.5px;/);
+  assert.match(step59,/\.dirq-s,\.dirq-note,\.myday-row\{font-size:13px;\}/);
   assert.doesNotMatch(source,/opacity:\.78/,'no faded tile date');
   assert.doesNotMatch(source,/linear-gradient\(180deg,'\+clr\+','\+evTint\(clr,0\.86\)/,'no fading tile');
 });
@@ -1393,7 +1388,6 @@ test("a shared card names its people in ink, each with their initial in their co
   for(const w of ['boss','dew','o','junior'])assert.match(step63,new RegExp('\\.mb-who\\[data-member="'+w+'"\\]\\{--tm-c:var\\(--member-'+w+'\\);\\}'));
   const root=css26.match(/:root\{--member-boss:(#[0-9A-Fa-f]{6});--member-dew:(#[0-9A-Fa-f]{6});--member-o:(#[0-9A-Fa-f]{6});--member-junior:(#[0-9A-Fa-f]{6});\}/);
   for(const c of root.slice(1))assert.ok(contrast('#ffffff',c)>=4.5,'a white initial reads on '+c);
-  assert.match(source,/var ink=readable\(c,'#EFF3F9',4\.5\);/,'a custom colour is kept dark enough for a white initial');
 });
 
 test('due soon reads in ink with a clock, overdue stays red, and medium priority is quiet',()=>{
@@ -1420,8 +1414,8 @@ test("Dew's design menu takes the theme's status colours, so Approved and In pro
 });
 
 test('the boards redraw when the events change, so a tag follows its event',()=>{
-  assert.match(source,/eventsLoaded=true;renderEvHub\('boss'\);renderEvHub\('junior'\);evRedrawCards\(\);\}/);
-  assert.match(source,/DATA\[k\]\.eventsLoaded=true;renderEvHub\(k\);evRedrawCards\(k\);\}/,'an older per-person event list redraws that person');
+  assert.match(source,/eventsLoaded=true;renderAllEvHubs\(\);evRedrawCards\(\);\}/);
+  assert.match(source,/DATA\[k\]\.eventsLoaded=true;renderAllEvHubs\(\);evRedrawCards\(k\);\}/,'an older per-person event list too');
   const drawn=[];
   const c=vm.createContext({MEMBER_ORDER:['boss','dew','o','junior'],renderBoss:()=>drawn.push('boss'),renderMember:w=>drawn.push(w)});
   vm.runInContext(slice('function evRedrawCards(w){','// TASK MODAL').split('\n}\n')[0]+'\n}',c);
@@ -1482,11 +1476,11 @@ test('the calendar setup note lives in Settings: Boss sees who is missing, every
 test('on touch screens no delete button sits on every event tile and row; an event is deleted from its own page',()=>{
   const touch=media(step64,'hover:none');
   assert.match(touch,/\.ev-chip-del\{display:none;\}/,'hidden, not invisible: nothing to tap by accident');
-  assert.match(touch,/\.ev-chip-date,\.ev-chip-name\{padding-right:0;\}/,'the names take the room back');
+  assert.doesNotMatch(css26,/\.ev-chip-name[^{}]*\{[^}]*padding-right/,'the names have the whole width');
   assert.doesNotMatch(css26,/@media\(hover:none\)\{\.ev-chip-del\{opacity:1;\}\}/);
   assert.match(source,/window\.evChipClick=function\(id,who\)\{\n    if\(WS\.indexOf\(who\)>=0\)\{evwsOpenEvent\(who,id\);\}/,'a tap opens the event');
   assert.match(source,/class="btn btn-ghost btn-sm ews-del" onclick="quickDeleteEvent\(/,'whose page keeps Delete');
-  assert.match(css26,/\.ev-chip:hover \.ev-chip-del,\.ev-chip:focus-within \.ev-chip-del,/,'computers still show it on hover and focus');
+  assert.match(css26,/:is\(\.ev-chip,\.tl-row\):is\(:hover,:focus-within\) \.ev-chip-del\{opacity:1;\}/,'computers still show it on hover and focus');
 });
 
 test('one greeting: My day on your own tab is "Today"',()=>{
@@ -1740,7 +1734,7 @@ test('chosen colours override member identity shades with readable light and dar
   for(const w of ['boss','best','dew','o','junior']){
     const color='#12A4A0';
     const {css,c}=pickerIdentityFixture({[w]:color});
-    const ink=c.readable(color,'#EFF3F9',4.5);
+    const ink=css.match(/--accent-ink:(#[0-9a-f]{6})/)[1];
     const bright=c.readable(color,'#26374b',4.5);
     const identity='#panel-'+w+' :is(#'+w+'-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title)';
     assert.ok(css.includes('html:not(.dark) '+identity+'{color:'+ink+'!important;}'),w+' light identity');
@@ -1748,6 +1742,15 @@ test('chosen colours override member identity shades with readable light and dar
     assert.ok(contrast(ink,'#ffffff')>=4.5,w+' ink reads on white');
     assert.ok(contrast(bright,'#26374b')>=4.5,w+' bright reads on dark cards');
     assert.ok(!css.includes('#panel-'+(w==='dew'?'boss':'dew')+' '),'unchosen identities keep their defaults');
+  }
+});
+/* The light behind the name (step 125) is darker than the page: the letters are measured on it too (step 127). */
+test('a chosen colour reads on the page, on a card and on the light of its own behind the name',()=>{
+  const share=+css26.match(/\.tab-panel \.member-head,[^{]*\{[^}]*color-mix\(in oklab,var\(--accent\) (\d+)%,var\(--surface\)\)/)[1]/100;
+  for(const color of ['#4B8FD0','#12A4A0','#ffe08a','#fde047','#e07a1f','#d6336c','#0b1a2e','#7c3aed','#9ca3af','#ffffff','#000000']){
+    const ink=pickerIdentityFixture({dew:color}).css.match(/--accent-ink:(#[0-9a-f]{6})/)[1];
+    const light='#'+[1,3,5].map(i=>Math.round(255-(255-parseInt(color.slice(i,i+2),16))*share).toString(16).padStart(2,'0')).join('');
+    for(const ground of ['#ffffff','#EFF3F9',light])assert.ok(contrast(ink,ground)>=4.5,color+' as '+ink+' on '+ground+': '+contrast(ink,ground).toFixed(2));
   }
 });
 test('without a chosen colour the picker writes no identity overrides',()=>{
@@ -1856,22 +1859,20 @@ test('step 72c quiet widget tiles and outline actions meet AA contrast',()=>{
   assert.match(source,/class="task-link role-btn story-email-btn" onclick="openStoryEmail/);
 });
 
-/* Step 99: the shared event grid scrolls inside its card on iPhone. */
-test('event tiles form one snapping row at 600px and keep their desktop grid',()=>{
-  const step99=stepBlock(99),phone=media(step99,'max-width:600px');
+/* Step 99, in step 127's form: the events stand in one row to push along on iPhone. */
+test('event tiles form one snapping row at 600px and wrap on wider screens',()=>{
+  const step99=stepBlock(99),step127=stepBlock(127),phone=media(step127,'max-width:600px');
   const grid=rule(phone,'.ev-grid');
-  for(const declaration of ['display:flex','flex-wrap:nowrap','overflow-x:auto','scroll-snap-type:x proximity','gap:10px','scrollbar-width:none'])
+  for(const declaration of ['flex-wrap:nowrap','overflow-x:auto','scroll-snap-type:x proximity','scrollbar-width:none'])
     assert.ok(grid.includes(declaration),declaration);
   assert.match(phone,/\.ev-grid::-webkit-scrollbar\{display:none;\}/);
   const tile=rule(phone,'.ev-grid>.ev-chip');
-  for(const declaration of ['flex:0 0 150px','width:150px','min-height:84px','scroll-snap-align:start'])assert.ok(tile.includes(declaration),declaration);
-  assert.match(phone,/\.ev-grid-wrap::after\{[^}]*background:linear-gradient\(to right,transparent,var\(--surface\)\);pointer-events:none;/);
+  for(const declaration of ['flex:1 0 168px','scroll-snap-align:start'])assert.ok(tile.includes(declaration),declaration);
   assert.match(step99,/\.evhub,\.evhub-body,\.ev-past,\.ev-grid-wrap,\.ev-grid,#evb-card,\.ov-countdown\{min-width:0;\}/);
   assert.match(css26,/\.two-col>\*\{min-width:0;\}/,'the person column can shrink around the scrolling row');
-  assert.match(source,/\.ev-grid\{display:grid;/,'computers keep the grid');
-  assert.match(step99,/\.ev-grid\{align-items:stretch;\}/,'tiles have equal heights within a row');
+  assert.match(step127,/\.ev-grid\{--cols:1;display:flex;flex-wrap:wrap;gap:10px;\}/,'tiles have equal heights within a row');
   assert.match(step99,/\.ev-chip:focus-visible\{outline:2px solid var\(--focus-ink\);/);
-  assert.match(media(step99,'prefers-reduced-motion:reduce'),/\.ev-chip\{transition:none;\}/);
+  assert.match(media(step127,'prefers-reduced-motion:reduce'),/\.ev-chip\{transition:none;\}/);
 });
 
 /* Step 101: desktop identity figures and full-width Today groups. */

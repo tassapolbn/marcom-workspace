@@ -217,22 +217,15 @@ html.dark .task-draft-banner{background:rgba(240,179,35,.14);border-color:rgba(2
 }
 
 /* Event countdown deletion and folded past events. */
-.ev-chip{position:relative;}
-.ev-chip-date,.ev-chip-name{padding-right:23px;}
 .ev-chip-del{
   position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;flex-shrink:0;
   display:inline-flex;align-items:center;justify-content:center;border-radius:50%;
   background:var(--surface);border:1px solid var(--border);color:var(--muted);
   cursor:pointer;opacity:0;transition:opacity var(--m-small) var(--m-enter);
 }
-.ev-chip:hover .ev-chip-del,.ev-chip:focus-within .ev-chip-del,
-.ev-tl-item:hover .ev-chip-del,.ev-tl-item:focus-within .ev-chip-del{opacity:1;}
+:is(.ev-chip,.tl-row):is(:hover,:focus-within) .ev-chip-del{opacity:1;}
 .ev-chip-del:hover{background:var(--danger-light);color:var(--danger);}
 .ev-chip-del:focus-visible{outline:2px solid var(--danger);outline-offset:2px;}
-.ev-tl-item>.ev-chip-del{position:static;margin-left:auto;}
-.ev-tl-item{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;}
-.ev-tl-date,.ev-tl-name,.ev-tl-cd{grid-column:1;}
-.ev-tl-item>.ev-chip-del{grid-column:2;grid-row:1 / 4;align-self:start;}
 .ev-past-toggle{
   display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 10px;
   border:1px solid var(--border);border-radius:99px;background:var(--surface);
@@ -242,8 +235,6 @@ html.dark .task-draft-banner{background:rgba(240,179,35,.14);border-color:rgba(2
 .ev-past-toggle[aria-expanded="true"] i{transform:rotate(180deg);}
 .ev-past{margin-top:10px;}
 .ev-past.ev-past-closed{display:none;}
-.ev-chip-past{opacity:.72;}
-.ev-chip-past:hover{opacity:1;}
 .ev-past-clear{
   margin-top:10px;padding:5px 8px;border:0;border-radius:6px;
   background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;
@@ -602,9 +593,7 @@ html:not(.dark) body:not(.request-mode) :is(input,textarea):not(.kb-search-input
   #panel-overview :is(.ov-fpill,.ov-mini-btn,.cal-arrow,.ov-ann-act,.menu-week-toggle,.ov-dl-more,.ov-more-link),
   .tab-panel :is(.filter-tabs .fpill,.mh-stat,.evhub-btn,.uxp-drawer-btn){min-height:36px;}
   #panel-overview :is(.ov-mini-btn,.cal-arrow,.ov-ann-act),.tab-panel .evhub-btn.icon-only{min-width:36px;justify-content:center;}
-  .ev-tl-item>.ev-chip-del{width:36px;height:36px;}
-  .ev-chip>.ev-chip-del{width:32px;height:32px;top:4px;right:4px;}
-  .ev-chip-date,.ev-chip-name{padding-right:34px;}
+  :is(.ev-chip,.tl-row) .ev-chip-del{width:32px;height:32px;}
   .tab-panel :is(.tcard-sel,.tcard-move,.role-btn){min-height:32px;}
   /* Event Board header: title and fold button on the first line, the filter and Show completed below. */
   #evb-card>.ov-card-head>.ov-card-title{flex:1 1 calc(100% - 56px);}
@@ -612,7 +601,7 @@ html:not(.dark) body:not(.request-mode) :is(input,textarea):not(.kb-search-input
   #evb-card .ov-card-title>span{flex-basis:100%;}
   #evb-card>.ov-card-head>.uxp-col-btn{order:1;}
   #evb-card>.ov-card-head>#evb-filter,#evb-card>.ov-card-head>.evb-done-toggle{order:2;}
-  :is(.ev-chip-date,.meet-label,.ov-pri,.ov-dl-count,.dzsel-tag,.ov-act-t,.ov-res-go,.ov-leg,.mb,.dirq-h){font-size:11px!important;}
+  :is(.meet-label,.ov-pri,.ov-dl-count,.dzsel-tag,.ov-act-t,.ov-res-go,.ov-leg,.mb,.dirq-h){font-size:11px!important;}
 }
 
 /* Step 23: dark mode readability */
@@ -701,12 +690,6 @@ html:not(.dark) #panel-overview .ov-ann-item.pinned{box-shadow:var(--shadow);}
 
 html:not(.dark) #panel-overview .ov-ann>.ov-card-head .ov-card-title{letter-spacing:normal;}
 
-/* Removing Event Hub's 4px rail widened its grid just enough to add a column at
-   1440, shrinking chips to the 150px minimum, where names like "School Open Day"
-   wrap. That minimum was already too tight at other widths, so it rises to 176px.
-   Phones keep their two columns. */
-@media(min-width:481px){.ev-grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));}}
-
 /* Step 30: one status palette with the Team Board */
 /* The Team Board's status scale in its three tiers: an accent for rails, icons
    and fills, a darker ink for text, and the pale tints its fills mix down to.
@@ -716,7 +699,7 @@ html:not(.dark) #panel-overview .ov-ann>.ov-card-head .ov-card-title{letter-spac
    Done and Canceled have no board equivalent and keep their colours. Light mode. */
 html:not(.dark){
   --st-pending:#6b7a8c;--st-progress:#0e6ba8;--st-waiting:#a97614;--st-hold:#7a5ea7;
-  --st-pending-ink:#4a5866;--st-progress-ink:#0b4f7d;--st-waiting-ink:#7d5406;--st-hold-ink:#584079;}
+  --st-pending-ink:#4a5866;--st-progress-ink:#0b4f7d;--st-waiting-ink:#7d5406;--st-hold-ink:#584079;--st-done-ink:#06694c;}
 html:not(.dark) .kb-col[data-status="pending"]{--c-ink:var(--st-pending-ink);}
 html:not(.dark) .kb-col[data-status="in-progress"]{--c-ink:var(--st-progress-ink);}
 html:not(.dark) .kb-col[data-status="waiting"]{--c-ink:var(--st-waiting-ink);}
@@ -1054,8 +1037,6 @@ html.dark .evu-amber{color:#fcd34d;}
 #panel-overview .ov-more-toggle{padding-left:var(--hs-pad-card);padding-right:var(--hs-pad-card);}
 .myday-list{margin-left:-8px;margin-right:-8px;}
 @media(max-width:600px){.myday-list{margin-left:-6px;margin-right:-6px;}}
-/* Event tiles share the available space on computers. */
-@media(min-width:481px){.ev-grid{grid-template-columns:repeat(auto-fit,minmax(176px,1fr));}}
 /* A phone or small tablet on its side: the header is two slim rows, the
    brand with its controls and then the tabs, instead of three. */
 @media(max-height:500px) and (min-width:601px){
@@ -1177,11 +1158,11 @@ html:not(.dark) .ev-ink{color:var(--evc-ink)!important;}
 .tm-x.tm-over{font-weight:800;}
 .tm-x.tm-hold{font-weight:500;}
 /* Each deadline row opens with its owner's initial in their colour. */
-#panel-overview .ov-dl .ov-dl-who{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;line-height:1;color:#fff;background:var(--tm-c,var(--navy,#003057));}
-#panel-overview .ov-dl-who[data-member="boss"]{--tm-c:var(--member-boss);}
-#panel-overview .ov-dl-who[data-member="dew"]{--tm-c:var(--member-dew);}
-#panel-overview .ov-dl-who[data-member="o"]{--tm-c:var(--member-o);}
-#panel-overview .ov-dl-who[data-member="junior"]{--tm-c:var(--member-junior);}
+:is(#panel-overview .ov-dl,.tl) .ov-dl-who{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;line-height:1;color:#fff;background:var(--tm-c,var(--navy,#003057));}
+:is(#panel-overview,.tl) .ov-dl-who[data-member="boss"]{--tm-c:var(--member-boss);}
+:is(#panel-overview,.tl) .ov-dl-who[data-member="dew"]{--tm-c:var(--member-dew);}
+:is(#panel-overview,.tl) .ov-dl-who[data-member="o"]{--tm-c:var(--member-o);}
+:is(#panel-overview,.tl) .ov-dl-who[data-member="junior"]{--tm-c:var(--member-junior);}
 /* The written name is for screen readers only; the initial says it at a glance. */
 #panel-overview .ov-dl-wn{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 
@@ -1228,11 +1209,8 @@ html.dark .ev-ink-d{color:var(--evc-ink-d)!important;}
 .cal-leg-sick{width:10px;height:10px;border-radius:3px;background:var(--sick-light);box-shadow:inset 0 0 0 1px var(--sick);}
 
 /* Step 59: readable event tiles; no content text under 13px */
-/* A tile's date is drawn at full strength in the event's text colour (it was 78%
-   opacity), at the 11px the phone layout already used. The event names, the
-   day summary rows and the director request lines were 12.5px. */
-.ev-chip-date{font-size:11px;}
-.ev-chip-name,.dirq-s,.dirq-note,.myday-row{font-size:13px;}
+/* The day summary rows and the director request lines were 12.5px. */
+.dirq-s,.dirq-note,.myday-row{font-size:13px;}
 
 /* Step 60: after you add or open a task, you see it */
 /* The card you came to see wears a ring in the focus colour that fades away;
@@ -1343,7 +1321,6 @@ html.dark .task-card:is(.tc-done,.tc-canceled) .mb-who{background:color-mix(in s
    delete button sits on every tile and row; computers show it on hover. */
 @media(hover:none){
   .ev-chip-del{display:none;}
-  .ev-chip-date,.ev-chip-name{padding-right:0;}
 }
 /* An empty column is its header and its 0; it opens a drop area while a card
    is dragged over it. */
@@ -1409,10 +1386,8 @@ html.dark .myday-chip.ok{background:#143523;color:#86efac;}
 html.dark .myday-chip.ok b{color:inherit;}
 
 /* Step 69: work with no owner on the Overview */
-#panel-overview .ov-dl .ov-dl-unowned,
-#panel-overview .ov-dl .ov-dl-extra{background:#e5e7eb;color:#4b5563;}
-html.dark #panel-overview .ov-dl .ov-dl-unowned,
-html.dark #panel-overview .ov-dl .ov-dl-extra{background:#374151;color:#f3f4f6;}
+:is(#panel-overview .ov-dl,.tl) :is(.ov-dl-unowned,.ov-dl-extra){background:#e5e7eb;color:#4b5563;}
+html.dark :is(#panel-overview .ov-dl,.tl) :is(.ov-dl-unowned,.ov-dl-extra){background:#374151;color:#f3f4f6;}
 #panel-overview .ov-dl-owners{display:inline-flex;flex:0 0 auto;align-items:center;}
 #panel-overview .ov-dl-owners .ov-dl-who+.ov-dl-who{margin-left:-5px;box-shadow:0 0 0 2px var(--surface);}
 #panel-overview .ov-dl-no-owner,#panel-overview .ov-no-owner-btn{color:var(--amber);font-weight:700;}
@@ -1573,11 +1548,11 @@ html body .fpill[data-f="soon"] .pill-dot{background:var(--muted);}
 
 /* Step 76: consistent dates, quiet links and responsive polish with gentle motion. */
 .task-card .task-topic{text-wrap:pretty;}
-html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link){
+html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link,.ev-more){
   display:inline-flex;align-items:center;width:auto;min-height:0;height:auto;padding:3px 0;margin:4px 0;
   border:0;background:transparent;font-size:12px;font-weight:600;color:var(--muted);line-height:1.5;box-shadow:none;
 }
-html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link):hover{text-decoration:underline;background:transparent;}
+html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link,.ev-more):hover{text-decoration:underline;background:transparent;}
 @media(max-width:600px){
   .member-head .member-head-stats{order:3;flex:1 1 100%;margin:0;gap:0;}
   .member-head .mh-stat{background:transparent;border:0;padding:2px 0;gap:4px;min-height:0;font-size:11px;}
@@ -1618,22 +1593,11 @@ html.dark body .salary-dock #salary-card .salary-days-label{color:#e9edf3;}
   #panel-overview .ov-more{margin-bottom:0;}
 }
 
-/* Step 99: shared filled event tiles, with one scrolling row on iPhone. */
+/* Step 99: shared filled event tiles; how they look and stand is step 127. */
 .evhub,.evhub-body,.ev-past,.ev-grid-wrap,.ev-grid,#evb-card,.ov-countdown{min-width:0;}
-.ev-grid-wrap{position:relative;}
-.ev-grid{align-items:stretch;}
-.ev-chip-filled{border:0;min-width:0;}
 .ev-chip-filled .ev-chip-del{background:#ffffff;color:#16202e;border:0;}
 .ev-chip-filled .ev-chip-del:hover{background:#16202e;color:#ffffff;}
 .ev-chip:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px;}
-@media(max-width:600px){
-  .ev-grid{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;gap:10px;scrollbar-width:none;padding:3px;}
-  .ev-grid::-webkit-scrollbar{display:none;}
-  .ev-grid>.ev-chip{box-sizing:border-box;flex:0 0 150px;width:150px;min-height:84px;scroll-snap-align:start;}
-  .ev-grid-wrap::after{content:"";position:absolute;top:0;right:0;bottom:0;width:18px;background:linear-gradient(to right,transparent,var(--surface));pointer-events:none;}
-  .ev-chip:hover{transform:none;}
-}
-@media(prefers-reduced-motion:reduce){.ev-chip{transition:none;}}
 
 /* Step 100: equal working columns and full-width Done and Canceled shelves. */
 @media(min-width:601px){
@@ -1686,17 +1650,15 @@ html.dark{
 @media(max-width:600px){ :root{ --hs-pad-card:16px; --hs-gap:12px; } }
 
 #panel-overview .ov-card,#ov-ann-card,#ov-team,#panel-overview .ov-more,
-.tab-panel .member-head,.tab-panel .myday,.tab-panel .evhub,
+.tab-panel .member-head,.tab-panel .myday,
 html body .tab-panel .two-col>.side-col,
 .tab-panel .sub-panel:is([id$="-sub-events"],[id$="-sub-links"],[id$="-sub-notes"],[id$="-sub-sop"]),
 .tab-panel :is(.evc-card,.ews-head,.ews-card,.link-card,.note-card){
   border-radius:var(--hs-radius-card);border:1px solid var(--border);box-shadow:var(--hs-shadow-card);
 }
 .tab-panel .member-head{background:var(--surface);background-image:none;min-height:40px;padding:16px var(--hs-pad-card);margin-bottom:var(--hs-gap);}
-.tab-panel .evhub-head{background:transparent;background-image:none;}
 .tab-panel .sub-panel:is([id$="-sub-events"],[id$="-sub-links"],[id$="-sub-notes"],[id$="-sub-sop"]){background:var(--surface);padding:16px var(--hs-pad-card);}
 .task-card{border-radius:var(--hs-radius-tile);box-shadow:var(--hs-shadow-tile);}
-.ev-chip{border-radius:var(--hs-radius-tile);}
 .modal,.confirm-box,.cmdk-box{border-radius:var(--hs-radius-card);box-shadow:var(--hs-shadow-float);}
 .ui-menu,.tc-pop,.tcp-pop,#uxp-bell-panel,#uxp-more-panel{border-radius:var(--hs-radius-tile);box-shadow:var(--hs-shadow-float);}
 
@@ -1710,8 +1672,6 @@ html body .tab-panel .two-col>.side-col,
 .tab-panel .myday{padding:16px var(--hs-pad-card);margin-bottom:var(--hs-gap);}
 #panel-overview .ov-card,#ov-team{padding:16px var(--hs-pad-card) 20px;}
 #panel-overview .ov-card.uxp-collapsed{padding-bottom:16px;}
-.tab-panel .evhub-head{padding:16px var(--hs-pad-card) 12px;}
-.tab-panel .evhub-body{padding:16px var(--hs-pad-card) 20px;}
 #panel-overview .ov-more-toggle{padding:16px var(--hs-pad-card);border-radius:var(--hs-radius-card);}
 #panel-overview .ov-more-body{padding:0 var(--hs-pad-card) 20px;gap:var(--hs-gap);}
 .ov-team-head{padding:0 0 12px;}
@@ -2118,7 +2078,7 @@ html body .notes-search-wrap .notes-search{padding-left:38px!important;}
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);
   }
   body:not(.fab-away) .tab-panel :is(.kb-search,.kb-filter-pills).fab-near{flex-basis:calc(100% - 70px);width:calc(100% - 70px);margin-right:70px;}
-  body:not(.fab-away) .tab-panel .evhub-head.fab-near{padding-right:78px;}
+  body:not(.fab-away) .tab-panel .evhub-head.fab-near{padding-right:70px;}
   body:not(.fab-away) .tab-panel .evhub-head.fab-near .eh-tl-btn{width:44px;padding:0;gap:0;font-size:0;}
   body:not(.fab-away) .tab-panel .evhub-head.fab-near .eh-tl-btn i{font-size:16px;}
 }
@@ -2301,7 +2261,6 @@ html.dark body:not(.request-mode)::before{content:none;}
 html.dark body:not(.request-mode)::after{background:none;}
 html.dark :is(.widget,.kb-col,.chat-panel,.sub-nav,.stat-box,.card,.rq-card,.link-card,.note-card,.ov-card,.evc-card,.ews-card,.myday,.modal-header){-webkit-backdrop-filter:none;backdrop-filter:none;}
 .tab-panel .evhub-title,.myday .myday-greet,.ov-team-title,.uxp-sb-title,#panel-overview :is(.ov-card-title,.ov-more-title){font-size:17px;font-weight:800;letter-spacing:-.01em;}
-.tab-panel .evhub-body{padding-top:4px;}
 
 /* The person: a light wash of their colour, and a ring that shows how much of the board is done. */
 .tab-panel .member-head,.tab-panel .member-head:has(+[id$="-myday"]>.myday){
@@ -2460,6 +2419,7 @@ html.dark .ews-tab.act{background:var(--row-over);}
 .ov-dl-st[data-status="in-progress"]{--s:var(--st-progress);--s-ink:var(--st-progress-ink,var(--st-progress));}
 .ov-dl-st[data-status="waiting"]{--s:var(--st-waiting);--s-ink:var(--st-waiting-ink,var(--st-waiting));}
 .ov-dl-st[data-status="on-hold"]{--s:var(--st-hold);--s-ink:var(--st-hold-ink,var(--st-hold));}
+.ov-dl-st[data-status="done"]{--s:var(--st-done);--s-ink:var(--st-done-ink,var(--st-done));}
 #ov-deadlines .ov-empty-sm{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-top:1px solid var(--border);font-size:14px;}
 #ov-deadlines .ov-empty-sm i{font-size:19px;}
 
@@ -2507,7 +2467,7 @@ html.dark .ews-tab.act{background:var(--row-over);}
   .ov-dl-date,.ov-dl-st{order:1;}
   .ov-dl-main>:not(.ov-dl-topic){order:2;}
   /* Small words, but room for a finger round them. */
-  html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link){padding-block:13px;margin-block:-6px;}
+  html body :is(#evb-card .evb-more,#panel-overview .ov-dl-more,#panel-overview .ov-more-link,.ev-more){padding-block:13px;margin-block:-6px;}
   html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-open{padding-block:12px;margin-block:-12px;}
   #evb-card .evb-done-toggle{padding-block:14px;margin-block:-14px;}
 }
@@ -2516,12 +2476,7 @@ html.dark .ews-tab.act{background:var(--row-over);}
 #ov-ann-card:not(.ov-ann-all){padding:8px var(--hs-pad-card);}
 #ov-ann-card .ov-ann-new{font-family:inherit;}
 
-/* The events stand on the page itself; on a phone they slide out under its edge. */
 .ov-soon[hidden]{display:none;}
-@media(max-width:600px){
-  .ov-soon .ev-grid{margin:0 -12px;padding:3px 12px;scroll-padding:0 12px;}
-  .ov-soon .ev-grid-wrap::after{content:none;}
-}
 
 /* Below: the same cards, closer together. A folded one is its title, with the same room above and under it. */
 #panel-overview .ov-card.uxp-collapsed>.ov-card-head{margin-bottom:0;}
@@ -2544,4 +2499,146 @@ html.dark .ews-tab.act{background:var(--row-over);}
   #panel-overview .ov-cal-grid .cal-day{height:37px;}
   #panel-overview .ov-cal-layout{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);}
   html #panel-overview #ov-cal-card .ov-cal-detail{padding:4px 0 0 20px;border-top:0!important;border-left:1px solid var(--border)!important;}
+}
+
+/* Step 127: events show their progress. A tile says when, what and how long it still is, and its ring
+   fills with the work that is finished. */
+.ev-chip{position:relative;display:grid;grid-template:auto 1fr auto/minmax(0,1fr) auto;align-items:end;gap:1px 8px;box-sizing:border-box;min-width:0;min-height:118px;
+  padding:13px 14px 12px;border-radius:var(--hs-radius-tile);cursor:pointer;
+  background:linear-gradient(155deg,var(--ev),color-mix(in srgb,var(--ev) 74%,#04101f));box-shadow:0 14px 24px -18px var(--ev);
+  transition:transform var(--m-small) var(--m-enter),box-shadow var(--m-small) var(--m-enter);}
+.ev-chip-date,.ev-chip-name{grid-column:1/-1;}
+.ev-chip-date{font-size:13px;font-weight:600;line-height:1.35;}
+.ev-chip-name{align-self:start;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;font-weight:700;line-height:1.28;overflow-wrap:anywhere;}
+.ev-chip-cd{padding-top:8px;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;}
+.ev-chip-cd b{margin-right:2px;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+.ev-chip-cd .ev-word{font-size:20px;letter-spacing:-.01em;}
+.ev-ring{position:relative;display:grid;place-items:center;width:44px;height:44px;font-size:14px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+.ev-ring .mh-ring{--who:currentColor;width:44px;height:44px;margin:-22px;stroke-width:6.5;}
+.ev-ring small{font-size:11px;font-weight:700;}
+.ev-ring i{display:block;font-size:19px;}
+/* What is over is grey, and its letters read as well as before. */
+.ev-chip-past{background:linear-gradient(155deg,color-mix(in srgb,var(--ev) 40%,#56627a),color-mix(in srgb,var(--ev) 26%,#465268));box-shadow:none;}
+@media(hover:hover) and (pointer:fine){
+  .ev-chip:hover{transform:translateY(-3px);box-shadow:0 20px 30px -18px var(--ev);}
+  .ev-chip-past:hover{box-shadow:none;}
+}
+@media(prefers-reduced-motion:reduce){.ev-chip{transition:none;}.ev-chip:hover{transform:none;}}
+
+/* As many in a row as fit, in rows as even as they can be (evGridHTML); a shorter last row fills it,
+   unless the list is long: there a single tile would be as wide as the page. */
+.ev-grid-wrap{container-type:inline-size;}
+.ev-grid{--cols:1;display:flex;flex-wrap:wrap;gap:10px;}
+.ev-grid>.ev-chip{flex:1 1 calc((100% + 10px)/var(--cols) - 10.1px);}
+@container (min-width:362px){.ev-grid{--cols:var(--fit2);}}
+@container (min-width:548px){.ev-grid{--cols:var(--fit3);}}
+@container (min-width:734px){.ev-grid{--cols:var(--fit4);}}
+@container (min-width:920px){.ev-grid{--cols:var(--fit5);}}
+@container (min-width:1106px){.ev-grid{--cols:var(--fit6);}}
+@media(min-width:601px){.ev-eight>.ev-chip:nth-child(n+9){display:none;}.ev-long>.ev-chip{flex-grow:0;}}
+/* A phone has them in one row to push along; it slides out under the edge of the page. */
+@media(max-width:600px){
+  .ev-grid{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 12px;scrollbar-width:none;margin:-3px -12px -12px;padding:3px 12px 18px;}
+  .ev-grid::-webkit-scrollbar{display:none;}
+  .ev-grid>.ev-chip{flex:1 0 168px;scroll-snap-align:start;}
+  .ev-more{display:none!important;}
+}
+
+/* The hub is a line of its own: its name, its buttons, and the tiles on the page itself. */
+.tab-panel .evhub-head{min-height:40px;margin-bottom:8px;}
+.ev-empty,.ev-timeline{border:1px solid var(--border);border-radius:var(--hs-radius-card);background:var(--surface);box-shadow:var(--hs-shadow-card);}
+.ev-timeline{padding:12px var(--hs-pad-card) 14px;}
+.ev-past-toggle{font-size:13px;}
+:is(.ev-more,.ev-past-toggle,.ev-past-clear){font-family:inherit;}
+.evc-past{box-shadow:none!important;background:transparent!important;}
+.evc-past .evc-name{color:var(--muted);}
+
+/* On an event's page a button's sign is as white as its word, and the words of the budget read. */
+.tab-panel .ews-card-h .btn i{color:inherit;}
+.bc-left-pos :is(.ews-bcell-lbl,.ews-bcell-ic){color:#116b33;}
+html.dark .bc-spent .ews-bcell-ic{color:#f0a08c;}
+
+/* The time line. With little room its rows hang on a line from top to bottom, and today is a row. */
+.tl-box{container-type:inline-size;}
+.tl{--lead:44px;--pad:8px;--ground:var(--surface);--tl-now:#F0B323;--tl-mark:var(--border);--tl-goal:var(--goal);--goal:color-mix(in srgb,var(--ev,#003057) var(--goal-mix,100%),#fff);}
+html.dark .tl{--goal-mix:55%;}
+.tl-run{--lead:52px;}
+.tl-scale,.tl-rail{display:none;}
+.tl-row,.tl-now{display:grid;grid-template-columns:var(--lead) minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:var(--pad) 6px;}
+.tl-row{border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.tl-lead{position:relative;grid-row:1/3;display:flex;align-items:center;justify-content:center;align-self:stretch;}
+.tl-lead::before{content:'';position:absolute;top:calc(0px - var(--pad));bottom:calc(0px - var(--pad));left:calc(50% - 1px);width:2px;background:var(--border);}
+.tl-scale+* .tl-lead::before{top:50%;}
+.tl>:last-child .tl-lead::before{bottom:50%;}
+.tl-free~.tl-row .tl-lead::before{content:none;}
+.tl-lead>*{position:relative;}
+.tl-lead>.ev-ring{border-radius:50%;background:var(--ground);}
+.tl-lead .ov-dl-who+.ov-dl-who{margin-left:-6px;box-shadow:0 0 0 2px var(--ground);}
+.tl-spot{width:14px;height:14px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px var(--ground);}
+.tl-hub .tl-row>.tl-lead:not([style]){color:var(--navy-ink);}
+.tl-name{grid-column:2/4;align-self:end;font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;}
+.tl-name s{color:var(--muted);}
+.tl-when{grid-column:2;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;}
+.tl-when b{font-weight:600;}
+.tl-when span{margin-left:6px;font-weight:700;}
+.tl-when .od{color:var(--danger);}
+.tl-end{display:flex;justify-content:flex-end;}
+.tl-row .ev-chip-del{position:static;}
+.tl-now{--pad:4px;color:var(--text);font-size:13.5px;}
+.tl-now .tl-lead{grid-row:auto;color:var(--tl-now);}
+.tl-now>:last-child{grid-column:2/4;display:flex;align-items:center;gap:6px;}
+.tl-now>:last-child::after{content:'';flex:1;height:2px;margin-left:4px;border-radius:2px;background:linear-gradient(90deg,var(--tl-now),transparent);}
+.tl-goal{--ground:color-mix(in srgb,var(--goal) 13%,var(--surface));background:var(--ground);}
+.tl-goal .tl-lead>i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ev);color:#fff;font-size:18px;}
+.tl-goal :is(.tl-name,.tl-when b){font-weight:700;color:var(--text);}
+.tl-free{padding:14px 6px 4px;color:var(--muted);font-size:13px;font-weight:700;}
+@media(hover:hover) and (pointer:fine){.tl-row:not(.tl-goal):hover{--ground:var(--row);background:var(--ground);}}
+
+/* With more room every row has its place on a scale of days. */
+@container (min-width:620px){
+  .tl{--cols:var(--lead) minmax(0,1fr) minmax(0,2.3fr) var(--when) var(--end);--when:166px;--end:32px;}
+  .tl-run{--cols:var(--lead) minmax(0,1.35fr) minmax(0,2fr) var(--when) var(--end);--when:158px;--end:104px;}
+  .tl-scale,.tl-row{display:grid;grid-template-columns:var(--cols);gap:0 14px;padding:0 6px;}
+  .tl-row{min-height:54px;}
+  .tl-now,.tl-lead::before{display:none;}
+  .tl-lead,.tl-end{grid-row:1;}
+  .tl-end{grid-column:5;}
+  .tl-name,.tl-when{grid-column:2;align-self:center;padding-block:6px;}
+  .tl-when,.tl-run .tl-end{padding-left:8px;} /* clear of a dot at the end of the scale */
+  .tl-when{grid-column:4;}
+  .tl-axis{position:relative;grid-column:3;height:26px;color:var(--muted);font-size:13px;line-height:20px;}
+  .tl-axis>*{position:absolute;top:0;transform:translateX(-50%);font-style:normal;white-space:nowrap;}
+  .tl-axis :is(b,em){color:var(--text);font-weight:700;}
+  .tl-rail{position:relative;display:block;grid-column:3;grid-row:1;align-self:stretch;color:var(--tone,var(--navy-ink));background:var(--tl-lines);}
+  .tl-free~.tl-row .tl-rail{background:none;}
+  .tl-goal .tl-rail{color:var(--goal);}
+  .tl-bar{position:absolute;top:50%;height:8px;margin-top:-4px;border-radius:4px;transform-origin:0 50%;
+    background:linear-gradient(90deg,color-mix(in srgb,currentColor 20%,transparent),color-mix(in srgb,currentColor 80%,transparent));}
+  .tl-back{transform-origin:100% 50%;transform:none;background:linear-gradient(270deg,color-mix(in srgb,currentColor 20%,transparent),color-mix(in srgb,currentColor 80%,transparent));}
+  .tl-dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px var(--ground);}
+}
+/* On a tablet the state of a task stands under its date, and every second day has its name. */
+@container (min-width:620px) and (max-width:859px){
+  .tl-run{--cols:var(--lead) minmax(0,1.2fr) minmax(0,2fr) 136px;}
+  .tl-run .tl-row{grid-template-rows:auto auto;min-height:66px;row-gap:3px;}
+  .tl-run :is(.tl-lead,.tl-name,.tl-rail){grid-row:1/3;}
+  .tl-run .tl-when{grid-row:1;align-self:end;}
+  .tl-run .tl-end{grid-area:2/4;align-self:start;justify-content:flex-start;}
+  .tl-run .tl-goal .tl-when{grid-row:1/3;align-self:center;}
+  .tl-run .tl-axis span:nth-of-type(even){display:none;}
+}
+.tl-row[data-tone="pending"]{--tone:var(--st-pending);}
+.tl-row[data-tone="in-progress"]{--tone:var(--st-progress);}
+.tl-row[data-tone="waiting"]{--tone:var(--st-waiting);}
+.tl-row[data-tone="on-hold"]{--tone:var(--st-hold);}
+.tl-row[data-tone="done"]{--tone:var(--st-done);}
+.tl-row[data-tone="canceled"]{--tone:color-mix(in srgb,var(--muted) 55%,var(--surface));}
+.tl-row[data-tone="late"]{--tone:var(--st-overdue);}
+
+/* Opened, the bars grow out of today; drawn again, they are simply there. */
+@keyframes tl-grow{from{transform:scaleX(0);}}
+@keyframes tl-pop{from{transform:scale(0);}}
+@media(prefers-reduced-motion:no-preference){
+  .tl-enter .tl-bar{animation:tl-grow var(--m-fill) var(--m-enter) backwards;}
+  .tl-enter .tl-dot{animation:tl-pop var(--m-large) var(--m-spring) var(--m-move) backwards;}
 }

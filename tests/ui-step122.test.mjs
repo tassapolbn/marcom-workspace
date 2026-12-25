@@ -18,7 +18,7 @@ const parts = value => { let depth = 0, list = ['']; for (const x of value) { de
 
 /* Boss's tab is open; Dew's is there but hidden. As in the app, a hidden tab still has its places
    (step 120); a page that is put away (class "away") has none. */
-function page({ reduced = false, open = 'boss' } = {}) {
+function page({ reduced = false, open = 'boss', events = false } = {}) {
   const timers = [], writes = [], toasts = [], errors = [], drawn = [], tasks = { boss: [], dew: [] };
   let clock = 5000, next = 0;
   const dom = miniDom({ layout(el) {
@@ -37,13 +37,14 @@ function page({ reduced = false, open = 'boss' } = {}) {
     daysUntil: day => (Date.parse(day) - Date.parse('2026-12-25')) / 864e5, fmtDate: day => 'on ' + day, fmtDue: () => 'soon', loadedOf: () => true, skeletonHTML: () => '',
     dueSortValue: t => t.dueDate, isAutoArchived: () => false, eventsOf: () => [], evOkClr: () => false, isEventTask: () => false, taskAssignees: () => [], memberName: w => w, esc: x => x, nmW: w => w,
     escHtml: text => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), safeUrl: url => url, isUrl: () => false,
-    evRedrawCards(w) { drawn.push(w); h.draw(w); }, statusSelectHTML: (w, t) => '<select>' + t.status + '</select>', designSelectHTML: () => '<select>Design</select>', moveSelectHTML: () => '',
+    /* In the app the pages of the events follow every board a moment later (drawEventsSoon, step 127). */
+    evRedrawCards(w) { drawn.push(w); h.draw(w); if (events) c.setTimeout(() => c.evwsRefresh('boss'), 0); }, statusSelectHTML: (w, t) => '<select>' + t.status + '</select>', designSelectHTML: () => '<select>Design</select>', moveSelectHTML: () => '',
     WS: ['boss', 'dew'], ST: { boss: { open: true, tab: 'tasks' }, dew: { open: false } }, updateGtHint() {},
     renderPanel(w) { document.getElementById(w + '-sub-events').innerHTML = c.sharedKanbanHTML(h.event(), w); } });
   c.window = c;
   vm.runInContext(motion + between('function myBoardKey(', 'function refOf(') + between('function isSoon(', '\n}') + '\n}\n' + between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS=')
     + between('function evLabelHTML(', '/* The board is rebuilt') + between('var __boardArgs=', 'function isUrl(') + between('function oCardExtra(', 'function dewCardExtra(') + between('function dewCardExtra(', '\n}') + '\n}\n'
-    + between('  function sharedKanbanHTML(', '  window.evwsColDrop=') + between('  window.evwsRefresh=', '  /* Step 121: the cards of an event')
+    + between('  function sharedKanbanHTML(', '  window.evwsColDrop=') + between('  var FIELD=', '  /* Step 121: the cards of an event')
     + 'var EWS_GLIDE=Object.assign({},BOARD_GLIDE,' + between('  var EWS_GLIDE=', '  });').split('BOARD_GLIDE,')[1] + '  });', c);
   const h = { c, dom, document, tasks, writes, toasts, errors, drawn, timers, said: [], refuse: false,
     put(w, id, status, more) { tasks[w].push({ id, topic: 'Task ' + id, status, dueDate: '2026-12-20', priority: 'medium', ...more }); return h; },
@@ -165,7 +166,7 @@ test('a job shared by two people: only the board where it was ticked waits and p
 
 test('the board of an event waits and plays too, also when the job belongs to somebody else', () => {
   for (const owner of ['boss', 'dew']) {
-    const h = page().put(owner, 'e', 'pending', { eventId: 'fair' }).put('boss', 'other', 'waiting', { eventId: 'fair' }).draw('boss').draw('dew');
+    const h = page({ events: true }).put(owner, 'e', 'pending', { eventId: 'fair' }).put('boss', 'other', 'waiting', { eventId: 'fair' }).draw('boss').draw('dew');
     const panel = h.document.getElementById('boss-sub-events'), there = () => panel.querySelectorAll('.task-card').filter(card => card.dataset.id === 'e' && !card.closest('.m-leaving'))[0];
     h.document.getElementById('boss-list').className = 'away'; /* the list of all tasks is another page of the tab */
     h.c.evwsRefresh('boss'); h.tick('e', owner);
@@ -173,7 +174,7 @@ test('the board of an event waits and plays too, also when the job belongs to so
     h.wait(130).answer(); h.c.evwsRefresh('boss');
     assert.equal(there().closest('.kb-col').dataset.status, 'pending'); assert.equal(there().getAttribute('style'), 'min-height:168px');
     assert.equal(there().querySelector('.m-done').style['--m-since'], '130ms');
-    h.wait(1300); if (owner === 'boss') h.c.evwsRefresh('boss'); /* redrawn with the person's own tab in the app */
+    h.wait(1300);
     assert.equal(there().closest('.kb-col').dataset.status, 'done', owner + ': it moves when the wait is over');
     assert.deepEqual(h.drawn, [owner]); assert.equal(h.left(), 0);
   }

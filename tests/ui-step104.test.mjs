@@ -12,7 +12,7 @@ function source(start,end){
   return html.slice(a,b);
 }
 const handlers=source('var _taskDrag=','function taskCardClick(');
-const eventDrop=source('  window.evwsColDrop=function(','  function wsHTML(');
+const eventDrop=source('  window.evwsColDrop=function(','  function wsBodyHTML(');
 
 function board(){
   const columns=[],children=[],changes=[];

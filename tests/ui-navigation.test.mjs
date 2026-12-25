@@ -34,7 +34,7 @@ function fixture() {
       addEventListener() {},
     },
     window: { matchMedia: () => ({ matches: false }), CSS: { supports: () => true }, addEventListener() {} },
-    CSS: { supports: () => true }, requestAnimationFrame: run => run(),
+    CSS: { supports: () => true }, requestAnimationFrame: run => run(), drawStaleEvents() {},
   });
   vm.runInContext(navigation, context);
   return { context, tabs, panels, body };

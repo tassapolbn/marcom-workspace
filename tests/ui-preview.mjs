@@ -92,6 +92,7 @@ function fixtureBootstrap() {
      Without them the checks never see an event's chosen colours (step 44). */
   [['teacher-day', 'Teacher Day', 4, '#e6a417', '#16202e'], ['sports-day', 'Sports Day', 21, '#d6336c', '#ffffff'],
     ['book-week', 'Book Week', 25, '#0d9488', ''], ['alumni-reunion', 'Alumni Reunion', 42, '#556b2f', '#fdf3da'],
+    ['halloween', 'Halloween Fair', -55, '#e6a417', ''],
   ].forEach(([id, name, offset, color, textColor]) => docs.set('school_events/' + id,
     { title: name, name, date: date(offset), category: 'School Event', color, textColor, notes: 'Synthetic visual QA event' }));
   /* Two of Boss's tasks linked to coloured events, so their labels are checked too. */

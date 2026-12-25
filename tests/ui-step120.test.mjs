@@ -32,7 +32,8 @@ function page({ keeps = true, active = 'boss', hiddenTabs = [] } = {}) {
     querySelectorAll: s => s === '.tab-btn' ? tabs : s === '.tab-panel' ? panels : s === '.tab-panel.kept' ? panels.filter(p => p.classList.contains('kept'))
       : s === '.tab-panel:not(.active)' ? panels.filter(p => !p.classList.contains('active')) : assert.fail(s) };
   const c = vm.createContext({ window, document, CSS: window.CSS, requestAnimationFrame: f => f(), clearTimeout: i => { timers[i - 1] = null; }, setTimeout: (f, ms) => timers.push({ f, ms }),
-    MutationObserver: class { constructor(f) { this.f = f; observers.push(this); this.seen = []; } observe(el, opts) { this.seen.push([el.id, opts]); } } });
+    MutationObserver: class { constructor(f) { this.f = f; observers.push(this); this.seen = []; } observe(el, opts) { this.seen.push([el.id, opts]); } takeRecords() { log.push('its own changes do not count'); } },
+    drawStaleEvents: w => log.push('events ' + w) });
   vm.runInContext(script, c);
   const waiting = () => timers.filter(Boolean);
   return { c, log, panels, tabs, modal, body, window, observers, on, idles, waiting,
@@ -62,10 +63,10 @@ test('hidden tabs are made ready one at a time, only in quiet moments, and only 
   const p = page({ hiddenTabs: ['tab-junior'] }); p.on.window.load();
   assert.deepEqual(p.waiting().map(t => t.ms), [500]); assert.deepEqual(p.kept(), []);
   p.run(); assert.deepEqual(p.kept(), [], 'nothing before the browser says it is idle');
-  p.idle(); assert.deepEqual(p.kept(), ['overview']); assert.deepEqual(p.log, ['size panel-overview'], 'asking for a size works the tab out');
-  p.c.switchTab('dew'); const at = p.log.length;
+  p.idle(); assert.deepEqual(p.kept(), ['overview']); assert.deepEqual(p.log, ['events overview', 'size panel-overview', 'its own changes do not count'], 'its events are brought up to date (step 127), and asking for a size works the tab out');
+  p.c.switchTab('dew'); assert.equal(p.log.at(-1), 'events dew', 'a tab that is opened before that is brought up to date too'); const at = p.log.length;
   while (p.idle());
-  assert.deepEqual(p.log.slice(at), ['size panel-o'], 'the tab just opened is skipped, and so is one without a button');
+  assert.deepEqual(p.log.slice(at).filter(x => /^size/.test(x)), ['size panel-o'], 'the tab just opened is skipped, and so is one without a button');
   assert.ok(!p.kept().includes('junior') && !p.kept().includes('dew'));
 });
 

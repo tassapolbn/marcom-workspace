@@ -40,14 +40,14 @@ test('step 102 defines shared values once, with dark and small-screen overrides'
 test('every requested surface shares the card border, corner and shadow',()=>{
   const surface=rules(shared).find(r=>r.selector.startsWith('#panel-overview .ov-card,'));
   for(const selector of ['#ov-ann-card','#ov-team','#panel-overview .ov-more','.tab-panel .member-head',
-    '.tab-panel .myday','.tab-panel .evhub','html body .tab-panel .two-col>.side-col',
+    '.tab-panel .myday','html body .tab-panel .two-col>.side-col',
     '[id$="-sub-events"]','[id$="-sub-links"]','[id$="-sub-notes"]','[id$="-sub-sop"]',
     '.evc-card','.ews-head','.ews-card','.link-card','.note-card'])assert.ok(surface.selector.includes(selector),selector);
   assert.deepEqual(declarations(surface.body),{
     'border-radius':'var(--hs-radius-card)','border':'1px solid var(--border)','box-shadow':'var(--hs-shadow-card)'
   });
   assert.match(shared,/\.tab-panel \.member-head\{background:var\(--surface\);background-image:none;/);
-  assert.match(shared,/\.tab-panel \.evhub-head\{background:transparent;background-image:none;/);
+  assert.ok(!surface.selector.includes('.evhub'),'the Event Hub stands on the page itself (step 127)');
 });
 
 test('older source layers cannot restore card corners, shadows, rails or tinted headers',()=>{
@@ -66,7 +66,7 @@ test('older source layers cannot restore card corners, shadows, rails or tinted 
 
 test('task and event tiles and floating surfaces use their shared values',()=>{
   assert.equal(rule('.task-card'),'border-radius:var(--hs-radius-tile);box-shadow:var(--hs-shadow-tile);');
-  assert.equal(rule('.ev-chip'),'border-radius:var(--hs-radius-tile);');
+  assert.match(css.slice(css.indexOf('/* Step 127:')),/\n\.ev-chip\{[^}]*border-radius:var\(--hs-radius-tile\);/);
   assert.equal(rule('.modal,.confirm-box,.cmdk-box'),'border-radius:var(--hs-radius-card);box-shadow:var(--hs-shadow-float);');
   assert.equal(rule('.ui-menu,.tc-pop,.tcp-pop,#uxp-bell-panel,#uxp-more-panel'),'border-radius:var(--hs-radius-tile);box-shadow:var(--hs-shadow-float);');
   assert.doesNotMatch(rule('.task-card'),/border:/,'tile borders keep their existing meaning');
@@ -74,9 +74,7 @@ test('task and event tiles and floating surfaces use their shared values',()=>{
 
 test('card padding and gaps use the same responsive rhythm without changing the working grids',()=>{
   assert.equal(rule('#panel-overview .ov-card,#ov-team'),'padding:16px var(--hs-pad-card) 20px;');
-  assert.equal(rule('.tab-panel .evhub-head'),'background:transparent;background-image:none;');
-  assert.match(shared,/\.tab-panel \.evhub-head\{padding:16px var\(--hs-pad-card\) 12px;\}/);
-  assert.equal(rule('.tab-panel .evhub-body'),'padding:16px var(--hs-pad-card) 20px;');
+  assert.match(css,/\.ev-timeline\{padding:12px var\(--hs-pad-card\) 14px;\}/);
   assert.match(rule('.tab-panel .member-head'),/padding:16px var\(--hs-pad-card\)/);
   assert.match(rule('.tab-panel .myday'),/padding:16px var\(--hs-pad-card\);margin-bottom:var\(--hs-gap\)/);
   assert.equal(rule('.tab-panel .two-col,#panel-overview .ov-grid'),'gap:var(--hs-gap);');

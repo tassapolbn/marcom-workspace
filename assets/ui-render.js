@@ -2,12 +2,21 @@
 (function(root){
   'use strict';
   var rendered = new WeakMap();
-  /* glide: what travels when the list changes, see glide in assets/ui-motion.js (step 121). */
+  /* glide: what travels when the list changes, see glide in assets/ui-motion.js (step 121).
+     A row that is pushed along sideways, named by its data-keep, stays where it was, and the keyboard
+     stays on its button, known by what it does (step 127). */
   function setHTML(element, html, glide){
     if(!element || rendered.get(element) === html)return false;
+    function rows(run){if(element.querySelectorAll)Array.prototype.forEach.call(element.querySelectorAll('[data-keep]'), run);}
     function draw(){
+      var at = {}, on = root.document && root.document.activeElement, does;
+      if(on && on !== element && element.contains(on) && on.matches(':focus-visible'))does = on.getAttribute('onclick');
+      rows(function(row){at[row.dataset.keep] = row.scrollLeft;});
       element.innerHTML = html;
       rendered.set(element, html);
+      rows(function(row){if(at[row.dataset.keep])row.scrollLeft = at[row.dataset.keep];});
+      on = does && Array.prototype.find.call(element.querySelectorAll('[onclick]'), function(el){return el.getAttribute('onclick') === does;});
+      if(on)on.focus({preventScroll:true});
     }
     if(glide && root.MarcomMotion)root.MarcomMotion.glide(element, draw, glide);
     else draw();

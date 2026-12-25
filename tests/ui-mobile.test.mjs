@@ -52,7 +52,6 @@ test('phones get finger-sized buttons and no text under 11px',()=>{
   const shared=css.split('/* Step 103:')[1];
   assert.match(shared,/@media\(max-width:600px\),\(pointer:coarse\)/);
   assert.match(shared,/select:is\(\.tcard-sel,\.tcard-move\)\{min-height:44px;/);
-  assert.match(phone,/\.ev-chip>\.ev-chip-del\{width:32px;height:32px;/);
-  assert.match(phone,/\.ev-chip-date,\.ev-chip-name\{padding-right:34px;\}/,'chip text leaves room for the bigger delete button');
-  assert.match(phone,/:is\(\.ev-chip-date,\.meet-label,\.ov-pri[^{]*\{font-size:11px!important;\}/);
+  assert.match(phone,/:is\(\.ev-chip,\.tl-row\) \.ev-chip-del\{width:32px;height:32px;\}/);
+  assert.match(phone,/:is\(\.meet-label,\.ov-pri[^{]*\{font-size:11px!important;\}/);
 });

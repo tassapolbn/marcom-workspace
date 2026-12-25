@@ -14,7 +14,7 @@ export const between = (from, to) => {
 };
 const line = start => { const at = html.indexOf('\n' + start) + 1; assert.ok(at, start); return html.slice(at, html.indexOf('\n', at + 1) + 1); };
 const code = [line('const MSHORT='), line('const SC={').trimEnd() + between("\n  'pending':{l:'Pending'", '\n};') + '\n};\n', between('function fmtDate(d){', '\n}') + '\n}\n',
-  line('function daysUntil('), line('function todayStr('), line('function escHtml('), between('function ringHTML(', '\n}') + '\n}\n',
+  between('function fmtNear(d){', '\n}') + '\n}\n', line('function daysUntil('), line('function todayStr('), line('function escHtml('), between('function whoHTML(', '/* What is finished, as a ring'),
   between('var __migCache=', '/* Every write goes through here'),
   between('  var MEM=(typeof MEMBERS', '  /* ---------- shell ---------- */'),
   between('  /* ---------- availability ---------- */', '  /* ---------- master calendar ---------- */'),
@@ -26,7 +26,7 @@ export const people = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
 export function overview({ own = {}, shared = [], names = people, sick = {}, lieu = {}, lieuText, calendar = {}, meetings = {}, layout, moving = false } = {}) {
   const clock = { now: '2026-12-25T11:30:00' };
   class Clock extends Date { constructor(...given) { super(...(given.length ? given : [clock.now])); } static now() { return new Clock().getTime(); } }
-  const date = n => { const d = new Date('2026-12-25T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const date = n => new Date(Date.UTC(2026, 11, 25 + n)).toISOString().slice(0, 10);
   let id = 0;
   const task = t => ({ id: 't' + ++id, status: 'pending', topic: 'Task ' + id, ...t, dueDate: typeof t.due === 'number' ? date(t.due) : t.due || '',
     ...(t.done === undefined ? {} : { status: 'done', doneAt: new Clock().getTime() - t.done * 86400000 }) });
@@ -36,7 +36,7 @@ export function overview({ own = {}, shared = [], names = people, sick = {}, lie
     + '<section class="ov-team" id="ov-team"><span id="team-sum"></span><span id="ov-team-next"></span><div id="team-list"></div></section></div></div>';
   /* As in a browser: only what is asked for, and nothing has the focus when what had it is gone. */
   const c = vm.createContext({ document, Date: Clock, console, bossTasks: [], DATA: { dew: { tasks: [] }, o: { tasks: [] }, junior: { tasks: [] } }, eventTasks: [],
-    memberName: w => names[w], isAutoArchived: t => !!t.archived || t.done > 7, evTagHTML: label => '<span class="mb mb-event">' + label + '</span>',
+    memberName: w => names[w], tabLabel: w => names[w], isAutoArchived: t => !!t.archived || t.done > 7, evTagHTML: label => '<span class="mb mb-event">' + label + '</span>',
     sickOf: w => sick[w] || [], lieuOf: w => lieu[w] || [], avlState: w => calendar[w] || { cls: '', txt: 'Calendar not connected' }, ...(lieuText ? { LIEU_balanceText: lieuText } : {}),
     gcalData: Object.fromEntries(Object.entries(meetings).map(([w, list]) => [w, { list }])),
     innerWidth: 1200, innerHeight: 800, matchMedia: () => ({ matches: false }), setTimeout() {}, clearTimeout() {},

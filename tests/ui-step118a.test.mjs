@@ -41,9 +41,8 @@ test('letters on an event are the chosen light shade, otherwise white', () => {
     ['#f0b323', '#ffffff'], ['', '#ffffff'], [undefined, '#ffffff'], ['red', '#ffffff'], ['#fff', '#ffffff']]) assert.equal(evLetters(given), wanted, String(given));
 });
 
-test('tiles, the form preview and the event day all have light letters that read; the label on a card is pale', () => {
+test('tiles and the form preview have light letters that read; the label on a card is pale', () => {
   const c = app();
-  const day = between("var _ec=(ev.color&&", "h+='<div class=\"ews-tl-eventday\"'");
   for (const color of colours) for (const textColor of saved) {
     const where = color + ' with ' + textColor, tile = c.evTileColours({ color, textColor });
     readsLight('background:' + tile.fill + ';color:' + tile.text, 'tile ' + where);
@@ -53,8 +52,6 @@ test('tiles, the form preview and the event day all have light letters that read
     assert.match(label, /^<span class="mb mb-event mb-event-tint" style="background:rgba\([\d,]+,0\.14\);--evc-ink:#[0-9a-f]{6};--evc-ink-d:#[0-9a-f]{6};">/, 'label ' + where);
     c.renderEvColorRow(color); c.renderEvTColorRow(textColor);
     readsLight(c.el('ev-preview').innerHTML, 'preview ' + where);
-    c.ev = { color, textColor };
-    readsLight(vm.runInContext('(function(){' + day + 'return _eds;})()', c), 'event day ' + where);
   }
 });
 

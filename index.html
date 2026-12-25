@@ -638,7 +638,7 @@ html.dark .cob-close{background:rgba(255,255,255,0.08);}
 .meet-card.none .meet-ico{background:var(--gray-light);color:var(--muted);}
 
 /* ===== EVENT HUB ===== */
-.evhub{background:var(--surface);margin-bottom:var(--hs-gap);overflow:hidden;}
+.evhub{margin-bottom:var(--hs-gap);}
 .evhub-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 
 .evhub-title{display:flex;align-items:center;gap:8px;letter-spacing:-0.2px;}
@@ -647,42 +647,12 @@ html.dark .cob-close{background:rgba(255,255,255,0.08);}
 .evhub-btn{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;font-family:inherit;transition:var(--m-ctl);}
 
 .evhub-btn.icon-only{width:30px;}
-.evhub-body{padding:16px var(--hs-pad-card) 20px;}
 .evhub.collapsed .evhub-body{display:none;}
-.ev-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;cursor:pointer;transition:background-color var(--m-small) var(--m-enter),transform var(--m-small) var(--m-enter);margin-bottom:8px;border:1px solid var(--border);}
-.ev-item:last-child{margin-bottom:0;}
-.ev-item:hover{background:var(--gray-light);transform:translateX(2px);}
-.ev-bar{width:4px;align-self:stretch;border-radius:99px;flex-shrink:0;min-height:40px;}
-.ev-main{flex:1;min-width:0;}
-.ev-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ev-meta{font-size:11.5px;color:var(--muted);margin-top:2px;display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
-.ev-cat{font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--navy-light);color:var(--navy-ink);text-transform:uppercase;letter-spacing:0.3px;}
-.ev-count{text-align:right;flex-shrink:0;}
-.ev-count-num{font-size:20px;font-weight:800;line-height:1;letter-spacing:-0.5px;}
-.ev-count-lbl{font-size:9.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.3px;margin-top:2px;}
-.ev-prog{height:5px;border-radius:99px;background:var(--gray-light);margin-top:8px;overflow:hidden;}
-.ev-prog-fill{height:100%;border-radius:99px;transition:width var(--m-fill) var(--m-enter);}
-.evu-green{color:var(--green);} .evb-green{background:var(--green);}
-.evu-amber{color:var(--amber);} .evb-amber{background:var(--amber);}
-.evu-red{color:var(--danger);} .evb-red{background:var(--danger);}
-.evu-grey{color:var(--muted);} .evb-grey{background:var(--gray-mid);}
+.evu-amber{color:var(--amber);}
+.evu-grey{color:var(--muted);}
 .ev-empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 10px;line-height:1.5;}
 .ev-empty i{font-size:34px;display:block;margin-bottom:10px;opacity:0.35;}
-.ev-timeline{position:relative;padding-left:26px;}
-.ev-timeline::before{content:'';position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--border);}
-.ev-tl-item{position:relative;padding:0 0 17px 4px;cursor:pointer;}
-.ev-tl-item:last-child{padding-bottom:0;}
-.ev-tl-dot{position:absolute;left:-22px;top:3px;width:13px;height:13px;border-radius:50%;background:currentColor;border:3px solid var(--surface);box-shadow:0 0 0 2px currentColor;}
-.ev-tl-date{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.3px;}
-.ev-tl-name{font-size:13.5px;font-weight:700;margin-top:2px;}
-.ev-tl-cd{font-size:11.5px;font-weight:700;margin-top:1px;}
 .ev-skel{height:62px;border-radius:12px;margin-bottom:8px;background:linear-gradient(90deg,var(--gray-light) 25%,var(--border) 37%,var(--gray-light) 63%);background-size:400% 100%;animation:skel 1.3s ease infinite;}
-.ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
-.ev-chip{padding:10px 11px;cursor:pointer;transition:transform var(--m-small) var(--m-enter),box-shadow var(--m-small) var(--m-enter);min-height:90px;display:flex;flex-direction:column;}
-.ev-chip:hover{transform:translateY(-2px);}
-.ev-chip-date{font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;}
-.ev-chip-name{font-size:12.5px;font-weight:700;line-height:1.3;margin-top:4px;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.ev-chip-cd{font-size:11.5px;font-weight:800;margin-top:7px;}
 
 /* ===== WEATHER ===== */
 .wx-widget{border-left:3px solid #2563eb;}
@@ -1735,7 +1705,7 @@ function renderMember(who){
   renderLieu(who);
   if(who==='o')renderOWidgets();
   if(who==='dew')renderDewWidgets();
-  if(who==='junior'&&window.evwsRefresh)try{evwsRefresh('junior');}catch(e){}
+  drawEventsSoon();
 }
 let bossLoaded=false,bestLoaded=false,eventsLoaded=false;
 let linkModalState={who:'boss',editId:null};
@@ -2081,7 +2051,7 @@ try{
   bossNotesRef.orderBy('createdAt','desc').onSnapshot(s=>{bossNotes=s.docs.map(d=>({id:d.id,...d.data()}));renderNotes('boss');},e=>syncErr(e));
   bestNotesRef.orderBy('createdAt','desc').onSnapshot(s=>{bestNotes=s.docs.map(d=>({id:d.id,...d.data()}));renderNotes('best');},e=>syncErr(e));
   sickRef.orderBy('date','desc').onSnapshot(s=>{sickLeave=s.docs.map(d=>({id:d.id,...d.data()}));renderSickWidget('boss');renderCalendar(bossTasks,'boss');},e=>syncErr(e));
-  eventsRef.onSnapshot(s=>{schoolEvents=s.docs.map(d=>({id:d.id,...d.data()}));eventsLoaded=true;renderEvHub('boss');renderEvHub('junior');evRedrawCards();},e=>syncErr(e));
+  eventsRef.onSnapshot(s=>{schoolEvents=s.docs.map(d=>({id:d.id,...d.data()}));eventsLoaded=true;renderAllEvHubs();evRedrawCards();},e=>syncErr(e));
   // Department members (Dew, O, Junior): own task/link/note collections
   Object.keys(DATA).forEach(k=>{
     DATA[k].ref=db.collection(k+'_tasks');
@@ -2093,7 +2063,7 @@ try{
     DATA[k].ref.orderBy('createdAt','desc').onSnapshot(s=>{DATA[k].tasks=s.docs.map(d=>({id:d.id,__src:'own',...d.data()}));DATA[k].loaded=true;reconcileDoneAt(k);renderMember(k);},e=>syncErr(e));
     DATA[k].linksRef.orderBy('createdAt','asc').onSnapshot(s=>{DATA[k].links=s.docs.map(d=>({id:d.id,...d.data()}));renderLinks(k);},e=>syncErr(e));
     DATA[k].notesRef.orderBy('createdAt','desc').onSnapshot(s=>{DATA[k].notes=s.docs.map(d=>({id:d.id,...d.data()}));renderNotes(k);},e=>syncErr(e));
-    DATA[k].eventsRef.onSnapshot(s=>{DATA[k].events=s.docs.map(d=>({id:d.id,...d.data()}));DATA[k].eventsLoaded=true;renderEvHub(k);evRedrawCards(k);},e=>syncErr(e));
+    DATA[k].eventsRef.onSnapshot(s=>{DATA[k].events=s.docs.map(d=>({id:d.id,...d.data()}));DATA[k].eventsLoaded=true;renderAllEvHubs();evRedrawCards(k);},e=>syncErr(e));
     DATA[k].sickRef.orderBy('date','desc').onSnapshot(s=>{DATA[k].sick=s.docs.map(d=>({id:d.id,...d.data()}));renderSickWidget(k);renderCalendar(DATA[k].tasks,k);},e=>syncErr(e));
     DATA[k].lieuRef.orderBy('date','desc').onSnapshot(s=>{DATA[k].lieu=s.docs.map(d=>({id:d.id,...d.data()}));renderLieu(k);},e=>syncErr(e));
   });
@@ -2211,7 +2181,7 @@ initSalary();
    ready one at a time when nothing else is going on. So a tab opens without being drawn from
    nothing. Where the browser cannot keep a drawing, tabs are hidden the way they always were. */
 const KEEPS_TABS=!!(window.CSS&&CSS.supports&&CSS.supports('content-visibility','hidden'));
-let tabsTimer=0;
+let tabsTimer=0,tabsSeen=null;
 function tabsSoon(){if(!KEEPS_TABS)return;clearTimeout(tabsTimer);tabsTimer=setTimeout(tabsReady,500);}
 function tabsReady(){
   const idle=window.requestIdleCallback?f=>window.requestIdleCallback(f,{timeout:3000}):f=>setTimeout(f,80);
@@ -2221,7 +2191,11 @@ function tabsReady(){
   const next=()=>{
     const p=list.shift();if(!p)return;
     /* Asking for a size makes the browser work the hidden tab out now. Nothing to do costs nothing. */
-    if(!p.classList.contains('active')){p.classList.add('kept');if(p.firstElementChild)p.firstElementChild.getBoundingClientRect();}
+    if(!p.classList.contains('active')){
+      drawStaleEvents(p.id.replace('panel-',''));
+      p.classList.add('kept');if(p.firstElementChild)p.firstElementChild.getBoundingClientRect();
+      if(tabsSeen)tabsSeen.takeRecords(); /* its own drawing is no reason to make all tabs ready again */
+    }
     if(list.length)idle(next);
   };
   /* Letters that arrive after the page was drawn leave the browser one full pass over the page to do,
@@ -2238,8 +2212,8 @@ function tabsStale(){document.querySelectorAll('.tab-panel.kept').forEach(p=>p.c
 function watchTabs(){
   if(!KEEPS_TABS)return;
   if(typeof MutationObserver==='function'){
-    const seen=new MutationObserver(tabsSoon);
-    document.querySelectorAll('.tab-panel').forEach(p=>seen.observe(p,{childList:true,subtree:true}));
+    tabsSeen=new MutationObserver(tabsSoon);
+    document.querySelectorAll('.tab-panel').forEach(p=>tabsSeen.observe(p,{childList:true,subtree:true}));
   }
   let width=window.innerWidth;
   window.addEventListener('resize',()=>{if(window.innerWidth!==width){width=window.innerWidth;tabsStale();}});
@@ -2258,6 +2232,7 @@ function tintDialog(id){
 function switchTab(t){
   const panel=document.getElementById('panel-'+t),tab=document.getElementById('tab-'+t);
   if(!panel||!tab)return;
+  drawStaleEvents(t);
   /* Step 60: a tab opens at its top, not at the last tab's scroll position. */
   if(!panel.classList.contains('active')){try{window.scrollTo(0,0);}catch(e){}}
   document.querySelectorAll('.tab-panel').forEach(p=>{
@@ -2338,6 +2313,11 @@ function fmtDate(d){
   if(isNaN(x.getTime()))return '';
   const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return x.getDate()+' '+months[x.getMonth()]+(x.getFullYear()===new Date().getFullYear()?'':' '+x.getFullYear());
+}
+/* The year only when it says something: a date far away. */
+function fmtNear(d){
+  const days=daysUntil(d),text=fmtDate(d);
+  return Math.abs(days)>180?text:text.replace(/ \d{4}$/,'');
 }
 function fmtDue(d){
   const days=daysUntil(d);
@@ -3255,9 +3235,6 @@ function tcLinger(who,id,from){
     if(window.__tcLinger[k]!==rec)return;
     delete window.__tcLinger[k];
     evRedrawCards(who);
-    /* It may have waited on the board of an event in somebody else's tab. */
-    var open=document.querySelector('.tab-panel.active');
-    if(open&&open.id!=='panel-'+who&&window.evwsRefresh)evwsRefresh(open.id.replace('panel-',''));
   },TC_LINGER_MS);
 }
 /* Step 122: the job ticked last, and when. Its card starts at the press, and the card that takes its
@@ -4229,7 +4206,7 @@ function renderBoss(){
   renderList(all,'boss','boss-list','boss-empty',bossFilter);
   renderCalendar(all,'boss');
   renderWidgets(all,'boss');
-  if(window.evwsRefresh)try{evwsRefresh('boss');}catch(e){}
+  drawEventsSoon();
 }
 function renderBest(){
   if(!document.getElementById('bt-total'))return;
@@ -4935,37 +4912,46 @@ function openMeetingCal(){window.open('https://calendar.google.com/','_blank');}
 
 /* ===== EVENT HUB ===== */
 let evTimelineMode=false,evHubCollapsed=false,eventEditId=null,eventModalWho='boss';
-var evPastOpen={};
-function evCountdown(ev){const dt=new Date(ev.date+'T'+(ev.time||'23:59')+':00');return {ms:dt-new Date(),dt:dt};}
+var evPastOpen={},evAllOpen={};
+/* Step 127: one measure on every page: whole days by the calendar. 0 is the day itself, whatever the
+   hour, so an event is over when its day is. null without a date. */
+function evDays(ev){const d=daysUntil(ev.date);return typeof d==='number'&&!isNaN(d)?d:null;}
+function evOver(ev){const d=evDays(ev);return d!==null&&d<0;}
 /* One countdown scale on every tab (step 41): amber within a week, calm before
-   that, grey once it has passed. An event is never "overdue", so never red.
-   Whole days, as the label counts them, so "7 days" is amber everywhere. */
-function evUrgency(ms){if(ms<0)return 'grey';return Math.floor(ms/86400000)<=7?'amber':'calm';}
-function evCountLabel(ms){
-  if(ms<0)return {num:'Done',lbl:'Completed'};
-  const days=Math.floor(ms/86400000);
-  if(days>=1)return {num:days,lbl:days===1?'Day left':'Days left'};
-  const hrs=Math.floor(ms/3600000);
-  if(hrs>=1)return {num:hrs,lbl:hrs===1?'Hour left':'Hours left'};
-  return {num:Math.max(1,Math.floor(ms/60000)),lbl:'Min left'};
+   that, grey once it has passed. An event is never "overdue", so never red. */
+function evUrgency(days){return days===null||days>7?'calm':days<0?'grey':'amber';}
+function evShort(days){return days===null?'No date':days<0?'Done':days===0?'Today':days===1?'Tomorrow':days+' days';}
+function evDateLabel(ev){return fmtDate(ev.date)+(ev.time?' \u00b7 '+ev.time:'');}
+function evChipDate(ev){return fmtNear(ev.date)+(ev.time?' \u00b7 '+ev.time:'');}
+function evByTime(a,b){
+  const at=ev=>(ev.date||'9999')+'T'+(ev.time||'23:59'),x=at(a),y=at(b);
+  return x<y?-1:x>y?1:0;
 }
-function evProgress(ms){if(ms<0)return 100;const d=ms/86400000;return Math.max(3,Math.min(100,Math.round(100-(d/60*100))));}
-function evDateLabel(ev){
-  const d=new Date(ev.date+'T00:00:00');
-  let s=fmtDate(d);
-  if(ev.time)s+=' \u00b7 '+ev.time;
-  return s;
+function evSorted(who){return [...eventsOf(who)].sort(evByTime);}
+/* How much of each event's work is finished: the tasks its own page shows, each once. What is cancelled
+   is no work any more, so it counts only as linked. All events in one go. */
+function evWork(evs){
+  const out=Object.create(null),named=Object.create(null);
+  const plain=text=>String(text||'').trim().replace(/\s+/g,' ').toLowerCase();
+  evs.forEach(function(ev){
+    out[ev.id]={done:0,all:0,linked:0};
+    const name=plain(ev.name);
+    if(name)(named[name]=named[name]||[]).push(ev.id);
+  });
+  function add(id,t){
+    const work=out[id];if(!work)return;
+    work.linked++;
+    if(t.status!=='canceled')work.all++;
+    if(t.status==='done')work.done++;
+  }
+  MEMBER_ORDER.forEach(w=>(ownTasksOf(w)||[]).forEach(t=>add(t.eventId,t)));
+  /* A shared card also belongs to the event whose name it carries. */
+  eventTasks.forEach(function(t){
+    const label=plain(window.MarcomEventBoard?MarcomEventBoard.labelOf(t):(t.eventLabel||t.eventName));
+    new Set([t.eventId].concat(label&&named[label]||[])).forEach(id=>add(id,t));
+  });
+  return out;
 }
-function evChipDate(ev){return fmtDate(ev.date);}
-function evShort(ms){
-  if(ms<0)return 'Done';
-  const days=Math.floor(ms/86400000);
-  if(days>=1)return days+(days===1?' day':' days');
-  const hrs=Math.floor(ms/3600000);
-  if(hrs>=1)return hrs+(hrs===1?' hr':' hrs');
-  return Math.max(1,Math.floor(ms/60000))+' min';
-}
-function evSorted(who){return [...eventsOf(who)].sort((a,b)=>new Date(a.date+'T'+(a.time||'23:59'))-new Date(b.date+'T'+(b.time||'23:59')));}
 /* Step 99: one filled tile in both event lists, with readable text in either theme.
    Its letters are light and the colour is deepened only as far as they need (118a). */
 function evTileColours(ev){
@@ -4976,47 +4962,142 @@ function evTileColours(ev){
 function evTileKey(e){
   if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.currentTarget.click();}
 }
+/* The people something belongs to, as round marks in their colours: max of them, then "+2"; grey for nobody. */
+function whoHTML(people,max){
+  if(!people.length)return '<span class="ov-dl-who ov-dl-unowned" aria-hidden="true"><i class="ti ti-user-question"></i></span>';
+  return people.slice(0,max).map(function(w){
+    var name=tabLabel(w),ini=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase();
+    return '<span class="ov-dl-who" data-member="'+escHtml(w)+'" title="'+escHtml(name)+'" aria-hidden="true">'+escHtml(ini)+'</span>';
+  }).join('')+(people.length>max?'<span class="ov-dl-who ov-dl-extra" aria-hidden="true">+'+(people.length-max)+'</span>':'');
+}
 /* A ring that shows how much of something is done; key names it, so that it fills on from where it was. */
 function ringHTML(key,done,all){
   return '<svg class="mh-ring" viewBox="0 0 66 66" aria-hidden="true" style="--done:'+(all?+(done/all).toFixed(3):0)+'"><circle cx="33" cy="33" r="30"/><circle class="mh-part" data-ring="'+escHtml(key)+'" cx="33" cy="33" r="30"/></svg>';
 }
+/* What is finished, as a ring with 3/8 in it (from ten on only the first number), or a tick when it is all of
+   it. An event without tasks has none. */
+function evRingHTML(ev,work){
+  if(!work||!work.all)return '';
+  return '<div class="ev-ring" title="'+work.done+' of '+work.all+' tasks done">'+ringHTML('ev '+ev.id,work.done,work.all)
+    +'<span>'+(work.done===work.all?'<i class="ti ti-check" aria-hidden="true"></i>':work.done+(work.all<100&&work.done<10?'<small>/'+work.all+'</small>':''))+'</span></div>';
+}
+/* What a tile or a row of the time line says to somebody who does not see it. */
+function evSaid(ev,work){
+  return [ev.name||'Untitled',evChipDate(ev),evShort(evDays(ev))].join(', ')+(work&&work.all?'. '+work.done+' of '+work.all+' tasks done':'');
+}
+/* options.work is this event's part of evWork; options.action what a press does. */
 function evTileHTML(ev,who,options){
   options=options||{};
-  var cd=evCountdown(ev),colours=evTileColours(ev);
+  var days=evDays(ev),colours=evTileColours(ev),work=options.work||evWork([ev])[ev.id];
   var action=options.action||('evChipClick('+JSON.stringify(ev.id)+','+JSON.stringify(who)+')');
-  var label=options.days===undefined?evShort(cd.ms):options.days===0?'Today':options.days===1?'Tomorrow':options.days+' days';
-  var ink=' style="color:'+colours.text+';"';
-  return '<div class="ev-chip ev-chip-filled'+(cd.ms<0?' ev-chip-past':'')+'" style="background:'+colours.fill+';color:'+colours.text+';" role="button" tabindex="0" onkeydown="evTileKey(event)" onclick="'+escHtml(action)+'">'
-    +'<div class="ev-chip-date"'+ink+'>'+escHtml(evChipDate(ev))+'</div>'
-    +'<div class="ev-chip-name"'+ink+'>'+escHtml(ev.name||'Untitled')+'</div>'
-    +'<div class="ev-chip-cd"'+ink+'>'+label+'</div>'
+  return '<div class="ev-chip ev-chip-filled'+(evOver(ev)?' ev-chip-past':'')+'" data-ev="'+escHtml(ev.id)+'" style="--ev:'+colours.fill+';color:'+colours.text+';" role="button" tabindex="0" aria-label="'+escHtml(evSaid(ev,work))+'" onkeydown="evTileKey(event)" onclick="'+escHtml(action)+'">'
+    +'<div class="ev-chip-date">'+escHtml(evChipDate(ev))+'</div>'
+    +'<div class="ev-chip-name">'+escHtml(ev.name||'Untitled')+'</div>'
+    +'<div class="ev-chip-cd">'+(days>1?'<b>'+days+'</b> days':'<b class="ev-word">'+evShort(days)+'</b>')+'</div>'
+    +evRingHTML(ev,work)
     +evDeleteButtonHTML(ev,who)+'</div>';
 }
-function evHubHTML(evs,who){
-  var upcoming=[],past=[];
-  evs.forEach(function(ev){(evCountdown(ev).ms<0?past:upcoming).push(ev);});
-  upcoming.sort(function(a,b){return evCountdown(a).ms-evCountdown(b).ms;});
-  past.sort(function(a,b){return evCountdown(b).ms-evCountdown(a).ms;});
-  function chips(items){return items.map(function(ev){return evTileHTML(ev,who);}).join('');}
-  var html='';
-  if(evTimelineMode){
-    html='<div class="ev-timeline">';
-    upcoming.forEach(ev=>{
-      const cd=evCountdown(ev),u=evUrgency(cd.ms),c=evCountLabel(cd.ms);
-      html+='<div class="ev-tl-item" onclick="evChipClick('+escHtml(JSON.stringify(ev.id))+','+escHtml(JSON.stringify(who))+')">'
-        +'<div class="ev-tl-dot evu-'+u+'"'+(evOkClr(ev.color)?' style="color:'+ev.color+';"':'')+'></div>'
-        +'<div class="ev-tl-date">'+evDateLabel(ev)+'</div>'
-        +'<div'+evTextAttrs('ev-tl-name',ev.color)+'>'+escHtml(ev.name||'Untitled')+'</div>'
-        +'<div class="ev-tl-cd evu-'+u+'">'+(cd.ms<0?'Completed':c.num+' '+c.lbl)+'</div>'
-        +evDeleteButtonHTML(ev,who)+'</div>';
-    });
-    html+='</div>';
-  }else{
-    html='<div class="ev-grid-wrap"><div class="ev-grid">'+chips(upcoming)+'</div></div>';
+/* The tiles stand in rows that are as even as they can be: 5 of them where 4 fit stand 3 and 2, not 4 and
+   1. The style sheet knows how many fit and finds here how many a row gets then. Eight are shown, the
+   others wait behind a button; a phone has them all in one row to push along. key: whose list it is. */
+function evGridHTML(evs,key,tile){
+  var all=evs.length<=8||!key||evAllOpen[key],n=all?evs.length:8,more=evs.length-8;
+  var rows=[2,3,4,5,6].map(function(fit){return '--fit'+fit+':'+(Math.ceil(n/Math.ceil(n/fit))||1);}).join(';');
+  return '<div class="ev-grid-wrap"><div class="ev-grid'+(all?n>8?' ev-long':'':' ev-eight')+'" data-keep="'+(key||'past')+'" style="'+rows+'">'+evs.map(tile).join('')+'</div>'
+    +(all?'':'<button type="button" class="ev-more" onclick="evShowAll('+escHtml(JSON.stringify(key))+')">Show '+more+' more event'+(more===1?'':'s')+'</button>')+'</div>';
+}
+function evShowAll(key){
+  evAllOpen[key]=true;
+  if(key==='ov')renderOverview();else drawEvHub(key);
+  var box=document.getElementById(key==='ov'?'ov-countdown':key+'-evhub-body'),next=box&&box.querySelectorAll('.ev-grid>.ev-chip')[8];
+  if(next)next.focus({preventScroll:true});
+}
+
+/* ===== TIME LINE (step 127) =====
+   One drawing for the events of the hub and for the tasks of one event. Days are counted from today.
+   With room, every row has its place on a scale of days: a bar from today to its date (when it is late,
+   from its date to today), and one line for today through all of them. With less room the rows hang on a
+   line from top to bottom, and today is a row among them. The style sheet chooses. */
+/* Pure: the first and the last day of the scale. Today belongs to it, unless everything is long over.
+   What is more than a year away ends at the edge, and so does what has been late for longer than the
+   time that is still to come. */
+function tlRange(days){
+  var first=Math.min.apply(null,days),last=Math.max.apply(null,days);
+  if(last>=-14){first=Math.min(first,0);last=Math.max(last,0);}
+  if(last>0){last=Math.min(last,366);first=Math.max(first,-Math.max(14,last));}
+  else first=Math.max(first,last-366);
+  return [first,Math.max(last,first+7)];
+}
+/* Pure: the days with a name on the scale, seven at most: every second day, Mondays, or the first of a month. */
+function tlMarks(from,to,today){
+  var span=to-from,step=span<=12?2:span<=42?7:span<=84?14:0,months=span<=190?1:2,first=null,out=[];
+  for(var d=from;d<=to;d++){
+    var date=new Date(today.getFullYear(),today.getMonth(),today.getDate()+d),text=fmtDate(date).split(' ');
+    if(!step?date.getDate()!==1||date.getMonth()%months:step<7?d%step:date.getDay()!==1||(first!==null&&(d-first)%step))continue;
+    if(first===null)first=d;
+    out.push({d:d,text:step?text[0]+' '+text[1]:text[1]});
   }
+  return out;
+}
+/* rows, in their order: d (its day, null without a date), said, action, lead, name, date and end; and when
+   there is something to say left and its class (leftCls), tone (a task's state) or color (an event's), bar:
+   false for what is finished, goal: the day everything leads to. */
+function tlHTML(kind,rows){
+  var placed=rows.filter(function(r){return r.d!==null;}),free=rows.filter(function(r){return r.d===null;});
+  var range=tlRange(placed.length?placed.map(function(r){return r.d;}):[0]),from=range[0],to=range[1];
+  var today=new Date(),now=from<=0&&to>=0,told=!now,goal=placed.find(function(r){return r.goal&&r.d>=from&&r.d<=to;});
+  function at(d){return (Math.max(from,Math.min(to,d))-from)/(to-from);}
+  function pc(n){return +(n*100).toFixed(2)+'%';}
+  function near(a,b,room){return Math.abs(at(a)-at(b))<room;}
+  function line(ink,d,wide){return 'linear-gradient('+ink+','+ink+') '+pc(at(d))+' 0/'+wide+'px 100% no-repeat';}
+  function label(tag,d,text){return '<'+tag+' style="left:'+pc(at(d))+'">'+text+'</'+tag+'>';}
+  var marks=tlMarks(from,to,today),lines=[];
+  if(now)lines.push(line('var(--tl-now)',0,2));
+  if(goal&&goal.d)lines.push(line('var(--tl-goal)',goal.d,2));
+  marks.forEach(function(m){lines.push(line('var(--tl-mark)',m.d,1));});
+  function rowHTML(r,i){
+    var out=r.d===null||r.d<from||r.d>to,a=at(Math.min(r.d,0)),b=at(Math.max(r.d,0)),ink=r.color===undefined?null:r.color;
+    return '<div class="tl-row'+(r.goal?' tl-goal':'')+'"'+(r.tone?' data-tone="'+r.tone+'"':'')+' style="--i:'+Math.min(i,9)+(r.fill?';--ev:'+r.fill:'')+'" role="button" tabindex="0" aria-label="'+escHtml(r.said)+'" onkeydown="evTileKey(event)" onclick="'+escHtml(r.action)+'">'
+      +'<span'+evTextAttrs('tl-lead',ink)+'>'+r.lead+'</span><span class="tl-name">'+r.name+'</span>'
+      +'<span'+evTextAttrs('tl-rail',ink)+'>'
+      +(now&&r.d&&r.bar!==false?'<i class="tl-bar'+(r.d<0?' tl-back':'')+(out?' tl-off':'')+'" style="left:'+pc(a)+';width:'+pc(b-a)+'"></i>':'')
+      +(out?'':'<i class="tl-dot" style="left:'+pc(at(r.d))+'"></i>')+'</span>'
+      +'<span class="tl-when"><b>'+escHtml(r.date)+'</b>'+(r.left?' <span'+(r.leftCls?' class="'+r.leftCls+'"':'')+'>'+escHtml(r.left)+'</span>':'')+'</span>'
+      +'<span class="tl-end">'+r.end+'</span></div>';
+  }
+  var todayRow='<div class="tl-now"><span class="tl-lead"><i class="tl-spot"></i></span><span><b>Today</b> '+escHtml(fmtNear(todayStr()))+'</span></div>';
+  return '<div class="tl-box"><div class="tl tl-'+kind+'" style="'+(goal&&goal.fill?'--ev:'+goal.fill+';':'')+'--tl-lines:'+lines.join(',')+'">'
+    +'<div class="tl-scale" aria-hidden="true"><span class="tl-axis">'
+    +marks.filter(function(m){return !(now&&near(m.d,0,.13))&&!(goal&&near(m.d,goal.d,.16));}).map(function(m){return label('span',m.d,m.text);}).join('')
+    +(goal&&!(now&&near(goal.d,0,.16))?label('em',goal.d,'Event day'):'')+(now?label('b',0,'Today'):'')+'</span></div>'
+    +placed.map(function(r,i){
+      var before=!told&&r.d>=0;if(before)told=true;
+      return (before?todayRow:'')+rowHTML(r,i);
+    }).join('')+(told?'':todayRow)
+    +(free.length?'<div class="tl-free">No date yet</div>'+free.map(function(r,i){return rowHTML(r,placed.length+i);}).join(''):'')+'</div></div>';
+}
+/* An event as a row of the time line. */
+function evTimeRow(ev,who,work){
+  var days=evDays(ev);
+  return {d:days,color:ev.color||'',lead:evRingHTML(ev,work)||'<i class="tl-spot"></i>',name:escHtml(ev.name||'Untitled'),
+    date:evChipDate(ev),left:days===null?'':evShort(days),leftCls:'evu-'+evUrgency(days),end:evDeleteButtonHTML(ev,who),
+    said:evSaid(ev,work),action:'evChipClick('+JSON.stringify(ev.id)+','+JSON.stringify(who)+')'};
+}
+/* The bars grow out of today's line when a time line is opened, not each time it is drawn again. */
+function tlEnter(box){
+  var tl=box&&box.querySelector('.tl');if(!tl)return;
+  tl.classList.add('tl-enter');
+  setTimeout(function(){tl.classList.remove('tl-enter');},900);
+}
+function evHubHTML(evs,who){
+  var past=evs.filter(evOver).sort(evByTime).reverse(),next=evs.filter(function(ev){return !evOver(ev);}).sort(evByTime),work=evWork(evs);
+  function tile(ev){return evTileHTML(ev,who,{work:work[ev.id]});}
+  var html=!next.length?'<div class="ev-empty"><i class="ti ti-calendar-plus"></i>No event ahead.<br>Tap the + button to add one.</div>'
+    :evTimelineMode?'<div class="ev-timeline">'+tlHTML('hub',next.map(function(ev){return evTimeRow(ev,who,work[ev.id]);}))+'</div>'
+    :evGridHTML(next,who,tile);
   if(past.length){
     html+='<button type="button" class="ev-past-toggle" aria-expanded="'+!!evPastOpen[who]+'" onclick="toggleEvPast('+escHtml(JSON.stringify(who))+',this)">Past events ('+past.length+') <i class="ti ti-chevron-down"></i></button>'
-      +'<div class="ev-past'+(evPastOpen[who]?'':' ev-past-closed')+'"><div class="ev-grid-wrap"><div class="ev-grid">'+chips(past)+'</div></div>'
+      +'<div class="ev-past'+(evPastOpen[who]?'':' ev-past-closed')+'">'+evGridHTML(past,'',tile)
       +'<button type="button" class="ev-past-clear" onclick="clearPastEvents('+escHtml(JSON.stringify(who))+')">Clear past events</button></div>';
   }
   return html;
@@ -5030,23 +5111,43 @@ function toggleEvPast(who,button){
   if(typeof window.MarcomMotion!=='undefined')window.MarcomMotion.toggle(container,'ev-past-closed',!open,{reveal:':scope>*'});
   else container.classList.toggle('ev-past-closed',!open);
 }
-function renderEvHub(who){
+/* What travels when the hub is drawn again: a tile to its new place, a ring to what is finished now, and
+   when the time line is opened or closed the page below it. */
+var EV_GLIDE={items:'.ev-chip[data-ev]',key:function(el){return el.dataset.ev;},rings:'.mh-part'};
+var EV_SWITCH=Object.assign({around:'.evhub~*'},EV_GLIDE);
+function drawEvHub(who,glide){
   const body=document.getElementById(who+'-evhub-body');if(!body)return;
-  let html;
-  if(!eventsLoadedOf(who))html='<div class="ev-skel"></div><div class="ev-skel"></div><div class="ev-skel"></div>';
-  else{
-    const evs=evSorted(who);
-    if(!evs.length)html='<div class="ev-empty"><i class="ti ti-calendar-plus"></i>No events yet.<br>Tap the + button to add a job or deadline.</div>';
-    else html=evHubHTML(evs,who);
-  }
-  body.innerHTML=html;
-  if((who==='boss'||who==='junior')&&window.evwsRefresh)try{evwsRefresh(who);}catch(e){}
+  const evs=eventsLoadedOf(who)?evSorted(who):null;
+  MarcomUI.setHTML(body,!evs?'<div class="ev-skel"></div><div class="ev-skel"></div><div class="ev-skel"></div>'
+    :!evs.length?'<div class="ev-empty"><i class="ti ti-calendar-plus"></i>No events yet.<br>Tap the + button to add a job or deadline.</div>'
+    :evHubHTML(evs,who),glide||EV_GLIDE);
 }
-function renderAllEvHubs(){MEMBER_ORDER.forEach(w=>renderEvHub(w));}
+/* A person's hub and their event page. A change of any event or task, on whichever board, may concern all
+   four. The tab on the screen follows at once; a hidden one when nothing else is going on (tabsReady), or
+   when it is opened. Several changes of tasks at once, as when the app starts, are one drawing. */
+var evSoon=0,evStale={};
+function drawEvents(who){
+  evStale[who]=false;
+  drawEvHub(who);
+  if(window.evwsRefresh)try{evwsRefresh(who);}catch(e){console.error('[events] not drawn',e);}
+}
+function drawStaleEvents(who){if(evStale[who])drawEvents(who);}
+function evOpenTab(){return MEMBER_ORDER.find(w=>document.getElementById('panel-'+w).classList.contains('active'));}
+function eventsChanged(draw){
+  const open=evOpenTab();
+  MEMBER_ORDER.forEach(w=>{evStale[w]=w!==open;});
+  if(open)draw(open);
+  tabsSoon();
+}
+function renderAllEvHubs(){eventsChanged(drawEvents);}
+function drawEventsSoon(){
+  if(!evSoon)evSoon=setTimeout(()=>{evSoon=0;eventsChanged(drawEvents);},60);
+}
 function toggleEvTimeline(){
   evTimelineMode=!evTimelineMode;
   document.querySelectorAll('.eh-tl-btn').forEach(btn=>btn.innerHTML=evTimelineMode?'<i class="ti ti-list"></i> List':'<i class="ti ti-timeline"></i> Timeline');
-  renderAllEvHubs();
+  eventsChanged(w=>drawEvHub(w,EV_SWITCH));
+  tlEnter(document.querySelector('.tab-panel.active .evhub'));
 }
 function toggleEvHub(){
   evHubCollapsed=!evHubCollapsed;
@@ -5195,7 +5296,7 @@ function openEventModal(id,who){
     let r='<div class="links-section"><div class="links-section-title">Related tasks ('+related.length+')</div>';
     r+=related.length?related.slice(0,6).map(t=>'<div style="font-size:12.5px;padding:3px 0;color:var(--muted);">\u2022 '+escHtml(t.topic||t.title||'')+'</div>').join(''):'<div style="font-size:12px;color:var(--muted);">No linked tasks yet.</div>';
     r+='<button class="btn btn-ghost btn-sm" style="margin-top:9px;width:100%;" onclick="createTaskForEvent(\''+ev.id+'\',\''+eventModalWho+'\')"><i class="ti ti-plus"></i> Add task for this event</button>';
-    if(eventModalWho==='boss'||eventModalWho==='junior')r+='<button class="btn btn-ghost btn-sm" style="margin-top:6px;width:100%;" onclick="closeEventModal();if(window.evwsOpenEvent)evwsOpenEvent(\''+eventModalWho+'\',\''+ev.id+'\')"><i class="ti ti-layout-dashboard"></i> Open event workspace</button>';
+    if(MEMBER_ORDER.includes(eventModalWho))r+='<button class="btn btn-ghost btn-sm" style="margin-top:6px;width:100%;" onclick="closeEventModal();if(window.evwsOpenEvent)evwsOpenEvent(\''+eventModalWho+'\',\''+ev.id+'\')"><i class="ti ti-layout-dashboard"></i> Open event workspace</button>';
     r+='</div>';
     rel.innerHTML=r;
   }else rel.innerHTML='';
@@ -5268,7 +5369,7 @@ window.quickDeleteEvent=quickDeleteEvent;
 function clearPastEvents(who){
   var seen=Object.create(null);
   var past=eventsOf(who).filter(function(ev){
-    if(!(evCountdown(ev).ms<0)||seen[ev.id])return false;
+    if(!evOver(ev)||seen[ev.id])return false;
     seen[ev.id]=true;return true;
   });
   if(!past.length)return Promise.resolve(false);
@@ -5993,15 +6094,8 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     var next=document.querySelectorAll('#ov-deadlines [data-group="'+k+'"]>.ov-dl')[3]; if(next)next.focus({preventScroll:true});
   };
   function dueRow(it){
-    var t=it.t,date=String(t.dueDate||'').split('-'),label=String(t.eventLabel||t.eventName||'').trim();
-    /* The year only when it says something: a date far away. */
-    var when=it.d===null?'No date':Math.abs(it.d)>180?fdt(t.dueDate):Number(date[2])+' '+MSH[date[1]-1];
-    var marks=it.who.slice(0,3).map(function(w){
-      var name=nm(w),ini=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase();
-      return '<span class="ov-dl-who" data-member="'+esc(w)+'" title="'+esc(name)+'" aria-hidden="true">'+esc(ini)+'</span>';
-    }).join('');
-    if(it.who.length>3)marks+='<span class="ov-dl-who ov-dl-extra" aria-hidden="true">+'+(it.who.length-3)+'</span>';
-    if(!it.who.length)marks='<span class="ov-dl-who ov-dl-unowned" aria-hidden="true"><i class="ti ti-user-question"></i></span>';
+    var t=it.t,label=String(t.eventLabel||t.eventName||'').trim();
+    var when=it.d===null?'No date':fmtNear(t.dueDate),marks=whoHTML(it.who,3);
     var action=it.w?"ovShowTask('"+it.w+"','"+t.id+"')":'evbShowTask('+JSON.stringify(t.id)+')',s=SC[t.status]?t.status:'pending';
     return '<div class="ov-dl" data-key="'+esc(it.w+' '+t.id)+'" role="button" tabindex="0" onkeydown="ovRowKey(event)" onclick="'+esc(action)+'">'
       +'<span class="ov-dl-date'+(it.d<0?' od':'')+'">'+esc(when)+'</span><span class="ov-dl-owners">'+marks+'</span>'
@@ -6056,14 +6150,15 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   /* ---------- event countdown ---------- */
   function renderCountdown(){
     var el=document.getElementById('ov-countdown'); if(!el)return;
-    var arr=[],row=document.getElementById('ov-cd-card');
-    MORDER.forEach(function(w){ eOf(w).forEach(function(e){ if(e.date){ var d=dU(e.date); if(d!==null&&d>=0)arr.push({w:w,e:e,d:d}); } }); });
-    arr.sort(function(a,b){ return a.d-b.d; });
-    if(row)row.hidden=!arr.length;
-    MarcomUI.setHTML(el,'<div class="ev-grid-wrap"><div class="ev-grid">'+arr.slice(0,8).map(function(it){
-      var action='if(!window.evbShowEvent||!evbShowEvent('+JSON.stringify(it.e.name||'')+'))ovGoto('+JSON.stringify(it.w)+')';
-      return evTileHTML(it.e,'boss',{action:action,days:it.d});
-    }).join('')+'</div></div>');
+    var row=document.getElementById('ov-cd-card'),evs=[],home=Object.create(null);
+    MORDER.forEach(function(w){ eOf(w).forEach(function(e){ if(evDays(e)>=0&&evDays(e)!==null){ home[e.id]=w; evs.push(e); } }); });
+    evs.sort(evByTime);
+    if(row)row.hidden=!evs.length;
+    var work=evWork(evs);
+    MarcomUI.setHTML(el,evGridHTML(evs,'ov',function(e){
+      var action='if(!window.evbShowEvent||!evbShowEvent('+JSON.stringify(e.name||'')+'))ovGoto('+JSON.stringify(home[e.id])+')';
+      return evTileHTML(e,'boss',{action:action,work:work[e.id]});
+    }),EV_GLIDE);
   }
 
   /* ---------- recent activity (real timestamps only) ---------- */
@@ -7136,8 +7231,8 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
   /* 4) Overview (countdown, stats, master calendar, deadlines) refreshes live when events change. */
   var roTimer=null;
   function scheduleRO(){ if(roTimer)return; roTimer=setTimeout(function(){ roTimer=null; try{ if(typeof window.renderOverview==='function'&&document.getElementById('panel-overview'))window.renderOverview(); }catch(e){} },150); }
-  var _reh=window.renderEvHub;
-  if(typeof _reh==='function'){ window.renderEvHub=function(w){ var r=_reh(w); scheduleRO(); return r; }; }
+  var _reh=window.renderAllEvHubs;
+  if(typeof _reh==='function'){ window.renderAllEvHubs=function(){ _reh(); scheduleRO(); }; }
 
   function init(){ try{ if(typeof loadAllGCals==='function')loadAllGCals(); }catch(e){} try{ if(t0()!=='overview')document.body.classList.remove('theme-overview'); }catch(e){} scheduleRO(); }
   function t0(){ var p=document.querySelector('.tab-panel.active'); return (p&&p.id==='panel-overview')?'overview':'other'; }
@@ -9594,7 +9689,6 @@ html.dark .ov-qa-btn:hover{border-color:#3f5b82;}
 .evc-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);font-weight:600;}
 .evc-meta span{display:inline-flex;gap:4px;align-items:center;}
 .evc-meta i{font-size:12px;}
-.evc-past{opacity:.6;}
 .evc-divider{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:16px 0 9px;display:flex;align-items:center;gap:8px;grid-column:1/-1;}
 .evc-divider::after{content:'';flex:1;height:1px;background:var(--border);}
 .evc-empty{text-align:center;padding:34px 12px;color:var(--muted);}
@@ -9640,19 +9734,6 @@ html.dark .ews-card-h i{color:#8fb4dc;}
 .ews-budget i{font-size:16px;opacity:.6;}
 .ews-budget .bdg-soon{margin-left:auto;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;background:var(--gray-light);border-radius:99px;padding:3px 9px;}
 
-.ews-tl{position:relative;padding-left:24px;}
-.ews-tl::before{content:'';position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--border);border-radius:2px;}
-.ews-tl-item{position:relative;padding:8px 0 8px 8px;display:flex;gap:11px;align-items:flex-start;cursor:pointer;border-radius:9px;}
-.ews-tl-item:hover{background:var(--gray-light);}
-.ews-tl-item::before{content:'';position:absolute;left:-20px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--dotc,var(--gray-mid));box-shadow:0 0 0 3px var(--surface);}
-.ews-tl-date{font-size:10.5px;font-weight:800;color:var(--muted);width:78px;flex:0 0 auto;padding-top:2px;line-height:1.35;}
-.ews-tl-topic{font-size:13px;font-weight:600;flex:1;min-width:0;line-height:1.4;}
-.ews-tl-topic .struck{text-decoration:line-through;color:var(--muted);}
-.ews-tl-status{font-size:9.5px;font-weight:800;border-radius:99px;padding:3px 9px;flex:0 0 auto;}
-.ews-tl-eventday{position:relative;background:var(--gold-light);border:1.5px dashed var(--edc,var(--gold));border-radius:12px;padding:9px 13px;font-weight:800;font-size:12px;color:var(--edc,#92400e);display:flex;gap:8px;align-items:center;margin:8px 0 8px 8px;}
-html.dark .ews-tl-eventday{color:var(--edc,var(--gold));}
-.ews-tl-eventday::before{content:'';position:absolute;left:-20px;top:50%;margin-top:-6px;width:12px;height:12px;border-radius:50%;background:var(--edc,var(--gold));box-shadow:0 0 0 3px var(--surface);}
-
 .ews-row{display:flex;align-items:flex-start;gap:11px;padding:11px 5px;border-bottom:1px solid var(--border);}
 .ews-row:last-child{border-bottom:none;}
 .ews-row-ic{width:33px;height:33px;border-radius:10px;background:var(--navy-light);color:var(--navy-ink);display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 auto;}
@@ -9676,7 +9757,7 @@ html.dark .sup-confirmed{color:#5fcf85;}
 .ews-empty{text-align:center;padding:22px 10px;color:var(--muted);font-size:12.5px;line-height:1.6;}
 .ews-empty i{font-size:30px;display:block;margin-bottom:8px;opacity:.28;}
 .ews-note-ts{font-size:10px;color:var(--muted);font-weight:600;}
-@media(max-width:640px){.ews-tl-date{width:62px;}.ews-head{padding:12px 13px;}}
+@media(max-width:640px){.ews-head{padding:12px 13px;}}
 
 /* ---- 11) DARK MODE CONTRAST for new components ------------------------ */
 html.dark .evc-cd.u-red{color:#f08a8a;}
@@ -9684,7 +9765,6 @@ html.dark .evc-cd.u-amber{color:#e6b860;}
 html.dark .evc-cd.u-green{color:#5fcf85;}
 html.dark .sup-paid{color:#4fd1c5;}
 html.dark .mb-event{color:#5ad4c6;}
-html.dark .ews-tl-eventday{background:var(--gold-light);}
 html.dark .kb-col{background:rgba(255,255,255,.02);}
 
 /* ---- 12) RESPONSIVE: wider sub-nav wraps on small screens ------------- */
@@ -9843,7 +9923,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
    EVENT-FIRST WORKSPACES for Boss & Junior (additive)
    Event -> Overview · Timeline · Tasks · Suppliers · Files · Notes
    General Tasks board keeps day-to-day work separate.
-   O and Dew workspaces are intentionally untouched.
+   The same on all four tabs.
    ===================================================================== */
 (function(){
   if(window.__evwsInit)return; window.__evwsInit=true;
@@ -9896,8 +9976,6 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   }
   function nmW(m){try{return tabLabel(m)||m;}catch(e){return m;}}
   function accBtn(w){return 'btn-accent';}
-  function fdt(d){try{return fmtDate(d);}catch(e){return d||'';}}
-  function dU(d){try{return daysUntil(d);}catch(e){return null;}}
   function saveField(w,id,field,arr){
     try{
       var ref=eventsRefOf(w); if(!ref)return;
@@ -9907,17 +9985,23 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   }
 
   /* ---------- public API ---------- */
-  window.evwsRefresh=function(w){
+  var FIELD=/^(INPUT|TEXTAREA|SELECT)$/;
+  /* Somebody writes or chooses something here, or has a card in the hand. */
+  function inUse(box){
+    var at=document.activeElement;
+    return !!(box.querySelector('.kb-dragging,.m-swipe')||(at&&box.contains(at)&&FIELD.test(at.tagName))
+      ||Array.prototype.some.call(box.querySelectorAll('.ews-body input,.ews-body textarea'),function(f){return f.value!==f.defaultValue;}));
+  }
+  /* After a change by anybody. What is in use stays as it is until it is let go; again: only to see
+     whether it is. */
+  window.evwsRefresh=function(w,again){
     if(WS.indexOf(w)<0)return;
     var box=document.getElementById(w+'-sub-events'); if(!box)return;
-    var ae=document.activeElement;
-    if(ae&&box.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return; /* don't wipe a form mid-typing */
-    /* Nor take away the place of a card in the hand. */
+    var busy=inUse(box);
     clearTimeout(ST[w].wait);
-    if(box.querySelector('.kb-dragging,.m-swipe')){ST[w].wait=setTimeout(function(){evwsRefresh(w);},150);return;}
-    if(window.MarcomMotion&&ST[w].open&&ST[w].tab==='tasks')MarcomMotion.glide(box,function(){renderPanel(w);},EWS_GLIDE);
-    else renderPanel(w);
-    tcMomentGoOn(box);
+    if(busy)ST[w].wait=setTimeout(function(){if(evOpenTab()===w)evwsRefresh(w,true);else evStale[w]=true;},150);
+    if(!busy||!again)renderPanel(w,busy);
+    if(!busy)tcMomentGoOn(box);
     updateGtHint(w);
   };
   /* Step 121: the cards of an event's own board travel too, each with the name above it. */
@@ -9936,7 +10020,10 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     try{window.scrollTo({top:0,behavior:motionBehavior()});}catch(e){}
   };
   window.evwsBack=function(w){ST[w].open=null;ST[w].form=null;ST[w].edit=null;renderPanel(w);};
-  window.evwsTab=function(w,tab){ST[w].tab=tab;ST[w].form=null;ST[w].edit=null;renderPanel(w);};
+  window.evwsTab=function(w,tab){
+    ST[w].tab=tab;ST[w].form=null;ST[w].edit=null;renderPanel(w);
+    if(tab==='timeline')tlEnter(document.getElementById(w+'-sub-events'));
+  };
   window.evwsAddTask=function(w,id){
     try{
       openAdd(w);
@@ -9990,6 +10077,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   window.evwsSupStatus=function(w,id,sid,val){
     var ev=evById(w,id); if(!ev)return;
     saveField(w,id,'suppliers',(ev.suppliers||[]).map(function(x){return x.id===sid?Object.assign({},x,{status:val}):x;}));
+    renderPanel(w);
   };
 
   /* ---------- files ---------- */
@@ -10061,22 +10149,19 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   }
 
   /* ---------- grid of event cards ---------- */
-  function cardHTML(w,ev){
-    var cd=evCountdown(ev),u=evUrgency(cd.ms);
-    var ts=tasksFor(w,ev.id),tot=ts.length,done=ts.filter(function(t){return t.status==='done';}).length;
-    var pct=tot?Math.round(done/tot*100):0;
+  function cardHTML(w,ev,work){
+    var days=evDays(ev),u=evUrgency(days),pct=work.all?Math.round(work.done/work.all*100):0;
     var sup=(ev.suppliers||[]).length,fl=(ev.files||[]).length,nt=(ev.enotes||[]).length;
-    var past=cd.ms<0;
     var clr=(ev.color&&/^#[0-9a-fA-F]{6}$/.test(ev.color))?ev.color:'';
-    return '<div class="evc-card evc-'+u+(past?' evc-past':'')+'"'+(clr?' style="--evclr:'+clr+';"':'')+' onclick="evwsOpenEvent(\''+w+'\',\''+ev.id+'\')">'
-      +'<div class="evc-toprow"><span class="evc-date"><i class="ti ti-calendar"></i>'+esc(evChipDate(ev))+(ev.time?' · '+esc(ev.time):'')+'</span>'
-      +'<span class="evc-cd u-'+u+'">'+(past?'Completed':esc(evShort(cd.ms)))+'</span></div>'
+    return '<div class="evc-card evc-'+u+(evOver(ev)?' evc-past':'')+'"'+(clr?' style="--evclr:'+clr+';"':'')+' onclick="evwsOpenEvent(\''+w+'\',\''+ev.id+'\')">'
+      +'<div class="evc-toprow"><span class="evc-date"><i class="ti ti-calendar"></i>'+esc(evChipDate(ev))+'</span>'
+      +'<span class="evc-cd u-'+u+'">'+esc(evShort(days))+'</span></div>'
       +'<div class="evc-name">'+esc(ev.name||'Untitled')+'</div>'
       +(ev.category?'<div class="evc-cat">'+esc(ev.category)+'</div>':'')
       +'<div class="evc-prog"><div class="evc-prog-fill" style="width:'+pct+'%;"></div></div>'
-      +'<div class="evc-proglbl">'+(tot?done+' of '+tot+' tasks done · '+pct+'%':'No tasks linked yet')+'</div>'
+      +'<div class="evc-proglbl">'+(work.all?work.done+' of '+work.all+' tasks done · '+pct+'%':'No tasks to do yet')+'</div>'
       +'<div class="evc-meta">'
-      +'<span title="Tasks"><i class="ti ti-clipboard-list"></i>'+tot+'</span>'
+      +'<span title="Tasks"><i class="ti ti-clipboard-list"></i>'+work.linked+'</span>'
       +'<span title="Suppliers"><i class="ti ti-building-store"></i>'+sup+'</span>'
       +'<span title="Files"><i class="ti ti-folder"></i>'+fl+'</span>'
       +'<span title="Notes"><i class="ti ti-notes"></i>'+nt+'</span>'
@@ -10084,27 +10169,26 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   }
   function gridHTML(w){
     var evs=evArr(w);
-    var head='<div class="evc-head"><div class="evc-title"><i class="ti ti-confetti"></i> Event Workspaces <span class="evc-count">'+evs.length+'</span><span class="evc-shared"><i class="ti ti-users"></i> Shared \u00b7 '+esc(nmW('boss'))+' + '+esc(nmW('junior'))+'</span></div>'
+    var head='<div class="evc-head"><div class="evc-title"><i class="ti ti-confetti"></i> Event Workspaces <span class="evc-count">'+evs.length+'</span><span class="evc-shared"><i class="ti ti-users"></i> Shared by the team</span></div>'
       +'<button class="btn '+accBtn(w)+' btn-sm" onclick="openEventModal(null,\''+w+'\')"><i class="ti ti-plus"></i> Add Event</button></div>';
     if(!eventsLoadedOf(w))return head+'<div class="ev-skel"></div><div class="ev-skel"></div>';
     if(!evs.length)return head+'<div class="evc-empty"><i class="ti ti-confetti"></i><p>No events yet. Every event becomes its own workspace<br>with a timeline, tasks, suppliers, files and notes.</p><button class="btn '+accBtn(w)+'" onclick="openEventModal(null,\''+w+'\')"><i class="ti ti-plus"></i> Create your first event</button></div>';
-    var up=evs.filter(function(e){return evCountdown(e).ms>=0;});
-    var past=evs.filter(function(e){return evCountdown(e).ms<0;}).reverse();
-    var h=head+'<div class="evc-grid">';
-    up.forEach(function(e){h+=cardHTML(w,e);});
-    if(past.length){h+='<div class="evc-divider">Past events · '+past.length+'</div>';past.forEach(function(e){h+=cardHTML(w,e);});}
+    var past=evs.filter(evOver).reverse(),work=evWork(evs);
+    function card(e){return cardHTML(w,e,work[e.id]);}
+    var h=head+'<div class="evc-grid">'+evs.filter(function(e){return !evOver(e);}).map(card).join('');
+    if(past.length)h+='<div class="evc-divider">Past events · '+past.length+'</div>'+past.map(card).join('');
     return h+'</div>';
   }
 
   /* ---------- event workspace ---------- */
   function wsHeadHTML(w,ev){
-    var cd=evCountdown(ev),u=evUrgency(cd.ms);
+    var days=evDays(ev);
     var clr=(ev.color&&/^#[0-9a-fA-F]{6}$/.test(ev.color))?ev.color:'';
     return '<div class="ews-head"'+(clr?' style="border-left:4px solid '+clr+';"':'')+'>'
       +'<button class="ews-back" onclick="evwsBack(\''+w+'\')" title="Back to all events"><i class="ti ti-arrow-left"></i></button>'
       +'<div class="ews-head-main"><div class="ews-name">'+(clr?'<span class="ews-clr" style="background:'+clr+';"></span>':'')+esc(ev.name||'Untitled')+'</div>'
       +'<div class="ews-sub"><span><i class="ti ti-calendar"></i>'+esc(evDateLabel(ev))+'</span>'
-      +'<span class="evc-cd u-'+u+'">'+(cd.ms<0?'Completed':esc(evShort(cd.ms)))+'</span>'
+      +'<span class="evc-cd u-'+evUrgency(days)+'">'+esc(evShort(days))+'</span>'
       +(ev.category?'<span><i class="ti ti-tag"></i>'+esc(ev.category)+'</span>':'')
       +'</div></div>'
       +'<div class="ews-head-actions">'
@@ -10122,15 +10206,14 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     }).join('')+'</div>';
   }
   function wsOverviewHTML(w,ev){
-    var ts=tasksFor(w,ev.id),tot=ts.length;
-    var done=ts.filter(function(t){return t.status==='done';}).length;
+    var ts=tasksFor(w,ev.id),work=evWork([ev])[ev.id];
     var open=ts.filter(function(t){return t.status!=='done'&&t.status!=='canceled';}).length;
     var soon=ts.filter(function(t){try{return isSoon(t);}catch(e){return false;}}).length;
-    var pct=tot?Math.round(done/tot*100):0;
+    var pct=work.all?Math.round(work.done/work.all*100):0;
     var sup=(ev.suppliers||[]),supOk=sup.filter(function(s){return s.status==='Confirmed'||s.status==='Paid';}).length;
-    var d=dU(ev.date);
+    var d=evDays(ev);
     var h='<div class="ews-ov-grid">'
-      +'<div class="ews-mini"><div class="ews-mini-num">'+(d===null?'–':(d<0?'Done':d+' day'+(d===1?'':'s')))+'</div><div class="ews-mini-lbl"><i class="ti ti-hourglass-high"></i>'+(d!==null&&d>=0?'Until event day':'Event finished')+'</div></div>'
+      +'<div class="ews-mini"><div class="ews-mini-num">'+evShort(d)+'</div><div class="ews-mini-lbl"><i class="ti ti-hourglass-high"></i>'+(d>1?'Until event day':d<0?'Event finished':'Event day')+'</div></div>'
       +'<div class="ews-mini"><div class="ews-mini-num">'+open+'</div><div class="ews-mini-lbl"><i class="ti ti-clipboard-list"></i>Open tasks</div></div>'
       +'<div class="ews-mini"><div class="ews-mini-num">'+soon+'</div><div class="ews-mini-lbl"><i class="ti ti-alarm"></i>Due soon</div></div>'
       +'<div class="ews-mini"><div class="ews-mini-num">'+supOk+'/'+sup.length+'</div><div class="ews-mini-lbl"><i class="ti ti-building-store"></i>Suppliers confirmed</div></div>'
@@ -10138,7 +10221,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
       +'</div>';
     h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-progress-check"></i> Preparation Progress</div>'
       +'<div class="ews-prog-row"><div class="ews-prog-pct">'+pct+'%</div><div class="ews-prog-bar"><div class="ews-prog-fill" style="width:'+pct+'%;"></div></div></div>'
-      +'<div class="ews-prog-note">'+(tot?done+' of '+tot+' event tasks completed':'Link tasks to this event to track preparation progress')+'</div></div>';
+      +'<div class="ews-prog-note">'+(work.all?work.done+' of '+work.all+' event tasks completed':'Link tasks to this event to track preparation progress')+'</div></div>';
     if(ev.notes)h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-note"></i> Event Brief</div><div class="ews-desc">'+esc(ev.notes)+'</div></div>';
     h+=wsBudgetSummaryHTML(w,ev);
     h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-calendar-time"></i> Meetings</div>'
@@ -10146,52 +10229,23 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
       +'<button class="btn btn-ghost btn-sm" onclick="openMeetingCal()"><i class="ti ti-external-link"></i> Open Google Calendar</button></div>';
     return h;
   }
-  function tlStatusChip(t,overdue){
-    var s=t.status||'pending';
-    var c;try{c=scColors(s);}catch(e){c=['var(--gray-light)','var(--gray)'];}
-    var lbl=(typeof SC!=='undefined'&&SC[s])?SC[s].l:s;
-    if(overdue&&s!=='done'&&s!=='canceled')return '<span class="ews-tl-status" style="background:var(--danger-light);color:var(--st-overdue);">Overdue</span>';
-    return '<span class="ews-tl-status" style="background:'+c[0]+';color:'+c[1]+';">'+esc(lbl)+'</span>';
-  }
+  /* The run-up: every task on its day, and the event itself after the tasks of its own day. */
   function wsTimelineHTML(w,ev){
-    var ts=tasksFor(w,ev.id);
-    var dated=ts.filter(function(t){return t.dueDate;}).sort(function(a,b){return a.dueDate<b.dueDate?-1:1;});
-    var undated=ts.filter(function(t){return !t.dueDate;});
+    var ts=tasksFor(w,ev.id),day=evDays(ev);
     if(!ts.length)return '<div class="ews-card"><div class="ews-empty"><i class="ti ti-timeline"></i>No tasks on this event’s timeline yet.<br>Add tasks with due dates to build the run-up plan.</div></div>';
-    var rows=[],placedEvent=false;
-    dated.forEach(function(t){
-      if(!placedEvent&&ev.date&&t.dueDate>ev.date){rows.push({type:'event'});placedEvent=true;}
-      rows.push({type:'task',t:t});
+    var rows=ts.map(function(t){
+      var d=evDays({date:t.dueDate}),s=SC[t.status]?t.status:'pending',over=s==='done'||s==='canceled',late=!over&&d!==null&&d<0;
+      var own=t.__own||w,people=t.__src==='event'?taskAssignees(t):[own],name=t.topic||t.title||'Untitled';
+      var date=d===null?'No date':fmtNear(t.dueDate),left=over?'':fmtDue(t.dueDate);
+      return {d:d,tone:late?'late':s,bar:!over,lead:whoHTML(people,2),name:over?'<s>'+esc(name)+'</s>':esc(name),
+        date:date,left:left,leftCls:late?'od':'',end:'<span class="ov-dl-st" data-status="'+s+'">'+esc(SC[s].l)+'</span>',
+        said:[name,people.map(nmW).join(' and ')||'No owner',date,left,SC[s].l].filter(Boolean).join(', '),
+        action:'openEdit('+JSON.stringify(own)+','+JSON.stringify(t.id)+')'};
     });
-    if(!placedEvent&&ev.date)rows.push({type:'event'});
-    var h='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-timeline"></i> Run-up Timeline</div><div class="ews-tl">';
-    rows.forEach(function(r){
-      if(r.type==='event'){
-        var _ec=(ev.color&&/^#[0-9a-fA-F]{6}$/.test(ev.color))?ev.color:'';
-        var _et=(_ec&&evOkClr(ev.textColor))?evLetters(ev.textColor):'';
-        var _eds='';
-        if(_ec)_eds=_et?(' style="--edc:'+_ec+';background:'+evFill(_ec,_et)+';color:'+_et+';border-style:solid;"'):(' style="--edc:'+_ec+';background:'+evTint(_ec,0.1)+';"');
-        h+='<div class="ews-tl-eventday"'+_eds+'><i class="ti ti-confetti"></i> EVENT DAY · '+esc(evDateLabel(ev))+'</div>';
-        return;
-      }
-      var t=r.t,du=dU(t.dueDate),finished=t.status==='done'||t.status==='canceled';
-      var overdue=!finished&&du!==null&&du<0;
-      var dot=finished?(t.status==='done'?'var(--st-done)':'var(--st-cancel)'):(overdue?'var(--st-overdue)':(du!==null&&du<=3?'var(--st-waiting)':'var(--st-progress)'));
-      h+='<div class="ews-tl-item" style="--dotc:'+dot+';" onclick="openEdit(\''+(t.__own||w)+'\',\''+t.id+'\')">'
-        +'<div class="ews-tl-date">'+esc(fdt(t.dueDate))+(du!==null&&!finished?'<br><span style="color:'+(overdue?'var(--st-overdue)':'var(--muted)')+';">'+fmtDue(t.dueDate)+'</span>':'')+'</div>'
-        +'<div class="ews-tl-topic'+(t.status==='done'?' struck':'')+'">'+esc(t.topic||t.title||'Untitled')+'</div>'
-        +tlStatusChip(t,overdue)+'</div>';
-    });
-    if(undated.length){
-      h+='</div><div class="ews-card-h" style="margin-top:14px;"><i class="ti ti-calendar-off"></i> Unscheduled</div><div class="ews-tl" style="padding-left:24px;">';
-      undated.forEach(function(t){
-        h+='<div class="ews-tl-item" style="--dotc:var(--gray-mid);" onclick="openEdit(\''+(t.__own||w)+'\',\''+t.id+'\')">'
-          +'<div class="ews-tl-date">No date</div>'
-          +'<div class="ews-tl-topic'+(t.status==='done'?' struck':'')+'">'+esc(t.topic||t.title||'Untitled')+'</div>'
-          +tlStatusChip(t,false)+'</div>';
-      });
-    }
-    return h+'</div></div>';
+    if(day!==null)rows.push({goal:true,d:day,fill:evTileColours(ev).fill,lead:'<i class="ti ti-confetti"></i>',name:esc(ev.name||'Untitled'),
+      date:evChipDate(ev),left:evShort(day),end:'',said:'Event day: '+evSaid(ev),action:'openEventModal('+JSON.stringify(ev.id)+','+JSON.stringify(w)+')'});
+    rows.sort(function(a,b){return a.d-b.d;});
+    return '<div class="ews-card"><div class="ews-card-h"><i class="ti ti-timeline"></i> Run-up Timeline</div>'+tlHTML('run',rows)+'</div>';
   }
   function wsTasksHTML(w,ev){
     var ts=tasksFor(w,ev.id);
@@ -10403,7 +10457,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var bg=bgOf(ev,c),spent=bgSpent(bg.items),left=bg.total-spent;
     var usePctRaw=bg.total>0?Math.round(spent/bg.total*100):0;
     var usePct=bg.total>0?Math.min(100,usePctRaw):0;
-    var useClr=bg.total>0?(spent>bg.total?'var(--st-overdue)':(usePctRaw>=70?'var(--st-waiting)':'var(--st-done)')):'var(--gray-mid)';
+    var useClr=bg.total>0?(spent>bg.total?'var(--st-overdue)':(usePctRaw>=70?'var(--st-waiting)':'var(--st-done)')):'var(--muted)';
     var hscN=bgOf(ev,'hsc').items.length,hsnN=bgOf(ev,'hsn').items.length;
     var h='<div class="ews-card bw-'+c+'"><div class="ews-card-h ews-bhead"><i class="ti ti-coin"></i> Event Budget · '+evYear(ev)+'<span class="bh-campus bhc-'+c+'">'+campusLabel(c)+' campus</span></div>'
       +'<div class="ews-btabs">'
@@ -10485,25 +10539,22 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     if(t&&(t.status||'pending')===status)return;
     taskDropped(d.who,d.id,status);
   };
-  function wsHTML(w,ev){
-    var tab=ST[w].tab,body='';
-    if(tab==='overview')body=wsOverviewHTML(w,ev);
-    else if(tab==='timeline')body=wsTimelineHTML(w,ev);
-    else if(tab==='tasks')body=wsTasksHTML(w,ev);
-    else if(tab==='suppliers')body=wsSuppliersHTML(w,ev);
-    else if(tab==='files')body=wsFilesHTML(w,ev);
-    else if(tab==='notes')body=wsNotesHTML(w,ev);
-    else if(tab==='budget')body=wsBudgetHTML(w,ev);
-    return '<div class="ews">'+wsHeadHTML(w,ev)+wsTabsHTML(w,ev)+'<div class="ews-body">'+body+'</div></div>';
+  function wsBodyHTML(w,ev){
+    return {overview:wsOverviewHTML,timeline:wsTimelineHTML,tasks:wsTasksHTML,suppliers:wsSuppliersHTML,files:wsFilesHTML,notes:wsNotesHTML,budget:wsBudgetHTML}[ST[w].tab](w,ev);
   }
-  function renderPanel(w){
-    var box=document.getElementById(w+'-sub-events'); if(!box)return;
-    if(ST[w].open){
-      var ev=evById(w,ST[w].open);
-      if(ev){box.innerHTML=wsHTML(w,ev);return;}
-      ST[w].open=null;
-    }
-    box.innerHTML=gridHTML(w);
+  /* An event's page is its head and what is under its tabs. Only the one that changed is made anew, so
+     nothing blinks when a colleague changes something else; the whole page is new, and fades in, when
+     another event or another tab is opened. hold: what is under the tabs is in use and stays. */
+  function renderPanel(w,hold){
+    var box=document.getElementById(w+'-sub-events'),at=document.activeElement; if(!box)return;
+    /* A person's own step here ends their typing: the answer is not to wait for it. */
+    if(!hold&&at&&box.contains(at)&&FIELD.test(at.tagName))at.blur();
+    var ev=ST[w].open?evById(w,ST[w].open):null;
+    if(!ev){ST[w].open=null;MarcomUI.setHTML(box,gridHTML(w));return;}
+    MarcomUI.setHTML(box,'<div class="ews" data-page="'+esc(ev.id)+' '+ST[w].tab+'"><div class="ews-top"></div><div class="ews-body"></div></div>');
+    var page=box.firstElementChild;
+    MarcomUI.setHTML(page.firstElementChild,wsHeadHTML(w,ev)+wsTabsHTML(w,ev));
+    if(!hold)MarcomUI.setHTML(page.lastElementChild,wsBodyHTML(w,ev),ST[w].tab==='tasks'&&EWS_GLIDE);
   }
 
   /* ---------- one-time migration: junior's old events join the shared store ---------- */
@@ -14718,7 +14769,7 @@ html:not(.dark) .widget,html:not(.dark) .stat-box,html:not(.dark) .card,html:not
   background:#FFFFFF!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   box-shadow:var(--shadow)!important;}
-html:not(.dark) .link-card,html:not(.dark) .note-card,html:not(.dark) .ov-card,html:not(.dark) .evc-card,html:not(.dark) .ews-card,html:not(.dark) .myday,html:not(.dark) .task-card,html:not(.dark) .evhub,html:not(.dark) .modal{
+html:not(.dark) .link-card,html:not(.dark) .note-card,html:not(.dark) .ov-card,html:not(.dark) .evc-card,html:not(.dark) .ews-card,html:not(.dark) .myday,html:not(.dark) .task-card,html:not(.dark) .modal{
   background:#FFFFFF!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
 html:not(.dark) .widget:hover{box-shadow:var(--shadow-lg)!important;}
@@ -14822,7 +14873,8 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
     WS.forEach(function(w){
       var c=chosen[w];if(!c)return;
       var a=rgb(c);
-      var ink=readable(c,'#EFF3F9',4.5);
+      var wash=mix([255,255,255],a,.17); /* the light of their colour behind the name (step 125) */
+      var ink=readable(c,lum(wash)<lum(rgb('#EFF3F9'))?hex(wash):'#EFF3F9',4.5);
       var bright=readable(c,'#26374b',4.5); /* readable on tinted dark cards too */
       var headerInk=readable(c,'#31566A',4.5); /* gold-tinted end of the navy header */
       var sh='rgba('+a[0]+','+a[1]+','+a[2]+',.42)';
