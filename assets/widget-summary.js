@@ -65,7 +65,7 @@
     'Revision Tracker': function(w){ var n = count(w, '.rev-item'); return n ? String(n) : ''; },
     'Watermark Removal Queue': function(w){ var n = count(w, '.wmq-item'); return n ? n + ' queued' : ''; },
     'Recurring Templates': function(w){ var n = count(w, '.tpl-item'); return n ? String(n) : ''; },
-    'Asset Library': function(w){ var n = count(w, '.asset-row'); return n ? plural(n, 'link', 'links') : ''; }
+    'Asset Library': function(w){ var n = count(w, '.asset-open'); return n ? plural(n, 'link', 'links') : ''; }
   };
   RULES['Google Calendar'] = RULES.Calendar;
 
@@ -86,6 +86,10 @@
     }
     var next = summary(widget);
     if(span.textContent !== next)span.textContent = next;
+    /* Step 128: a number that is still on its way keeps its place in the folded widget too. */
+    var waits = titleOf(widget) === 'Deadlines' ? typeof tasksAnswered === 'function' && !tasksAnswered(memberOf(widget)) :
+      widget.querySelector('.pc-bal-num:empty,.lieu-hero-num:empty,.sick-num:empty');
+    span.classList.toggle('gh-box', !!waits);
   }
   function soon(widget){
     if(timers.has(widget))root.clearTimeout(timers.get(widget));

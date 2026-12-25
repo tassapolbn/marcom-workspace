@@ -15,7 +15,7 @@ const containing=selector=>{const r=all.find(r=>r.selector.includes(selector));a
 
 test('step 103 defines the shared desktop, dark and touch values without heavier overrides',()=>{
   const base=declarations(rule(':root'));
-  for(const [name,value] of Object.entries({'ctl-h':'36px','ctl-h-sm':'30px','ctl-radius':'10px','pill-h':'30px','field-h':'44px',
+  for(const [name,value] of Object.entries({'ctl-h':'36px','ctl-h-sm':'30px','ctl-radius':'11px','pill-h':'30px','field-h':'44px',
     'btn-main':'#003057','btn-main-hover':'#0b3f6b','btn-line':'#cfd8e3','btn-hover':'rgba(0,48,87,.06)','focus':'0 0 0 3px rgba(0,48,87,.18)'}))assert.equal(base['--hs-'+name],value,name);
   assert.deepEqual(declarations(rule('html.dark')),{'--hs-btn-line':'rgba(255,255,255,.18)','--hs-btn-hover':'rgba(255,255,255,.08)','--hs-focus':'0 0 0 3px rgba(143,180,220,.35)'});
   assert.match(shared,/@media\(max-width:600px\),\(pointer:coarse\)\{ :root\{ --hs-ctl-h:44px; --hs-ctl-h-sm:40px; \} \}/);
@@ -32,13 +32,12 @@ test('button families use a common shape, compact controls use the small value a
   assert.match(rule('.task-card .tc-acts-btn'),/width:var\(--hs-ctl-h-sm\);min-width:var\(--hs-ctl-h-sm\)/);
 });
 
-test('main actions are flat navy in light mode, with their existing dark fills',()=>{
+test('main actions are flat navy in light mode, and a clear blue with white letters in dark',()=>{
   const main=containing('.btn-accent,.btn-navy').body;
   assert.match(main,/background:var\(--hs-btn-main\);background-image:none;[^}]*color:#fff;font-weight:700;box-shadow:none/);
   assert.match(containing('.btn-accent:hover,').body,/background:var\(--hs-btn-main-hover\);box-shadow:none;filter:none/);
-  assert.equal(rule('html.dark .tab-panel .btn-accent'),'background:#10243a;color:#fff;');
-  assert.equal(rule('html.dark .btn-navy,html.dark .btn-gold'),'background:#f0b323;color:#0b1220;');
-  assert.equal(rule('html.dark .btn-teal'),'background:#2dd4bf;color:#032b28;');
+  assert.equal(rule('html.dark :is(.btn-accent,.btn-navy,.btn-gold)'),'background:var(--hs-blue-strong);color:#fff;');
+  assert.equal(rule('html.dark .btn-teal'),'background:#0f766e;color:#fff;');
   for(const {selector,body} of rules(inline+'\n'+older)){
     if(/\.btn-accent(?![\w-])/.test(selector))assert.doesNotMatch(body,/gradient\(|box-shadow:[^;]*(?:rgba|--accent-shadow|--shadow-(?:brand|yellow))/i,selector);
   }
@@ -88,7 +87,7 @@ test('fields share dimensions and a focus ring, while task menus retain compact 
   const fields=containing('html body :is(.form-input,');
   assert.match(fields.selector,/select/);assert.match(fields.selector,/\.widget/);assert.match(fields.selector,/\[role="dialog"\]/);
   assert.match(fields.body,/height:var\(--hs-field-h\);border-radius:var\(--hs-ctl-radius\);border:1px solid var\(--hs-btn-line\);font-size:14px;padding:0 12px/);
-  assert.match(rule('html body :is(textarea,.form-textarea)'),/height:auto;min-height:88px;padding:10px 12px/);
+  assert.match(rule('html body :is(textarea,.form-textarea):not(input)'),/height:auto;min-height:88px;padding:10px 12px/);
   assert.match(containing('html body textarea:focus').body,/border-color:#003057;box-shadow:var\(--hs-focus\);outline:none/);
   assert.match(rule('html body select:is(.tcard-sel,.tcard-move)'),/height:var\(--hs-ctl-h-sm\);[^}]*border-radius:var\(--hs-ctl-radius\)/);
   assert.match(fields.selector,/input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\):not\(\[type="color"\]\):not\(\[type="file"\]\)/);

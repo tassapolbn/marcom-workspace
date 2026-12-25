@@ -41,8 +41,8 @@ test('the Overview fits a phone: columns shrink and the Event Board header wraps
   assert.match(block,/#evb-card>\.ov-card-head\{flex-wrap:wrap;/);
 });
 
-test('Add Task buttons wrap on narrow screens so Save + Calendar stays on screen',()=>{
-  assert.match(block,/@media\(max-width:480px\)\{\s*#modal \.modal-footer\{flex-wrap:wrap;\}\s*#modal #modal-save-cal\{flex:1 1 100%!important;/);
+test('Add Task buttons take two rows on a phone so Save + Calendar stays on screen',()=>{
+  assert.match(block,/@media\(max-width:600px\)\{\s*#modal \.modal-footer\{display:grid;grid-template-columns:auto minmax\(0,1fr\);gap:8px;[^}]*\}\s*#modal #modal-save-cal\{grid-column:1\/-1;/);
 });
 
 test('phones get finger-sized buttons and no text under 11px',()=>{
@@ -52,7 +52,6 @@ test('phones get finger-sized buttons and no text under 11px',()=>{
   const shared=css.split('/* Step 103:')[1];
   assert.match(shared,/@media\(max-width:600px\),\(pointer:coarse\)/);
   assert.match(shared,/select:is\(\.tcard-sel,\.tcard-move\)\{min-height:44px;/);
-  assert.match(phone,/\.ev-chip>\.ev-chip-del\{width:32px;height:32px;/);
-  assert.match(phone,/\.ev-chip-date,\.ev-chip-name\{padding-right:34px;\}/,'chip text leaves room for the bigger delete button');
-  assert.match(phone,/:is\(\.ev-chip-date,\.meet-label,\.ov-pri[^{]*\{font-size:11px!important;\}/);
+  assert.match(phone,/:is\(\.ev-chip,\.tl-row\) \.ev-chip-del\{width:32px;height:32px;\}/);
+  assert.match(phone,/:is\(\.meet-label,\.ov-pri[^{]*\{font-size:11px!important;\}/);
 });

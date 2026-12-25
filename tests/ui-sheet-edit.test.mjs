@@ -472,7 +472,7 @@ test('delete hooks require a linked card and both Undo implementations accept th
 });
 
 test('a card is drawn without any helper outside taskCardHTML (the card tests draw it on its own)',()=>{
-  const card=source.slice(source.indexOf('function taskCardHTML(task,who){'),source.indexOf('function kanbanHTML('));
+  const card=source.slice(source.indexOf('function taskCardHTML(task,who,from){'),source.indexOf('function kanbanHTML('));
   assert.match(card,/const inSheet=!!\(task\.sheetRow&&typeof task\.sheetRow==='object'\)\|\|!!\(task\.sheetRows&&/);
   assert.doesNotMatch(card,/hasSheetLink\(/,'taskCardHTML must not call a helper defined elsewhere');
 });

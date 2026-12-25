@@ -3909,3 +3909,1095 @@ Boss asked that each card have the option to delete it.
 **Boss's answers (16 Nov):** 1. Delete in the card's dialog; the bin inside
 "⋯" stays; nothing is added to the face of the cards. 2. Approved (116 and
 117).
+
+
+# Plan 16 (24 Dec 2026): a faster, livelier and more beautiful app, approved by Boss
+
+Boss asked for a review of the live app, a better UX and UI (animation and
+design, more beautiful and fancy but still easy, efficient and smooth),
+research into the 2026 trends that suit this app, and suggestions of more
+widgets, tools and features for the Marcom team's workflow.
+
+A private working preview with sample tasks was made so that Boss can feel the
+new motion before deciding. It is separate from the app; no app file has been
+changed.
+
+**Boss's answers (24 Dec):** "เริ่มจาก redesign ก่อนได้เลย" (start with the
+redesign first). Read as approval of the whole plan with the recommended
+choices: the new look, and the swipe on iPhone. The ten tools Boss chose are
+planned after this plan is built (see "The ten tools Boss chose" at the end).
+Boss also said: "ไม่ค่อยชอบให้เป็นคำตัวอักษรสีดำบนพื้นหลังที่เป็นสีเข้มๆ" (no black
+letters on strong colours). That is now a standing rule and the first step, 118a.
+
+**Who builds (Boss, 24 Dec):** "Codex usage has run out, you do all the build".
+Claude builds every step of this plan, with the same review, tests and one
+commit for each step.
+
+## What the review found (live app, 24 Dec 2026)
+
+Measured on all five tabs, light and dark, computer (1440x900), iPhone
+(390x844) and tablet, with 48 cards on each person's board and a processor
+slowed four times to act like a phone.
+
+1. **Opening a person's tab makes one wait.** The tab is on screen after 0.28
+   to 0.36 seconds the first time and 0.2 to 0.3 seconds after that. Changing a
+   status or ticking a card takes about 0.1 seconds, and searching less, so the
+   tab is the one slow moment. Three causes: the whole tab is laid out again on
+   every visit because hidden tabs are `display:none`; every card is drawn even
+   when it is far below the screen; and `switchTab` measures the tab bar
+   (`nav.scrollWidth`, line 2201 of `index.html`) at the worst moment.
+2. **Nothing travels.** When a status changes, the card vanishes from one place
+   and appears in another; only the small count moves (`setBoardHTML`, line
+   3504). The eye has to look for the card.
+3. **The Overview is tall for a first glance.** 2,006px on a computer (2.2
+   screens) and 3,432px on an iPhone. A deadline's date sits 609px to the right
+   of its title.
+4. **Motion has no common rhythm.** 29 animations and 173 transitions use 20
+   different lengths, from 0 to 700ms; 53 of them are `transition:all`, which
+   animates everything at once.
+5. **Seven small faults.**
+   - iPhone: the photo circle in a person's heading is an oval, 36 by 42px
+     (`index.html` line 14227 against `assets/workspace-ui.css` line 1029).
+   - Notes: the search icon is printed over the text of the field
+     (`workspace-ui.css` line 1979 is beaten by the field rule at line 1973).
+   - iPhone: the buttons of the Add Task dialog end at 874px while the dialog
+     ends at 832px, so Save + Calendar is cut off.
+   - The + button covers the Templates sub-tab, and the chat button covers the
+     end of the search row.
+   - The search button shows the Mac shortcut (line 848) on Windows too.
+   - The first widgets on the tabs of Dew and O are drawn as separate boxes,
+     unlike the others, with a blank gap between heading and body when open.
+   - Eye's dot in Settings is yellow (line 1318) but green everywhere else.
+6. **The Event Hub's Timeline** is a narrow list inside a wide empty card.
+
+What works well and stays: the tick on the left, Today first, the folded Done
+shelf, the search on each board, the status button on every card on iPhone, the
+flat navy header, Undo, and the "New" label.
+
+## What 2026 is doing, and what suits this app
+
+- **Take: things travel instead of blinking.** View transitions work in every
+  main browser since October 2025 and on iPhone since iOS 18.
+  https://caniuse.com/view-transitions
+- **Take: short, springy movement.** 100 to 400ms; at 500ms animation starts to
+  drag; the more often it is seen, the smaller it should be.
+  https://www.nngroup.com/articles/animation-duration/
+- **Take: a quieter frame around louder work.** Linear's refresh of March 2026
+  dimmed the menus, used fewer and smaller icons and softened the lines.
+  https://linear.app/now/behind-the-latest-design-refresh
+- **Take lightly: bolder colour, shape and size.** In a Google study, 48 people
+  using 10 apps looked at the right thing 33% faster and finished 20% faster;
+  some people preferred calmer versions.
+  https://research.google/pubs/usability-hasnt-peaked-exploring-how-expressive-design-overcomes-the-usability-plateau/
+- **Take lightly: glass and blur.** Text over glass often has too little
+  contrast. Only the floating bar on the phone.
+  https://www.nngroup.com/articles/liquid-glass/
+- **Later: AI.** "2026 is shaping up to be the year of AI fatigue." Worth
+  adding for one clear job at a time, with a person checking.
+  https://www.nngroup.com/articles/state-of-ux-2026/
+- **Leave (Claude's judgement):** content that fades in on scrolling, and points
+  or leaderboards.
+
+## Boss's standing decisions that this plan keeps
+
+Tick on the left. Event Hub under Today on the person tabs. Payday line where
+it is. No greeting on the Overview, date kept. Flat navy header with the full
+school logo, no gradient or glow. Gold glowing payday circle. Navy gradient
+loading screen. A little gold. Done and Canceled start folded. Delete in the
+card's dialog only. Status button on every card on iPhone. "New" label rules.
+Boss sets the menu week. **No dark letters on strong colours (new, 24 Dec):
+white letters on a colour deep enough for 4.5 to 1.** The Google Sheet sync, `firestore.rules` and the way
+data is saved do not change in this plan.
+
+## Steps
+
+Rules for every step: all colours pass 4.5 to 1 in both themes; everything
+keeps still when a device asks for reduced motion; no movement delays a press;
+no sideways scroll from 320px up; all earlier tests stay green.
+
+### Put right
+
+- [x] **118a. White letters on strong colours (Boss, 24 Dec)**
+  - Files: `index.html` (`evTagHTML`, `evTileColours`, `updateEvPreview`, the
+    text colour choices of the event form, the run-up timeline's event day),
+    `assets/workspace-ui.css` (new step 118a block), new
+    `tests/ui-step118a.test.mjs`, older tests that pin the dark letters.
+  - Found by a scan of every tab, dialog and menu in both themes, on a computer
+    and at iPhone size: event tiles and event labels; the gold "New" label on
+    cards and in Today; dark theme: the main buttons, the status icons above the
+    columns and the initials in the dock on iPhone; the chosen day in the lunch
+    settings; the language button of the public request page.
+  - Change: an event always has white (or cream, if chosen) letters, and its
+    colour is deepened only as far as the letters need. Events saved with dark
+    letters show white without being rewritten. The form no longer offers dark
+    letters. The other places get white letters on a deep gold, a clear blue or
+    the status's own deep shade.
+  - Test: the same scan finds nothing; every pair at least 4.5 to 1.
+  - Done (24 Dec, by Claude): everything above. The round picture in a person's
+    heading follows the dock in the dark theme. The scan was widened to every
+    letter under 4.5 to 1 and every icon under 3 to 1, on all tabs, dialogs and
+    menus, in both themes, on a computer and at iPhone size, and it now finds
+    none. That also mended navy words that were lost on dark cards (Add
+    description, the icons of the search, an event's own checklist) and three
+    pale teal labels. Removed: "Label colour" in a person's colour picker. It no
+    longer changed anything, and its Dark choice was the look Boss does not want.
+    A label colour saved earlier stays in the database, unused. 907 tests pass.
+
+- [x] **118. The seven small faults**
+  - Files: `index.html` (lines 848, 1318, 14227 and the Add Task dialog),
+    `assets/workspace-ui.css` (new step 118 block), new
+    `tests/ui-step118.test.mjs`.
+  - Change: the faults of finding 5, each mended at its cause. The shortcut
+    reads "Ctrl K" on Windows and the Mac sign on a Mac. The + and chat buttons
+    keep clear of the sub-tabs and the search row.
+  - Test: unit tests; Claude measures each spot at 320, 390, 820 and 1440px in
+    both themes.
+  - Done (24 Dec, by Claude): all seven. While "+" and Team Chat are shown, a row
+    beside them (sub-tabs, search, filters, the Event Hub's heading) ends before
+    them and takes its full width back when they slide away; measured at five
+    phone sizes and every scroll position, nothing is covered. The buttons of
+    every dialog now stay in view, with two rows at most on a phone (Team
+    Settings is left as it was: its Save Names button does not save the parts
+    below it). In the dark theme nothing shines through a dialog's heading any
+    more. 917 tests pass.
+
+- [x] **119. One set of timings for all motion**
+  - Files: `index.html` (the 53 `transition:all` rules and the `:root` block),
+    `assets/workspace-ui.css`, `assets/ui-motion.js`, new
+    `tests/ui-step119.test.mjs`.
+  - Change: four named lengths (press 100ms, small 160ms, move 240ms, large
+    320ms) and three named curves (enter, leave, a soft spring). Every
+    `transition:all` names what it really changes. Colour changes no longer
+    move layout.
+  - Test: a test that fails if a new `transition:all` or an unnamed length is
+    added; hover and press on each kind of button compared before and after.
+  - Done (24 Dec, by Claude): 185 rules changed, 52 of them `transition:all`. The
+    names are `--m-press`, `--m-small`, `--m-move`, `--m-large`, `--m-enter`,
+    `--m-leave`, `--m-spring` and one list for controls, `--m-ctl`; the older
+    names are gone. A fifth length, `--m-fill` (600ms), is for progress bars and
+    rings, which fill slowly on purpose. Loading marks and highlights that fade
+    keep their own lengths, listed in the test. 30 screens at rest are the same
+    as before, and 24 kinds of control settle to the same look; pointing at them
+    used seven lengths before and uses two now. 923 tests pass.
+
+### Make it quick
+
+- [x] **120. A person's tab opens in half the time or less**
+  - Files: `index.html` (`switchTab`, line 2178, and the `.tab-panel` rules at
+    line 128), `assets/workspace-ui.css`, new `tests/ui-step120.test.mjs`.
+  - Change: the tab bar is measured on the next frame; hidden tabs keep their
+    drawing (`content-visibility:hidden`) instead of being thrown away; cards
+    below the screen are drawn when they come near; hidden tabs are prepared
+    while the app is idle. Hidden tabs stay out of reach of the Tab key,
+    screen readers and find-in-page, as today.
+  - Test: the same measurement as finding 1. Claude's trial on a temporary copy
+    gave 0.15 to 0.17 seconds the first time and 0.08 to 0.12 after that.
+    Targets: under 0.2 and under 0.13. Search, "Show", printing, drag and drop
+    and the keyboard are tested again on every tab.
+  - Done (24 Dec, by Claude): measured with taps on a processor slowed four times.
+    A person's tab for the first time: phone 0.42 and 0.37 seconds before, 0.15
+    now; computer 0.32 and 0.25 before, 0.12 now. Going back to a tab: phone 0.31
+    to 0.35 before, 0.13 to 0.17 now; computer 0.19 to 0.28 before, 0.09 to 0.10
+    now. So the first target is met everywhere and the second on the computer; a
+    phone is just above it on some returns. The app starts as fast as before.
+    What was slow: every tab carried its own colours and page background on the
+    page itself, so each press made the browser go through all 4,500 parts of the
+    page again. Now a person's colours stay on that person's tab, tab button and
+    dialogs. Clocks no longer rewrite the same words every half minute.
+    Different from the plan: cards below the screen are not drawn late. That
+    saved time on a return but cost more on the first visit and let the page
+    jump. In the dark theme Boss's tab now has the same page colour as the other
+    tabs. 933 tests pass; 30 screens look the same before and after.
+
+### Make it move
+
+- [x] **121. Cards glide to their new place**
+  - Files: `assets/ui-motion.js`, `index.html` (`setBoardHTML`, line 3504, and
+    the drawing of the Overview's lists), new `tests/ui-step121.test.mjs`.
+  - Change: after a status change, a new card, a delete or a sort, each card
+    slides from its old place to its new one in 240ms while its neighbours close
+    the gap, and the counts roll. Only cards on screen move. A change made by
+    another person moves the same way. If the target status is folded, the card
+    shrinks into that shelf's heading.
+  - Test: frame-by-frame captures; a second change during a glide; 48 cards
+    without a dropped frame longer than 50ms on the slowed processor.
+  - Done (24 Dec, by Claude): on every person's board, the board of one event,
+    the Overview's Deadlines and event list, and the Today section. A card that
+    changes its status lands softly after 320ms and passes over the others;
+    everything else takes 240ms. A way too long to follow with the eye is not
+    travelled: the card leaves in that direction and is there at the other end.
+    The three numbers beside a name now follow at once (before, up to 15 seconds
+    late). What you are reading stays where it is when only something above it
+    changes (before, it jumped by up to 183 pixels). Typing in the search is
+    answered at once, without movement.
+    Speed, 51 cards on a processor slowed four times: the movement itself is
+    smooth (longest gap 51ms in four runs). Just before it there is one pause,
+    which the app always had: phone 0.36 to 0.48 seconds before, 0.25 to 0.27
+    now; computer 0.25 to 0.29 before, 0.13 to 0.19 now. It is shorter because
+    only the cards that changed are made anew; the others stay, and with them
+    the keyboard's place. Over 2,000 random changes always gave the same board
+    as one drawn in full.
+    Also touched: `assets/ui-render.js`, `assets/workspace-ui.css`, new
+    `tests/mini-dom.mjs`, and 16 older tests that stood in for the old drawing
+    code. 952 tests pass; 34 mistakes made on purpose are all caught; no
+    contrast faults; 30 screens at rest look the same as before.
+
+- [x] **122. A finished job gets its moment**
+  - Files: `index.html` (`toggleTaskDone`, line 3103), `assets/ui-motion.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step122.test.mjs`.
+  - Change: the tick draws itself, a line passes through the title, a few gold
+    sparks appear once, then the card glides to Done. The card still waits in
+    place while Undo is offered, as Boss approved in plan 7. No sound.
+  - Test: tick, Undo, tick twice quickly, a shared task, reduced motion.
+  - Done (25 Dec, by Claude): at the press the circle fills with green, the tick
+    is drawn, ten small gold sparks leave it once and a line passes through the
+    title; all of it is over within a second. The job's row in Today is struck
+    in the same way. The card then waits in place while Undo is offered, and
+    glides to Done after 1.4 seconds, as before. Undo, or the same tick again,
+    ends the moment at once. For people who asked for less motion there is only
+    the tick and the line. No sound.
+    A tap is answered at once: with 51 cards on a processor slowed four times
+    the first sign came after 0.30 seconds on the phone and 0.22 on the
+    computer; now after 0.03 on both. The price: on that slowed computer 42
+    instead of 54 pictures are drawn in the first second.
+    Three things that were not right before: while a card waited, its facts and
+    buttons already changed and jumped; on the board of an event it did not wait
+    at all; and with the keyboard the focus was lost after a tick. Now the card
+    stays as it was until it leaves, waits on every board, and the same key
+    takes the tick back.
+    Also changed: the tick is larger in its circle, and in the dark theme the
+    circle is a deeper green, so that the white tick can be read (4.7 to 1).
+    Not part of it: choosing "Done" in the status list, or dropping a card on
+    Done, makes the card glide without the moment.
+    Also touched: `tests/mini-dom.mjs`, `tests/ui-preview.mjs` (the stand-in
+    database now answers like the real one, only to those concerned) and ten
+    older tests. 967 tests pass; 42 mistakes made on purpose are all caught; 22
+    situations on both sizes leave nothing behind; no contrast faults; 30
+    screens at rest look the same as before. Not tested: Safari on the iPhone.
+
+- [x] **123. A card opens out of itself**
+  - Files: `index.html` (`openEdit`, `openAdd`, `closeModal`, lines 2696 to
+    2853), `assets/ui-dialogs.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step123.test.mjs`.
+  - Change: the dialog grows from the pressed card and returns to it. On iPhone
+    it is a sheet from the bottom, its buttons are always visible, and it can be
+    pulled down to close. A pull never loses typing: a new task keeps its draft,
+    as now, and an existing card with unsaved changes asks first.
+  - Found while checking step 120: now and then the first field does not get the
+    cursor when the dialog opens (on the live version too), so typing goes
+    nowhere. Mend it here.
+  - Test: open from a board, Today, the Overview and search; the keyboard open
+    on iPhone size; Escape, focus and drafts.
+  - Done (25 Dec, by Claude): on the computer and the tablet a dialog grows out
+    of what was pressed (a card, a row of Today, Add Task, a note) and goes back
+    into it, also when the card was drawn again in the meantime; a card found
+    with the search opens out of the card on the board. On the phone it is a
+    sheet from the bottom with a small handle, its buttons always in view. It is
+    closed by pulling it down, far enough or fast enough; pushing it up again
+    keeps it open. This is so for every dialog of the app, not only for a card;
+    the small question on top ("Discard?") stays as it was.
+    A pull never loses typing: a new task keeps its draft and says so, anything
+    else that was changed asks first.
+    The cursor: when a dialog was opened again just after it had closed, the
+    browser refused the cursor 10 times in 160 tries at the worst moments. Now it
+    is offered again until it is taken: none lost in 160.
+    With the phone's keyboard open the sheet ends above it. The task's buttons
+    then stand in one row (Delete and Save + Calendar as icons), which leaves 143
+    to 213 pixels for the fields instead of 81 to 151.
+    The keyboard's Tab key now stays inside the open dialog, and after closing
+    the focus is back on what opened it.
+    Four things that were not right before: a message lay on the sheet's Save
+    button; dark dialogs were see-through; on a tablet the page's heading jumped
+    away when the widgets opened; and the dialog for the one-time move of event
+    tasks cut off its button on the phone.
+    Speed, on a processor slowed four times: on the phone the first picture comes
+    as soon as before (card 0.07 seconds, new task 0.06) and none comes late. On
+    the computer it comes 0.01 to 0.02 seconds later than before.
+    Not part of it: the detail window of the Team Board page, which has its own.
+    Also touched: `assets/ui-motion.js`, `tests/mini-dom.mjs` and three older
+    tests. 987 tests pass; 107 mistakes made on purpose are all caught; 27
+    situations of pulling are right in a real browser; no contrast faults; 30
+    screens at rest look the same, but for the dark dialogs. Not tested: Safari
+    on the iPhone.
+
+- [x] **124. Lift and carry; swipe on iPhone**
+  - Files: `index.html` (the drag functions, lines 3140 to 3160),
+    `assets/ui-motion.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step124.test.mjs`.
+  - Change: a dragged card lifts and tilts slightly, and the column under it
+    lights up. On iPhone, a swipe to the right finishes a card and a swipe to
+    the left opens its status list. The tick and the status button stay, so the
+    swipe is a shortcut and never the only way. (Decision 3)
+  - Test: drag to a long column, drop outside, scrolling up and down is never
+    taken for a swipe, a swipe that is let go too early returns.
+  - Done (25 Dec, by Claude): with the mouse the card itself is carried, solid, a
+    little larger and with a deep shadow; it hangs from the pointer and leans into
+    the movement. Its own place stays, pale. The column under it is outlined in
+    its own colour, and "Move to Waiting" hangs on the card. Let go on another
+    column it travels on from the hand; let go anywhere else it springs back. On
+    Done it gets the moment of a tick there and then. A long press with a finger
+    keeps the phone's or tablet's own way of dragging.
+    On the phone a card pushed to the right uncovers "Done" on green, to the left
+    "Status" on deep blue; the icon grows when it is far enough. To the right it
+    is the card's own tick, with its moment and Undo. To the left a sheet opens
+    with the six statuses. It is a sheet of our own because an iPhone opens the
+    list of a button only under the finger itself. Up, down and slanted movements
+    stay with the page, the outer edges of the screen stay with the phone (a page
+    back), finished cards are not swiped, and a second finger ends it.
+    An old fault mended: a drop was now and then refused when the pointer had just
+    reached another part of the column (12 of 18 tries at the worst moments, on
+    the version before too). Now 0 of 18.
+    A board, also that of an event, is not drawn again under a card that is
+    carried or swiped; it waits until the card is put down.
+    Smooth: 60 pictures a second on a processor slowed four times, also while
+    swiping; scrolling as fast as before.
+    1,014 tests pass; 107 mistakes made on purpose are all caught; 48 checks of
+    carrying, 62 of swiping with real touches and 9 in a column of 2,890 pixels
+    are right in a real browser; no contrast faults; 30 screens at rest look the
+    same. Not tested: Safari on the iPhone and on the Mac.
+  - Found, not changed: ticking a card (and so the swipe to the right) does not
+    pass its status on to the Request Centre; the status list, the dialog and a
+    drag do. It was so before this plan. Boss decides (step 129).
+
+### Make it beautiful
+
+- [x] **125. The new look**
+  - Files: `assets/workspace-ui.css`, `index.html` (colour tokens), new
+    `tests/ui-step125.test.mjs`.
+  - Change: a soft daylight behind the page, white cards with gentle depth,
+    softer lines, clearer numbers, and a person's heading with a light wash of
+    their colour and a ring that shows how much of the work is done. Dark mode
+    gets the same care. The header stays flat navy. (Decision 2)
+  - Test: contrast scan of all tabs in both themes at 1440 and 390px;
+    screenshots for Boss.
+  - Done (25 Dec, by Claude): the page has a soft light at its top (sky blue on
+    the left, a little gold on the right) and the cards lie on it, white, with
+    round corners and a gentle depth. Each status has a pale area of its own.
+    Lines are softer, titles and numbers larger. The dark theme has the same
+    depths in solid night blues instead of glass. The header is untouched.
+    A person's heading has a light wash of their colour, and the ring round the
+    picture shows how much of the board is done ("2 of 8 tasks done" under the
+    pointer). The number "done" beside the name now counts the last 7 days, as
+    the Done column and the ring do; before, it counted everything ever finished.
+    Event labels on cards are pale for every event; the strong colour stays on
+    the event's tile. The event form shows both.
+    Between 981 and 1240px with the widgets open the four columns stand two by
+    two, so at 1024px a title has 221px instead of 69. The tick is 28px to see
+    and still 44px to press. What Dew and O have on their cards lines up
+    under the title.
+  - Checked: 1,024 tests (ten new, tried out with 62 deliberate mistakes: every
+    one is caught); contrast of all pages in both themes on computer and phone,
+    nothing found; widths from 320 to 1920px, nothing too wide; swipe, carry and
+    long column again (62, 48 and 9 checks). Speed: tabs and dialogs open as
+    fast as before, scrolling on a slowed computer is smoother (middle frame 17
+    ms instead of 28 to 57). The first version of the light was slow to draw (840
+    ms of work after each tab); drawn only where it shows it takes 108.
+  - Found on the way and mended: two old faults of the public request form,
+    which are live until this goes live. (1) A visitor who never chose a theme
+    gets the dark one, and there the fields of the form have no visible frame.
+    (2) The box for a link under "Images & supporting documents" is only 26px
+    wide on a computer and 55 to 66 on a phone; it is now 211 to 543.
+    Also: calendar marks in dark date fields can be seen, the figure "Due soon"
+    on an event's page is no longer red, note fields have their top space back.
+
+- [x] **126. The week ahead on the Overview**
+  - Files: `index.html` (the Overview's drawing code), `assets/workspace-ui.css`,
+    new `tests/ui-step126.test.mjs`.
+  - Change: a strip with Late, Today and the next six days, each with small
+    marks in the colours of the people who have work due; pressing a day lists
+    its tasks. Dates sit beside titles. The team is shown as four rings with
+    what is open and waiting. Nothing is taken away; announcements, requests and
+    the calendar follow below, more compact.
+  - Test: numbers compared with the boards; empty days; no-owner and shared
+    tasks counted once; target about 1.4 screens on a computer.
+  - Done (25 Dec, by Claude): under the announcement line stand the week and,
+    beside it, the team. The strip has Late, Today and the next six days. Each
+    open task stands in one place, with a mark for each of its people (grey for
+    work with no owner). It opens on today, on Late when nothing is due today,
+    or else on the next day with work. A pressed day lists its tasks, four of
+    them or three and "Show more". The button "22 open tasks" opens the full
+    list in its groups, now also Later and No date. The rows glide.
+    The team: a ring for each person, as beside their name on their own tab,
+    with what is open and waiting, and under it only what needs attention.
+    The events have a row of their own on the page, over the full width.
+    Below: the Event Board and the Request Centre beside the calendar.
+  - The announcement line stays first, as Boss decided on 24 October.
+  - What reads differently: the filters All, Overdue, Today and 7 days became
+    the strip and the button; "Med" and "Clear" are no longer written; "Free
+    now, next in 10 min" is "Meeting in 10 min"; the week card has no fold
+    arrow; on phones "on hold" is its sign and number.
+  - Length: the page is 1.45 screens on a computer (it was 2.23), 1.83 on a
+    tablet (2.60) and 3.28 on a phone (4.07).
+  - Checked: 1,038 tests (the ones about the week and the team run the app's own
+    code now; tried out with 93 deliberate mistakes: every one is caught); 71
+    checks in a browser on computer and phone in both themes; contrast of all
+    pages, nothing found; phone widths from 320 to 440px. It opens as fast as
+    before (0.07 seconds on a slowed phone).
+  - Mended on the way: a task or an event opened from the Overview was not to be
+    seen while the Event Board was folded; the board now opens first. Small
+    words to press ("Show more", "Show completed", the announcement) have room
+    for a finger. A folded card has the same space above and under its title.
+
+- [x] **127. Events that show progress**
+  - Files: `index.html` (`evHubHTML`, line 4728, and `wsTimelineHTML`, line
+    9876), `assets/workspace-ui.css`, new `tests/ui-step127.test.mjs`.
+  - Change: each event tile shows the days left and a ring of finished tasks.
+    The Event Hub's Timeline and the run-up timeline use the full width, with a
+    line for today.
+  - Test: past events, no tasks, more than eight events, iPhone.
+  - Done (25 Dec, by Claude): a tile says when, what and how many days are left,
+    and its ring fills with the finished tasks. The tiles stand on the page
+    without a box, in rows as even as they can be, eight at first and the rest
+    behind "Show n more events"; a phone has them in one row to push along. The
+    Event Hub's Timeline and an event's run-up are one drawing: with room, every
+    row has its place on a scale of days, with a golden line for today; on a
+    phone the rows hang on a line and today is a row among them.
+  - Old faults mended: Dew's and O's Event Hub and all open event pages follow a
+    change at once (they needed a reload); an event's page no longer blinks at
+    every change; the days left are counted by the calendar, the same number
+    everywhere; an event is over when its day is, not when it begins, so "Clear
+    past events" cannot delete one that is taking place; canceled tasks no
+    longer count, so the progress can reach 100%; past events are readable.
+    Half-typed text on an event's page stays when a colleague changes something,
+    and the keyboard keeps its place when a list is drawn again.
+  - What reads differently: "Completed" is "Done"; no hours on the last day; from
+    ten finished tasks on the ring shows only that number; all four people can
+    open an event's page from its dialog (it was Boss and Eye), and the page says
+    "Shared by the team".
+  - Checked: 1,069 tests (30 new ones run the app's own event code on a small
+    page; 112 deliberate mistakes, every one caught); 282 checks in a browser on
+    computer, tablet and phone in both themes; contrast of all pages including
+    the event's own, six low ones mended; widths from 320 to 1920px. Opening a
+    tab and ticking a task cost the same as before: a hidden tab's events are
+    drawn in a quiet moment.
+
+- [x] **128. The small moments**
+  - Files: `index.html`, `assets/ui-motion.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step128.test.mjs`.
+  - Change: dark mode opens as a circle from its button; loading shows the
+    shapes of the cards to come; empty lists say something useful; the bell
+    moves only when something is new.
+  - Test: slow connection, an empty board, reduced motion.
+  - Done (25 Dec, by Claude): the other theme opens as a circle out of what was
+    pressed (menu or search box). While the data is on its way every place shows
+    the shapes of what is coming, and no number or sentence is shown before it is
+    known; what arrives fades in once in the place of its shapes. The bell swings
+    once, and only for something new since the last look, also since the last
+    visit; its open list follows changes and says "and n more".
+  - Empty places help: a board, links, notes, requests, templates and widgets say
+    what belongs there, with one button; a filter with nothing in it says so with
+    "Show all tasks"; an empty day of the week ahead leads to the next day with
+    work; Today names the next task when all is clear.
+  - A list that cannot be loaded says so, with "Try again", instead of loading for
+    ever or calling itself empty. If only a part is missing, the board, Today and
+    the number beside the name ("?") say that too. The small light in the header
+    and the menu is grey while connecting, green when all is there, red as long
+    as any list is missing.
+  - Old faults mended: windows that save a whole list (announcements, templates,
+    names, links, brand library, petty cash) wait for their data first, so an
+    early save cannot replace older entries; what people type is always shown as
+    plain text; the marks of the little calendar, the plus signs of the sidebar
+    and the Asset Library's "4 links" were wrong or could not be seen; the Notes
+    button and the events' heading fit on an iPhone; Boss's name is a little
+    deeper when no personal colour is picked (it was 3.98 to 1).
+  - Checked: 1,105 tests (36 new; 116 deliberate mistakes, every one caught);
+    1,266 checks in a browser on computer, tablet and phone in both themes, with
+    a slow connection, an empty database, refused lists and less motion; contrast
+    of all pages, also while loading, empty and refused. The app opens as fast as
+    before this step.
+
+- [x] **129. Final check**
+  - Files: `PLAN.md`, tests.
+  - Change: all tests; contrast scans in both themes; iPhone widths 320 to 440;
+    speed measured again; screenshots for Boss; merge and deploy when Boss says.
+  - Done (25 Dec, by Claude): walked through every page, dialog, menu and message
+    on 15 screen sizes, from the smallest phone (320 px) to a large screen
+    (1,920 px), and looked at every page on a computer and a phone in both themes.
+    What did not hold was mended in the same step (`index.html`,
+    `assets/workspace-ui.css`, new `tests/ui-step129.test.mjs`, `README.md`).
+  - On the phone: the chat's Send button left the panel, always when the photo
+    button was there; the Templates page was wider than the screen; the heading of
+    a widget stood on two lines, so its two arrows now come with a press on the six
+    dots (a pull still moves it); about fifteen small controls are large enough for
+    a finger; the event's colours, the days of the lunch reminder, and the buttons
+    and numbers of an event's page fill their rows.
+  - Old faults mended on every screen: the widgets' order set with the arrows was
+    forgotten at the next visit once one had been dragged; cards shared with the
+    team were missing in the side widgets of Dew and O, and in the small calendar
+    after turning the month, and their "Story email" did nothing; an event with a
+    task for nobody had an orange name in the light theme only; empty tick boxes
+    were glaring white in the dark theme; on narrow cards an overdue date broke in
+    two, so it now reads "Overdue · 24 Dec".
+  - For people who use a screen reader: every button that is only an icon has a name,
+    and the words above a field belong to it, so a press on them goes into the field.
+  - Checked: 1,120 tests (16 new; 66 deliberate mistakes, every one caught); the
+    browser checks of steps 124 to 129 (about 2,000, none wrong) and 1,389 places
+    where something could be cut, too wide or too small; contrast of all pages in
+    both themes, also while loading, empty and refused.
+  - Measured against the live version, on a processor slowed four times: with 50
+    cards on each board a person's tab opens in 0.12 seconds (0.27 before) and
+    again in 0.10 (0.23); the app opens in 2.5 seconds (2.6); a card's dialog as
+    fast as before. The Overview is 1.48 screens long on a computer (2.23 before),
+    1.88 on a tablet (2.60) and 3.32 on a phone (4.07).
+  - Not tested: Safari on a real iPhone or Mac. Going live waits for Boss.
+
+## Tools that would help the team
+
+Checked against the app: none of the items below repeats what it already does.
+Each one that Boss chooses gets its own plan. Small is 1 to 2 steps, Medium 3
+to 4, Large 5 or more.
+
+Recommended first:
+
+1. **Content calendar** (Large). Every post and newsletter in one month view,
+   from idea to posted, for Facebook, Instagram, LINE and the website. The app
+   has nowhere to plan posts today.
+2. **Approval button** (Medium). Dew asks for approval on the card; Boss, or the
+   Director on the Team Board, presses Approve or Ask for changes, and the
+   revision count moves by itself. In a 2026 survey of 203 B2B content leaders,
+   45% named approvals as their biggest bottleneck (a vendor's survey, so a hint
+   and not proof). https://www.contentoo.com/blog/state-of-content-teams-statistics
+3. **Waiting for whom** (Small). A card in Waiting says who holds it up and for
+   how long; after three days it turns amber and offers a polite reminder in
+   English or Thai.
+4. **Checklist in a card** (Small). Brief, draft, Thai proof, print, with a bar
+   on the card. Templates can carry the list.
+5. **Event plan with real dates** (Small to Medium). The SOP templates hold task
+   names only, and Add All Tasks opens the form once for each task. Give each
+   task a number of days before the event and an owner; one press makes the plan.
+
+Good next:
+
+6. **Weekly report** (Small). Finished, next and stuck, ready for an email.
+7. **Workload planner** (Medium). Who is full this week, with leave shown.
+8. **Event-day run sheet and shot list** (Medium). For the phone, on the day.
+9. **Weekly meeting mode** (Medium). One person at a time, full screen.
+10. **One-line task** (Small). "Posters for Sports Day, Dew, Friday, high", in
+    English or Thai.
+11. **Phone app with notifications** (Medium). Opens at once, works on weak
+    Wi-Fi, alerts for new cards. Each iPhone must first add it to the Home
+    Screen. https://webkit.org/blog/16535/meet-declarative-web-push/
+12. **Print and supplier tracker** (Medium). Adds proof approved, delivered and
+    the last day the artwork can change to today's supplier status.
+13. **Equipment booking** (Medium). Who has the camera, with a clash warning.
+14. **Phrase library** (Small). Approved wording in English and Thai.
+15. **Results log** (Small). A few monthly numbers as simple charts.
+16. **My three for today** (Small). Three cards that stay on top.
+
+Not recommended: a list of children without photo consent. It is children's
+personal data and belongs in the school's own system; the shot list can link to
+it. Also not possible as it once was: LINE Notify closed on 31 March 2025; LINE
+messages would need LINE's Messaging API, which has a monthly limit on free
+messages. https://developers.line.biz/en/news/tags/end-of-life/1/
+
+## Decisions needed from Boss (plan 16)
+
+1. **The plan:** approve all of 118 to 129 (recommended), or only "Put right"
+   and "Make it quick" (118 to 120) for now.
+2. **The look:** the new look in the preview (recommended), or keep today's
+   look and add only the motion (step 125 is then left out).
+3. **Swipe on iPhone:** on (recommended), or off.
+4. **The tools:** which ones to plan next, once this plan is built.
+5. **Who builds:** Codex, after Boss signs it in again on this new machine, or
+   Claude with the same routine of review, tests and commits.
+
+## The ten tools Boss chose (24 Dec 2026), to be planned after this plan
+
+Content calendar, Approval button, Waiting for whom, Checklist in a card, Event
+plan with real dates, Weekly report, Workload planner, Phone app with
+notifications, Equipment booking, One-line task. Each gets its own plan and
+Boss's approval before any code. What the code study found, so that it is not
+lost:
+
+- **Order that saves work:** One-line task, Waiting for whom and Checklist
+  first (they live on the card and need no new storage); then Approval and Event
+  plan; then Weekly report and Workload planner, which read what those record;
+  then Content calendar and Equipment booking; the phone alerts last, so that
+  they can announce approvals and new cards.
+- **Storage:** new fields on a task need no change to `firestore.rules`. Only
+  Equipment booking needs new collections, which the rules deny by default, so
+  it needs one rules update that Boss publishes. The Content calendar does not:
+  a post is a card (plan 24).
+- **One-line task:** `saveTask` (line 2854) reads the form itself, so its "new
+  card" part must become a function that both the form and the one line use.
+  Members can write only to their own board; a card for someone else must be a
+  shared card, as in the form today.
+- **Checklist:** store the items by id, not as a list, so that two people can
+  tick different items of a shared card at the same moment.
+- **Approval:** the Director's page never edits a task by design. Keep that: an
+  answer is saved as a Director request, and the app of the owner or Boss
+  applies it once, which also keeps the Google Sheet in step. Changing the stage
+  to Revision Required does not raise the revision count today.
+- **Event plan:** `sop_templates/main` holds task names only; each needs days
+  before the event and a person. The sheet script's `sync` action takes many
+  cards in one call, so a whole plan need not be sent row by row.
+- **Weekly report:** a person's own cards get their finishing time by themselves;
+  cards shared with the team do not. That must be mended first or the report
+  would miss finished work (step 144).
+- **Phone alerts:** Firebase Cloud Messaging is free of charge and can use the
+  service account Netlify already holds, so no new secret is needed; iPhones
+  need iOS 16.4 and the app on the Home Screen. A daily summary can use a
+  Netlify scheduled function (all plans, 30 seconds, live site only).
+  https://firebase.google.com/pricing
+  https://docs.netlify.com/build/functions/scheduled-functions/
+
+# Plans 17 to 26 (25 Dec 2026): the ten tools, waiting for Boss's approval
+
+Boss asked for these ten tools on 24 December and wanted the redesign first. The
+redesign (plan 16) is built and waits for Boss's word to go live. What follows
+are plans only: **no code is written before Boss approves**. A private page lets
+Boss try every tool with sample tasks and answer the questions at the end.
+
+## How the ten fit together
+
+- **Nearly everything is a field on the card.** Who a card waits for, its
+  checklist, its approval, its size and the details of a post are saved on the
+  task itself. So the calendar, the search, the Overview, the Team Board and the
+  Google Sheet go on working, and `firestore.rules` stays as it is. Only
+  Equipment booking needs new records, and one update of the rules.
+- **Each tool feeds the next.** An approval is a kind of waiting; a template
+  carries a checklist; the weekly report reads all three; a post is a card, so
+  it can be approved, ticked off and planned like any other; the phone announces
+  what the others record. That gives the order.
+- **Five rounds.** Each round is tried on the preview and goes live on its own,
+  only when Boss says so.
+
+| Round | Plans | Steps |
+| --- | --- | --- |
+| 1. On the card | 17 One-line task, 18 Waiting for whom, 19 Checklist | 130 to 136 |
+| 2. Less chasing | 20 Approval, 21 Event plan with real dates | 137 to 143 |
+| 3. Seeing the week | 22 Weekly report, 23 Workload planner | 144 to 148 |
+| 4. Planning ahead | 24 Content calendar, 25 Equipment booking | 149 to 156 |
+| 5. In the pocket | 26 Phone app with notifications | 157 to 162 |
+
+- **Time.** The steps of plan 16 took a little over an hour each on average (12
+  steps, by their commit times). These are 33 steps, so about 33 hours of
+  Claude's work: about 7, 7, 5, 8 and 6 for the rounds, without pauses.
+- **Before round 1:** the redesign goes live first, so that every round can be
+  its own pull request.
+- **Who builds:** Claude, while Codex's usage is out; after that Codex again, as
+  `CLAUDE.md` says.
+
+### Rules for every step
+
+- Nothing is taken away. A card that uses none of the new things looks as it
+  does today, and old cards need no change.
+- A save that is refused is said, and nothing typed is lost. Every move has Undo.
+- English and Thai; computer and iPhone; light and dark; less motion respected.
+- White letters on strong colours. Red only for late; amber for "look at this".
+- The columns of the Google Sheet stay as they are.
+- One commit for each step, with all tests passing.
+
+## Plan 17: One-line task
+
+**What it is for:** a card in one sentence, for example "Posters for Sports Day,
+Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่งนี้ ด่วน".
+
+- [ ] **130. One way to add a card, and the reader** (nothing to see yet)
+  - Files: `index.html` (`saveTask`), new `assets/task-line.js`, new
+    `tests/ui-step130.test.mjs`.
+  - Change: the "new card" part of the form (whom it is for, the New label, the
+    stamps, the Google Sheet, the message with Show) becomes one function,
+    `addCard`, for the form, the line, the event plan and the calendar. The
+    reader turns a sentence into title, people, day, priority and event. It
+    knows the team's names from Settings; today, tomorrow, Friday, next Friday,
+    in 3 days, 31 Dec, 31/12, end of the month; พรุ่งนี้, วันศุกร์, ศุกร์หน้า,
+    อีก 3 วัน, 31 ธ.ค., สิ้นเดือน and Buddhist years; high, urgent, low, ด่วน,
+    ไม่รีบ; and the names of the events. What it does not know stays in the
+    title.
+  - Test: at least 150 sentences, half of them Thai; days at the end of a month
+    and of a year; "O" as a name and as a letter in a word; the same card from
+    the form and from the line, field by field.
+- [ ] **131. The line on the screen**
+  - Files: `index.html`, `assets/workspace-ui.css`, new
+    `tests/ui-step131.test.mjs`.
+  - Change: a small sheet with one field. Under it stands the card as it will
+    be; person, day, priority and event are buttons to press and change, with
+    the real date written out, so a wrong reading is seen before it is saved.
+    Enter adds the card and waits for the next. Several pasted lines show as a
+    list first. "Full form" opens today's form with everything carried over. On
+    a person's tab a line without a name goes to that person. A member who adds
+    a card for someone else makes a shared card, as today.
+  - Test: keyboard only; Thai typing (Enter that ends a word adds nothing); ten
+    pasted lines; a refused save keeps the line; Undo; iPhone widths.
+
+## Plan 18: Waiting for whom
+
+**What it is for:** a card in Waiting says who holds it up and for how long.
+
+- [ ] **132. Who, and since when**
+  - Files: `index.html` (`setTaskStatus`, `setDesignStatus`, the form, the swipe
+    list, the card, the search, Settings), new `assets/waiting.js` and
+    `assets/work-days.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step132.test.mjs`.
+  - Change: when a card goes to Waiting (menu, drag, swipe, form, or Dew's
+    "Waiting for Brief") a small question stands under it: "Waiting for whom?",
+    with the names used most, the event's suppliers and a field for any other.
+    It can be left alone. Saved as `waitFor` and `waitSince`, and cleared when
+    the card moves on. The card says "Waiting for the printer" and under it "3
+    working days, since 17 Dec". The first day is not counted, every working day
+    after it is; from the third the line turns amber, never red. Weekends and
+    the school's closed days do not count: a short list in Settings that Boss
+    can change (`dept_settings/closed_days`, which the rules allow today). Cards
+    that wait already show "Waiting. For whom?" and count from the day it is
+    answered.
+  - Test: every way into and out of Waiting; the count over a weekend, New Year
+    and Songkran; shared cards; the numbers on the Overview do not change.
+- [ ] **133. A polite reminder, and "Waiting for you"**
+  - Files: `index.html` (Today, the bell), `assets/waiting.js`, new
+    `tests/ui-step133.test.mjs`.
+  - Change: "Remind" writes a short, polite text in English or Thai, with Khun
+    or คุณ, the job and its date, to copy, to share from the phone or to open in
+    an e-mail. The app sends nothing by itself. A teammate who is waited for
+    sees "Waiting for you" in Today.
+  - Test: both languages, long names, no name, a card without a date; the e-mail
+    keeps Thai letters.
+
+## Plan 19: Checklist in a card
+
+**What it is for:** the small steps of a job, with a bar that fills.
+
+- [ ] **134. The list on the card and in the form**
+  - Files: `index.html` (the form, the card, Duplicate, the search), new
+    `assets/checklist.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step134.test.mjs`.
+  - Change: in the form, type an item and press Enter for the next; change the
+    order, change the words, delete. On the card stands "2 of 5" with a bar; a
+    press opens the items to tick there and then. Saved by item (`checks.<id>`),
+    so two people can tick at the same moment; who ticked is kept. When all are
+    ticked the app offers "Mark as done" and never does it by itself. Duplicate
+    copies the items unticked.
+  - Test: two people on a shared card at the same moment; 30 items; Thai; a
+    refused tick goes back and says so; the keyboard.
+- [ ] **135. Ready-made lists**
+  - Files: `index.html` (the Templates page and the form), new
+    `tests/ui-step135.test.mjs`.
+  - Change: the Templates page gets a few lists that Boss and Eye can change
+    (`sop_templates/lists`). To begin with: Design (Brief, First draft, Thai
+    proof, Approval, Final files, Print or post), Photo and video (Shot list,
+    Equipment, Shoot, Select and edit, Upload, Send the link), Event (Venue,
+    Suppliers, Signs, Run sheet, Photographer, Thank-you post). "Use a list" in
+    the form adds one. A task in a template can carry a list. A save that is
+    refused on the Templates page, silent today, is said.
+  - Test: a list changed later leaves the cards alone; an old template works as
+    before.
+- [ ] **136. Check of round 1**
+  - Files: `PLAN.md`, `README.md`, tests.
+  - Change: every page on computer and iPhone in both themes, contrast, speed
+    against the redesign, a preview for Boss; live when Boss says.
+
+## Plan 20: Approval button
+
+**What it is for:** one press to ask, one press to answer, and the revision count
+moves by itself.
+
+- [ ] **137. What an approval is** (nothing to see yet)
+  - Files: new `assets/approval.js`, `index.html` (`statusToDz`, `dzToStatus`,
+    the status menus), new `tests/ui-step137.test.mjs`.
+  - Change: one function for each move. **Ask:** the card waits for Boss or for
+    the Director (plan 18), its design stage is Review. **Approve:** In Progress,
+    stage Approved, ready for the final files. **Ask for changes:** needs a few
+    words; stage Revision Required, one revision more. **Take back.** Each move
+    is kept with name, day and round (`approval` on the card), so "who said yes,
+    and when" can be read later. The form keeps the stage Review on a card that
+    waits for an approval; today it would turn it into Waiting for Brief.
+  - Test: every move from every status; a card finished or canceled while an
+    approval is open; a card without design stages (O, Eye).
+- [ ] **138. In the app**
+  - Files: `index.html` (the card, the form, Today, the bell, the Overview),
+    `assets/workspace-ui.css`, new `tests/ui-step138.test.mjs`.
+  - Change: Dew, O and Eye get "Ask for approval" on the card, with the link to
+    the draft filled in and room for a line. Boss gets "To approve" first in
+    Today and in the bell, with the link, Approve, and Ask for changes. The
+    asker sees "Approved by Boss, 26 Dec", or "Changes wanted: make the logo
+    larger" at the top of the card. Approve has Undo.
+  - Test: two rounds of changes; shared cards; two people answering at the same
+    moment; phone and computer.
+- [ ] **139. On the Director's Team Board**
+  - Files: `netlify/functions/lib/board-actions.js`, `board-action.js`,
+    `team-board.js`, `assets/team-board.js`, `assets/team-board.css`,
+    `index.html` (Director requests), new `tests/ui-step139.test.mjs`.
+  - Change: cards that ask the Director stand first, under "Waiting for your
+    approval", with the link, Approve, and Ask for changes. The page still never
+    edits a card: the answer is saved as a Director request, and the app of the
+    card's owner or of Boss applies it once. Both actions are refused on a card
+    that does not ask. Until round 5 the answer shows on the card as soon as one
+    of those two has the app open.
+  - Test: pressed twice; two apps open; answered in the app meanwhile; the
+    limits of that page stay as they are.
+
+## Plan 21: Event plan with real dates
+
+**What it is for:** one press turns a template into real cards with real dates.
+
+- [ ] **140. Templates with days, a person and a list**
+  - Files: `index.html` (the Templates page), `assets/workspace-ui.css`, new
+    `tests/ui-step140.test.mjs`.
+  - Change: each task of a template can say how many days before (or after) the
+    event, who does it, its priority and its checklist. Old templates work as
+    they are. When Boss and Eye change templates at the same time, neither
+    loses work.
+  - Test: old templates read and saved again unchanged; two people at once.
+- [ ] **141. Make the plan**
+  - Files: `index.html` (the event's page, "Add All Tasks"), new
+    `assets/event-plan.js`, new `tests/ui-step141.test.mjs`.
+  - Change: on an event, "Make the plan" shows every card with its real date and
+    person, each to be changed or left out. One press makes them all in one go,
+    linked to the event, with one Undo for the whole plan and one message to the
+    Google Sheet. A second press makes no doubles. A date on a weekend or closed
+    day moves to the working day before; for a task that comes after the event,
+    to the working day after. A date that has passed already is marked and set
+    to the next working day.
+  - Test: an event in 60 days, in 5 days and yesterday; over New Year; 20 cards;
+    refused half-way (all or nothing); by Boss and by Eye.
+- [ ] **142. When the event moves, and a plan from a past event**
+  - Files: `index.html` (`saveEvent`, the event's page), new
+    `tests/ui-step142.test.mjs`.
+  - Change: when an event's date changes the app asks "Move its 8 open cards
+    too?" and shows the new dates; finished cards stay. "Save as a template"
+    makes one from the real cards of an event that has been. An event whose save
+    is refused, silent today, says so.
+  - Test: earlier and later; cards that were moved by hand; a past event with
+    and without dates.
+- [ ] **143. Check of round 2:** as step 136.
+
+## Plan 22: Weekly report
+
+**What it is for:** one press gathers what was finished, what is next and what is
+stuck, ready to paste.
+
+- [ ] **144. The day a card is finished is always kept**
+  - Files: `index.html` (`setTaskStatus`, `setDesignStatus`, `toggleTaskDone`,
+    `saveTask`, `reconcileDoneAt`, `isAutoArchived`), new
+    `tests/ui-step144.test.mjs`.
+  - Change: the app adds the finishing time to a person's own cards by itself,
+    but not to cards shared with the team. Those are missing from "done" on the
+    Overview, and stay on the Done shelf for good. One function for every way to
+    finish a card, own or shared. The person who made the request then also sees
+    the new status whichever way it was finished; today the tick alone does not
+    tell them. Shared cards finished before this get the day of their last
+    change.
+  - Test: every way to finish and to reopen; own and shared cards; the numbers
+    on the Overview against the boards.
+- [ ] **145. The report**
+  - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
+    `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.
+  - Change: "Weekly report" on the Overview: this week or last week, by person
+    or by event, English or Thai. Finished, next, and stuck (waiting for whom
+    and how long, on hold, late, approvals open). Lines can be left out or
+    reworded before copying. "Copy for e-mail" keeps headings and points; "Copy
+    for Google Sheets" gives rows (week, person, event, task, status, due,
+    finished). Leave is not in the report. Nothing is sent by the app.
+  - Test: the numbers against the boards; a shared card counted once; a week
+    over New Year; pasted into an e-mail and into a sheet.
+
+## Plan 23: Workload planner
+
+**What it is for:** who is full this week, with leave shown, and a drag to put it
+right.
+
+- [ ] **146. The Planner tab and the week**
+  - Files: `index.html`, new `assets/planner.js`, `assets/ui-tabs.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step146.test.mjs`.
+  - Change: a tab "Planner" after Overview, with "Workload" as its first page;
+    Posts and Equipment join it in round 4. A row for each person, a column for
+    each working day, the cards on their day, the events above. Leave, days in
+    lieu and closed days are shaded. Each person has a calm bar: room, busy,
+    full (amber, not red). Late cards and cards without a date wait in a tray.
+    A card can have a size, small, medium or large; without one it counts as
+    medium. On iPhone one day at a time, with the people below each other.
+  - Test: the same numbers as the boards; a shared card with each of its people;
+    a week with leave and a closed day; 50 cards; opening speed.
+- [ ] **147. Move a card in the planner**
+  - Files: `index.html`, `assets/planner.js`, new `tests/ui-step147.test.mjs`.
+  - Change: drag a card to another day, or to another person (Boss only, as on
+    the boards). On iPhone: press the card, then the place. A move onto
+    someone's leave asks first. Undo; the New label for the new person; the
+    Google Sheet follows.
+  - Test: own and shared cards; a member who may move only their own; the
+    keyboard; a refused move goes back.
+- [ ] **148. Check of round 3:** as step 136.
+
+## Plan 24: Content calendar
+
+**What it is for:** every post and newsletter in one month view, from idea to
+posted. The app plans posts and keeps the words ready; the posting itself stays
+in Meta Business Suite and LINE.
+
+**Smaller than first thought:** a post is a card with a few fields more, so it
+needs no new storage and no change of the rules, and approval, checklist,
+waiting, workload, report and alerts work for posts from the first day.
+
+- [ ] **149. A post is a card**
+  - Files: `index.html` (the form, `tasksOf`, `unownedWork`), new
+    `assets/posts.js`, `netlify/functions/team-board.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step149.test.mjs`.
+  - Change: a card can be a post: channels, day and time, words in English and
+    Thai, artwork, and its stage: Idea, Draft, Ready, Scheduled, Posted. Stage
+    and status move together; Posted is done. An idea lives in the calendar
+    only: it is not on a board, not on the Overview or the Team Board, and not
+    in the Google Sheet. From Draft on it is a card like any other.
+  - Test: every stage against every status; ideas counted nowhere else; cards
+    without post fields unchanged.
+- [ ] **150. The month**
+  - Files: `assets/planner.js`, `assets/posts.js`, `index.html`,
+    `assets/workspace-ui.css`, new `tests/ui-step150.test.mjs`.
+  - Change: Planner, "Posts": the month on a computer, a list by day on iPhone,
+    events and closed days behind the posts, ideas in a tray. Filters by channel
+    and person. A press on a day adds a post there.
+  - Test: five and six week months; ten posts on a day; Thai; both themes.
+- [ ] **151. Move and copy**
+  - Files: `assets/planner.js`, `assets/posts.js`, new
+    `tests/ui-step151.test.mjs`.
+  - Change: drag a post to another day and its card follows, with Undo; on
+    iPhone press the post, then the day. Copy a post to another day or channel, for example last
+    week's newsletter.
+  - Test: over the end of a month; a post that is posted already asks first.
+- [ ] **152. From ready to posted**
+  - Files: `assets/posts.js`, `index.html` (the Overview), new
+    `tests/ui-step152.test.mjs`.
+  - Change: "Copy the words" and a link to the place where it is posted; after
+    posting, paste the link of the live post and the card is done. The length of
+    the words is shown against each channel's limit (looked up when built). The
+    Overview gets one line: "3 posts this week, 1 without artwork".
+  - Test: words with line breaks, Thai and emoji are copied unchanged.
+
+## Plan 25: Equipment booking
+
+**What it is for:** cameras, lights, speakers and banner stands: who has them,
+when, and a warning when two bookings clash.
+
+- [ ] **153. The list and the bookings**
+  - Files: `firestore.rules`, `tests/rules.test.mjs`, new `assets/equipment.js`,
+    `index.html`, `assets/workspace-ui.css`, new `tests/ui-step153.test.mjs`.
+  - Change: Planner, "Equipment": the items (name, kind, where it is kept, out
+    of use), kept by Boss and O; under each its bookings for the week. Everyone
+    in the team can book, and change or cancel their own bookings; Boss all.
+    Two new collections, `equipment` and `equipment_bookings`: the only change
+    of the rules among the ten. Boss publishes it with a short guide; until then
+    the page says so and the rest of the app is not touched.
+  - Test: the rules in the emulator, allowed and refused, for each role.
+- [ ] **154. Clashes, and booking from a card**
+  - Files: `assets/equipment.js`, `index.html` (O's photo card), new
+    `tests/ui-step154.test.mjs`.
+  - Change: while booking, the app says "Dew has the Canon R6 until 14:00" and
+    offers a free item of the same kind. On O's photo card "Book equipment"
+    fills in the day, the times and the event; when the shoot moves, the app
+    offers to move the booking.
+  - Test: bookings that touch, overlap and span days; two people at the same
+    second (both are told).
+- [ ] **155. Out and back**
+  - Files: `assets/equipment.js`, `index.html` (Today), new
+    `tests/ui-step155.test.mjs`.
+  - Change: "Taken" and "Returned" in one press. What is not back in time turns
+    amber and stands in Today of the person who has it, and of the next one who
+    booked it.
+  - Test: late over a weekend; returned early; an item out of use with bookings
+    ahead.
+- [ ] **156. Check of round 4:** as step 136.
+
+## Plan 26: Phone app with notifications
+
+**What it is for:** the app opens at once, keeps working on weak Wi-Fi at events,
+and tells people about new cards and approvals.
+
+What was checked for this plan:
+
+- Alerts on an iPhone need iOS 16.4 or later and the app on the Home Screen, and
+  may only be asked for after a press.
+  https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
+- Every message must show an alert, or the iPhone cancels the subscription. So
+  there are no silent ones.
+  https://webkit.org/blog/12945/meet-web-push/
+- Firebase Cloud Messaging is free of charge.
+  https://firebase.google.com/pricing
+- The app's stored data stays on the device until it is cleared, so signing out
+  must clear it.
+  https://firebase.google.com/docs/firestore/manage-data/enable-offline
+- Reports disagree about signing in with Google inside an app on the iPhone's
+  Home Screen. So it is tried on a real iPhone before anything is built; signing
+  in with e-mail and password is the way round it.
+  https://firebase.google.com/docs/auth/web/redirect-best-practices
+- A summary each morning can use a Netlify scheduled function: live site only,
+  30 seconds, UTC times (07:30 in Thailand is 00:30).
+  https://docs.netlify.com/build/functions/scheduled-functions/
+
+- [ ] **157. The iPhone test, then: opens at once**
+  - Files: new `service-worker.js`, `index.html`, `netlify.toml`,
+    `site.webmanifest`, new `tests/ui-step157.test.mjs`.
+  - Change: first a small test page on the preview: sign in from the Home Screen
+    and receive one alert. If that fails the plan stops here and Boss is told.
+    Then the app keeps a copy of itself on the phone. With a connection the
+    newest version always comes first; the copy is used when there is none.
+    There is a tested way to switch the copy off for everyone. Settings shows
+    how to add the app to the Home Screen.
+  - Test: a new release is seen at the next opening; no connection; a very slow
+    one; the switch.
+- [ ] **158. Weak Wi-Fi**
+  - Files: `index.html`, `assets/workspace-ui.css`, new
+    `tests/ui-step158.test.mjs`.
+  - Change: in the app on the Home Screen the tasks can be read without a
+    connection, and changes are kept and sent later: "No connection, your
+    changes are kept". When two people changed the same thing, the later one
+    stays. The copy is not kept in an ordinary browser, and signing out clears
+    it.
+  - Test: tick, add and move without a connection and come back; two people;
+    signed out and in as someone else.
+- [ ] **159. Alerts, and the first one: a new card for you**
+  - Files: new `netlify/functions/alert.js` and `lib/push.js`,
+    `service-worker.js`, `index.html` (Settings), new
+    `tests/ui-step159.test.mjs`.
+  - Change: "Alerts on this phone" in Settings, with a test alert. The function
+    checks who is signed in, reads the card itself and writes the words from it.
+    It keeps the list of phones, out of reach of the app, and removes the ones
+    that no longer answer. A press on an alert opens its card.
+  - Test: not signed in; a card for someone else; two phones; a phone that is
+    gone; never to the person who did it.
+- [ ] **160. Everything worth an alert, and quiet hours**
+  - Files: `netlify/functions/alert.js`, `board-action.js`, `submit-request.js`,
+    `index.html`, new `tests/ui-step160.test.mjs`.
+  - Change: approval asked, approved, changes wanted, a Director request, a new
+    request from the school, "waiting for you". Each person can switch each kind
+    on or off. Outside the hours nothing rings; it waits for the morning.
+    Several at once become one. The app's icon shows how many things wait.
+  - Test: each kind; the edge of the hours; weekends and closed days; ten cards
+    from an event plan give one alert.
+- [ ] **161. The morning summary**
+  - Files: new `netlify/functions/morning.js`, `netlify.toml`, new
+    `tests/ui-step161.test.mjs`.
+  - Change: on working days at 07:30: "3 due today, 1 late, 2 to approve". None
+    on closed days, to someone on leave, or when there is nothing to say.
+  - Test: each of those days; the numbers against the boards.
+- [ ] **162. Check of round 5 and of all ten together:** as step 136, with a real
+  iPhone.
+
+## Decisions needed from Boss (plans 17 to 26)
+
+The recommended answer comes first. Boss can answer on the private page, or with
+"approve all as recommended".
+
+1. **Which tools:** approve all ten, or name the ones to build now.
+2. **"+" and the N key (17):** open the one line, with "Full form" one press
+   away; or keep the full form.
+3. **Closed days (18, 21, 23, 26):** read from the school's work calendar for
+   support staff, Monday to Friday only: 16 October, 7 December, 23 to 25 and 28
+   to 31 December 2026; 1 January, 19 February, 7 to 9 and 12 to 15 April and 4
+   June 2027. Is the list right? The alternate holidays in July and August are
+   not in it, because part of the team works then.
+4. **Who approves (20):** Boss in the app and the Director on the Team Board; or
+   only Boss.
+5. **A date on a weekend or closed day (21):** moves to the working day before;
+   or stays.
+6. **Who can make the weekly report (22):** only Boss; or everyone.
+7. **Where the planner lives (23, 24, 25):** one new tab, "Planner", which is
+   also a sixth place in the iPhone dock; or on the iPhone behind a button on
+   the Overview, with the dock as it is.
+8. **Channels (24):** Facebook, Instagram, LINE, website and newsletter; others
+   such as TikTok or YouTube if the team uses them.
+9. **Who keeps the list of equipment (25):** Boss and O; or everyone.
+10. **Quiet hours (26):** alerts on working days from 07:00 to 18:00, the rest in
+    the morning summary; or at any hour.
+
+What only Boss can do: say when each round goes live; the list of equipment
+(round 4); publish the rules (round 4); make the key pair for web alerts in the
+Firebase Console and try one iPhone (round 5). A short guide comes with each.

@@ -37,7 +37,11 @@ const removed=[
   'dirq-n',
   // Step 99: Coming up uses shared filled event tiles.
   'ov-cdn','ov-cdn-d','ov-cdn-n','ov-cdn-u','ov-cdn-b','ov-cdn-name','ov-cdn-sub','ov-cdn-tag',
-  'evt-green','evt-amber','evt-red','evt-grey','evt-calm'
+  'evt-green','evt-amber','evt-red','evt-grey','evt-calm',
+  // Step 126: the filters and second lines of the old deadline list, the old strip
+  // of people, "Coming up" inside the Event Board and the band under the columns.
+  'ov-dl-filters','ov-dl-sub','tm-id','tm-b','tm-n','tm-s','tm-wait','tm-clear','tm-calm',
+  'ov-team-sep','ov-team-sum-w','ov-team-done','evb-soon','ov-wide'
 ];
 // These names still occur in markup or JavaScript, including legacy renderers.
 const retained=[
@@ -77,13 +81,13 @@ test('referenced Overview names keep their styles',()=>{
 });
 
 test('key live Overview, widget, team and event styles remain',()=>{
-  for(const name of ['ov-card','widget','ov-dl','evb-g']){
+  for(const name of ['ov-card','widget','evb-g']){
     assert.match(inlineSelectors,selectorName(name),name+' lost its CSS selector');
   }
-  // Team today (Step 37): the live section and its cells keep their styles.
+  // The team (steps 37 and 126) and the week ahead keep their styles.
   assert.match(outsideStyles,/class="ov-team" id="ov-team"/);
-  assert.match(outsideStyles,/class="tm(?:"|'\+)/);
-  for(const name of ['ov-team','ov-team-list','tm','tm-mono','tm-st','tm-x','tm-lv']){
+  assert.match(outsideStyles,/class="tm tint-/);
+  for(const name of ['ov-team','ov-team-list','tm','tm-mono','tm-st','tm-x','tm-lv','ov-dl','ov-dl-main','ov-wd','ov-week-on','ov-soon']){
     assert.match(selectors(stylesheet),selectorName(name),name+' lost its CSS selector');
   }
 });

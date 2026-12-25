@@ -35,9 +35,9 @@ function harness(cur=admin,task={id:'t1',topic:'Brief',status:'pending',dueDate:
     firebase:{firestore:{FieldValue:{serverTimestamp:()=> 'timestamp',delete:()=> 'delete'}}},
     dbSaveFailed:(...args)=>errors.push(args),modalState:{who:'dew'},modalLinks:[],
     eventsOf:()=>[],closeModal(){},uiToast(){},uiConfirm:()=>Promise.resolve(true),
-    tcLinger(){},todayStr:()=> '2026-11-16',evtPeopleGet:()=>c.people||[],
+    tcLinger(){},tcMoment(){},todayStr:()=> '2026-11-16',evtPeopleGet:()=>c.people||[],
     setTimeout(){},taskForFill(){},resetRoleDetails(){},evtFill(){},setTaskCategory(){},
-    t24Set(){},renderModalLinks(){},styleModal(){},populateEventSelect(){},designEventName:()=>'',
+    t24Set(){},renderModalLinks(){},styleModal(){},tintDialog(){},populateEventSelect(){},designEventName:()=>'',
     setTaskType(){},tfSync(){},autoGrowDesc(){},statusToDz:()=> 'Brief Received',
     daysUntil:()=>1,isSoon:()=>false,escHtml:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
     safeUrl:s=>s,fmtDate:s=>s,fmtDue:s=>s,oCardExtra:()=>'',dewCardExtra:()=>'',
@@ -246,17 +246,20 @@ test('authchanged redraws each person board so badge buttons follow the session'
 test('gold badge retains pill sizing, both theme colours, shared focus and an out-of-flow touch target',()=>{
   const block=css.slice(css.indexOf('/* Step 113:'),css.indexOf('/* Step 114:'));
   assert.match(block,/padding:4px 9px;border-radius:99px;font-size:10\.5px;font-weight:700;/);
-  assert.match(block,/background:#F0B323;color:#0b1a2b;border:0;/);
+  assert.match(block,/background:var\(--hs-gold-deep\);color:#fff;border:0;box-shadow:inset 0 0 0 1px rgba\(240,179,35,\.55\);/,'white on a deep gold, with a fine gold rim (step 118a)');
   assert.match(block,/\.mb-new i\{color:inherit;/);
   assert.match(block,/button\.mb-new\{position:relative;font-family:inherit;line-height:inherit;cursor:pointer;/);
-  assert.match(block,/button\.mb-new:hover\{background:#f7c948;/);
+  assert.match(block,/button\.mb-new:hover\{background:var\(--hs-gold-deep-hover\);/);
   assert.match(block,/@media\(max-width:600px\),\(pointer:coarse\)/);
   assert.match(block,/::after\{content:"";position:absolute;inset:50% 0 auto;height:44px;transform:translateY\(-50%\);/);
   assert.match(css,/:not\(\.mb-event\):not\(\.mb-shared\):not\(\.mb-new\)/);
   assert.match(css,/html body :is\(button,[^\n]+:focus-visible\{\s*outline:2px solid var\(--focus-ink,#1d4ed8\);outline-offset:2px;/);
   assert.doesNotMatch(block,/!important|animation:|transition:|html\.dark/,'same badge colours in both themes, with no motion');
   const luminance=hex=>hex.match(/\w\w/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
-  assert.ok((luminance('F0B323')+.05)/(luminance('0b1a2b')+.05)>=4.5);
+  for(const token of ['--hs-gold-deep','--hs-gold-deep-hover']){
+    const gold=css.match(new RegExp(token+':#([0-9a-f]{6});'))[1];
+    assert.ok(1.05/(luminance(gold)+.05)>=4.5,token+' under white letters');
+  }
 });
 
 // Reviewer's correction: a task the app makes by itself is not "given by someone",

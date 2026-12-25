@@ -7,7 +7,6 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
 const step98=css.split('/* Step 98:')[1].split('/* Step ')[0];
 const desktop=step98.split('@media(min-width:601px){')[1].split('@media')[0];
-const phone=step98.split('@media(max-width:600px){')[1];
 function rule(block,selector){
   const start=block.indexOf(selector+'{');
   assert.ok(start>=0,selector+' has a rule');
@@ -91,7 +90,7 @@ test('the date is quiet desktop text and the obsolete Overview date and styles a
   assert.match(rule(desktop,'.uxp-sal-today'),/display:block;/);
   assert.doesNotMatch(html+css,/ov-datesub|ov-hello|ov-topbar/);
   const shell=source("  var SHELL=''",'  /* ---------- layout:');
-  assert.match(shell,/'<\/div>'\s*\+'<section class="ov-team"/,'Team today immediately follows the announcement slot');
+  assert.match(shell,/'<\/div>'\s*\+'<div class="ov-first">'/,'the work immediately follows the announcement slot');
   assert.match(rule(css,'#ov-top'),/margin-bottom:var\(--sp-4,16px\)/);
   assert.match(rule(css,'#ov-top>#ov-ann-card'),/margin:0;/);
 });
@@ -103,18 +102,13 @@ test('desktop uses an 8 + 40 + 8 top gap and a 56px page end, keeping the phone 
   assert.match(rule(desktop,'.tab-panel'),/padding-top:8px;padding-bottom:56px;/);
   assert.match(rule(desktop,'#panel-overview .ov-more'),/margin-bottom:0;/,'the last card adds no extra margin to the page end');
   assert.match(css,/\.tab-panel\{padding-bottom:calc\(160px \+ var\(--float-lift\)\);\}/);
-  assert.doesNotMatch(phone,/padding-bottom|--float-lift|--dock-h/);
+  assert.doesNotMatch(step98,/max-width:600px|--float-lift|--dock-h/,'nothing here changes the phone');
 });
 
-test('on iPhone the summary has no leading separator and refresh has its own 44px title-level cell',()=>{
-  const shell=source("  var SHELL=''",'  /* ---------- layout:');
-  assert.match(shell,/Team today<\/div><span class="ov-team-sum" id="team-sum">/,'the summary can take its own row');
-  assert.match(html,/'<span class="ov-team-sep" aria-hidden="true">· <\/span>'\+total\+' open/);
-  assert.match(rule(phone,'.ov-team-sep'),/display:none;/);
-  assert.match(rule(phone,'.ov-team-head'),/display:grid;grid-template-columns:minmax\(0,1fr\) 44px;/);
-  assert.match(rule(phone,'.ov-team-title'),/grid-column:1;grid-row:1;/);
-  assert.match(rule(phone,'.ov-team-sum'),/grid-column:1\/-1;grid-row:2;white-space:normal;/);
-  assert.match(rule(phone,'.ov-team-next'),/grid-column:1\/-1;grid-row:3;/,'a next meeting keeps its space');
-  assert.match(rule(phone,'#panel-overview .ov-team-head>.ov-mini-btn'),/grid-column:2;grid-row:1;width:44px;height:44px;margin:0;/);
+test('the heading of the team: what is done beside the title, refresh at the end, and a next meeting under them',()=>{
+  const shell=source("  var SHELL=''",'  /* ---------- layout:'),step126=css.split('/* Step 126:')[1];
+  assert.match(shell,/Team this week<\/div><span class="ov-team-sum" id="team-sum"><\/span><button type="button" class="ov-mini-btn"/);
+  assert.match(step126,/\.ov-team-head \.ov-mini-btn\{margin-left:auto;\}\s*\.ov-team-next\{flex:1 0 100%;\}/);
+  assert.match(css,/@media\(max-width:600px\),\(pointer:coarse\)\{[^@]*#panel-overview \.ov-mini-btn/,'a finger has 44px for it (step 104)');
   assert.match(shell,/onclick="avlRefresh\(true\)" title="Refresh availability" aria-label="Refresh availability"/);
 });

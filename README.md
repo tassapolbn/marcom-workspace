@@ -231,23 +231,20 @@ menu and the server validation both read that one list.
 - Boss dashboard upgrades (workload, overdue, capacity) per the improvement
   plan.
 
-## 9. Workspace layout (October 2026 tidy-up)
+## 9. Workspace layout (December 2026, plan 16)
 
 **Overview**, top to bottom:
 
-- Team Announcements first, right under the payday strip and above the
-  greeting: full width and always open. On wide screens the newest three sit
-  side by side (two on tablets, stacked on phones); pinned ones come first, and
-  New opens the composer.
-- One row of five tiles: Overdue, Due today, Next 7 days, New requests and
-  Meetings today. Each number appears once on the page. The three task tiles
-  filter Upcoming Deadlines, which has All / Overdue / Today / 7 days pills.
-- Main column: Upcoming Deadlines, the Event Board, then the Master Calendar.
-  The Event Board shows open shared tasks only, folded by event and sorted by
-  what is due next, with a Show completed switch.
-- Side column: Team today, Event Countdown, Request Centre, then watermark
-  deletions (only when one is due within 3 days). Team today replaces the old
-  availability, "who is free", workload and leave cards.
+- Payday and today's date, then **Team Announcements** as one slim line: the
+  first thing people see. Pressing it shows them all; New opens the composer.
+- **The week ahead:** a strip with what is late, today and the next six days,
+  with marks in the colours of the people. A day lists its tasks, and the button
+  with the number of open tasks lists all of them. Beside it stands **Team this
+  week**: a ring for each person, with what is open, waiting and late.
+- The next events as tiles: date, name, days left and a ring of finished tasks.
+- The **Event Board** with the Request Centre under it, and the **Master
+  Calendar** beside them. The Event Board shows open shared tasks only, folded by
+  event and sorted by what is due next, with a Show completed switch.
 - A folded **Resources & more** section holds Resources (tabs for department
   links, brand guidelines and the asset library), Today's Menu, Recent Team
   Activity and the Support Staff Calendar preview. It remembers whether it was
@@ -258,15 +255,31 @@ menu and the server validation both read that one list.
 
 **Member tabs:**
 
+- The heading has the person's colour and a ring with the share of the board that
+  is done. Its numbers (active, due soon, done) filter the board.
+- Today, the Event Hub (tiles or a time line) and the board follow. Finished and
+  canceled cards start folded.
 - Side widgets start folded on a first visit. Each header shows its key
   number, so the list fits on one screen.
 - On desktop the sidebar slides away to an icon rail. On tablets and phones it
-  opens as a drawer from the Widgets button.
+  opens as a drawer from the Widgets button. A widget is moved by its six dots:
+  pull them, or press them for two arrows.
 - Google Calendar and Upcoming Events are one Calendar widget, with Month and
   Upcoming views.
-- The header chips (Active, Due Soon, Done) filter the board.
 - The light/dark switch and Settings are in the "..." menu. Each device
   remembers the choice; dark is the default until someone picks light.
+
+**Motion** (all of it stands still when the device asks for less motion):
+
+- A card glides to its new place after every change, and a finished one gets a
+  short moment with Undo. It is carried with the mouse; on a phone it is pushed to
+  the right for Done or to the left for its status list.
+- A dialog opens out of what was pressed. On a phone it is a sheet that can be
+  pulled down.
+- All timings are tokens (`--m-...`) at the top of `index.html`;
+  `tests/ui-step119.test.mjs` fails if a rule uses its own.
+- While data is on its way, every place shows the shapes of what is coming. A
+  list that cannot be loaded says so and offers another try.
 
 **Forms and events:**
 
@@ -294,8 +307,10 @@ menu and the server validation both read that one list.
 
 | File | Purpose |
 |---|---|
-| `ui-motion.js` | One fold and unfold animation, and the dropdown helper. Both respect reduced motion |
-| `ui-dialogs.js` | Background-click protection and the discard question |
+| `ui-motion.js` | Everything that moves: folding, cards that glide to their new place, the moment of a finished job, dragging, the swipe on a phone, dialogs that grow out of a card, the circle of the other theme. Also the dropdown helper. All of it stands still with reduced motion |
+| `ui-dialogs.js` | Background-click protection and the discard question; the keyboard's place in a dialog; the sheet that is pulled down on a phone |
+| `ui-render.js` | Draws a list again without losing the keyboard's place, the fields and what is on its way |
+| `ui-tabs.js` | The marker that glides along the tabs |
 | `task-draft.js` | New-task drafts |
 | `event-board.js` | Grouping and sorting for the Event Board |
 | `widget-summary.js` | Key numbers in widget headers |

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {loading} from './loading.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -38,7 +39,7 @@ function day(tasks,own=false){
     tasksOf:()=>tasks,tdy:()=> '2026-11-16',tmr:()=> '2026-11-17',
     evs:()=>[],esc:String,nm:()=> 'Dew',isOwn:()=>own,fdt:String,roleFocus:()=>null});
   helpers(c);
-  vm.runInContext(source('  function myDayTasks(','  function renderMyDay('),c);
+  vm.runInContext(loading+source('  function myDayTasks(','  function renderMyDay('),c);
   return c.myDayHTML('dew');
 }
 test('Today omits an empty new chip and preserves all existing chips and rows',()=>{
@@ -78,7 +79,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
     taskRef(){assert.fail('revealing must never mark a task seen');},
     window:{__cur:own?{workspace:'dew'}:{role:'admin'},matchMedia:()=>({matches:reduced})},
     SC:Object.fromEntries(statuses.map(s=>[s,{l:s,i:'ti-circle'}])),scColors:()=>[],
-    tcLingerFrom:t=>t.linger||'',tcLingerRec:()=>null,isSoon:()=>false,loadedOf:()=>true,
+    tcMomentGoOn(){},tcLingerFrom:t=>t.linger||'',tcLingerRec:()=>null,isSoon:()=>false,
     filterOf:w=>filters[w],setFilterVar(w,f){filters[w]=f;filterCalls.push([w,f]);},
     renderMember(w){c.renderList(c.tasksOf(w),w,w+'-list',null,filters[w]);}});
   function node(tagName='DIV'){
@@ -88,7 +89,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
       focus(opts){assert.equal(opts.preventScroll,true);focuses.push(this);c.document.activeElement=this;},
       scrollIntoView(opts){scrolls.push({node:this,opts:plain(opts)});},appendChild(el){this.children.push(el);}};
   }
-  for(const f of ['all','pending','done']){pills[f]=node('BUTTON');pills[f].classList.add(f===filter?'act-accent':'inactive');}
+  for(const f of ['all','pending','done']){pills[f]=node('BUTTON');pills[f].parentNode={scrollWidth:300,clientWidth:300};pills[f].classList.add(f===filter?'act-accent':'inactive');}
   for(const name of ['tasks','events']){tabs[name]=node('BUTTON');if(name===sub)tabs[name].classList.add('act');}
   const panel=node();elements['dew-sub-tasks']=panel;elements['dew-sub-events']=node();
   const input=node('INPUT'),clear=node('BUTTON');input.parentNode={querySelector:()=>clear};
@@ -114,7 +115,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
     querySelector(sel){return sel.includes('.st-tasks')?tabs.tasks:sel.includes('[data-f="all"]')?pills.all:null;},
     querySelectorAll(sel){return sel.includes('.sub-panel')?[elements['dew-sub-tasks'],elements['dew-sub-events']]:sel.includes('.sub-tab')?Object.values(tabs):Object.values(pills);}};
   helpers(c);
-  vm.runInContext(source('function motionBehavior(','\n')
+  vm.runInContext(loading+source('function motionBehavior(','\n')
     +source('function switchSub(','// DATES')
     +source('function setFilter(','const SC=')
     +source('function dueSortValue(','function taskOrder(')
@@ -210,23 +211,22 @@ function contrast(a,b){
 }
 test('new chip inherits chip sizing and focus, with accessible gold colours in both themes',()=>{
   const chip=declarations(block,'.myday-chip.new');
-  assert.equal(property(chip,'background'),'#F0B323');assert.equal(property(chip,'color'),'#0b1a2b');
+  assert.equal(property(chip,'background'),'var(--hs-gold-deep)');assert.equal(property(chip,'color'),'#fff');
   assert.equal(property(chip,'font-weight'),'700');assert.equal(property(chip,'border'),'0');
-  assert.match(block,/\.myday-chip\.new b,\.myday-chip\.new i\{color:#0b1a2b;font-weight:700;/);
-  assert.equal(property(declarations(block,'.myday-chip.new:hover'),'background'),'#f7c948');
-  assert.ok(contrast(property(chip,'color'),property(chip,'background'))>=4.5);
-  assert.ok(contrast(property(chip,'color'),'#f7c948')>=4.5);
+  assert.match(block,/\.myday-chip\.new b,\.myday-chip\.new i\{color:#fff;font-weight:700;/);
+  assert.equal(property(declarations(block,'.myday-chip.new:hover'),'background'),'var(--hs-gold-deep-hover)');
+  for(const token of ['--hs-gold-deep','--hs-gold-deep-hover'])assert.ok(contrast('#ffffff',css.match(new RegExp(token+':(#[0-9a-f]{6});'))[1])>=4.5,token);
   assert.doesNotMatch(chip,/padding:|border-radius:|font-size:|min-height:|outline:/);
   assert.doesNotMatch(block,/html.dark \.myday-chip/,'identical chip colours in both themes');
   assert.match(css,/html body :is\(button,[^\n]+:focus-visible\{\s*outline:2px solid var\(--focus-ink,#1d4ed8\);outline-offset:2px;/);
   assert.match(block,/\.myday-chip\.new::after\{[^}]*height:44px;/);
 });
 test('flash fades an additive gold ring and reduced motion keeps a steady ring',()=>{
-  assert.match(block,/\.task-card\.tc-new-flash\{\s*--tc-new-shadow:var\(--hs-shadow-tile\);\s*box-shadow:0 0 0 3px #F0B323,var\(--tc-new-shadow\);\s*animation:tcNewFlash 1\.6s ease-out;/);
+  assert.match(block,/\.task-card\.tc-new-flash\{\s*box-shadow:0 0 0 3px #F0B323,var\(--hs-shadow-tile\);\s*animation:tcNewFlash 1\.6s ease-out;/);
   assert.match(css,/\.task-card\{border-radius:var\(--hs-radius-tile\);box-shadow:var\(--hs-shadow-tile\);/);
-  assert.match(css,/html.dark\{\s*--hs-shadow-card:[^;]+; --hs-shadow-tile:none;/);
-  assert.match(block,/html.dark \.task-card\.tc-new-flash\{--tc-new-shadow:0 0 0 0 transparent;/);
-  assert.match(block,/@keyframes tcNewFlash\{\s*from\{box-shadow:0 0 0 3px #F0B323,var\(--tc-new-shadow\);\}\s*to\{box-shadow:0 0 0 3px transparent,var\(--tc-new-shadow\);\}/);
+  assert.match(css,/--hs-shadow-tile:var\(--hs-shadow-card\);/);
+  assert.doesNotMatch(css,/--hs-shadow-(?:card|tile):none/,'the keyword none cannot stand beside a ring, so the tile always has a real shadow');
+  assert.match(block,/@keyframes tcNewFlash\{\s*from\{box-shadow:0 0 0 3px #F0B323,var\(--hs-shadow-tile\);\}\s*to\{box-shadow:0 0 0 3px transparent,var\(--hs-shadow-tile\);\}/);
   assert.match(block,/@media\(prefers-reduced-motion:reduce\)\{\s*\.task-card\.tc-new-flash\{animation:none;transition:none;\}/);
   assert.doesNotMatch(block,/!important/);
 });

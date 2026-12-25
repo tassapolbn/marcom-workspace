@@ -20,34 +20,34 @@ function declarations(body){return Object.fromEntries(body.split(';').filter(s=>
 test('step 102 defines shared values once, with dark and small-screen overrides',()=>{
   const light=declarations(rule(':root')),dark=declarations(rule('html.dark'));
   for(const [key,value] of Object.entries({
-    '--hs-radius-card':'16px','--hs-radius-tile':'12px',
-    '--hs-shadow-card':'0 1px 2px rgba(16,36,62,.04),0 10px 24px -18px rgba(16,36,62,.22)',
-    '--hs-shadow-tile':'0 1px 2px rgba(16,36,62,.05)',
+    '--hs-radius-card':'20px','--hs-radius-tile':'16px',
+    '--hs-shadow-card':'0 1px 1px rgba(16,36,62,.05),0 12px 28px -16px rgba(16,36,62,.28)',
+    '--hs-shadow-tile':'var(--hs-shadow-card)',
     '--hs-shadow-float':'0 16px 40px -16px rgba(16,36,62,.34)',
     '--hs-pad-card':'20px','--hs-gap':'16px',
     '--hs-icon-tile-bg':'rgba(0,48,87,.06)','--hs-icon-tile-ink':'#003057'
   }))assert.equal(light[key],value,key);
   for(const [key,value] of Object.entries({
-    '--hs-shadow-card':'0 1px 2px rgba(0,0,0,.30)','--hs-shadow-tile':'none',
+    '--hs-shadow-card':'0 1px 1px rgba(0,0,0,.33),0 12px 28px -16px rgba(0,0,0,.73)',
     '--hs-shadow-float':'0 16px 40px -16px rgba(0,0,0,.6)',
     '--hs-icon-tile-bg':'rgba(255,255,255,.08)','--hs-icon-tile-ink':'#cfe0f5'
   }))assert.equal(dark[key],value,key);
   assert.match(shared,/@media\(max-width:600px\)\{ :root\{ --hs-pad-card:16px; --hs-gap:12px; \} \}/);
-  for(const name of ['radius-card','radius-tile'])assert.equal((css.match(new RegExp('--hs-'+name+':','g'))||[]).length,1);
+  for(const name of ['radius-card','radius-tile','shadow-tile','ctl-radius'])assert.equal((css.match(new RegExp('--hs-'+name+':','g'))||[]).length,1);
   assert.doesNotMatch(shared,/!important/,'old conflicts are removed at source');
 });
 
 test('every requested surface shares the card border, corner and shadow',()=>{
   const surface=rules(shared).find(r=>r.selector.startsWith('#panel-overview .ov-card,'));
   for(const selector of ['#ov-ann-card','#ov-team','#panel-overview .ov-more','.tab-panel .member-head',
-    '.tab-panel .myday','.tab-panel .evhub','html body .tab-panel .two-col>.side-col',
+    '.tab-panel .myday','html body .tab-panel .two-col>.side-col',
     '[id$="-sub-events"]','[id$="-sub-links"]','[id$="-sub-notes"]','[id$="-sub-sop"]',
     '.evc-card','.ews-head','.ews-card','.link-card','.note-card'])assert.ok(surface.selector.includes(selector),selector);
   assert.deepEqual(declarations(surface.body),{
     'border-radius':'var(--hs-radius-card)','border':'1px solid var(--border)','box-shadow':'var(--hs-shadow-card)'
   });
   assert.match(shared,/\.tab-panel \.member-head\{background:var\(--surface\);background-image:none;/);
-  assert.match(shared,/\.tab-panel \.evhub-head\{background:transparent;background-image:none;/);
+  assert.ok(!surface.selector.includes('.evhub'),'the Event Hub stands on the page itself (step 127)');
 });
 
 test('older source layers cannot restore card corners, shadows, rails or tinted headers',()=>{
@@ -66,7 +66,7 @@ test('older source layers cannot restore card corners, shadows, rails or tinted 
 
 test('task and event tiles and floating surfaces use their shared values',()=>{
   assert.equal(rule('.task-card'),'border-radius:var(--hs-radius-tile);box-shadow:var(--hs-shadow-tile);');
-  assert.equal(rule('.ev-chip'),'border-radius:var(--hs-radius-tile);');
+  assert.match(css.slice(css.indexOf('/* Step 127:')),/\n\.ev-chip\{[^}]*border-radius:var\(--hs-radius-tile\);/);
   assert.equal(rule('.modal,.confirm-box,.cmdk-box'),'border-radius:var(--hs-radius-card);box-shadow:var(--hs-shadow-float);');
   assert.equal(rule('.ui-menu,.tc-pop,.tcp-pop,#uxp-bell-panel,#uxp-more-panel'),'border-radius:var(--hs-radius-tile);box-shadow:var(--hs-shadow-float);');
   assert.doesNotMatch(rule('.task-card'),/border:/,'tile borders keep their existing meaning');
@@ -74,13 +74,11 @@ test('task and event tiles and floating surfaces use their shared values',()=>{
 
 test('card padding and gaps use the same responsive rhythm without changing the working grids',()=>{
   assert.equal(rule('#panel-overview .ov-card,#ov-team'),'padding:16px var(--hs-pad-card) 20px;');
-  assert.equal(rule('.tab-panel .evhub-head'),'background:transparent;background-image:none;');
-  assert.match(shared,/\.tab-panel \.evhub-head\{padding:16px var\(--hs-pad-card\) 12px;\}/);
-  assert.equal(rule('.tab-panel .evhub-body'),'padding:16px var(--hs-pad-card) 20px;');
+  assert.match(css,/\.ev-timeline\{padding:12px var\(--hs-pad-card\) 14px;\}/);
   assert.match(rule('.tab-panel .member-head'),/padding:16px var\(--hs-pad-card\)/);
   assert.match(rule('.tab-panel .myday'),/padding:16px var\(--hs-pad-card\);margin-bottom:var\(--hs-gap\)/);
   assert.equal(rule('.tab-panel .two-col,#panel-overview .ov-grid'),'gap:var(--hs-gap);');
-  assert.equal(rule('#ov-top,#ov-team'),'margin-bottom:var(--hs-gap);');
+  assert.equal(rule('#ov-top,.ov-first,.ov-soon'),'margin-bottom:var(--hs-gap);');
   assert.equal(rule('#panel-overview .ov-more'),'margin:0;');
   assert.doesNotMatch(shared,/\.kanban-board|\.kb-col\[|\.myday-columns|grid-template-columns:/,'Steps 100 and 101 retain their column layouts');
 });

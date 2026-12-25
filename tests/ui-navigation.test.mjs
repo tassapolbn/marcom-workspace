@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const navigation = source.slice(source.indexOf('function switchTab(t){'), source.indexOf('function switchSub('));
+const navigation = source.slice(source.indexOf('const KEEPS_TABS='), source.indexOf('function switchSub('));
 
 function element(id, classes = []) {
   const values = new Set(classes);
@@ -33,7 +33,8 @@ function fixture() {
       querySelectorAll: selector => selector === '.tab-btn' ? tabs : panels,
       addEventListener() {},
     },
-    window: { matchMedia: () => ({ matches: false }) },
+    window: { matchMedia: () => ({ matches: false }), CSS: { supports: () => true }, addEventListener() {} },
+    CSS: { supports: () => true }, requestAnimationFrame: run => run(), drawStaleEvents() {},
   });
   vm.runInContext(navigation, context);
   return { context, tabs, panels, body };
@@ -68,7 +69,7 @@ test('selecting the current workspace never removes its active class', () => {
     if (name === 'active') assert.equal(on, true, 'do not restart the panel animation');
     toggle(name, on);
   };
-  panel.classList.remove = () => assert.fail('do not detach the active state');
+  panel.classList.remove = name => assert.notEqual(name, 'active', 'do not detach the active state');
   context.switchTab('boss');
 });
 

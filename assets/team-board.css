@@ -10,7 +10,10 @@
    =========================================================================== */
 :root{
   --ink:#003057;--muted:#52677a;--line:#dce5ee;--brand:#f0b323;--navy:#003057;
-  --surface:#fff;--canvas:#f3f6fa;--ease:cubic-bezier(.2,.8,.2,1);
+  --surface:#fff;--canvas:#f3f6fa;
+  /* The same rhythm as the app (index.html, step 119); this file also serves the standalone page. */
+  --m-press:100ms;--m-small:160ms;--m-move:240ms;--m-large:320ms;--m-fill:600ms;
+  --m-enter:cubic-bezier(.2,.8,.2,1);--m-leave:cubic-bezier(.4,0,1,1);--m-spring:cubic-bezier(.34,1.36,.5,1);
   --sh-1:0 1px 2px #0b203514;--sh-2:0 6px 18px #0b203512;--sh-3:0 18px 44px #0b20351f;
   --r-sm:9px;--r-md:12px;--r-lg:16px;--r-xl:22px;
   --danger:#a3342d;--danger-bg:#fbe7e4;--danger-line:#f0c9c4;
@@ -70,7 +73,7 @@ h1{margin:0;font-size:clamp(1.75rem,2.5vw,2.5rem);line-height:1.22;letter-spacin
 .toolbar-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fbfdfe,#f4f8fb);}
 .tb-label{font-size:.6875rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
 .status-filter{display:flex;flex-wrap:wrap;gap:8px;min-width:0;}
-.schip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font-size:.8125rem;font-weight:700;line-height:1.3;transition:border-color .16s var(--ease),background-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease);}
+.schip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font-size:.8125rem;font-weight:700;line-height:1.3;transition:border-color var(--m-small) var(--m-enter),background-color var(--m-small) var(--m-enter),color var(--m-small) var(--m-enter),box-shadow var(--m-small) var(--m-enter);}
 .schip .sico{color:var(--sc,#8697a8);flex-shrink:0;}
 .schip b{min-width:20px;padding:1px 6px;border-radius:999px;background:#eef2f6;color:#46566a;font-size:.75rem;font-variant-numeric:tabular-nums;}
 .schip:hover{border-color:#a9bccd;color:var(--ink);}
@@ -124,7 +127,7 @@ h1{margin:0;font-size:clamp(1.75rem,2.5vw,2.5rem);line-height:1.22;letter-spacin
 /* ===== The task card ===== */
 /* The status rail is an inset shadow, not a border, so the deadline and
    request tints below can recolour the border without ever repainting it. */
-.t{position:relative;display:block;appearance:none;width:100%;text-align:left;color:var(--ink);background:#fff;border:1px solid #dde6ee;border-radius:var(--r-md);padding:12px 13px 12px 17px;box-shadow:inset 4px 0 0 var(--sc,#afbfcb),var(--sh-1);transition:transform .16s var(--ease),border-color .16s var(--ease),box-shadow .16s var(--ease),background-color .16s var(--ease);}
+.t{position:relative;display:block;appearance:none;width:100%;text-align:left;color:var(--ink);background:#fff;border:1px solid #dde6ee;border-radius:var(--r-md);padding:12px 13px 12px 17px;box-shadow:inset 4px 0 0 var(--sc,#afbfcb),var(--sh-1);transition:transform var(--m-small) var(--m-enter),border-color var(--m-small) var(--m-enter),box-shadow var(--m-small) var(--m-enter),background-color var(--m-small) var(--m-enter);}
 .t:hover{border-color:#9db4c6;box-shadow:inset 4px 0 0 var(--sc,#8ca8bd),var(--sh-2);transform:translateY(-1px);}
 .t-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
 .t-status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 7px;border-radius:999px;background:var(--sbg,#eef2f6);color:var(--sfg,#4a5866);font-size:.75rem;font-weight:800;letter-spacing:.02em;line-height:1.35;white-space:nowrap;}
@@ -132,7 +135,7 @@ h1{margin:0;font-size:clamp(1.75rem,2.5vw,2.5rem);line-height:1.22;letter-spacin
 .t-flags{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto;}
 .t-title{display:flex;align-items:flex-start;gap:10px;}
 .t-name{min-width:0;font-size:.9375rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere;}
-.chev{display:grid;place-items:center;flex:0 0 22px;height:22px;margin-left:auto;border-radius:50%;background:#eef3f7;color:var(--navy);font-size:18px;line-height:1;font-style:normal;transition:background-color .16s var(--ease),color .16s var(--ease);}
+.chev{display:grid;place-items:center;flex:0 0 22px;height:22px;margin-left:auto;border-radius:50%;background:#eef3f7;color:var(--navy);font-size:18px;line-height:1;font-style:normal;transition:background-color var(--m-small) var(--m-enter),color var(--m-small) var(--m-enter);}
 .t:hover .chev{background:var(--brand);}
 .meta2{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}
 .task-heading{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
@@ -158,7 +161,7 @@ h1{margin:0;font-size:clamp(1.75rem,2.5vw,2.5rem);line-height:1.22;letter-spacin
 /* Native dialog provides focus containment and makes the background inert. */
 .dv{padding:0;border:1px solid var(--line);border-radius:var(--r-xl);width:calc(100% - 28px);max-width:600px;max-height:calc(100dvh - 40px);color:var(--ink);background:#fff;box-shadow:var(--sh-3);}
 .dv::backdrop{background:#0b2035a6;backdrop-filter:blur(3px);}
-.dv[open]{animation:detail-in .24s var(--ease);}.dv[open]::backdrop{animation:backdrop-in .2s ease;}
+.dv[open]{animation:detail-in var(--m-move) var(--m-enter);}.dv[open]::backdrop{animation:backdrop-in var(--m-small) var(--m-enter);}
 .dv-hd{padding:24px 66px 22px 26px;background:linear-gradient(118deg,#00263f,#064a72);color:#fff;position:relative;border-top:4px solid var(--brand);}
 .who{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfe0ee;}
 .dv-hd h3{margin:7px 0 0;font-size:1.3125rem;line-height:1.4;overflow-wrap:anywhere;}

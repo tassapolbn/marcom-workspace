@@ -10,7 +10,7 @@ const block = source.match(/<script id="dirq-script">([\s\S]*?)<\/script>/)?.[1]
 assert.ok(block, 'The Director-request block must exist in index.html');
 
 function harness(current = { role: 'admin', email: 'boss@headstartphuket.com' }) {
-  const state = { snapshot: null, updates: [], toasts: [], events: [], repaints: 0 };
+  const state = { answers: {}, snapshot: null, updates: [], toasts: [], events: [], repaints: 0 };
   const notesDoc = id => ({
     update: patch => { state.updates.push({ id, patch }); return Promise.resolve(); }
   });
@@ -41,6 +41,8 @@ function harness(current = { role: 'admin', email: 'boss@headstartphuket.com' })
       + '<div class="task-topic">' + task.topic + '</div>'
       + '<i class="ti ti-arrow-up-right tc-open-hint" aria-hidden="true"></i></div>'
   };
+  sandbox.answered = list => { state.answers[list] = true; };
+  sandbox.refused = list => { state.answers[list] = false; };
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   vm.runInContext(block, context);

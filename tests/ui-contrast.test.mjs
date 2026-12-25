@@ -50,7 +50,8 @@ const pairs = [
   ['.btn-teal', '#ffffff', '#003057'],
   // The person tabs' buttons left their person colour for navy in step 49.
   // The Director request's count badge went in step 65: one quote and one action.
-  ['#panel-boss :is(', '#366a9c', '#e9f2f9'],
+  // Without a picked colour the header's light is a wash of navy, the darkest of the four (step 128).
+  ['#panel-boss :is(', '#2d5f8e', '#d1d9e1'],
   ['#panel-dew :is(', '#a25816', '#fbefe4'],
   ['#panel-o :is(', '#b73d0b', '#f8e8e2'],
   ['confirmReset', '#be123c', '#fde6ea'],
@@ -110,21 +111,20 @@ const darkPairs = [
   ['html.dark{', '--st-progress', '#95a2ff', '#2c3b4d'],
   ['html.dark{', '--st-cancel', '#ff8aa0', '#3c2a36'],
   ['.tcard-move', 'color', '#e6edf5', '#1b2c44'],
-  ['#panel-boss .btn-accent', 'color', '#ffffff', '#10243a'],
-  ['.btn-teal', 'color', '#032b28', '#2dd4bf'],
+  ['.btn-accent', 'color', '#ffffff', '#2b6cab'],
+  ['.btn-teal', 'color', '#ffffff', '#0f766e'],
   ['sick-mode-label', 'color', '#fb7185', '#252c37'],
   ['confirmReset', 'color', '#fda4af', '#370f1a'],
   ['.mh-stat-soon b', 'color', '#f6879d', '#3f3a31'],
   ['#panel-overview .ov-pri{', 'color', '#a3adba', '#242831'],
   ['.ov-pri.high', 'color', '#f08a8a', '#3a2834'],
-  ['.evb-g-h', 'color', '#f59e0b', '#161a24'],
   ['#ov-ann-new', 'color', '#eaf0f8', '#192231'],
   ['::placeholder', 'color', '#9aa6b8', '#282e39'],
 ];
 
 for (const [fragment, property, value, background] of darkPairs) {
   test(`dark mode ${fragment} ${property} has at least 4.5:1 contrast`, () => {
-    const rule = fragment==='#ov-ann-new' ? {declarations:'color:'+darkInk} : fragment==='#panel-boss .btn-accent' ? sharedRules.find(r=>r.selector==='html.dark .tab-panel .btn-accent') : fragment==='.btn-teal' ? sharedRules.find(r=>r.selector==='html.dark .btn-teal') : darkRules.find(({ selector }) => (selector + '{').includes(fragment));
+    const rule = fragment==='#ov-ann-new' ? {declarations:'color:'+darkInk} : fragment==='.btn-accent' ? sharedRules.find(r=>r.selector==='html.dark :is(.btn-accent,.btn-navy,.btn-gold)') : fragment==='.btn-teal' ? sharedRules.find(r=>r.selector==='html.dark .btn-teal') : darkRules.find(({ selector }) => (selector + '{').includes(fragment));
     assert.ok(rule, `missing selector ${fragment}`);
     if(fragment==='#ov-ann-new')assert.match(sharedRules.find(r=>r.selector.startsWith('.btn,.auth-btn')&&r.declarations.includes('color:')).declarations,/color:var\(--text\)/);
     const declaration = rule.declarations.split(';').map(part => part.trim())
@@ -139,7 +139,7 @@ for (const [fragment, property, value, background] of darkPairs) {
 
 test('dark mode buttons keep readable text on their fills', () => {
   assert.ok(!darkRules.some(({ selector }) => selector.includes('.dirq-n')), 'the request badge went in step 65');
-  assert.ok(contrast('#032b28', '#2dd4bf') >= 4.5, 'dark text on the retained flat teal fill');
+  assert.ok(contrast('#ffffff', '#0f766e') >= 4.5, 'white text on the flat teal fill (step 118a)');
   assert.ok(contrast('#c0334d','#ffffff')>=4.5,'light danger outline reads on its surface');
   assert.ok(contrast('#f5738d','#192231')>=4.5,'dark danger outline reads on its surface');
 });

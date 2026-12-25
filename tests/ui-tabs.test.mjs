@@ -275,7 +275,7 @@ test('one pair of animated variables drives both the indicator and the colour co
   assert.match(pill, /transform:translateX\(var\(--ind-x\)\);/);
   const clip = 'inset(0 calc(100% - var(--ind-x) - var(--ind-w) + var(--tab-x,0px)) 0 calc(var(--ind-x) - var(--tab-x,0px)) round var(--ind-r))';
   assert.ok(step34.includes('-webkit-clip-path:' + clip) && step34.includes(' clip-path:' + clip), 'the copy is clipped to exactly where the indicator is');
-  assert.match(step34, /\.tab-nav\.has-ind\{transition-property:--ind-x,--ind-w;transition-duration:\.33s;/);
+  assert.match(step34, /\.tab-nav\.has-ind\{transition-property:--ind-x,--ind-w;transition-duration:var\(--m-large\);/);
   assert.match(step34, /transition-timing-function:linear\(0,[^)]*,1\);/, 'a spring curve that settles exactly on the tab');
   assert.match(step34, /\.tab-nav:not\(\.has-ind\) \.tab-ind,\.tab-nav:not\(\.has-ind\) \.tab-ink\{display:none;\}/, 'without the script, the old look stays');
   assert.match(step34, /html:not\(\.dark\) \.tab-nav\.has-ind \.tab-btn:is\(#tab-overview,#tab-boss,#tab-best,#tab-dew,#tab-o,#tab-junior\)\.a-active,/);
@@ -287,7 +287,7 @@ test('Reduce Motion stops the glide and the slide; the slide never widens the pa
   assert.match(reduce, /\.tab-nav,\.tab-nav \.tab-btn,\.tab-nav \.tab-ink,\.tab-nav \.tab-ink \.tab-mono\{transition:none!important;\}/);
   assert.match(step34, /html\[data-tab-dir="next"\] \.tab-panel\.active\{animation:tab-in-next /);
   assert.match(step34, /@keyframes tab-in-prev\{from\{opacity:\.25;transform:translateX\(-16px\);\}/, 'never a blank frame between views');
-  assert.match(step34, /html\[data-tab-dir="prev"\] \.tab-panel\.active\{animation:tab-in-prev \.3s cubic-bezier\(\.2,\.8,\.2,1\);\}/, 'in the same beat as the pill, with no delay');
+  assert.match(step34, /html\[data-tab-dir="prev"\] \.tab-panel\.active\{animation:tab-in-prev var\(--m-large\) var\(--m-enter\);\}/, 'in the same beat as the pill, with no delay');
   assert.match(step34, /\.tab-nav \.tab-btn:not\(\.a-active\):active\{background:rgba\(255,255,255,\.16\)!important;\}/, 'a press looks different from a hover');
   assert.match(step34, /html,body\{overflow-x:clip;\}/, 'a wider page would zoom a phone out and drop the dock');
 });
@@ -321,14 +321,13 @@ function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
-test('the selected tab reads at AA in the school gold and in each member colour', () => {
-  assert.match(step34, /html:not\(\.dark\) body\.theme-overview \.tab-nav\{--tab-ink:#8a5b00;--tab-disc:#f0b323;--tab-on:#003057;\}/);
-  assert.ok(contrast('#8a5b00', '#ffffff') >= 4.5, 'Overview on the white pill');
-  assert.ok(contrast('#003057', '#f0b323') >= 4.5, 'the navy mark on the gold disc');
-  assert.match(step34, /html:not\(\.dark\) \.tab-nav\{--tab-ink:var\(--accent-ink,#003057\);--tab-disc:var\(--accent-ink,#003057\);--tab-on:#fff;\}/,
+test('the selected tab reads at AA in the school colours and in each member colour', () => {
+  assert.match(css, /html:not\(\.dark\) \.tab-nav \.tint-overview\{--tab-ink:#003057;--tab-disc:#003057;--tab-on:#fff;\}/, 'Overview: navy on the white pill, white on its navy disc');
+  assert.ok(contrast('#003057', '#ffffff') >= 4.5);
+  assert.match(step34, /html:not\(\.dark\) \.tab-nav \.tab-btn\{--tab-ink:var\(--accent-ink,#003057\);--tab-disc:var\(--accent-ink,#003057\);--tab-on:#fff;\}/,
     'members use their own ink, so saved custom colours carry through');
   for (const [who, ink] of [['dew', '#b16018'], ['o', '#c2410c'], ['junior', '#14532d'], ['boss', '#1f3a5f']]) {
-    assert.match(html, new RegExp('body\\.theme-' + who + '\\{[^}]*--accent-ink:' + ink), who + ' ink is ' + ink);
+    assert.match(html, new RegExp('\\n\\.tint-' + who + '\\{[^}]*--accent-ink:' + ink), who + ' ink is ' + ink);
     assert.ok(contrast(ink, '#ffffff') >= 4.5, who + ' on the white pill, and white on its disc');
   }
 });
@@ -357,7 +356,7 @@ test('the script tells the indicator where the row of tabs starts and ends', () 
 });
 
 test('the pill overshoots by about 4% and settles in the same third of a second', () => {
-  assert.match(step34, /\.tab-nav\.has-ind\{transition-property:--ind-x,--ind-w;transition-duration:\.33s;\}/);
+  assert.match(step34, /\.tab-nav\.has-ind\{transition-property:--ind-x,--ind-w;transition-duration:var\(--m-large\);\}/);
   const curve = step53.match(/transition-timing-function:linear\(([^)]*)\);/)[1].split(',').map(Number);
   assert.equal(curve[0], 0);
   assert.equal(curve[curve.length - 1], 1, 'it ends exactly on the tab');

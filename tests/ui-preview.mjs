@@ -92,16 +92,25 @@ function fixtureBootstrap() {
      Without them the checks never see an event's chosen colours (step 44). */
   [['teacher-day', 'Teacher Day', 4, '#e6a417', '#16202e'], ['sports-day', 'Sports Day', 21, '#d6336c', '#ffffff'],
     ['book-week', 'Book Week', 25, '#0d9488', ''], ['alumni-reunion', 'Alumni Reunion', 42, '#556b2f', '#fdf3da'],
+    ['halloween', 'Halloween Fair', -55, '#e6a417', ''],
   ].forEach(([id, name, offset, color, textColor]) => docs.set('school_events/' + id,
     { title: name, name, date: date(offset), category: 'School Event', color, textColor, notes: 'Synthetic visual QA event' }));
   /* Two of Boss's tasks linked to coloured events, so their labels are checked too. */
   Object.assign(docs.get('boss_tasks/sample-0'), { eventId: 'open-day' });
   Object.assign(docs.get('boss_tasks/sample-1'), { eventId: 'sports-day', eventName: 'Sports Day' });
   docs.set('dept_settings/announcements', { items: [{ id: 'preview', title: 'September planning', text: 'Coordinate the next campaign with your team.', body: 'Coordinate the next campaign with your team.', author: 'Boss', createdAt: Date.now() }] });
+  /* ?empty=1 is a workspace on its first day: the person who signs in, the names, and nothing else.
+     ?slow=<ms> answers every question to the database that much later, like a slow connection.
+     ?refuse=<list>,<list> refuses these lists ('all' for every one), like a database over its limit. */
+  const fixtureParams = new URLSearchParams(location.search), slow = Math.max(0, Number(fixtureParams.get('slow')) || 0);
+  const refused = (fixtureParams.get('refuse') || '').split(',');
+  if (fixtureParams.get('empty')) for (const key of [...docs.keys()]) if (!/^(acl|dept_settings\/team)/.test(key)) docs.delete(key);
   function docSnapshot(key) {
     return { id: key.split('/').at(-1), ref: new Ref(key, true), exists: docs.has(key), metadata: { fromCache: false, hasPendingWrites: false }, data: () => docs.get(key), get: field => docs.get(key)?.[field] };
   }
-  function broadcast() { queueMicrotask(() => { for (const listener of listeners) { try { listener.fn(listener.ref.snapshot()); } catch (error) { errors.push(error.stack || String(error)); } } }); }
+  /* Like the real database: only the lists and documents that a change belongs to are told, each in its own turn. */
+  function tell(listener, wait = 0) { setTimeout(() => { if (listeners.has(listener)) { try { listener.fn(listener.ref.snapshot()); } catch (error) { errors.push(error.stack || String(error)); } } }, wait); }
+  function broadcast(path) { const list = path.slice(0, path.lastIndexOf('/')); for (const listener of listeners) if (listener.ref.path === (listener.ref.single ? path : list)) tell(listener); }
   let nextId = 0;
   class Ref {
     constructor(value, single = false, filters = []) { this.path = value; this.id = value.split('/').at(-1); this.single = single; this.filters = filters; }
@@ -127,15 +136,15 @@ function fixtureBootstrap() {
       return { docs: result, size: result.length, empty: !result.length, metadata: { fromCache: false, hasPendingWrites: false }, forEach: fn => result.forEach(fn), docChanges: () => result.map(doc => ({ type: 'added', doc })) };
     }
     get() { return Promise.resolve(this.snapshot()); }
-    onSnapshot(options, next) {
-      const fn = typeof options === 'function' ? options : next;
-      const listener = { ref: this, fn }; listeners.add(listener);
-      setTimeout(() => { if (listeners.has(listener)) { try { fn(this.snapshot()); } catch (error) { errors.push(error.stack || String(error)); } } }, 0);
+    onSnapshot(options, next, fail) {
+      if (typeof options === 'function') [next, fail] = [options, next];
+      if (refused.includes(this.path) || refused.includes('all')) { setTimeout(() => fail && fail({ code: 'resource-exhausted', message: 'Quota exceeded.' }), slow); return () => {}; }
+      const listener = { ref: this, fn: next }; listeners.add(listener); tell(listener, slow);
       return () => listeners.delete(listener);
     }
-    set(data, options) { docs.set(this.path, options?.merge ? { ...docs.get(this.path), ...data } : data); broadcast(); return Promise.resolve(); }
+    set(data, options) { docs.set(this.path, options?.merge ? { ...docs.get(this.path), ...data } : data); broadcast(this.path); return Promise.resolve(); }
     update(data) { return this.set(data, { merge: true }); }
-    delete() { docs.delete(this.path); broadcast(); return Promise.resolve(); }
+    delete() { docs.delete(this.path); broadcast(this.path); return Promise.resolve(); }
     add(data) { const ref = this.doc(); return ref.set(data).then(() => ref); }
   }
   const database = {
@@ -149,7 +158,6 @@ function fixtureBootstrap() {
   firestore.FieldValue = { serverTimestamp: () => Timestamp.now(), delete: () => null, increment: value => value, arrayUnion: (...values) => values, arrayRemove: () => [] };
   const user = { uid: 'local-preview', email: 'preview@example.test', displayName: 'Preview', getIdToken: async () => 'local-preview' };
   /* ?auth=out starts signed out; ?authDelay=<ms> slows the session check. */
-  const fixtureParams = new URLSearchParams(location.search);
   const authUser = fixtureParams.get('auth') === 'out' ? null : user;
   const authDelay = Math.max(0, Number(fixtureParams.get('authDelay')) || 0);
   const authState = { currentUser: authUser, onAuthStateChanged(fn) { const id = setTimeout(() => fn(authUser), authDelay); return () => clearTimeout(id); }, setPersistence: async () => {}, signOut: async () => {}, signInWithPopup: async () => ({ user }), signInWithEmailAndPassword: async () => ({ user }) };

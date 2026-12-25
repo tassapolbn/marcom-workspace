@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {loading} from './loading.mjs';
 
 const source = readFileSync(new URL('../assets/event-board.js', import.meta.url), 'utf8');
 const context = vm.createContext({window: {}});
@@ -86,6 +87,7 @@ test('empty labels use Other and object-property labels are safe', () => {
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const eventScript = page.match(/<script id="evt-script">([\s\S]*?)<\/script>/)[1];
+const putText = page.slice(page.indexOf('function putText('), page.indexOf('function putHTML('));
 const renderScript = readFileSync(new URL('../assets/ui-render.js', import.meta.url), 'utf8');
 const escapeHTML = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -93,7 +95,7 @@ const decode = value => value.replace(/&quot;/g, '"').replace(/&#39;/g, "'")
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 function boardFixture(saved = {}, blockedStorage = false) {
-  const nodes = {}, timers = [], motions = [];
+  const nodes = {}, timers = [], motions = [], glides = [];
   function node(tagName = 'DIV') {
     let html = '';
     return {
@@ -103,7 +105,7 @@ function boardFixture(saved = {}, blockedStorage = false) {
       contains(child) { return this === child || this.children.some(n => n.contains(child)); },
       addEventListener(type, fn) { this.listeners[type] = fn; },
       querySelector(selector) { return nodes[selector.slice(1)]; },
-      querySelectorAll() { return this.children; },
+      querySelectorAll(selector) { return selector === '[data-keep]' ? [] : this.children; },
       getAttribute(key) { return this.attributes[key]; },
       setAttribute(key, value) { this.attributes[key] = value; },
     };
@@ -128,11 +130,12 @@ function boardFixture(saved = {}, blockedStorage = false) {
     setTimeout: fn => timers.push(fn), escHtml: escapeHTML, memberName: w => w,
     taskAssignees: t => t.assignees || (t.owner ? [t.owner] : []),
     fmtDate: d => d, SC: {}, MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], eventsOf: () => [],
-    MarcomMotion: {toggle: (...args) => motions.push(args)},
+    MarcomMotion: {toggle: (...args) => motions.push(args), glide: (box, change, opts) => {glides.push([box, opts]); change();}},
+    BOARD_GLIDE: {}, boardStatusOf: () => '',
   });
   c.window = c;
-  vm.runInContext(source + renderScript + eventScript, c);
-  return {c, nodes, body, filter, checkbox, card, saved, motions, node,
+  vm.runInContext(loading + source + renderScript + putText + eventScript, c);
+  return {c, nodes, body, filter, checkbox, card, saved, motions, glides, node,
     flush() { while (timers.length) timers.shift()(); }};
 }
 
@@ -144,6 +147,7 @@ test('refresh preserves identical DOM and defers changed content while either se
     h.c.evbRender();
     assert.equal(h.body.writes, 1);
     assert.equal(h.filter.writes, 1);
+    assert.deepEqual(h.glides.map(([box]) => box === h.body), [true], 'the rows glide (step 121); an identical refresh moves nothing');
     const assign = h.node('SELECT');
     h.body.children.push(assign);
     h.c.document.activeElement = focusFilter ? h.filter : assign;
@@ -258,10 +262,16 @@ test('event navigation matches normalized names, clears a hiding filter and high
   wrapper.attributes['data-label'] = 'School Open Day';
   const classes = new Set();
   wrapper.classList = {add: v => classes.add(v), remove: v => classes.delete(v)};
+  /* Step 126: a folded board opens first, and at once, so that the place of the group is known. */
+  const done = [], card = h.c.document.getElementById('evb-card'), closed = new Set(['uxp-collapsed']);
+  card.classList = {contains: v => closed.has(v)};
+  card.querySelector = selector => selector === '.uxp-col-btn' ? {click() { closed.clear(); done.push('open'); }} : null;
+  card.getAnimations = () => [{finish: () => done.push('finished')}];
   let scrolled = false;
-  wrapper.scrollIntoView = () => { scrolled = true; };
+  wrapper.scrollIntoView = () => { scrolled = true; done.push('scroll'); };
   h.body.children = [wrapper];
   assert.equal(h.c.evbShowEvent('  SCHOOL   Open Day  '), true);
+  assert.deepEqual(done, ['open', 'finished', 'scroll']);
   assert.match(h.body.innerHTML, /data-label="School Open Day"/);
   assert.doesNotMatch(h.body.innerHTML, /evb-g-closed/);
   assert.equal(scrolled, true);
@@ -276,16 +286,15 @@ test('Coming up tries the event group and falls back to the person only without 
   const el = {innerHTML: ''};
   const calls = [];
   const c = vm.createContext({document: {getElementById: () => el}, MORDER: ['boss'],
-    eOf: () => [{name: 'School Open Day', date: '2099-11-02'}], dU: () => 4,
-    escHtml: escapeHTML, fmtDate: d => d, evDeleteButtonHTML: () => '',
+    eOf: () => [{id: 'e', name: 'School Open Day', date: '2099-11-02'}], daysUntil: () => 4, eventTasks: [], MEMBER_ORDER: ['boss'], ownTasksOf: () => [],
+    escHtml: escapeHTML, fmtNear: d => d, evDeleteButtonHTML: () => '', EV_GLIDE: {},
     MarcomUI: {setHTML: (node, html) => {node.innerHTML = html;}},
     evbShowEvent: name => {calls.push(name); return true;}, ovGoto: who => calls.push(who)});
   c.window = c;
-  const tiles=page.slice(page.indexOf('function evTileColours('),page.indexOf('function evHubHTML('));
+  const tiles=page.slice(page.indexOf('function evDays('),page.indexOf('function evShowAll('));
   const colours=page.slice(page.indexOf('function evOkClr('),page.indexOf('const EV_TEXT_COLORS'));
-  const time=page.slice(page.indexOf('function evCountdown('),page.indexOf('function evSorted('));
-  vm.runInContext(time+colours+tiles+countdown+';renderCountdown();', c);
-  assert.match(el.innerHTML,/class="ev-grid"/);
+  vm.runInContext(loading+'var evAllOpen={};'+colours+tiles+countdown+';renderCountdown();', c);
+  assert.match(el.innerHTML,/class="ev-grid" data-keep="ov"/);
   assert.match(el.innerHTML,/class="ev-chip ev-chip-filled"/);
   const handler = decode(el.innerHTML.match(/onclick="([^"]+)"/)[1]);
   vm.runInContext(handler, c);

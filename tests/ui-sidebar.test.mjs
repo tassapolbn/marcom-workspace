@@ -35,7 +35,7 @@ test('folded widget headers show each widget\'s key number',()=>{
   assert.equal(summary(widget('Pinned Notes',{counts:{'.pin-item':4}})),'4 pinned');
   assert.equal(summary(widget('Pinned Notes')),'','an empty widget says nothing');
   assert.equal(summary(widget('Deadlines')),'1 due soon','only open tasks within 7 days count');
-  assert.equal(summary(widget('Asset Library',{counts:{'.asset-row':1}})),'1 link');
+  assert.equal(summary(widget('Asset Library',{counts:{'.asset-row':4,'.asset-open':1}})),'1 link');
   assert.equal(summary(widget('Something else')),'');
 });
 

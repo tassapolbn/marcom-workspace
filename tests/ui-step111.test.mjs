@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {loading} from './loading.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -17,7 +18,7 @@ function board(){
   const c=vm.createContext({
     localStorage:{getItem:()=>JSON.stringify(saved),setItem(){assert.fail('search must not save fold choices');}},
     SC:Object.fromEntries(statuses.map(s=>[s,{l:s,i:'ti-circle'}])),scColors:()=>[],
-    tcLingerFrom:t=>t.linger||'',tcLingerRec:t=>t.linger?{h:80}:null,
+    tcMomentGoOn(){},tcLingerFrom:t=>t.linger||'',tcLingerRec:t=>t.linger?{h:80}:null,
     isAutoArchived:t=>!!t.archived,isSoon:t=>!!t.soon,dueSortValue:()=>0,
     taskCardHTML:t=>'<div class="task-card tc-'+t.status+'" data-id="'+t.id+'"></div>'
   });
@@ -107,15 +108,15 @@ function live(){
     let markup='';
     elements[who+'-list']={contains:()=>false,querySelector:()=>null,
       querySelectorAll(selector){
-        if(selector==='.task-card')return [...markup.matchAll(/data-id="([^"]+)"/g)];
-        return columns(markup).map(col=>({dataset:{status:col.status},querySelector:()=>({textContent:String(col.count),classList:{add(){}}})}));
+        if(selector==='.task-card[data-id]')return [...markup.matchAll(/data-id="([^"]+)"/g)];
+        return columns(markup).map(col=>({dataset:{status:col.status},querySelector:()=>({textContent:String(col.count)})}));
       },get innerHTML(){return markup;},set innerHTML(value){markup=value;}};
   }
-  Object.assign(c,{document:{activeElement:null,getElementById:id=>elements[id]||null,createElement:tag=>element(tag.toUpperCase())},
+  Object.assign(c,{window:{},document:{activeElement:null,getElementById:id=>elements[id]||null,createElement:tag=>element(tag.toUpperCase())},
     setTimeout(fn,delay){const id=++next;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),
-    loadedOf:()=>true,skeletonHTML:()=>'<div>Loading</div>',
+    skeletonHTML:()=>'<div>Loading</div>',
     renderMember(who){renders.push(who);c.renderList(tasks[who],who,who+'-list',who+'-empty','all');}});
-  vm.runInContext(source('var __boardArgs=','function isUrl('),c);
+  vm.runInContext(loading+source('var __boardArgs=','function isUrl('),c);
   const flush=()=>{for(const [id,timer] of [...timers]){timers.delete(id);timer.fn();}};
   return {c,tasks,timers,renders,elements,flush};
 }

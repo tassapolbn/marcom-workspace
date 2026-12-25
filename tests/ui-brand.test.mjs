@@ -101,7 +101,7 @@ test('step 97 names the school logo and workspace in the header',()=>{
 
 test('step 97 sizes the full header logo, scroll state and phone emblem without adding row height',()=>{
   const styles=html.slice(0,html.indexOf('</head>'));
-  assert.match(styles,/\.app-logo-mark\{display:block;flex-shrink:0;width:152px;height:38px;background:var\(--hs-logo-white\) left center\/contain no-repeat;transition:width \.22s ease,height \.22s ease;/);
+  assert.match(styles,/\.app-logo-mark\{display:block;flex-shrink:0;width:152px;height:38px;background:var\(--hs-logo-white\) left center\/contain no-repeat;transition:width var\(--m-move\) var\(--m-enter\),height var\(--m-move\) var\(--m-enter\);/);
   assert.match(styles,/\.app-logo-rule\{display:block;flex-shrink:0;width:1px;height:26px;background:rgba\(255,255,255,\.28\);/);
   assert.match(styles,/@media\(min-width:601px\)\{body\.hdr-scrolled \.app-logo-mark\{width:128px;height:32px;\}\}/);
   assert.match(styles,/@media\(max-width:600px\)\{\s*\.app-logo-mark\{width:26px;height:34px;background-size:auto 100%;background-position:left center;\}\s*\.app-logo-rule\{display:none;\}/);

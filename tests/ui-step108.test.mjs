@@ -24,7 +24,7 @@ function builder({acts=false,admin=true}={}){
   vm.runInContext(source('function myBoardKey(', 'function refOf(')+source('const SC=','function setTaskStatus(')
     +source('function moveSelectHTML(','function moveCardTo(')
     +source('const KB_STATUS_ORDER=','var _taskDrag=')
-    +source('function evTagHTML(','/* The board is rebuilt')
+    +source('function evLabelHTML(','/* The board is rebuilt')
     +source('  function sharedKanbanHTML(tasks,w){','  window.evwsColDrop='),context);
   return context;
 }
@@ -143,10 +143,11 @@ test('bare desktop cards retain the original absolute tick-column placement and 
   assert.doesNotMatch(outside,/\.task-card\{|\.task-meta\{|\.task-head\{|padding:|height:[1-9]/);
 });
 
-test('both production card-builder callers draw board columns; outside columns the extra menu stays hidden',()=>{
-  assert.equal((html.match(/\btaskCardHTML\(/g)||[]).length,3,'the declaration and the two board callers');
+test('both boards draw their cards with one builder, in columns; outside columns the extra menu stays hidden',()=>{
+  assert.equal((html.match(/\btaskCardHTML\(/g)||[]).length,2,'the declaration and boardCardHTML (step 122)');
+  assert.equal((html.match(/\bboardCardHTML\(/g)||[]).length,3,'the declaration and the two boards');
   for(const code of [source('function kanbanHTML(','/* The board is rebuilt'),source('  function sharedKanbanHTML(tasks,w){','  window.evwsColDrop=')]){
-    assert.match(code,/class="kb-col(?:"|'\+)/);assert.match(code,/taskCardHTML\(t,/);
+    assert.match(code,/class="kb-col(?:"|'\+)/);assert.match(code,/boardCardHTML\(t,/);
   }
   assert.match(outside,/\.task-card \.tc-quick-sel\{display:none;\}/);
   assert.match(css,/\.kb-col \.task-card \.task-meta \.tcard-sel\{display:none;\}/);
