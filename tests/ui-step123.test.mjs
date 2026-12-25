@@ -304,6 +304,10 @@ test('a message stands above the buttons of a sheet, not on them', () => {
   const h = page({ phone: true }), at = () => h.el('uxp-toasts').style.bottom;
   h.api().placeToasts(); assert.equal(at(), ''); h.press('note'); assert.equal(at(), '84px'); h.keyboard(508); assert.equal(at(), '420px'); h.keyboard(844); assert.equal(at(), '84px'); h.shut('note-modal'); assert.equal(at(), '', 'and goes back to its place');
   h.show('settings-modal'); assert.equal(at(), '10px', 'the buttons of Team Settings are not at the bottom');
+  /* Step 138: a low sheet, on a page 844 high: the message stands over it, where nothing is covered. */
+  for (const [top, pushed, bottom] of [[494, 0, '360px'], [111, 0, '743px'], [110, 0, '84px'], [494, 400, '84px'], [494, 336, '360px']]) {
+    const low = page({ phone: true }); Object.defineProperty(low.box('note-modal'), 'offsetTop', { value: top }); low.press('note'); if (pushed) low.keyboard(844 - pushed, pushed); assert.equal(low.el('uxp-toasts').style.bottom, bottom, top + ' ' + pushed);
+  }
   /* On a computer, 800 high: only a long dialog reaches down to the messages. */
   for (const [top, height, bottom] of [[200, 400, ''], [60, 650, ''], [60, 651, '173px'], [20, 760, '104px']]) {
     const pc = page(), box = pc.box('note-modal'); Object.defineProperties(box, { offsetTop: { value: top }, offsetHeight: { value: height } }); pc.press('note'); assert.equal(pc.el('uxp-toasts').style.bottom, bottom, top + ' ' + height);

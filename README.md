@@ -357,6 +357,22 @@ Google Sheet and the Director's board stay as they are.
   Templates page. A task template may have one, and brings its steps along. A list
   that is changed later leaves the cards alone.
 
+**Approval button** (round 2)
+
+- A card in In Progress on the own board has "Ask for approval". The question
+  brings the link to the draft along and has room for a few words. Boss or the
+  Director can be asked, one of them at a time.
+- The card then waits for that answer, with the reminder in English or Thai of any
+  other wait. "Take it back" makes it what it was before.
+- Boss finds "To approve" on top of the Overview, first in Today and first on the
+  bell, the longest wait first, with the link to the draft and two buttons:
+  **Approve**, and **Ask for changes**, which needs a few words.
+- Who has asked reads the answer on the card and on the bell: "Approved by Boss,
+  26 Dec", or "Changes wanted:" with the words and "Ask again".
+- A press on that line opens everything that was said so far, round by round.
+- For a design the stage and the number of revisions move along: Review, Approved,
+  Revision Required.
+
 **Where it is kept** (no rule of the database had to change)
 
 | What | Where |

@@ -266,7 +266,7 @@
         return;
       }
     }
-    if(/^(modal|event-modal|list-modal)$/.test(overlay.id) || !isDirty(overlay))x.click(); /* these ask themselves */
+    if(/^(modal|event-modal|list-modal|ask-modal|change-modal)$/.test(overlay.id) || !isDirty(overlay))x.click(); /* these ask themselves */
     else requestClose(overlay.id, 'Discard your changes?', function(){x.click();});
   }
 
@@ -286,13 +286,20 @@
     placeToasts();
   }
   /* A message stands above the buttons of a dialog, not on them. On a computer this matters only for a long one, which
-     reaches down to where the messages are. */
+     reaches down to where the messages are. Over a low sheet there is room enough: there it covers no field either
+     (step 138). */
   function placeToasts(){
     var host = document.getElementById('uxp-toasts'), overlay = stack[stack.length-1], foot, under, box;
     if(!host)return;
     foot = overlay && overlay.id !== 'settings-modal' && overlay.querySelector('.modal-footer'); /* there the buttons are not at the bottom */
-    if(overlay && phone.matches)under = parseFloat(overlay.style.getPropertyValue('--m-keys')) || 0;
-    else if(foot){
+    if(overlay && phone.matches){
+      box = overlay.querySelector('.modal');
+      if(box.offsetTop-(parseFloat(overlay.style.getPropertyValue('--m-top')) || 0) > 110){
+        host.style.bottom = overlay.clientHeight-box.offsetTop+10+'px';
+        return;
+      }
+      under = parseFloat(overlay.style.getPropertyValue('--m-keys')) || 0;
+    }else if(foot){
       box = foot.closest('.modal');
       under = root.innerHeight-box.offsetTop-box.offsetHeight;
     }

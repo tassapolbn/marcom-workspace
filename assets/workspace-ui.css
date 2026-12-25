@@ -2824,7 +2824,7 @@ html body .tc-ask-other .form-input{flex:1 1 110px;width:0;min-width:0;height:36
 @media(max-width:600px),(pointer:coarse){
   .tc-wait-line{min-height:44px;padding-block:11px;}
   .tc-ask-name{min-height:40px;padding-inline:14px;}
-  .tc-ask-later{min-height:40px;margin:-8px 0;padding:0 4px;}
+  .tc-ask-later{min-height:40px;margin:-8px 0 -6px;padding:0 4px;}
   html body .tc-ask-other .form-input{height:44px;font-size:16px;}
   .tc-ask-other .btn{height:44px;}
 }
@@ -2988,3 +2988,94 @@ html body #list-steps{min-height:170px;max-height:46vh;font-size:14px;line-heigh
 .modal-header{gap:14px;}
 .modal-title{min-width:0;overflow-wrap:anywhere;}
 .modal-close{flex:0 0 auto;}
+
+/* Step 138: the approval. On the card it is the line of a wait, with a stamp; a press opens what was said so far.
+   Amber is a long wait, or changes that are wanted. */
+.tc-appr-ask{
+  display:flex;align-items:center;width:100%;min-height:32px;margin-top:8px;padding:0 10px 0 0;border:0;border-radius:12px;background:transparent;
+  color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;line-height:1.4;text-align:left;cursor:pointer;
+}
+.tc-appr-ask i{flex:0 0 var(--tc-name-inset);padding-right:9px;font-size:16px;text-align:center;}
+.tc-appr>.tc-wait-line{flex-basis:100%;}
+.tc-appr>.tc-remind{margin:0 10px 10px var(--tc-name-inset);}
+.tc-appr .tc-wait-line b{white-space:pre-line;}
+.tc-appr:not(.open) .tc-wait-line b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;}
+.tc-appr .tc-wait-line>i:last-child{flex:0 0 auto;margin:2px 0 0 auto;padding:0;transition:transform var(--m-small) var(--m-enter);}
+.tc-appr .tc-wait-line>span{padding-right:6px;}
+.tc-wait-line[aria-expanded="true"]>i:last-child{transform:rotate(180deg);}
+.tc-appr-yes .tc-wait-line :is(b,i:first-child){color:var(--st-done);}
+.tc-appr>:is(.ap-say,.ap-acts,.tc-appr-more){flex:1 0 100%;min-width:0;padding:0 10px 10px var(--tc-name-inset);}
+.tc-appr:not(.open)>.tc-appr-more{display:none;}
+.ap-say{margin:0;font-size:13px;line-height:1.5;color:var(--text);white-space:pre-line;overflow-wrap:anywhere;}
+.ap-said{margin:0;padding:0;list-style:none;font-size:12.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;}
+.ap-said li+li{margin-top:3px;}
+.tc-appr-more>:is(.ap-say,.ap-link)+*{margin-top:6px;}
+.ap-link{display:inline-flex;align-items:center;gap:6px;min-height:30px;color:var(--navy-ink);font-size:13px;font-weight:600;text-decoration:none;}
+.ap-link i,.ap-yes i,.ap-back i{font-size:15px;}
+.ap-back{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0;border:0;background:transparent;color:var(--text);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;}
+.ap-acts{display:flex;flex-wrap:wrap;align-items:center;gap:7px;}
+.ap-acts .ap-link{margin-right:7px;}
+.ap-acts .tc-remind{margin:0;justify-content:center;}
+.ap-yes{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:0 13px;border:1px solid transparent;border-radius:999px;
+  background:#077a58;color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+}
+:is(.ap-yes,.ap-back,.modal-footer .btn)[aria-busy="true"]{opacity:.55;pointer-events:none;}
+.tc-ask>.tc-ask-later{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;}
+@media(hover:hover){
+  .tc-appr-ask:hover{background:var(--hs-btn-hover);color:var(--text);}
+  .ap-yes:hover{background:#066a4d;}
+  :is(.ap-link,.ap-back):hover{text-decoration:underline;}
+}
+
+/* Step 138: "To approve", in Today, on the Overview and on the bell: the task, who asks, the draft, and the two answers. */
+.ap-list{display:grid;gap:8px;container-type:inline-size;}
+.ap-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;padding:7px 10px 7px 13px;border-radius:14px;background:var(--row);}
+.ap-row.ap-long{background:var(--amber-light);}
+.ap-long :is(.ap-name small,.ap-name i){color:var(--st-waiting-ink,var(--st-waiting));}
+.ap-name{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:32px;padding:4px 0;border:0;background:transparent;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
+.ap-name i{flex:0 0 auto;margin-top:2px;font-size:17px;color:var(--muted);}
+.ap-name span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0;}
+.ap-name b{font-size:14.5px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;}
+.ap-name small{font-size:13px;color:var(--muted);}
+.ap-row .ap-say{grid-row:2;padding:0 0 5px 27px;color:var(--muted);}
+.ap-row .ap-acts{flex-wrap:nowrap;white-space:nowrap;}
+.ap-list .md-wait-all{justify-self:start;}
+@container (max-width:680px){
+  .ap-row{grid-template-columns:minmax(0,1fr);padding-block:9px 11px;}
+  .ap-row .ap-say{grid-row:auto;}
+  .ap-row .ap-acts{flex-wrap:wrap;padding-left:27px;}
+}
+@container (max-width:430px){ /* the link, and under it the two answers side by side */
+  .ap-acts .ap-link{flex:1 0 100%;margin:-3px 0;}
+  .ap-acts button{flex:1 1 auto;}
+  .ap-row{padding-right:13px;}
+  .ap-row .ap-acts{padding-left:0;}
+  .ap-row .ap-link{padding-left:27px;}
+}
+@container (min-width:290px) and (max-width:430px){
+  .tc-appr>.ap-acts{padding-left:10px;}
+  .tc-appr>.ap-acts>.ap-link{padding-left:calc(var(--tc-name-inset) - 10px);}
+}
+@media(hover:hover){.ap-name:hover b{text-decoration:underline;text-underline-offset:3px;}}
+#panel-overview #ov-approve{margin:var(--hs-gap) 0 0;padding-top:14px;} /* its head stands as the one of "The week ahead" below */
+#panel-overview #ov-approve[hidden]{display:none;}
+#panel-overview #ov-approve :is(.ov-card-head,.ov-card-title){min-height:36px;margin:0 0 8px;}
+#panel-overview #ov-approve .ov-card-title{margin-bottom:0;}
+#uxp-bell-panel .ap-list{margin:2px 10px 6px;}
+.uxp-nt.ok i{color:var(--st-done);}
+.modal .ap-for{margin:0 0 14px;font-size:15px;font-weight:600;line-height:1.45;color:var(--text);overflow-wrap:anywhere;}
+:is(#ask-modal,#change-modal) .modal-footer .btn{flex:1 1 0;justify-content:center;}
+#ask-boss[hidden]{display:none;}
+@media(max-width:600px),(pointer:coarse){
+  .tc-appr-ask{min-height:44px;margin-top:2px;}
+  .ap-name{padding-block:10px;}
+  .ap-row{padding-top:4px;}
+  :is(.ap-yes,.ap-acts .tc-remind){min-height:44px;padding-inline:16px;font-size:13.5px;}
+  :is(.ap-link,.ap-back){min-height:40px;}
+  .tc-ask>.tc-ask-later{margin:2px 0 -4px;}
+  html body :is(#ask-modal,#change-modal) :is(.form-input,.form-textarea){font-size:16px;}
+  /* The cross of every dialog looks as before; a finger finds it 45 px wide. */
+  .modal-close{position:relative;}
+  .modal-close::after{content:"";position:absolute;inset:-6px;}
+}

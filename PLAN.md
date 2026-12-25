@@ -4799,7 +4799,7 @@ moves by itself.
     form is open is not lost by saving the form. A copy of a card that asks
     starts from the card before the question. Boss can ask the Director too, but
     nobody can answer for somebody else.
-- [ ] **138. In the app**
+- [x] **138. In the app**
   - Files: `index.html` (the card, the form, Today, the bell, the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step138.test.mjs`.
   - Change: Dew, O and Eye get "Ask for approval" on the card, with the link to
@@ -4809,6 +4809,21 @@ moves by itself.
     larger" at the top of the card. Approve has Undo.
   - Test: two rounds of changes; shared cards; two people answering at the same
     moment; phone and computer.
+  - As built: "Ask for approval" stands on the cards of the own board that are In
+    Progress; the question "Waiting for whom?" leads there too. Boss finds "To
+    approve" on top of the Overview as well, under the announcement and only while
+    there is something to approve; from five on, three stand there with "Show 2
+    more". The answer is on the bell of who has asked: changes as long as they are
+    wanted, a yes on that day and the working day after it. One press on the line
+    of the card opens what was said, round by round. The reminder says what is
+    waited for and carries the link to the draft. The form needed nothing new.
+  - Result: 1,314 tests pass, and each of 126 small faults put in on purpose is
+    found. The whole way was walked through in a browser on computer and phone in
+    both themes, by keyboard, with slow and refused answers, an empty workspace
+    and less motion; ten screen widths from 320 to 1,920 px are clean. Mended on
+    the way: on a phone the open bell lay over the question "What should change?",
+    and a message with Undo lay on the field of a low sheet. The cross of every
+    dialog is now easier to hit with a finger.
 - [ ] **139. On the Director's Team Board**
   - Files: `netlify/functions/lib/board-actions.js`, `board-action.js`,
     `team-board.js`, `assets/team-board.js`, `assets/team-board.css`,

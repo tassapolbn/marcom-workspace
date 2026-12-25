@@ -2,7 +2,8 @@
    answer: approved, or changes wanted in a few words. Kept on the card as approval: state ('asked', 'approved' or
    'changes'), of (who is asked), by (who asks), on (the day), round, link and say; from the answer at, name (of the
    Director) and note; and log, a line for every move. A design goes through its stages with it: Review, then Approved
-   or Revision Required. */
+   or Revision Required.
+   Step 138: how it is asked and answered: on the card, and for Boss also in Today, on the Overview and on the bell. */
 (function(root){
   'use strict';
   var LINES = 40, LINK = 2000, WORDS = 600; /* moves kept on a card; letters of a link, and of what is said */
@@ -15,6 +16,7 @@
     function it(t){return t.id === id;}
     return (tasksOf(who) || []).find(it) || (eventTasks || []).find(it);
   }
+  function theOne(key){return key === 'director' ? 'the Director' : memberName(key);}
   /* It asks as long as it waits for that person. A tick leaves the question: taken back, the card asks on. */
   function isOpen(card){
     var a = card && card.approval;
@@ -103,7 +105,7 @@
     });
   }
   function lateFor(card){
-    var a = card.approval || {}, of = a.of === 'boss' ? memberName('boss') : 'the Director';
+    var a = card.approval || {}, of = theOne(a.of);
     return isOpen(card) ? memberName(a.by) + ' has already asked for approval.' : a.state === 'approved' ? of + ' has approved it already.'
       : a.state === 'changes' ? of + ' has asked for changes already.' : 'the card does not ask for approval any more.';
   }
@@ -122,7 +124,7 @@
   }
   function ask(who, id, of, link, say){
     return save(who, id, function(card){return asks(card, who, of, link, say);},
-      {what:'the question', said:'Asked ' + (of === 'boss' ? memberName('boss') : 'the Director') + ' to approve: ' + titleOf(who, id)});
+      {what:'the question', said:'Asked ' + theOne(of) + ' to approve: ' + titleOf(who, id)});
   }
   function approve(who, id){
     return save(who, id, function(card){return answers(card, myBoardKey(), null);}, {what:'your approval', said:'Approved: ' + titleOf(who, id)});
@@ -133,6 +135,181 @@
   }
   function back(who, id){
     return save(who, id, takes, {what:'the change', said:'Taken back: ' + titleOf(who, id)});
+  }
+
+  /* ---- What is seen on a card: what it asks, or the answer. A press on the line opens what was said so far ---- */
+  var shown = {};
+
+  function dayOf(on){return fmtNear(on).replace(/ /g, '\u00a0');}
+  function button(look, icon, words, press){
+    return '<button type="button" class="' + look + '" onclick="event.stopPropagation();MarcomApproval.' + press + '"><i class="ti ' + icon + '" aria-hidden="true"></i>' + words + '</button>';
+  }
+  function linkHTML(a){
+    var url = safeUrl(a.link);
+    return url === '#' ? '' : '<a class="ap-link" draggable="false" href="' + escHtml(url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()"><i class="ti ti-link" aria-hidden="true"></i>Open the draft</a>';
+  }
+  function sayHTML(a){return a.say ? '<p class="ap-say">' + escHtml(a.say) + '</p>' : '';}
+  /* The two answers, wherever they are asked for. */
+  function answerHTML(a, card){
+    return '<div class="ap-acts">' + linkHTML(a) + button('ap-yes', 'ti-check', 'Approve', 'yes(this,' + card + ')') + button('tc-remind', 'ti-pencil', 'Ask for changes', 'no(' + card + ')') + '</div>';
+  }
+  function saidHTML(a){
+    var did = {approved:'approved', changes:'asked for changes', back:'took it back', left:'went on without an answer'};
+    return '<ul class="ap-said">' + (a.log || []).map(function(l){
+      return '<li>' + dayOf(l.on) + ': ' + escHtml(theOne(l.by) + (l.name ? ' (' + l.name + ')' : '') + ' ' + (l.did === 'asked' ? 'asked ' + theOne(l.of) : did[l.did]) + ', round ' + l.round + (l.note ? ': ' + l.note : '')) + '</li>';
+    }).join('') + '</ul>';
+  }
+  function whenOf(card, from){
+    var a = card.approval;
+    return [from && 'from ' + memberName(a.by), a.round > 1 && 'round ' + a.round, MarcomWait.whenOf(card)].filter(Boolean).join(', ');
+  }
+  /* On their own board everybody can ask, for a card on which they are at work. */
+  function cardHTML(card, who){
+    var a = card.approval || {}, me = myBoardKey(), over = card.status === 'done' || card.status === 'canceled', open = isOpen(card), mine = open && a.of === me;
+    var at = '\'' + who + '\',\'' + card.id + '\'', key = who + '_' + card.id, look = '', icon, line, small, acts = '', more = '', again = who === me && !over;
+    if(open){
+      look = MarcomWait.isLong(card) ? ' tc-wait-long' : '';
+      icon = 'ti-rubber-stamp';
+      line = 'Waiting for ' + (mine ? 'your' : theOne(a.of) + '\u2019s') + ' approval';
+      small = whenOf(card, mine);
+      acts = mine ? sayHTML(a) + answerHTML(a, at) : MarcomWait.remindHTML(card, who);
+      more = mine ? '' : button('ap-back', 'ti-arrow-back-up', 'Take it back', 'takeBack(this,' + at + ')');
+    }else if(a.state === 'changes' && !over){
+      look = ' tc-wait-long';
+      icon = 'ti-pencil';
+      line = 'Changes wanted' + (a.note ? ': ' + a.note : '');
+      small = [MarcomWait.nameOf(a.of), dayOf(a.at), a.round > 1 && 'round ' + a.round].filter(Boolean).join(', ');
+      acts = again ? button('tc-remind', 'ti-rubber-stamp', 'Ask again', 'open(' + at + ')') : '';
+    }else if(a.state === 'approved' && card.status !== 'canceled'){
+      look = ' tc-appr-yes';
+      icon = 'ti-circle-check';
+      line = 'Approved by ' + theOne(a.of) + ', ' + dayOf(a.at);
+      small = card.dzStatus === 'Approved' && !over ? 'Ready for the final files' : '';
+      more = again ? button('ap-back', 'ti-rubber-stamp', 'Ask for one more approval', 'open(' + at + ')') : '';
+    }else return again && card.status === 'in-progress' ? button('tc-appr-ask', 'ti-rubber-stamp', 'Ask for approval', 'open(' + at + ')') : '';
+    return '<div class="tc-wait tc-appr' + look + (shown[key] ? ' open' : '') + '"><button type="button" class="tc-wait-line" title="What was said so far" aria-expanded="' + !!shown[key]
+      + '" onclick="event.stopPropagation();MarcomApproval.fold(this,' + at + ')"><i class="ti ' + icon + '" aria-hidden="true"></i><span><b>' + escHtml(line) + '</b>' + (small ? '<small>' + escHtml(small) + '</small>' : '')
+      + '</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>' + acts + '<div class="tc-appr-more">' + (mine ? '' : sayHTML(a) + linkHTML(a)) + saidHTML(a) + more + '</div></div>';
+  }
+  function fold(line, who, id){
+    var box = line.closest('.tc-appr'), open = shown[who + '_' + id] = !shown[who + '_' + id];
+    line.setAttribute('aria-expanded', String(open));
+    line.closest('.task-card').__painted = true; /* it is what would be drawn: see boardPainted in index.html */
+    if(root.MarcomMotion)root.MarcomMotion.toggle(box, 'open', open, {reveal:'.tc-appr-more'});
+    else box.classList.toggle('open', open);
+  }
+
+  /* ---- "To approve": every card that asks this person, the longest wait first ---- */
+  var whole = {}; /* the places that show the whole list */
+  var GLIDE = {items:'.ap-row', key:function(row){return row.dataset.key;}, around:'.ov-first,.ov-soon,.ov-grid,.ov-more'};
+  var painted = '';
+
+  function toApprove(who){return MarcomWait.waits(who).filter(function(x){return isOpen(x.card);});}
+  /* go: what opens the card from there. place: where the rows stand, for "Show 2 more". */
+  function rowsHTML(list, go, place){
+    var rest = whole[place] || list.length < 5 ? 0 : list.length - 3;
+    return '<div class="ap-list">' + list.slice(0, list.length - rest).map(function(x){
+      var at = '\'' + x.who + '\',\'' + x.card.id + '\'', a = x.card.approval;
+      return '<div class="ap-row' + (MarcomWait.isLong(x.card) ? ' ap-long' : '') + '" data-key="' + escHtml(x.key) + '"><button type="button" class="ap-name" title="Show the card" onclick="' + go + '(' + at + ')"><i class="ti ti-rubber-stamp" aria-hidden="true"></i><span><b>'
+        + escHtml(x.name) + '</b><small>' + escHtml(whenOf(x.card, true)) + '</small></span></button>' + sayHTML(a) + answerHTML(a, at) + '</div>';
+    }).join('') + (rest ? '<button type="button" class="md-wait-all" onclick="MarcomApproval.more(\'' + place + '\')">Show ' + rest + ' more</button>' : '') + '</div>';
+  }
+  function more(place){
+    whole[place] = true;
+    if(place === 'ov')overview();
+    else root.dispatchEvent(new Event('uxp-rccounts')); /* Today and the bell */
+  }
+  /* First in Today. */
+  function dayHTML(who){
+    var list = who === myBoardKey() ? toApprove(who) : [];
+    return list.length ? '<div class="md-wait"><div class="myday-label">To approve</div>' + rowsHTML(list, 'MarcomWait.go', who) + '</div>' : '';
+  }
+  /* On the Overview, only while there is something to approve. */
+  function overview(){
+    var card = el('ov-approve'), list = card ? toApprove(myBoardKey()) : [], html = list.length ? rowsHTML(list, 'MarcomWait.go', 'ov') : '';
+    if(!card || html === painted)return;
+    function draw(){
+      painted = html;
+      card.hidden = !list.length;
+      MarcomUI.setHTML(el('ov-approve-list'), html);
+    }
+    if(root.MarcomMotion)root.MarcomMotion.glide(el('ov-approve-list'), draw, GLIDE);
+    else draw();
+  }
+  /* It follows every board, once for several answers, as Today and the bell do. */
+  var soon = 0;
+  root.addEventListener('marcom-answer', function(){
+    if(!soon)soon = setTimeout(function(){soon = 0;overview();}, 300);
+  });
+  /* On the bell: what to approve, and the answers to what this person has asked: changes as long as they are wanted,
+     a yes on that day and the working day after it. */
+  function bellItems(who){
+    var out = toApprove(who).map(function(x){return {k:'approve ' + x.key + ' ' + x.card.approval.round, g:'To approve', x:x};});
+    MarcomWait.each(who, function(card, on){
+      var a = card.approval || {}, name = card.topic || card.title || 'Task', item = {k:'answer ' + on + '/' + card.id + ' ' + a.round, g:'Your approvals', go:on, id:card.id};
+      if(a.by !== who || card.status === 'done' || card.status === 'canceled')return;
+      if(a.state === 'changes')out.push(Object.assign(item, {cls:'warn', ic:'ti-pencil', t:'Changes wanted: ' + name, s:a.note || 'from ' + theOne(a.of)}));
+      if(a.state === 'approved' && MarcomDays.between(a.at, todayStr()) < 2)out.push(Object.assign(item, {cls:'ok', ic:'ti-circle-check', t:'Approved: ' + name, s:'by ' + theOne(a.of) + ', ' + dayOf(a.at)}));
+    });
+    return out;
+  }
+
+  /* ---- The two questions: who should approve, and what should change ---- */
+  var about = null; /* the card they are about: {who, id} */
+
+  /* An answer on its way: what was pressed waits with it, and cannot be pressed again. */
+  function sent(pressed, move){
+    pressed.setAttribute('aria-busy', 'true');
+    return move.then(function(ok){
+      pressed.removeAttribute('aria-busy');
+      return ok;
+    });
+  }
+  function yes(pressed, who, id){sent(pressed, approve(who, id));}
+  function takeBack(pressed, who, id){sent(pressed, back(who, id));}
+  function show(modal, who, id, field){
+    var card = cardOf(who, id);
+    if(!card)return;
+    about = {who:who, id:id};
+    el(modal).querySelector('.ap-for').textContent = card.topic || card.title || 'Task';
+    el(modal).classList.add('open');
+    if(field)MarcomDialogs.enter(el(modal), field);
+  }
+  /* The link to the draft: the one of the last round, else the newest on the card. */
+  function open(who, id){
+    var card = cardOf(who, id), links = (card && card.links || []).filter(function(l){return l.url;}), boss = myBoardKey() === 'boss';
+    MarcomWait.close();
+    el('ask-link').value = card && (card.approval && card.approval.link || links.length && links[links.length - 1].url) || '';
+    el('ask-say').value = '';
+    el('ask-boss').hidden = boss;
+    el('ask-boss').textContent = 'Ask ' + memberName('boss');
+    el('ask-director').className = 'btn ' + (boss ? 'btn-navy' : 'btn-ghost');
+    show('ask-modal', who, id);
+  }
+  function no(who, id){
+    var bell = el('uxp-bell-panel');
+    if(bell && bell.classList.contains('open'))uxpBellToggle(true); /* it would lie over the question */
+    el('change-note').value = '';
+    show('change-modal', who, id, el('change-note'));
+  }
+  function shut(modal){el(modal).classList.remove('open');}
+  function close(modal){MarcomDialogs.requestClose(modal, 'Discard what you wrote?', function(){shut(modal);});}
+  /* What was typed stays until it is saved. */
+  function send(pressed, of){
+    var link = el('ask-link'), here = about;
+    if(tidy(link.value, LINK) && safeUrl(link.value) === '#'){
+      link.focus();
+      return uiToast('This link cannot be opened. It should begin with https://');
+    }
+    sent(pressed, ask(here.who, here.id, of, link.value, el('ask-say').value)).then(function(ok){if(ok && about === here)shut('ask-modal');});
+  }
+  function sendChange(pressed){
+    var note = el('change-note'), here = about;
+    if(!tidy(note.value, WORDS)){
+      note.focus();
+      return uiToast('Please say in a few words what should change.');
+    }
+    sent(pressed, change(here.who, here.id, note.value)).then(function(ok){if(ok && about === here)shut('change-modal');});
   }
 
   /* ---- In the form ---- */
@@ -153,5 +330,7 @@
   /* A copy of a card that asks is the card before the question. */
   function unasked(card){return isOpen(card) ? Object.assign({}, card, takes(card)) : card;}
 
-  root.MarcomApproval = {isOpen:isOpen, moved:moved, ask:ask, approve:approve, change:change, back:back, fillForm:fillForm, fromForm:fromForm, unasked:unasked};
+  root.MarcomApproval = {isOpen:isOpen, moved:moved, ask:ask, approve:approve, change:change, back:back, fillForm:fillForm, fromForm:fromForm, unasked:unasked,
+    cardHTML:cardHTML, fold:fold, dayHTML:dayHTML, overview:overview, bellItems:bellItems, rowsHTML:rowsHTML, more:more, yes:yes, no:no, takeBack:takeBack, open:open,
+    send:send, sendChange:sendChange, close:close};
 })(window);

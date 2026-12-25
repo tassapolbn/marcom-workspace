@@ -1286,6 +1286,42 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   </div>
 </div>
 
+<!-- APPROVAL (step 138): who should approve, and what should change -->
+<div class="modal-overlay" id="ask-modal" onclick="if(event.target===this)MarcomApproval.close('ask-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Ask for approval</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomApproval.close('ask-modal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="ap-for"></p>
+      <div class="form-group"><label class="form-label" for="ask-link">Link to the draft</label><input type="url" class="form-input" id="ask-link" maxlength="2000" autocomplete="off" placeholder="https://"></div>
+      <div class="form-group"><label class="form-label" for="ask-say">A few words <span class="form-hint">optional</span></label><textarea class="form-textarea" id="ask-say" rows="2" maxlength="600" placeholder="What should be looked at?"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" id="ask-director" onclick="MarcomApproval.send(this,'director')">Ask the Director</button>
+      <button type="button" class="btn btn-navy" id="ask-boss" onclick="MarcomApproval.send(this,'boss')">Ask Boss</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="change-modal" onclick="if(event.target===this)MarcomApproval.close('change-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Ask for changes</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomApproval.close('change-modal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="ap-for"></p>
+      <label class="form-label" for="change-note">What should change?</label>
+      <textarea class="form-textarea" id="change-note" rows="4" maxlength="600"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="MarcomApproval.close('change-modal')">Cancel</button>
+      <button type="button" class="btn btn-navy" onclick="MarcomApproval.sendChange(this)">Send</button>
+    </div>
+  </div>
+</div>
+
 <!-- READY-MADE LIST MODAL -->
 <div class="modal-overlay" id="list-modal" onclick="if(event.target===this)MarcomLists.close()">
   <div class="modal">
@@ -3590,7 +3626,7 @@ function taskCardHTML(task,who,from){
     +(detHtml?'':'<div class="tc-body">')
     +'<div class="task-meta">'+newBadge+statusSelectHTML(who,task)+dueLabel+prBadge+evBadge+reqBadge+byBadge
       +(task.category?'<span class="'+catClass+'">'+escHtml(task.category)+'</span>':'')
-    +'</div>'+(detHtml?'':barHTML)+(window.MarcomWait?MarcomWait.cardHTML(task,who,from):'')+(window.MarcomChecks?MarcomChecks.cardHTML(task,who):'')+roleHtml
+    +'</div>'+(detHtml?'':barHTML)+(window.MarcomWait?MarcomWait.cardHTML(task,who,from):'')+(window.MarcomApproval?MarcomApproval.cardHTML(was,who):'')+(window.MarcomChecks?MarcomChecks.cardHTML(task,who):'')+roleHtml
     +'<i class="ti ti-arrow-up-right tc-open-hint" aria-hidden="true"></i>'
     +(detHtml?barHTML:'')
     +(detHtml?'':'</div>')
@@ -5883,6 +5919,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
    +      '</div>'
    +      '<div class="ov-ann-list" id="ov-ann-list" tabindex="-1"></div>'
    +    '</div>'
+   +    '<section class="ov-card" id="ov-approve" aria-labelledby="ov-approve-title" hidden><div class="ov-card-head"><div class="ov-card-title" id="ov-approve-title">To approve</div></div><div id="ov-approve-list"></div></section>'
    +'</div>'
    +'<div class="ov-first">'
    +  '<section class="ov-card" id="ov-dl-card" aria-labelledby="ov-dl-title">'
@@ -5928,7 +5965,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
 
   /* ---------- layout: one order for every card, wherever a script added it ---------- */
   var LAYOUT={
-    top:['ov-ann-card'],
+    top:['ov-ann-card','ov-approve'],
     main:['evb-card','ov-rc-card'],
     side:['ov-wm-card','ov-cal-card'],
     more:['ov-resx-card','ov-menu-card','ov-act-card','sscal-card']
@@ -6482,6 +6519,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   /* ---------- master render ---------- */
   function renderOverview(){
     if(!document.getElementById('panel-overview'))return;
+    if(window.MarcomApproval)MarcomApproval.overview();
     renderWeek(); renderTeam(); calFilters(); renderCal();
     renderCountdown(); renderActivity(); renderWM(); renderRes(); ovLayout();
     try{ if(window.ovDaily)window.ovDaily(); }catch(e){}
@@ -12288,7 +12326,7 @@ html.dark .rc-review-sec-h .rc-review-edit{color:#93b8e8;}
   function decorate(){
     var panel=document.getElementById('panel-overview'); if(!panel)return;
     panel.querySelectorAll('.ov-card').forEach(function(card){
-      if(card.id==='ov-ann-card'||card.id==='ov-dl-card'){card.classList.remove('uxp-collapsed');return;}
+      if(card.id==='ov-ann-card'||card.id==='ov-approve'||card.id==='ov-dl-card'){card.classList.remove('uxp-collapsed');return;}
       if(card.id==='uxp-today-card')return;
       var head=card.querySelector(':scope>.ov-card-head'); if(!head)return;
       if(head.querySelector('.uxp-col-btn'))return;
@@ -12400,7 +12438,7 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
   function bellLists(){return members().map(function(w){return w+' tasks';}).concat('shared','requests','director');}
   /* k: what the item is, the same at every drawing. */
   function items(){
-    var out=[],today=tdy();
+    var out=window.MarcomApproval?MarcomApproval.bellItems(myBoardKey()):[],today=tdy();
     /* Requests the Director raised on the shared board (see the dirq block). */
     try{ (window.dirqItems?window.dirqItems():[]).forEach(function(x){out.push(x);}); }catch(e){}
     (window.MarcomWait?MarcomWait.forYou(myBoardKey()):[]).forEach(function(x){
@@ -12441,14 +12479,14 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
         :ghosts('notifications',['64%','48%','56%'].map(function(w){return '<div class="uxp-nt">'+ghost('16px','16px')+'<span>'+ghost(w)+'<br>'+ghost('36%')+'</span></div>';}).join(''))));
       return p;
     }
-    var groups=['Director requests','Waiting for you','Overdue','Due today','New requests','Waiting / needs clarification'];
+    var groups=['To approve','Your approvals','Director requests','Waiting for you','Overdue','Due today','New requests','Waiting / needs clarification'];
     var html='';
     groups.forEach(function(g){
       var all=list.filter(function(x){return x.g===g;}),gi=all.slice(0,6);
       if(!gi.length)return;
-      html+='<div class="uxp-nt-h">'+esc(g)+'</div>'+gi.map(function(x){
+      html+='<div class="uxp-nt-h">'+esc(g)+'</div>'+(gi[0].x?MarcomApproval.rowsHTML(all.map(function(x){return x.x;}),'uxpBellGo','bell'):gi.map(function(x){
         return '<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\''+(x.id?',\''+esc(x.id)+'\'':'')+')"><i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span></span></button>';
-      }).join('')+(all.length>6?'<div class="uxp-nt-more">and '+(all.length-6)+' more</div>':'');
+      }).join('')+(all.length>6?'<div class="uxp-nt-more">and '+(all.length-6)+' more</div>':''));
     });
     MarcomUI.setHTML(p,lost+html);
     return p;
@@ -13197,6 +13235,7 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
     var rows=(overdue.length||dueToday.length)?'<div class="myday-columns">'
       +'<div class="myday-column myday-overdue"><div class="myday-label">Overdue</div>'+(overdueRows||'<div class="myday-empty">'+(lost?'Not loaded':'Nothing overdue')+'</div>')+'</div>'
       +'<div class="myday-column myday-today"><div class="myday-label">Due today</div>'+(todayRows||'<div class="myday-empty">'+(lost?'Not loaded':'Nothing due today')+'</div>')+'</div></div>':'';
+    if(window.MarcomApproval)rows=MarcomApproval.dayHTML(w)+rows;
     if(window.MarcomWait)rows+=MarcomWait.dayHTML(w); /* step 133: what others wait for from this person */
     evToday.slice(0,1).forEach(function(e){
       rows+='<button type="button" class="myday-row info" onclick="uxpGoto(\'#'+w+'-evhub-body\')"><i class="ti ti-confetti"></i>'+esc(e.name||'Event')+'<span class="md-sub">event today</span></button>';
@@ -13228,8 +13267,8 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
   }
   /* Step 121: when this section grows or shrinks, what is below it follows instead of jumping. */
   var DAY_GLIDE={
-    items:'.myday-label,.myday-row',
-    key:function(el){return el.getAttribute('onclick')||el.textContent;},
+    items:'.myday-label,.myday-row,.ap-row',
+    key:function(el){return el.getAttribute('onclick')||el.dataset.key||el.textContent;},
     around:'.main-col>*,.side-col>*'
   };
   function mountMyDay(){

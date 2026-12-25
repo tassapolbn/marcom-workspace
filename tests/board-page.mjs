@@ -17,7 +17,7 @@ export const between = (from, to) => {
 };
 export const plain = value => JSON.parse(JSON.stringify(value));
 export const people = ['boss', 'dew', 'o', 'junior'], names = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
-const code = [between('const MONTHS=', 'function getPayday('), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'),
+const code = [between('const MONTHS=', 'function getPayday('), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'), between('function safeUrl(', '\n}') + '\n}',
   between('function taskAssignees(t){', '/* Own tasks plus shared cards'), between('function taskRef(', '/* Identity for change'), between('function myBoardKey(', 'function refOf('),
   between('function dbErrIsPerm(', '// SALARY'), between('function editable(', '/* An empty list'), between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS='), between('function evLabelHTML(', '/* The board is rebuilt'),
   between('var __boardArgs=', 'function isUrl('), between('function oCardExtra(', 'function dewCardExtra('), between('function dewCardExtra(', '\n}') + '\n}',
@@ -67,7 +67,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     /* What is written in a transaction goes out at its end. */
     db: { collection: ref, async runTransaction(fn) { const out = [], result = await fn({ get: doc => doc.get(), update: (doc, change) => { out.push(() => doc.update(change)); } }); for (const go of out) await go(); return result; } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
     ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: w => names[w], evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
-    isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', safeUrl: url => url, showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
+    isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
     evRedrawCards(w) { h.draw(w); }, MarcomDialogs: { markDirty() { h.dirty++; }, clearDirty() { h.dirty = 0; }, enter(box, el) { el.focus(); }, requestClose(id, title, close) { if (h.dirty) h.asked.push(title); else close(); } }, ...Object.fromEntries(quiet.map(name => [name, () => {}])) });
   c.window = c;
@@ -107,6 +107,8 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     run(el, name, event = { preventDefault() {}, stopPropagation() {} }) { const does = el.getAttribute(name); if (does) vm.runInContext('(function(event){' + does + '})', c).call(el, event); return h; },
     type(field, value) { document.byMouse = true; field.focus(); field.value = value; field.setSelectionRange(value.length, value.length); h.run(field, 'oninput'); field.dispatchEvent(new c.Event('input', { bubbles: true })); return h; },
     field: id => document.getElementById(id),
+    /* Who listens to something the page says to itself. */
+    hear: type => heard.filter(([t]) => t === type).map(([, fn]) => fn),
     pick(id, value) { const el = h.field(id); el.value = value; el.dispatchEvent(new c.Event('change', { bubbles: true })); return h; },
     drop(who, id, status) { c._taskDrag = { who, id }; c.taskColDrop({ preventDefault() {}, currentTarget: null }, who, status); c._taskDrag = { who: null, id: null }; return h; },
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },

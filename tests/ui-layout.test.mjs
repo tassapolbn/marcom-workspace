@@ -39,7 +39,7 @@ test('the Overview shell puts every card in its column and folds the rest away',
 test('the Overview layout keeps announcements in the top slot',()=>{
   const context=vm.createContext({});
   vm.runInContext(slice('  var LAYOUT={','  };')+'  };',context);
-  assert.deepEqual(Array.from(context.LAYOUT.top),['ov-ann-card']);
+  assert.deepEqual(Array.from(context.LAYOUT.top),['ov-ann-card','ov-approve'],'announcements first; step 138: then what Boss has to approve');
   assert.ok(!context.LAYOUT.side.includes('ov-ann-card'));
 });
 

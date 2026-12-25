@@ -76,14 +76,22 @@
     var since = card.waitSince;
     return !since ? '' : 'since ' + (since >= todayStr() ? 'today' : fmtNear(since).replace(/ /g, '\u00a0'));
   }
+  function whenOf(card){
+    var days = daysOf(card);
+    return (days ? days + (days === 1 ? ' working day' : ' working days') + ', ' : '') + sinceOf(card);
+  }
+  function isLong(card){return daysOf(card) >= LONG;}
+  function remindHTML(card, who){
+    var name = inLine(card);
+    return !name || card.waitWho === myBoardKey() ? '' : '<button type="button" class="tc-remind" title="Write a polite reminder" aria-label="Remind ' + escHtml(name)
+      + '" onclick="event.stopPropagation();MarcomWait.remind(\'' + who + '\',\'' + card.id + '\')"><i class="ti ti-send" aria-hidden="true"></i>Remind</button>';
+  }
   function lineHTML(card, who){
-    var name = inLine(card), days = daysOf(card), since = sinceOf(card);
-    var when = (days ? days + (days === 1 ? ' working day' : ' working days') + ', ' : '') + since, press = '(\'' + who + '\',\'' + card.id + '\')"';
-    return '<div class="tc-wait' + (days >= LONG ? ' tc-wait-long' : '') + '"><button type="button" class="tc-wait-line" title="' + (name ? 'Change who is waited for' : 'Say who is waited for')
-      + '" onclick="event.stopPropagation();MarcomWait.ask' + press + '><i class="ti ti-hourglass" aria-hidden="true"></i><span><b>'
-      + (name ? 'Waiting for ' + escHtml(name) : 'Waiting. For whom?') + '</b>' + (since ? '<small>' + when + '</small>' : '') + '</span></button>'
-      + (name && card.waitWho !== myBoardKey() ? '<button type="button" class="tc-remind" title="Write a polite reminder" aria-label="Remind ' + escHtml(name)
-        + '" onclick="event.stopPropagation();MarcomWait.remind' + press + '><i class="ti ti-send" aria-hidden="true"></i>Remind</button>' : '') + '</div>';
+    var name = inLine(card), when = whenOf(card);
+    return '<div class="tc-wait' + (isLong(card) ? ' tc-wait-long' : '') + '"><button type="button" class="tc-wait-line" title="' + (name ? 'Change who is waited for' : 'Say who is waited for')
+      + '" onclick="event.stopPropagation();MarcomWait.ask(\'' + who + '\',\'' + card.id + '\')"><i class="ti ti-hourglass" aria-hidden="true"></i><span><b>'
+      + (name ? 'Waiting for ' + escHtml(name) : 'Waiting. For whom?') + '</b>' + (when ? '<small>' + when + '</small>' : '') + '</span></button>'
+      + remindHTML(card, who) + '</div>';
   }
   /* The card cannot be dragged while something in the question is pressed: the mouse marks letters there. */
   function askHTML(card){
@@ -94,7 +102,8 @@
       + '<div class="tc-ask-names">' + picksHTML(asked.picks, nameOn(card), 'answer') + '</div>'
       + '<form class="tc-ask-other" onsubmit="event.preventDefault();MarcomWait.save(this)"><input type="text" class="form-input" list="wait-names" maxlength="60"'
       + ' autocomplete="off" enterkeyhint="done" placeholder="Someone else" aria-label="Someone else" oninput="MarcomWait.typed(this.value)">'
-      + '<button class="btn btn-navy btn-sm">Save</button></form></div>';
+      + '<button class="btn btn-navy btn-sm">Save</button></form>'
+      + (root.MarcomApproval ? '<button type="button" class="tc-ask-later" onclick="MarcomApproval.open(\'' + asked.who + '\',\'' + card.id + '\')"><i class="ti ti-rubber-stamp" aria-hidden="true"></i>Or ask for approval</button>' : '') + '</div>';
   }
   /* The question of this card, if one is open. While the new status is on its way the question waits for it;
      a card that has gone on from Waiting (ticked, or moved by somebody else) has none any more. */
@@ -104,8 +113,11 @@
     else if(asked.here)asked = null;
     return asked && asked.here ? asked : null;
   }
+  /* A card that asks for an approval has a line of its own (approval.js). */
+  function approves(card){return !!root.MarcomApproval && root.MarcomApproval.isOpen(card);}
   /* from: the status in which a card is shown that was ticked a moment ago (see taskCardHTML). */
   function cardHTML(card, who, from){
+    if(approves(from ? Object.assign({}, card, {status:from}) : card))return '';
     if(questionOf(card, who))return askHTML(card);
     return card.status === 'waiting' || from === 'waiting' ? lineHTML(card, who) : '';
   }
@@ -232,15 +244,18 @@
   /* A date is said only when there is one, and never that a wait began today. */
   function words(card, th){
     var job = '\u201c' + tidy(card.topic || card.title) + '\u201d', left = daysUntil(card.dueDate), by = left === null ? '' : longDay(card.dueDate, th);
+    var yes = approves(card), draft = yes ? safeUrl(card.approval.link) : '#'; /* an approval is waited for */
     var since = card.waitSince && card.waitSince < todayStr() ? longDay(card.waitSince, th) : '', need;
     if(th){
       need = left === null ? '' : left < 0 ? (since ? ' และงานมีกำหนดใช้งานเมื่อ' : ' ซึ่งมีกำหนดใช้งานเมื่อ') + by
         : (since ? ' และจำเป็นต้องใช้งานภายใน' : ' ทางทีมจำเป็นต้องใช้งานภายใน') + (left ? by : 'วันนี้');
-      return 'เรียน ' + greeting(card, th) + '\n\nขออนุญาตสอบถามความคืบหน้าของงาน ' + job + (since ? ' ทางทีมรอมาตั้งแต่' + since : '') + need + '\n\nขอขอบคุณล่วงหน้ามา ณ ที่นี้';
+      return 'เรียน ' + greeting(card, th) + '\n\n' + (yes ? 'ขออนุญาตติดตามผลการอนุมัติงาน ' : 'ขออนุญาตสอบถามความคืบหน้าของงาน ') + job + (since ? ' ทางทีมรอมาตั้งแต่' + since : '') + need
+        + (draft === '#' ? '' : '\n\nดูแบบร่างได้ที่ ' + draft) + '\n\nขอขอบคุณล่วงหน้ามา ณ ที่นี้';
     }
     need = left === null ? '' : left < 0 ? 'had hoped to have it by ' + by : left ? 'need it by ' + by : 'need it today';
-    return 'Dear ' + greeting(card) + ',\n\nI hope you are well. May I ask how ' + job + ' is coming along?'
-      + (since ? ' We have been waiting since ' + since + (need && ' and ' + need) + '.' : need && ' We ' + need + '.') + '\n\nThank you very much for your help.';
+    return 'Dear ' + greeting(card) + ',\n\nI hope you are well. May I ask ' + (yes ? 'for your approval of ' + job + '?' : 'how ' + job + ' is coming along?')
+      + (since ? ' We have been waiting since ' + since + (need && ' and ' + need) + '.' : need && ' We ' + need + '.')
+      + (draft === '#' ? '' : '\n\nThe draft is here: ' + draft) + '\n\nThank you very much for your help.';
   }
   /* On a computer it opens in Gmail, on a phone in the app for e-mail. */
   function link(){
@@ -294,21 +309,26 @@
 
   /* ---- "Waiting for you": the cards on any board that wait for this person, the longest wait first ---- */
   var showAll = {};
-  function forYou(who){
+  /* Every card once: run(card, its board, its people). A shared card stands on the board of this person if it is
+     theirs too, else on the first one's. */
+  function each(who, run){
+    MEMBER_ORDER.forEach(function(w){ownTasksOf(w).forEach(function(t){run(t, w, [w]);});});
+    eventTasks.forEach(function(t){
+      var all = taskAssignees(t);
+      run(t, all.indexOf(who) >= 0 ? who : all[0] || '', all);
+    });
+  }
+  function waits(who){
     var found = [];
-    function look(card, on, names){
+    each(who, function(card, on, names){
       if(card.status !== 'waiting' || card.waitWho !== who)return;
       found.push({card:card, who:on, key:on + '/' + card.id, name:card.topic || card.title || 'Task',
         sub:[names.filter(function(w){return w !== who;}).map(memberName).join(' and '), sinceOf(card)].filter(Boolean).join(', ')});
-    }
-    MEMBER_ORDER.forEach(function(w){ownTasksOf(w).forEach(function(t){look(t, w, [w]);});});
-    /* A shared card stands there once: on the board of this person if it is theirs too, else on the first one's. */
-    eventTasks.forEach(function(t){
-      var all = taskAssignees(t);
-      look(t, all.indexOf(who) >= 0 ? who : all[0] || '', all);
     });
     return found.sort(function(a, b){return (a.card.waitSince || '') < (b.card.waitSince || '') ? -1 : (a.card.waitSince || '') > (b.card.waitSince || '') ? 1 : 0;});
   }
+  /* Those that ask for an approval stand in "To approve". */
+  function forYou(who){return waits(who).filter(function(x){return !approves(x.card);});}
   /* The card where it stands; one without an owner is in the list of the events. */
   function go(who, id){
     if(who)showTask(who, id);
@@ -320,7 +340,7 @@
     if(!all.length)return '';
     return '<div class="md-wait"><div class="myday-label">Waiting for ' + (who === myBoardKey() ? 'you' : escHtml(memberName(who))) + '</div>'
       + all.slice(0, all.length - rest).map(function(x){
-        return '<button type="button" class="myday-row' + (daysOf(x.card) >= LONG ? ' md-long' : '') + '" onclick="MarcomWait.go(\'' + x.who + '\',\'' + x.card.id + '\')"><i class="ti ti-hourglass" aria-hidden="true"></i><span class="md-title">'
+        return '<button type="button" class="myday-row' + (isLong(x.card) ? ' md-long' : '') + '" onclick="MarcomWait.go(\'' + x.who + '\',\'' + x.card.id + '\')"><i class="ti ti-hourglass" aria-hidden="true"></i><span class="md-title">'
           + escHtml(x.name) + '</span><span class="md-sub">' + escHtml(x.sub) + '</span></button>';
       }).join('') + (rest ? '<button type="button" class="md-wait-all" onclick="MarcomWait.more(\'' + who + '\')">Show ' + rest + ' more</button>' : '') + '</div>';
   }
@@ -379,7 +399,7 @@
   el('modal-body').addEventListener('change', formSync);
   el('m-wait').addEventListener('input', mark);
 
-  root.MarcomWait = {nameOf:nameOf, begin:begin, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
+  root.MarcomWait = {nameOf:nameOf, whenOf:whenOf, isLong:isLong, remindHTML:remindHTML, each:each, waits:waits, begin:begin, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
     heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
     used:used, copy:copy, share:share, remindClose:remindClose, forYou:forYou, dayHTML:dayHTML, go:go, more:more};
 })(window);
