@@ -1115,7 +1115,14 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
       </div>
       <div class="form-group tf-desc" id="m-desc-group">
         <button type="button" class="tf-add" id="m-desc-add" onclick="tfShowDesc(true)"><i class="ti ti-plus"></i> Add description</button>
+        <button type="button" class="tf-add" id="m-checks-add" onclick="MarcomChecks.begin()"><i class="ti ti-plus"></i> Add a checklist</button>
         <div class="tf-desc-wrap tf-hidden" id="m-desc-wrap"><label class="form-label" for="m-desc">Description</label><textarea class="form-textarea" id="m-desc" placeholder="Details, instructions, context..." oninput="autoGrowDesc()"></textarea></div>
+        <div class="tf-checks-wrap tf-hidden" id="m-checks-wrap" role="group" aria-label="Checklist">
+          <div class="form-label">Checklist <span class="form-hint" id="ck-count"></span></div>
+          <div id="ck-rows"></div>
+          <button type="button" class="tf-add" id="ck-more" onclick="MarcomChecks.more()"><i class="ti ti-plus"></i> Add a step</button>
+          <span class="ck-said" id="ck-said" role="status"></span>
+        </div>
       </div>
       <div id="m-media-section" style="display:none;">
         <button type="button" class="role-divider role-fold" aria-expanded="true" onclick="toggleRoleDetails(this)"><i class="ti ti-camera"></i> Media request details <i class="ti ti-chevron-down role-chevron"></i></button>
@@ -2861,6 +2868,7 @@ function openAdd(who){
   try{t24Set('m-md-start','');t24Set('m-md-end','');t24Set('m-dz-start','');t24Set('m-dz-end','');}catch(e){}
   try{evtFill(null,who);}catch(e){}
   if(window.MarcomWait)MarcomWait.fillForm(null);
+  if(window.MarcomChecks)MarcomChecks.fillForm(null);
   renderModalLinks();
   styleModal(who);
   populateEventSelect(who,'');
@@ -2894,6 +2902,7 @@ function openEdit(who,id){
   document.getElementById('m-due').value=task.dueDate||'';
   document.getElementById('m-status').value=task.status||'pending';
   if(window.MarcomWait)MarcomWait.fillForm(task);
+  if(window.MarcomChecks)MarcomChecks.fillForm(task);
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';
   document.getElementById('m-priority').value=_pr;
@@ -3055,6 +3064,7 @@ function saveTask(){
   const old=_prev;
   const evtOn=!!(document.getElementById('m-evt-on')||{}).checked;
   const wasEvent=isEventTask(old);
+  if(window.MarcomChecks)Object.assign(data,MarcomChecks.fromForm(old,!modalState.editId||wasEvent!==evtOn));
   if(evtOn){
     /* Step 58: the Event Board files a shared card by this name; left empty, the
        event picked above names it. */
@@ -3175,6 +3185,7 @@ function duplicateTask(who,id){
   document.getElementById('m-due').value=task.dueDate||'';
   document.getElementById('m-status').value=task.status||'pending';
   if(window.MarcomWait)MarcomWait.fillForm(task,true);
+  if(window.MarcomChecks)MarcomChecks.fillForm(task,true);
   document.getElementById('m-cat').value=task.category||'';
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';document.getElementById('m-priority').value=_pr;
   document.getElementById('m-assignedby').value=task.assignedBy||'';
@@ -3549,7 +3560,7 @@ function taskCardHTML(task,who,from){
     +(detHtml?'':'<div class="tc-body">')
     +'<div class="task-meta">'+newBadge+statusSelectHTML(who,task)+dueLabel+prBadge+evBadge+reqBadge+byBadge
       +(task.category?'<span class="'+catClass+'">'+escHtml(task.category)+'</span>':'')
-    +'</div>'+(detHtml?'':barHTML)+(window.MarcomWait?MarcomWait.cardHTML(task,who,from):'')+roleHtml
+    +'</div>'+(detHtml?'':barHTML)+(window.MarcomWait?MarcomWait.cardHTML(task,who,from):'')+(window.MarcomChecks?MarcomChecks.cardHTML(task,who):'')+roleHtml
     +'<i class="ti ti-arrow-up-right tc-open-hint" aria-hidden="true"></i>'
     +(detHtml?barHTML:'')
     +(detHtml?'':'</div>')
@@ -3595,7 +3606,7 @@ function kbSearchPass(task,text){
   var words=String(text||'').toLocaleLowerCase().normalize('NFC').trim().split(/\s+/).filter(Boolean);
   if(!words.length)return true;
   task=task||{};
-  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,task.assignedBy,task.status==='waiting'&&task.waitFor];
+  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,task.assignedBy,task.status==='waiting'&&task.waitFor,task.checks&&window.MarcomChecks&&MarcomChecks.words(task)];
   if(Array.isArray(task.links))task.links.forEach(function(link){if(link)fields.push(link.title);});
   fields=fields.map(function(value){return String(value==null?'':value).toLocaleLowerCase().normalize('NFC');});
   return words.every(function(word){return fields.some(function(field){return field.includes(word);});});
@@ -3761,6 +3772,7 @@ const BOARD_GLIDE={
     return col.appendChild(shell);
   },
   numbers:'.kb-col-count',numberKey:boardStatusOf,
+  bars:'.tc-checks-fill',
   around:'.side-col>*'
 };
 /* Step 121: only the cards that changed are made anew. The others stay the very same elements, so a
@@ -3773,6 +3785,15 @@ function boardSameCard(card,html){
       return s.selectedIndex===Math.max(0,Array.prototype.findIndex.call(s.options,function(o){return o.defaultSelected;}));
     });
 }
+/* Step 134: a card that was changed in its place, such as a step ticked on it, already is what would be
+   drawn. It stays, and what moves on it moves on. */
+function boardPainted(card,html){
+  if(!card||!card.__painted)return false;
+  var fresh=document.createElement('template');fresh.innerHTML=html;
+  if(!fresh.content.firstElementChild.isEqualNode(card))return false;
+  card.__html=html;card.__class=card.className;
+  return boardSameCard(card,html);
+}
 /* Puts these nodes in the parent in this order, and moves only those that stand somewhere else. */
 function boardArrange(parent,nodes){
   Array.from(parent.childNodes).forEach(function(n){if(nodes.indexOf(n)<0)n.remove();});
@@ -3784,7 +3805,7 @@ function boardPatch(list,html,made){
   if(!board)return false;
   list.querySelectorAll('.task-card[data-id]').forEach(function(card){cards[card.dataset.id]=card;});
   made.forEach(function(card){
-    if(!boardSameCard(cards[card.id],card.html))return;
+    if(!boardSameCard(cards[card.id],card.html)&&!boardPainted(cards[card.id],card.html))return;
     var at=html.indexOf(card.html,from);
     text+=html.slice(from,at)+'<i data-kept="'+(kept.push(cards[card.id])-1)+'"></i>';from=at+card.html.length;
     delete cards[card.id]; /* one element stands in one place, even if a card were listed twice */
@@ -3806,15 +3827,18 @@ function setBoardHTML(list,html,still,made){
   /* Keep existing controls and animation state when a snapshot changes nothing. */
   if(list.__boardHTML===html)return;
   function draw(){
-    var patched=false,tick=document.activeElement,held=tick&&tick.closest&&tick.closest('.task-check')&&list.contains(tick)?tick.closest('.task-card'):null;
-    var column=held&&boardStatusOf(held);
+    /* The button that has the keyboard has it on the new card too, as long as the card stays in its column: so the
+       same key takes a tick back (step 122), and a teammate's change does not carry it away (step 134). */
+    var patched=false,at=document.activeElement,held=at&&at.localName==='button'&&list.contains(at)?at.closest('.task-card'):null;
+    var column=held&&boardStatusOf(held),does=held&&at.getAttribute('onclick');
     if(made)try{patched=boardPatch(list,html,made);}catch(e){console.error('[board] drawn again in full',e);}
     if(!patched)list.innerHTML=html;
     list.__boardHTML=html;
     if(made)list.querySelectorAll('.task-card[data-id]').forEach(function(card,i){
       if(card.__html===undefined){card.__html=made[i].html;card.__class=card.className;}
-      /* Step 122: a card ticked with the keyboard keeps it while it waits, so the same key takes it back. */
-      if(held&&!held.isConnected&&card.dataset.id===held.dataset.id&&boardStatusOf(card)===column)card.querySelector('.task-check').focus({preventScroll:true});
+      if(!held||held.isConnected||card.dataset.id!==held.dataset.id||boardStatusOf(card)!==column)return;
+      at=Array.from(card.querySelectorAll('button')).find(function(b){return b.getAttribute('onclick')===does;});
+      if(at)at.focus({preventScroll:true});
     });
   }
   if(still||!window.MarcomMotion)draw();else MarcomMotion.glide(list,draw,BOARD_GLIDE);
@@ -6417,7 +6441,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     q=(q||'').trim().toLowerCase();
     var res=[]; if(q.length<2)return res;
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:nm(w)}); });
+      tOf(w).forEach(function(t){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:nm(w)}); });
       eOf(w).forEach(function(e){ if(((e.name||'')+' '+(e.notes||'')+' '+(e.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'event',w:w,id:e.id,ic:'ti-confetti',label:e.name||'Event',sub:'Team event'+(e.date?' · '+fdt(e.date):'')}); });
       nOf(w).forEach(function(n){ if(((n.title||'')+' '+(n.content||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'note',w:w,id:n.id,ic:'ti-notes',label:n.title||'Untitled note',sub:nm(w)}); });
       lkOf(w).forEach(function(l){ if(((l.title||'')+' '+(l.url||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'link',w:w,id:l.id,ic:'ti-link',label:l.title||l.url||'Link',sub:nm(w)}); });
@@ -13323,8 +13347,8 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
 .tc-open-hint{position:absolute;right:12px;bottom:11px;font-size:15px;color:var(--muted);opacity:0;transform:translate(-2px,2px);transition:opacity var(--m-small) var(--m-enter),transform var(--m-small) var(--m-enter);pointer-events:none;}
 .task-card:hover .tc-open-hint,.task-card:focus-within .tc-open-hint{opacity:.62;transform:translate(0,0);}
 html.dark .tc-open-hint{color:#9fb2c9;}
-/* keyboard users get the same visible boundary the grid list gives via focus-within */
-.task-card:focus-within{box-shadow:0 0 0 2px var(--accent,#2563eb),0 16px 34px -16px rgba(20,28,42,.26);}
+/* keyboard users get the same visible boundary the grid list gives; a press with a finger or the mouse draws none */
+.task-card:has(:focus-visible){box-shadow:0 0 0 2px var(--accent,#2563eb),0 16px 34px -16px rgba(20,28,42,.26);}
 .task-topic{text-wrap:balance;}
 .task-desc{text-wrap:pretty;}
 @media(max-width:640px){.tc-open-hint{display:none;}}
@@ -15236,6 +15260,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/widget-summary.js"></script>
 <script src="assets/work-days.js"></script>
 <script src="assets/waiting.js"></script>
+<script src="assets/checklist.js"></script>
 <script>
 /* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
 MarcomMotion.swipe(document,{

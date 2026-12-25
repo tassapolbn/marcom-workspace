@@ -2867,3 +2867,82 @@ html body #remind-text{min-height:200px;max-height:46vh;font-size:14.5px;line-he
 .myday-row.md-long :is(.md-sub,i){color:var(--st-waiting-ink,var(--st-waiting));}
 .md-wait-all{justify-self:start;min-height:32px;padding:0 4px;border:0;background:transparent;color:var(--navy-ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
 @media(max-width:600px),(pointer:coarse){.md-wait-all{min-height:44px;}}
+
+/* Step 134: the small steps of a job. On the card a bar that fills; a press opens the steps to tick. */
+.tc-checks{margin-top:10px;border-radius:12px;background:var(--row);cursor:default;}
+.tc-checks-head{
+  display:flex;align-items:center;width:100%;min-height:36px;padding:6px 10px 6px 0;border:0;border-radius:12px;background:transparent;
+  color:var(--text);font-family:inherit;font-size:13px;line-height:1.4;text-align:left;cursor:pointer;
+}
+.tc-checks-head>i{color:var(--muted);font-size:16px;}
+.tc-checks-head>i:first-child{flex:0 0 var(--tc-name-inset);padding-right:9px;text-align:center;}
+.tc-checks-head>i:last-child{transition:transform var(--m-small) var(--m-enter);}
+.tc-checks-head[aria-expanded="true"]>i:last-child{transform:rotate(180deg);}
+.tc-checks-head b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.tc-checks-track{flex:1 1 30px;height:7px;margin:0 9px;border-radius:99px;background:color-mix(in oklab,var(--text) 14%,transparent);overflow:hidden;}
+.tc-checks-fill{display:block;height:100%;border-radius:99px;background:var(--st-progress);transform:translateX(calc((var(--done) - 1)*100%));transition:transform var(--m-fill) var(--m-enter),background-color var(--m-fill) var(--m-enter);}
+.tc-checks-full .tc-checks-fill{background:var(--st-done);}
+.tc-checks:not(.open)>.tc-checks-list{display:none;}
+.tc-step{
+  display:flex;align-items:flex-start;width:100%;padding:5px 10px 5px 0;border:0;border-radius:10px;background:transparent;
+  color:var(--text);font-family:inherit;font-size:13.5px;line-height:1.45;text-align:left;cursor:pointer;
+}
+.tc-step-box{
+  display:grid;place-items:center;flex:0 0 auto;width:20px;height:20px;border:2px solid var(--hs-ring);border-radius:7px;background:var(--surface);
+  color:transparent;font-size:14px;-webkit-text-stroke:.7px currentColor;transition:background-color var(--m-small) var(--m-enter),border-color var(--m-small) var(--m-enter);
+}
+.tc-step .tc-step-box{margin:0 calc((var(--tc-name-inset) - 11px)/2) 0 calc((var(--tc-name-inset) - 29px)/2);}
+.tc-step-box i{transform:scale(.3);transition:transform var(--m-move) var(--m-spring);}
+[aria-checked="true"]>.tc-step-box{border-color:#077a58;background:#077a58;color:#fff;}
+[aria-checked="true"]>.tc-step-box i{transform:none;}
+/* Who ticked it stands beside the words, or under them where the column is narrow. */
+.tc-step-words{display:flex;flex-wrap:wrap;flex:1 1 0;min-width:0;gap:0 10px;}
+.tc-step-words>span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;transition:color var(--m-small) var(--m-enter);}
+.tc-step-words small{color:var(--muted);font-size:12px;line-height:1.65;}
+.tc-step[aria-checked="true"] .tc-step-words>span{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px;}
+.tc-step-add{display:flex;align-items:center;padding:3px 10px 10px 0;}
+.tc-step-add>i{flex:0 0 var(--tc-name-inset);padding-right:9px;font-size:16px;text-align:center;color:var(--muted);}
+html body .tc-step-add .form-input{flex:1 1 0;width:0;min-width:0;height:36px;padding-inline:11px;font-size:13px;}
+.tc-checks-all{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:2px 10px 10px var(--tc-name-inset);font-size:13px;font-weight:600;color:var(--st-done);}
+.tc-checks-all button{
+  display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border:1px solid var(--hs-btn-line);border-radius:999px;
+  background:var(--surface);color:var(--text);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.tc-checks-all button i{font-size:15px;color:var(--st-done);}
+@media(hover:hover){
+  :is(.tc-checks-head,.tc-step,.tc-checks-all button):hover{background:var(--hs-btn-hover);}
+  :is(.tc-step,.ck-tick):not([aria-checked="true"]):hover .tc-step-box{border-color:#077a58;}
+}
+
+/* In the form: a row for each step, with a grip to drag it. The offer to add one stands beside "Add description". */
+#m-desc-group{display:flex;flex-wrap:wrap;gap:6px 20px;}
+#m-desc-group>:is(.tf-desc-wrap,.tf-checks-wrap){flex:1 0 100%;min-width:0;}
+#m-desc-wrap{order:-1;}
+#ck-rows{position:relative;}
+#ck-count{margin-left:4px;font-size:12px;text-transform:none;font-variant-numeric:tabular-nums;}
+#modal #ck-more[hidden]{display:none;}
+.ck-row{position:relative;display:flex;align-items:flex-start;margin-bottom:6px;border-radius:12px;background:var(--surface);}
+.ck-row :is(.ck-grip,.ck-tick,.ck-del){flex:0 0 auto;display:grid;place-items:center;width:30px;height:36px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--muted);}
+.ck-row .ck-grip{width:24px;margin-left:-6px;font-size:16px;cursor:grab;touch-action:none;}
+.ck-row .ck-tick{width:34px;cursor:pointer;}
+.ck-row .ck-del{width:34px;font-size:15px;}
+html body .ck-row .ck-text{flex:1 1 0;width:0;min-width:0;min-height:36px;height:36px;padding:7px 11px;font-size:14px;line-height:1.45;resize:none;overflow:hidden;field-sizing:content;}
+@supports(field-sizing:content){html body .ck-row .ck-text{height:auto;}}
+.ck-row:has([aria-checked="true"]) .ck-text{color:var(--muted)!important;}
+.ck-held{z-index:2;box-shadow:var(--hs-shadow-lift);}
+.ck-held .ck-grip{cursor:grabbing;}
+.ck-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+@media(hover:hover){.ck-row :is(.ck-grip,.ck-del):hover{background:var(--hs-btn-hover);color:var(--text);}}
+@media(max-width:600px),(pointer:coarse){
+  .tc-checks-head{min-height:44px;}
+  .tc-step{min-height:44px;padding-block:9px;font-size:14px;}
+  .tc-step-box{width:22px;height:22px;}
+  .tc-step .tc-step-box{margin:0 calc((var(--tc-name-inset) - 13px)/2) 0 calc((var(--tc-name-inset) - 31px)/2);}
+  html body .tc-step-add .form-input{height:44px;font-size:16px;}
+  .tc-checks-all button{min-height:40px;padding:0 14px;font-size:13px;}
+  .ck-row :is(.ck-grip,.ck-tick,.ck-del){height:44px;}
+  .ck-row .ck-grip{width:32px;margin-left:-10px;}
+  .ck-row :is(.ck-tick,.ck-del){width:40px;}
+  html body .ck-row .ck-text{min-height:44px;height:44px;padding-block:9px;font-size:16px;}
+  @supports(field-sizing:content){html body .ck-row .ck-text{height:auto;}}
+}

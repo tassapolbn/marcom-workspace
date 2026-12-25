@@ -39,6 +39,7 @@ export function miniDom({ layout = () => null } = {}) {
     setAttribute(name, value) { this.map.set(name, String(value)); }
     removeAttribute(name) { this.map.delete(name); }
     hasAttribute(name) { return this.map.has(name); }
+    get attributes() { return [...this.map].map(([name, value]) => ({ name, value })); }
     get className() { return this.getAttribute('class') || ''; }
     set className(value) { this.setAttribute('class', value); }
     get id() { return this.getAttribute('id') || ''; }
@@ -90,6 +91,7 @@ export function miniDom({ layout = () => null } = {}) {
       node.parentNode = this;
       return node;
     }
+    removeChild(node) { detach(node); return node; }
     after(node) { this.parentNode.insertBefore(node, this.nextSibling); }
     remove() { detach(this); }
     replaceWith(node) { this.parentNode.insertBefore(node, this); detach(this); }

@@ -304,7 +304,12 @@ test('a message stands above the buttons of a sheet, not on them', () => {
   const h = page({ phone: true }), at = () => h.el('uxp-toasts').style.bottom;
   h.api().placeToasts(); assert.equal(at(), ''); h.press('note'); assert.equal(at(), '84px'); h.keyboard(508); assert.equal(at(), '420px'); h.keyboard(844); assert.equal(at(), '84px'); h.shut('note-modal'); assert.equal(at(), '', 'and goes back to its place');
   h.show('settings-modal'); assert.equal(at(), '10px', 'the buttons of Team Settings are not at the bottom');
-  const pc = page().press('note'); assert.equal(pc.el('uxp-toasts').style.bottom, '');
+  /* On a computer, 800 high: only a long dialog reaches down to the messages. */
+  for (const [top, height, bottom] of [[200, 400, ''], [60, 650, ''], [60, 651, '173px'], [20, 760, '104px']]) {
+    const pc = page(), box = pc.box('note-modal'); Object.defineProperties(box, { offsetTop: { value: top }, offsetHeight: { value: height } }); pc.press('note'); assert.equal(pc.el('uxp-toasts').style.bottom, bottom, top + ' ' + height);
+    pc.shut('note-modal'); assert.equal(pc.el('uxp-toasts').style.bottom, '');
+  }
+  const settings = page().show('settings-modal'); assert.equal(settings.el('uxp-toasts').style.bottom, '');
   const toast = between('function uiToast(', 'function deleteWithUndo('); assert.ok(toast.indexOf('host.appendChild(t);') < toast.indexOf('MarcomDialogs.placeToasts()'));
 });
 

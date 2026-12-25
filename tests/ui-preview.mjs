@@ -37,7 +37,7 @@ function fixtureBootstrap() {
     static now() { return new Timestamp(); }
     static fromDate(date) { return new Timestamp(date.getTime()); }
   }
-  const docs = new Map();
+  const docs = new Map(), DELETED = null;
   const listeners = new Set();
   const today = new Date();
   const date = (offset) => { const d = new Date(today); d.setDate(d.getDate() + offset); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
@@ -102,6 +102,12 @@ function fixtureBootstrap() {
   Object.assign(docs.get('boss_tasks/sample-2'), { waitFor: 'The printer', waitWho: '', waitSince: date(-12) });
   Object.assign(docs.get('junior_tasks/sample-2'), { waitFor: 'Boss', waitWho: 'boss', waitSince: date(-1) });
   Object.assign(docs.get('school_events/open-day'), { suppliers: [{ id: 's1', name: 'Khun Somchai, banners', contact: '', phone: '', status: 'Contacted', note: '' }] });
+  /* Step 134: a checklist half done on Dew's board and Boss's, and one with every step ticked. */
+  const list = (texts, done, by, on) => Object.fromEntries(texts.map((text, i) => ['step' + i, { text, place: i + 1, done: i < done, ...(i < done ? { by, on: date(on) } : {}) }]));
+  const design = ['Brief', 'First draft', 'Thai proof', 'Approval', 'Final files', 'Print or post'];
+  Object.assign(docs.get('dew_tasks/sample-1'), { checks: list(design, 2, 'dew', -2) });
+  Object.assign(docs.get('boss_tasks/sample-1'), { checks: list(['Venue', 'Suppliers', 'ป้ายและแบนเนอร์หน้าโรงเรียน', 'Run sheet for the whole day, with the names and telephone numbers of everybody', 'Thank-you post'], 3, 'junior', 0) });
+  Object.assign(docs.get('o_tasks/sample-1'), { checks: list(['Shot list', 'Shoot', 'Upload'], 3, 'o', -1) });
   docs.set('dept_settings/announcements', { items: [{ id: 'preview', title: 'September planning', text: 'Coordinate the next campaign with your team.', body: 'Coordinate the next campaign with your team.', author: 'Boss', createdAt: Date.now() }] });
   /* ?empty=1 is a workspace on its first day: the person who signs in, the names, and nothing else.
      ?slow=<ms> answers every question to the database that much later, like a slow connection.
@@ -147,7 +153,16 @@ function fixtureBootstrap() {
       return () => listeners.delete(listener);
     }
     set(data, options) { docs.set(this.path, options?.merge ? { ...docs.get(this.path), ...data } : data); broadcast(this.path); return Promise.resolve(); }
-    update(data) { return this.set(data, { merge: true }); }
+    /* Like the real database: a.b.c changes that part only, and what is deleted is gone. */
+    update(data) {
+      const doc = structuredClone(docs.get(this.path) || {});
+      for (const [name, value] of Object.entries(data)) {
+        const parts = name.split('.'), last = parts.pop();
+        const at = parts.reduce((into, part) => into[part] ||= {}, doc);
+        if (value === DELETED) delete at[last]; else at[last] = value;
+      }
+      return this.set(doc);
+    }
     delete() { docs.delete(this.path); broadcast(this.path); return Promise.resolve(); }
     add(data) { const ref = this.doc(); return ref.set(data).then(() => ref); }
   }

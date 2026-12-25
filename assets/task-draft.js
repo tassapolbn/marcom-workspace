@@ -40,11 +40,13 @@
       }
     });
     var links = copyLinks(typeof modalLinks !== 'undefined' ? modalLinks : []);
-    if(!meaningful.some(function(id){return hasText(fields[id]);}) &&
+    var checks = root.MarcomChecks ? root.MarcomChecks.inForm() : [];
+    if(!checks.length && !meaningful.some(function(id){return hasText(fields[id]);}) &&
        !links.some(function(link){return hasText(link.url);})){remove(state.who);return;}
     var people = typeof evtPeopleGet === 'function' ? evtPeopleGet() : [];
     var draft = {v:1, who:state.who, savedAt:Date.now(), taskType:state.taskType,
       fields:fields, people:Array.isArray(people) ? people.slice() : [], links:links};
+    if(checks.length)draft.checks = checks;
     try{root.localStorage.setItem(prefix + state.who, JSON.stringify(draft));}catch(error){}
   }
   function cancel(){
@@ -98,6 +100,7 @@
     if(typeof modalLinks !== 'undefined')modalLinks = copyLinks(draft.links);
     if(typeof renderModalLinks === 'function')renderModalLinks();
     if(typeof autoGrowDesc === 'function')autoGrowDesc();
+    if(root.MarcomChecks)root.MarcomChecks.putBack(draft.checks);
     hideOffer();
     if(typeof root.MarcomDialogs !== 'undefined' && root.MarcomDialogs &&
        typeof root.MarcomDialogs.markDirty === 'function'){

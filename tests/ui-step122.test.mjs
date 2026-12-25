@@ -190,7 +190,8 @@ test('with the keyboard: the tick keeps the focus while the card waits, so the s
   assert.ok(focus() === h.document.body, 'the focus is not carried away to another column');
   const other = h.card('b').querySelectorAll('button').find(button => !button.matches('.task-check')); other.focus();
   h.tasks.boss[1].topic = 'Renamed'; h.wait(1000).draw(); assert.ok(!other.isConnected);
-  assert.ok(!focus().matches('.task-check'), 'only the tick is given back');
+  assert.ok(h.card('b').contains(focus()) && !focus().matches('.task-check'), 'any other button of a card that somebody changed is given back too');
+  assert.equal(focus().getAttribute('onclick'), other.getAttribute('onclick'));
 });
 
 test('the line of a finished title is drawn: on finished titles only, once, where the browser would put it, also on paper', () => {

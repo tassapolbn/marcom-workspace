@@ -4702,7 +4702,7 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
 
 **What it is for:** the small steps of a job, with a bar that fills.
 
-- [ ] **134. The list on the card and in the form**
+- [x] **134. The list on the card and in the form**
   - Files: `index.html` (the form, the card, Duplicate, the search), new
     `assets/checklist.js`, `assets/workspace-ui.css`, new
     `tests/ui-step134.test.mjs`.
@@ -4714,6 +4714,20 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
     copies the items unticked.
   - Test: two people on a shared card at the same moment; 30 items; Thai; a
     refused tick goes back and says so; the keyboard.
+  - As built: on the card the steps are folded behind "2 of 5" and its bar; a
+    press opens them there. A tick answers at once and the card stays where it
+    is; who ticked and when stands beside it. "Add a step" on the card itself
+    adds one with Enter, and a list pasted from a letter becomes one step for
+    each line, without its dots and numbers. In the form a step is moved by its
+    grip with the mouse or a finger, or with the arrow keys; Enter makes the
+    next one or splits the words; a removed step has Undo. A change writes only
+    what was changed, so a teammate's tick at the same moment stays. At most 60
+    steps of 160 letters. The search of a board and the search of the app find a
+    job by the words of its steps, and a draft keeps them.
+  - Also changed for it: a card that is already right on the screen is not drawn
+    anew; when a teammate's change does draw it anew, the keyboard stays on the
+    button it was on; the ring round a card is for the keyboard only; and on a
+    computer a message stands above the buttons of a long form, not on them.
 - [ ] **135. Ready-made lists**
   - Files: `index.html` (the Templates page and the form), new
     `tests/ui-step135.test.mjs`.

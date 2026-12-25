@@ -1,5 +1,5 @@
 /* The boards of Boss and the team with the app's own code, out of index.html: status, tick, drop, card, search,
-   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js), on a small page
+   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js, checklist.js), on a small page
    (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026, ten o'clock. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,17 +33,18 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, now = 
   const dom = miniDom({ layout: el => el.closest('.away') ? null : { left: 0, top: 0, width: 180, height: 120 } }), { document, Element } = dom;
   Object.assign(Element.prototype, {
     addEventListener(type, fn) { (this.heard ||= []).push([type, fn]); },
-    dispatchEvent(event) { for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
-    scrollIntoView() { h.seen.push(this.className); } });
+    dispatchEvent(event) { event.target ||= this; for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
+    scrollIntoView() { h.seen.push(this.className); }, setSelectionRange(from, to) { this.selectionStart = from; this.selectionEnd = to; } });
+  Object.defineProperty(Element.prototype, 'form', { get() { return this.closest('form'); } });
   document.body.innerHTML = people.map(w => '<div class="tab-panel' + (w === open ? ' active' : '') + '" id="panel-' + w + '"><div id="' + w + '-list"></div></div>').join('')
     + between('<div class="modal-overlay" id="modal"', '<!-- LINK MODAL -->') + between('<div class="modal-overlay" id="remind-modal"', '<!-- LIEU MODAL -->')
     + '<div id="settings-modal"><div class="modal-body"><div id="lunch-cfg"></div><div id="users-panel"></div></div></div>';
   /* The database: what is written is put down, and reaches the lists when the test says so (answer). */
-  const ref = list => ({ list, doc: (id = 'new' + ++next) => ({ id,
+  const ref = list => ({ list, add: data => h.write([list, 'new' + ++next, data, 'add']), doc: (id = 'new' + ++next) => ({ id, delete: () => h.write([list, id, null, 'delete']),
     update: change => h.write([list, id, change]), set: data => h.write([list, id, data, 'set']), onSnapshot(fn) { news = fn; fn(settled()); } }) });
   const settled = () => ({ exists: !!closed, data: () => ({ days: closed }) });
   const c = vm.createContext({ document, Date: Clock, console: { error(...e) { h.errors.push(e.join(' ')); } }, innerWidth: 1200, innerHeight: 800, performance: { now: () => at },
-    Event: class { constructor(type, more) { Object.assign(this, { type }, more); } }, localStorage: { getItem: key => h.saved[key] ?? null, setItem(key, value) { h.saved[key] = value; } }, navigator: {}, legacyCopy: () => false, requestAnimationFrame: fn => c.setTimeout(fn, 16),
+    Event: class { constructor(type, more) { Object.assign(this, { type }, more); } }, localStorage: { getItem: key => h.saved[key] ?? null, setItem(key, value) { h.saved[key] = value; }, removeItem(key) { delete h.saved[key]; } }, navigator: {}, legacyCopy: () => false, requestAnimationFrame: fn => c.setTimeout(fn, 16),
     matchMedia: query => ({ matches: phone && /coarse/.test(query) }), addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), motionBehavior: () => 'auto',
     setTimeout(fn, ms) { timers.push({ fn, at: at + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
     __cur: { role: role === 'admin' ? 'admin' : 'member', workspace: role === 'admin' ? '' : role, email: role + '@example.test' }, MEMBER_ORDER: people, eventTasks: [], eventTasksRef: ref('event_tasks'),
@@ -59,8 +60,16 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, now = 
     share(id, status, assignees, more) { c.eventTasks.push({ __src: 'event', id, topic: 'Shared ' + id, status, assignees, ...more }); return h; },
     find: id => [...people.flatMap(w => own[w]), ...c.eventTasks].find(t => t.id === id),
     draw(who) { for (const w of who ? [who] : people) { c.__boardArgs[w + '-list'] = { tasks: c.tasksOf(w).map(t => ({ ...t })), who: w, emptyId: '', filter: 'all' }; c.drawBoard(w + '-list'); } return h; },
-    /* The database tells everybody of the changes. */
-    answer() { for (const [, id, change] of h.writes.splice(0)) Object.assign(h.find(id) || {}, change); return h.draw(); },
+    /* The database tells everybody of the changes. a.b.c changes that part only, and what is deleted there is gone. */
+    answer() { for (const [, id, change] of h.writes.splice(0)) h.change(id, change); return h.draw(); },
+    change(id, change) {
+      const card = h.find(id);
+      for (const [name, value] of Object.entries(card && change || {})) {
+        const parts = name.split('.'), last = parts.pop(), at = parts.reduce((into, part) => into[part] = { ...into[part] }, card);
+        if (value === null && parts.length) delete at[last]; else at[last] = value;
+      }
+      return h;
+    },
     closed(days) { closed = days; news(settled()); return h; },
     card(id, who = open) { const found = document.getElementById(who + '-list').querySelectorAll('.task-card').filter(card => card.dataset.id === id); assert.equal(found.length, 1, id + ' stands there once'); return found[0]; },
     column: (id, who) => h.card(id, who).closest('.kb-col').dataset.status,
@@ -73,14 +82,14 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, now = 
       return h.wait(0);
     },
     run(el, name, event = { preventDefault() {}, stopPropagation() {} }) { const does = el.getAttribute(name); if (does) vm.runInContext('(function(event){' + does + '})', c).call(el, event); return h; },
-    type(field, value) { document.byMouse = true; field.focus(); field.value = value; h.run(field, 'oninput'); field.dispatchEvent(new c.Event('input', { bubbles: true })); return h; },
+    type(field, value) { document.byMouse = true; field.focus(); field.value = value; field.setSelectionRange(value.length, value.length); h.run(field, 'oninput'); field.dispatchEvent(new c.Event('input', { bubbles: true })); return h; },
     field: id => document.getElementById(id),
     pick(id, value) { const el = h.field(id); el.value = value; el.dispatchEvent(new c.Event('change', { bubbles: true })); return h; },
     drop(who, id, status) { c._taskDrag = { who, id }; c.taskColDrop({ preventDefault() {}, currentTarget: null }, who, status); c._taskDrag = { who: null, id: null }; return h; },
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
     settle: () => new Promise(done => setImmediate(done)) });
   document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
-  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js'), c);
+  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js'), c);
   document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
   document.body.focus();
   return h;

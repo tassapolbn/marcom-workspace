@@ -285,11 +285,18 @@
     });
     placeToasts();
   }
-  /* A message stands above the buttons of a sheet, not on them. */
+  /* A message stands above the buttons of a dialog, not on them. On a computer this matters only for a long one, which
+     reaches down to where the messages are. */
   function placeToasts(){
-    var host = document.getElementById('uxp-toasts'), overlay = phone.matches && stack[stack.length-1];
-    var foot = overlay && overlay.id !== 'settings-modal' && overlay.querySelector('.modal-footer'); /* there the buttons are not at the bottom */
-    if(host)host.style.bottom = overlay ? (parseFloat(overlay.style.getPropertyValue('--m-keys')) || 0)+(foot ? foot.offsetHeight : 0)+10+'px' : '';
+    var host = document.getElementById('uxp-toasts'), overlay = stack[stack.length-1], foot, under, box;
+    if(!host)return;
+    foot = overlay && overlay.id !== 'settings-modal' && overlay.querySelector('.modal-footer'); /* there the buttons are not at the bottom */
+    if(overlay && phone.matches)under = parseFloat(overlay.style.getPropertyValue('--m-keys')) || 0;
+    else if(foot){
+      box = foot.closest('.modal');
+      under = root.innerHeight-box.offsetTop-box.offsetHeight;
+    }
+    host.style.bottom = overlay && (phone.matches || under < 90) ? under+(foot ? foot.offsetHeight : 0)+10+'px' : '';
   }
   if(view){
     view.addEventListener('resize', fitKeyboard);
