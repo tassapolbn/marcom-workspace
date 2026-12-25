@@ -4824,7 +4824,7 @@ moves by itself.
     the way: on a phone the open bell lay over the question "What should change?",
     and a message with Undo lay on the field of a low sheet. The cross of every
     dialog is now easier to hit with a finger.
-- [ ] **139. On the Director's Team Board**
+- [x] **139. On the Director's Team Board**
   - Files: `netlify/functions/lib/board-actions.js`, `board-action.js`,
     `team-board.js`, `assets/team-board.js`, `assets/team-board.css`,
     `index.html` (Director requests), new `tests/ui-step139.test.mjs`.
@@ -4836,6 +4836,27 @@ moves by itself.
     of those two has the app open.
   - Test: pressed twice; two apps open; answered in the app meanwhile; the
     limits of that page stay as they are.
+  - As built: the questions stand at the very top of the Team Board, the longest
+    wait first, and also in the window of their task. The first press opens a
+    small form (the name, and for changes a few words), the second one sends:
+    that page has no Undo, so nothing goes out by one press. The server takes an
+    answer only while the card asks this very question, and one for each
+    question. The app of the card's owner, or of Boss, puts it on the card and
+    closes it in the same moment, also when it was sent while nobody had the app
+    open. The Google Sheet and the request form follow. An answer that came too
+    late, because the question was taken back meanwhile, stays on the card as a
+    Director request, so that its words are read. One that could not be saved is
+    tried again every minute. The reminder to the Director now says that the
+    answer can be given on the Team Board, as long as its link is on.
+  - Also changed for it: a message from that page keeps its lines, so a list of
+    changes stays a list, and the day of a request is the day in Bangkok.
+  - Result: 1,340 tests pass, and each of 162 small faults put in on purpose is
+    found. In a browser the Director's page was walked through on ten widths from
+    320 to 1,920 px with usual and very long texts, by mouse, finger and
+    keyboard, on a slow line and without one, and the app in both themes on
+    computer and phone, with the answer coming in while it was open and while it
+    was closed. A board on which nothing asks looks as before, but for one line
+    at its foot.
 
 ## Plan 21: Event plan with real dates
 

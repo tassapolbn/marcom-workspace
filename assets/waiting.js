@@ -245,17 +245,18 @@
   function words(card, th){
     var job = '\u201c' + tidy(card.topic || card.title) + '\u201d', left = daysUntil(card.dueDate), by = left === null ? '' : longDay(card.dueDate, th);
     var yes = approves(card), draft = yes ? safeUrl(card.approval.link) : '#'; /* an approval is waited for */
+    var board = yes && card.waitWho === DIRECTOR && root.tbShareOn && tbShareOn(); /* there it can be answered */
     var since = card.waitSince && card.waitSince < todayStr() ? longDay(card.waitSince, th) : '', need;
     if(th){
       need = left === null ? '' : left < 0 ? (since ? ' และงานมีกำหนดใช้งานเมื่อ' : ' ซึ่งมีกำหนดใช้งานเมื่อ') + by
         : (since ? ' และจำเป็นต้องใช้งานภายใน' : ' ทางทีมจำเป็นต้องใช้งานภายใน') + (left ? by : 'วันนี้');
       return 'เรียน ' + greeting(card, th) + '\n\n' + (yes ? 'ขออนุญาตติดตามผลการอนุมัติงาน ' : 'ขออนุญาตสอบถามความคืบหน้าของงาน ') + job + (since ? ' ทางทีมรอมาตั้งแต่' + since : '') + need
-        + (draft === '#' ? '' : '\n\nดูแบบร่างได้ที่ ' + draft) + '\n\nขอขอบคุณล่วงหน้ามา ณ ที่นี้';
+        + (draft === '#' ? '' : '\n\nดูแบบร่างได้ที่ ' + draft) + (board ? '\n\nท่านสามารถแจ้งผลได้ที่ Team Board ใต้หัวข้อ \u201cWaiting for your approval\u201d' : '') + '\n\nขอขอบคุณล่วงหน้ามา ณ ที่นี้';
     }
     need = left === null ? '' : left < 0 ? 'had hoped to have it by ' + by : left ? 'need it by ' + by : 'need it today';
     return 'Dear ' + greeting(card) + ',\n\nI hope you are well. May I ask ' + (yes ? 'for your approval of ' + job + '?' : 'how ' + job + ' is coming along?')
       + (since ? ' We have been waiting since ' + since + (need && ' and ' + need) + '.' : need && ' We ' + need + '.')
-      + (draft === '#' ? '' : '\n\nThe draft is here: ' + draft) + '\n\nThank you very much for your help.';
+      + (draft === '#' ? '' : '\n\nThe draft is here: ' + draft) + (board ? '\n\nYou can answer on the Team Board, under \u201cWaiting for your approval\u201d.' : '') + '\n\nThank you very much for your help.';
   }
   /* On a computer it opens in Gmail, on a phone in the app for e-mail. */
   function link(){

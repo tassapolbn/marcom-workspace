@@ -78,6 +78,8 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     /* What the database holds of a card. ahead: what somebody else has saved and this page has not heard yet; null:
        the card is gone. */
     ahead: {}, there(list, id) {
+      const path = list + '/' + id;
+      if (path in docs) return Promise.resolve({ exists: !!docs[path], data: () => structuredClone(docs[path]) });
       const card = h.ahead[id] !== null && (list === 'event_tasks' ? c.eventTasks : own[list.replace('_tasks', '')] || []).find(t => t.id === id);
       const { id: key, __src, ...data } = structuredClone({ ...card, ...h.ahead[id] });
       return Promise.resolve({ exists: !!card, data: () => data });

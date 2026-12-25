@@ -8068,7 +8068,9 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
 /* ===== GOOGLE SHEET LINK (linked cards, team-wide Settings) ===== */
 (function(){
   if(window.__sheetInit)return; window.__sheetInit=true;
-  var CFG=null, unsub=null;
+  var CFG=null, unsub=null, known;
+  /* Its settings are here, or were refused. */
+  window.sheetReady=new Promise(function(done){known=done;});
   function FS(){ try{return firebase.firestore();}catch(e){return null;} }
   function isAdmin(){ var c=window.__cur; return !!(c&&c.role==='admin'); }
   window.sheetConfigured=function(){ return !!(CFG&&CFG.url); };
@@ -8587,9 +8589,10 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     try{unsub=d.collection('dept_settings').doc('sheetsync').onSnapshot(function(doc){
       var data=(doc&&doc.exists)?doc.data():null;
       CFG=data?{url:data.url||'',secret:data.secret||''}:null;
+      known();
       if(document.body)document.body.classList.toggle('sheet-link-on',window.sheetConfigured());
       var section=document.getElementById('sheet-cfg'); if(section&&!isAdmin())section.textContent=memberLine();
-    },function(e){console.error(e);});}catch(e){console.error(e);}
+    },function(e){console.error(e);known();});}catch(e){console.error(e);}
   }
   var _os=window.openSettings; window.openSettings=function(){try{if(_os)_os();}catch(e){} setTimeout(inject,80);};
   var __g=function(){whenAuthed(watch);};
@@ -8614,6 +8617,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     catch(e){ return (Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).slice(0,36); }
   }
   function tbMsg(t,bad){ var o=document.getElementById('tbs-out'); if(!o)return; o.style.color=bad?'#b91c1c':'#147c3b'; o.textContent=t||''; }
+  window.tbShareOn=function(){ return !!(CFG&&CFG.enabled!==false&&CFG.token); };
   window.tbShareCreate=function(){
     if(!isAdmin())return; var d=FS(); if(!d)return;
     var reset=!!(CFG&&CFG.token);
@@ -8636,7 +8640,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   };
   function tbPaint(){
     var wrap=document.getElementById('tbs-linkwrap'), input=document.getElementById('tbs-link'), state=document.getElementById('tbs-state');
-    var on=!!(CFG&&CFG.enabled!==false&&CFG.token);
+    var on=tbShareOn();
     if(input)input.value=on?linkFor(CFG.token):'';
     if(wrap)wrap.style.display=on?'flex':'none';
     if(state)state.textContent=on?'Sharing is on. Anyone with this link can view the team board, read only. Reset it to revoke the old link.':'Create a private link to share every member’s ongoing tasks with the Director. No login needed to view it.';
@@ -8693,7 +8697,10 @@ html.dark .dirq-ok{color:#f0b95f;}
    assignee on its own.
    This block shows every open request on the owner's card, counts them in the
    notification bell for the owner and the admin, and lets either of them close
-   one once it has been actioned. */
+   one once it has been actioned.
+   The Director's answer to a card that asks for approval comes the same way. The
+   app puts it on the card (MarcomApproval.hear); it is shown as a request only
+   when the card does not ask any more. */
 (function(){
   if(window.__dirqInit)return; window.__dirqInit=true;
   var NOTES=[], unsub=null, busy={};
@@ -8708,10 +8715,12 @@ html.dark .dirq-ok{color:#f0b95f;}
   function requestText(n){
     return n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||'')
       ?(n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value)
-      :(n.sentence||n.actionLabel||'Request');
+      :(n.sentence||n.actionLabel||'Request')+(n.question&&whyNot(n)||'');
   }
   /* The admin sees every request; a member sees only the ones addressed to them. */
-  function visible(n){ if(isAdmin())return true; var w=myWs(); return !!(w&&(n.owners||[]).indexOf(w)>=0); }
+  function whyNot(n){ return window.MarcomApproval?MarcomApproval.whyNot(n):undefined; }
+  function mine(n){ if(isAdmin())return true; var w=myWs(); return !!(w&&(n.owners||[]).indexOf(w)>=0); }
+  function visible(n){ return mine(n)&&whyNot(n)!==''; }
   function keyOf(task,who){
     var shared=false;
     try{ shared=(typeof isEventTask==='function')&&isEventTask(task); }catch(e){}
@@ -8787,6 +8796,7 @@ html.dark .dirq-ok{color:#f0b95f;}
         NOTES=s.docs.map(function(d){ return Object.assign({id:d.id},d.data()||{}); })
           .sort(function(a,b){ return String(b.createdAtIso||'').localeCompare(String(a.createdAtIso||'')); });
         answered('director');
+        if(window.MarcomApproval)NOTES.filter(mine).forEach(function(n){ MarcomApproval.hear(n,repaint); });
         repaint();
       },function(e){ refused('director',e); });
     }catch(e){ console.error(e); }

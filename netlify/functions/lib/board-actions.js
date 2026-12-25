@@ -5,7 +5,10 @@
    without appearing in the menu, or offered in the menu and then refused. */
 
 /* input: null (no extra field), 'date' (a calendar date) or 'text' (a name or
-   department). `label` reads as a sentence once the value is appended. */
+   department). `label` reads as a sentence once the value is appended.
+   words: the message is needed, and this is what is said without one.
+   asked: an answer to a card that asks the Director for approval (step 139). It
+   is not on the menu, and refused on every card that does not ask. */
 const ACTIONS = [
   { id: 'prioritise', short: 'Prioritise',  label: 'Please prioritise this task',        input: null },
   { id: 'deadline',   short: 'Deadline',    label: 'Needs to be done by',                input: 'date', inputLabel: 'Required date' },
@@ -14,7 +17,9 @@ const ACTIONS = [
   { id: 'assign',     short: 'Reassign',    label: 'Please assign this task to',         input: 'text', inputLabel: 'Name or department', placeholder: 'For example Khun Dew, or the Admissions team' },
   { id: 'discuss',    short: 'Discuss',     label: 'Needs discussion on this task',      input: null },
   { id: 'update',     short: 'Update',      label: 'Please give an update to',           input: 'text', inputLabel: 'Who needs the update', placeholder: 'For example Khun Miki' },
-  { id: 'comment',    short: 'Comment',     label: 'Other comment or instruction',       input: null }
+  { id: 'comment',    short: 'Comment',     label: 'Other comment or instruction',       input: null, words: 'Please write your comment.' },
+  { id: 'approve',    short: 'Approved',    label: 'Approved',                           input: null, asked: true },
+  { id: 'changes',    short: 'Changes',     label: 'Changes wanted',                     input: null, asked: true, words: 'Please say in a few words what should change.' }
 ];
 
 /* Task collections a request may point at. Anything else is refused, so a
@@ -26,6 +31,15 @@ const LIMITS = { name: 60, value: 120, note: 600 };
 
 function findAction(id) {
   return ACTIONS.filter(function (a) { return a.id === String(id || ''); })[0] || null;
+}
+
+/* The question to the Director that stands on a card now, or ''. The answer
+   carries it along, so it can never be taken for the answer to a later one.
+   assets/approval.js reads the same mark: the round, and how much was said. */
+function questionOf(task) {
+  const a = (task && task.approval) || {};
+  return a.state === 'asked' && a.of === 'director' && task.status === 'waiting' && task.waitWho === 'director'
+    ? [a.round || 1, (a.log || []).length].join('.') : '';
 }
 
 /* A real calendar date, not merely the YYYY-MM-DD shape: 2026-02-31 is refused. */
@@ -52,4 +66,4 @@ function sentenceFor(action, value) {
   return action.label;
 }
 
-module.exports = { ACTIONS, TASK_COLLECTIONS, WORKSPACES, LIMITS, findAction, validDate, readableDate, sentenceFor };
+module.exports = { ACTIONS, TASK_COLLECTIONS, WORKSPACES, LIMITS, findAction, questionOf, validDate, readableDate, sentenceFor };

@@ -3,7 +3,8 @@
    'changes'), of (who is asked), by (who asks), on (the day), round, link and say; from the answer at, name (of the
    Director) and note; and log, a line for every move. A design goes through its stages with it: Review, then Approved
    or Revision Required.
-   Step 138: how it is asked and answered: on the card, and for Boss also in Today, on the Overview and on the bell. */
+   Step 138: how it is asked and answered: on the card, and for Boss also in Today, on the Overview and on the bell.
+   Step 139: the Director answers on the Team Board, and the app puts the answer on the card. */
 (function(root){
   'use strict';
   var LINES = 40, LINK = 2000, WORDS = 600; /* moves kept on a card; letters of a link, and of what is said */
@@ -22,10 +23,11 @@
     var a = card && card.approval;
     return !!a && a.state === 'asked' && card.status === 'waiting' && card.waitWho === a.of;
   }
-  /* How far the approval of a card has come. */
+  /* How far the approval of a card has come. questionOf in netlify/functions/lib/board-actions.js says the same
+     of a question to the Director. */
   function stand(card){
     var a = card.approval || {};
-    return [a.state, a.round, (a.log || []).length].join(' ');
+    return [a.state, a.round, (a.log || []).length].join('.');
   }
   /* The approval without a question that has had no answer. */
   function answered(a){
@@ -77,6 +79,12 @@
     return out;
   }
 
+  /* The Google Sheet and the request of a card follow it. */
+  function follow(who, id, before, after, list){
+    try{if(root.sheetSyncEdit)sheetSyncEdit(who, id, before, after, list);}catch(e){console.error('[sheet] step failed', e);}
+    try{if(before.requestId && root.rcMirrorStatus)rcMirrorStatus(before.requestId, after.status);}catch(e){}
+  }
+
   /* ---- Saved. The card is read again at that moment, so an answer counts once: who comes second is told ---- */
   /* make: the fields out of the card as it stands now. words: what is saved, what is said then, and what is said to
      who comes too late. was: only for Undo, the card as it is again. */
@@ -93,8 +101,7 @@
       });
     }).then(function(done){
       delete busy[key];
-      try{if(root.sheetSyncEdit)sheetSyncEdit(who, id, done.card, was || Object.assign({}, done.card, done.fields), list);}catch(e){console.error('[sheet] step failed', e);}
-      try{if(done.card.requestId && root.rcMirrorStatus)rcMirrorStatus(done.card.requestId, done.fields.status);}catch(e){}
+      follow(who, id, done.card, was || Object.assign({}, done.card, done.fields), list);
       uiToast(words.said, was ? {} : {undo:function(){undo(who, id, done);}, duration:6000});
       return true;
     }, function(e){
@@ -118,9 +125,13 @@
       return back;
     }, {what:'the change back', said:'Put back as it was', late:'somebody has gone on with the card.'}, done.card);
   }
-  function titleOf(who, id){
-    var card = cardOf(who, id), title = Array.from(String(card && (card.topic || card.title) || 'Task'));
+  function short(text){
+    var title = Array.from(String(text || 'Task'));
     return title.length > 40 ? title.slice(0, 40).join('') + '\u2026' : title.join('');
+  }
+  function titleOf(who, id){
+    var card = cardOf(who, id);
+    return short(card && (card.topic || card.title));
   }
   function ask(who, id, of, link, say){
     return save(who, id, function(card){return asks(card, who, of, link, say);},
@@ -135,6 +146,49 @@
   }
   function back(who, id){
     return save(who, id, takes, {what:'the change', said:'Taken back: ' + titleOf(who, id)});
+  }
+
+  /* ---- The Director's answers. The Team Board has no login and never edits a card, so an answer lies with the
+     Director's requests (director_notes) until the app of the card's owner, or of Boss, puts it on the card. Note and
+     card are changed together: with several apps open it counts once. What cannot be put there stays a request, so
+     that somebody reads it. ---- */
+  var heard = {}; /* the answers seen here, by the id of their note: '' for on its way or done, else why it is not */
+
+  function whyNot(n){return n.question ? heard[n.id] : undefined;}
+  /* show: draws the requests again. */
+  function hear(n, show){
+    var list = n.question && db.collection(n.taskColl), who = (n.owners || [])[0] || '';
+    function put(){
+      var note = db.collection('director_notes').doc(n.id), ref = list.doc(n.taskId);
+      db.runTransaction(function(turn){
+        return Promise.all([turn.get(note), turn.get(ref)]).then(function(docs){
+          var card = Object.assign({id:n.taskId}, docs[1].exists && docs[1].data(), n.taskColl === 'event_tasks' ? {__src:'event'} : {}), fields;
+          if(!docs[0].exists || docs[0].data().status !== 'new')return null; /* another app was first */
+          fields = stand(card) === 'asked.' + n.question && answers(card, 'director', n.action === 'approve' ? null : n.note, n.from);
+          if(!fields)throw {late:true};
+          turn.update(ref, Object.assign({}, fields, stampEdit())); /* a card that is new to somebody stays new */
+          turn.update(note, {status:'done', handledBy:meEmail(), handledAt:firebase.firestore.FieldValue.serverTimestamp()});
+          return {card:card, fields:fields};
+        });
+      }).then(function(done){
+        heard[n.id] = '';
+        if(!done)return;
+        uiToast((done.fields.approval.state === 'approved' ? 'The Director has approved: ' : 'The Director asks for changes: ') + short(n.taskTopic));
+        /* Straight after opening the app the settings of the Google Sheet may still be on their way. */
+        return Promise.resolve(root.sheetReady).then(function(){follow(who, n.taskId, done.card, Object.assign({}, done.card, done.fields), list);});
+      }, function(e){
+        var late = e && e.late;
+        heard[n.id] = late ? ' (the card did not ask any more)' : ' (not on the card yet)';
+        if(!late){
+          console.error('[approval] the answer was not put on the card', e);
+          setTimeout(put, 60000);
+        }
+        show();
+      });
+    }
+    if(!list || n.id in heard)return;
+    heard[n.id] = '';
+    put();
   }
 
   /* ---- What is seen on a card: what it asks, or the answer. A press on the line opens what was said so far ---- */
@@ -332,5 +386,5 @@
 
   root.MarcomApproval = {isOpen:isOpen, moved:moved, ask:ask, approve:approve, change:change, back:back, fillForm:fillForm, fromForm:fromForm, unasked:unasked,
     cardHTML:cardHTML, fold:fold, dayHTML:dayHTML, overview:overview, bellItems:bellItems, rowsHTML:rowsHTML, more:more, yes:yes, no:no, takeBack:takeBack, open:open,
-    send:send, sendChange:sendChange, close:close};
+    send:send, sendChange:sendChange, close:close, hear:hear, whyNot:whyNot};
 })(window);

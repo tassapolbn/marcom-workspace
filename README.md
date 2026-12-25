@@ -220,6 +220,29 @@ open are listed back on the board, so the same thing is not asked twice.
 To add or reword an option, edit `netlify/functions/lib/board-actions.js`. The
 menu and the server validation both read that one list.
 
+### The Director's approval (round 2 of the tools)
+
+A card that asks the Director for approval (section 9a) stands at the very top of
+the board, under **Waiting for your approval**: the longest wait first, with the
+words of the asker, the link to the draft, **Approve** and **Ask for changes**. A
+press asks for the name, and for the changes in a few words; the second press
+sends. The same question stands in the window of the task. The filters leave this
+part alone, and without a question it is not there.
+
+The page still never edits a card. The answer is kept in `director_notes`, like a
+request, with `question`: the round of the approval and how much was said by then.
+The server takes it only while the card asks this very question, and only once
+(the note has a fixed id for each question). As soon as the card's owner, or Boss,
+has the workspace open, the app puts the answer on the card and closes the note in
+the same moment (`hear` in `assets/approval.js`); with several apps open it counts
+once. Google Sheet, request form and Team Chat follow as always.
+
+- An answer that comes too late, because the question was taken back meanwhile,
+  changes nothing. It stays on the card as a Director request with the note "the
+  card did not ask any more", so that somebody reads it.
+- An answer that could not be saved is shown the same way ("not on the card yet")
+  and tried again every minute.
+
 ## 8. Recommended follow-ups (not yet implemented)
 
 - Firebase App Check (reCAPTCHA v3) for the internal app's Firestore access.
@@ -330,7 +353,7 @@ A test fails if a new top-level file is added without a rule.
 ## 9a. Tools for the work (December 2026, plans 18 to 26)
 
 They are built in rounds. An older card needs no change for any of them, and the
-Google Sheet and the Director's board stay as they are.
+columns of the Google Sheet stay as they are.
 
 **Waiting for whom** (round 1)
 
@@ -367,6 +390,8 @@ Google Sheet and the Director's board stay as they are.
 - Boss finds "To approve" on top of the Overview, first in Today and first on the
   bell, the longest wait first, with the link to the draft and two buttons:
   **Approve**, and **Ask for changes**, which needs a few words.
+- The Director answers on the Team Board, without signing in (section 7a). The
+  answer comes to the card by itself.
 - Who has asked reads the answer on the card and on the bell: "Approved by Boss,
   26 Dec", or "Changes wanted:" with the words and "Ask again".
 - A press on that line opens everything that was said so far, round by round.
@@ -380,6 +405,7 @@ Google Sheet and the Director's board stay as they are.
 | Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
 | The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
 | An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40) |
+| The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 

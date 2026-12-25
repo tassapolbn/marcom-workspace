@@ -52,7 +52,10 @@ export function miniDom({ layout = () => null } = {}) {
     get options() { return this.querySelectorAll('option'); }
     get selectedIndex() { return this.chosen ?? Math.max(0, this.options.findIndex(option => option.defaultSelected)); }
     set selectedIndex(value) { this.chosen = value; }
-    get dataset() { return new Proxy({}, { get: (_, key) => this.getAttribute('data-' + key) ?? undefined, set: (_, key, value) => { this.setAttribute('data-' + key, value); return true; } }); }
+    get dataset() {
+      const name = key => 'data-' + key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
+      return new Proxy({}, { get: (_, key) => this.getAttribute(name(key)) ?? undefined, set: (_, key, value) => { this.setAttribute(name(key), value); return true; } });
+    }
     get classList() {
       const el = this, names = () => el.className.split(/\s+/).filter(Boolean), put = list => { el.className = list.join(' '); };
       return {

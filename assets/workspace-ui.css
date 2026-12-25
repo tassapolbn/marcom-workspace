@@ -3007,7 +3007,7 @@ html body #list-steps{min-height:170px;max-height:46vh;font-size:14px;line-heigh
 .tc-appr>:is(.ap-say,.ap-acts,.tc-appr-more){flex:1 0 100%;min-width:0;padding:0 10px 10px var(--tc-name-inset);}
 .tc-appr:not(.open)>.tc-appr-more{display:none;}
 .ap-say{margin:0;font-size:13px;line-height:1.5;color:var(--text);white-space:pre-line;overflow-wrap:anywhere;}
-.ap-said{margin:0;padding:0;list-style:none;font-size:12.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;}
+.ap-said{margin:0;padding:0;list-style:none;font-size:12.5px;line-height:1.5;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;}
 .ap-said li+li{margin-top:3px;}
 .tc-appr-more>:is(.ap-say,.ap-link)+*{margin-top:6px;}
 .ap-link{display:inline-flex;align-items:center;gap:6px;min-height:30px;color:var(--navy-ink);font-size:13px;font-weight:600;text-decoration:none;}
