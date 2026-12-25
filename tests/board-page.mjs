@@ -1,6 +1,6 @@
 /* The boards of Boss and the team with the app's own code, out of index.html: status, tick, drop, card, search,
-   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js, checklist.js, ready-lists.js),
-   on a small page (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026,
+   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js, checklist.js, ready-lists.js,
+   approval.js), on a small page (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026,
    ten o'clock. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -50,7 +50,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     + between('<div class="modal-overlay" id="modal"', '<!-- LINK MODAL -->') + between('<div class="modal-overlay" id="remind-modal"', '<!-- LIEU MODAL -->')
     + '<div id="settings-modal"><div class="modal-body"><div id="lunch-cfg"></div><div id="users-panel"></div></div></div>';
   /* The database: what is written is put down, and reaches the lists when the test says so (answer). */
-  const ref = list => ({ list, add: data => h.write([list, 'new' + ++next, data, 'add']), doc: (id = 'new' + ++next) => ({ id, delete: () => h.write([list, id, null, 'delete']),
+  const ref = list => ({ list, add: data => h.write([list, 'new' + ++next, data, 'add']), doc: (id = 'new' + ++next) => ({ id, get: () => h.there(list, id), delete: () => h.write([list, id, null, 'delete']),
     update: change => h.write([list, id, change]), set: (data, how) => h.write([list, id, data, how && how.merge ? 'merge' : 'set']), onSnapshot(fn) { (told[list + '/' + id] ||= []).push(fn); tell(list + '/' + id, [fn]); } }) });
   const tell = (path, who = told[path] || []) => who.forEach(fn => fn({ exists: !!docs[path], data: () => structuredClone(docs[path]) }));
   /* What one change makes of a card or a document: a.b.c changes that part only, and what is deleted there is gone. */
@@ -64,7 +64,8 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     matchMedia: query => ({ matches: phone && /coarse/.test(query) }), addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), motionBehavior: () => 'auto',
     setTimeout(fn, ms) { timers.push({ fn, at: at + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
     __cur: { role: role === 'admin' ? 'admin' : 'member', workspace: role === 'admin' ? '' : role, email: role + '@example.test' }, MEMBER_ORDER: people, eventTasks: [], eventTasksRef: ref('event_tasks'),
-    db: { collection: ref }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
+    /* What is written in a transaction goes out at its end. */
+    db: { collection: ref, async runTransaction(fn) { const out = [], result = await fn({ get: doc => doc.get(), update: (doc, change) => { out.push(() => doc.update(change)); } }); for (const go of out) await go(); return result; } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
     ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: w => names[w], evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
     isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', safeUrl: url => url, showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
@@ -74,6 +75,13 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     write(change) { if (h.refuse) return Promise.reject(Object.assign(new Error('no'), { code: h.refuse })); h.writes.push(plain(change)); return Promise.resolve(); },
     put(who, id, status, more) { own[who].push({ id, topic: 'Task ' + id, status, ...more }); return h; },
     share(id, status, assignees, more) { c.eventTasks.push({ __src: 'event', id, topic: 'Shared ' + id, status, assignees, ...more }); return h; },
+    /* What the database holds of a card. ahead: what somebody else has saved and this page has not heard yet; null:
+       the card is gone. */
+    ahead: {}, there(list, id) {
+      const card = h.ahead[id] !== null && (list === 'event_tasks' ? c.eventTasks : own[list.replace('_tasks', '')] || []).find(t => t.id === id);
+      const { id: key, __src, ...data } = structuredClone({ ...card, ...h.ahead[id] });
+      return Promise.resolve({ exists: !!card, data: () => data });
+    },
     find: id => [...people.flatMap(w => own[w]), ...c.eventTasks].find(t => t.id === id),
     draw(who) { for (const w of who ? [who] : people) { c.__boardArgs[w + '-list'] = { tasks: c.tasksOf(w).map(t => ({ ...t })), who: w, emptyId: '', filter: 'all' }; c.drawBoard(w + '-list'); } return h; },
     /* The database tells everybody of the changes. */
@@ -104,7 +112,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
     settle: () => new Promise(done => setImmediate(done)) });
   document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
-  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + (templates ? read('assets/ui-render.js') + templateCode() : '') + '\n' + read('assets/ready-lists.js'), c);
+  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + (templates ? read('assets/ui-render.js') + templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
   document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
   document.body.focus();
   return h;

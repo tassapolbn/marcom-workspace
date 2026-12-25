@@ -2459,8 +2459,8 @@ function dzColors(s){const m={'Waiting for Brief':['var(--purple-light)','var(--
    column immediately instead of waiting for a click elsewhere. */
 function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
 function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function setTaskStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=(tasksOf(who)||[]).find(x=>x.id===id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
-function setDesignStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},window.MarcomWait&&MarcomWait.begin(who,card,status),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=(tasksOf(who)||[]).find(x=>x.id===id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
+function setTaskStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=(tasksOf(who)||[]).find(x=>x.id===id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
+function setDesignStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},window.MarcomWait&&MarcomWait.begin(who,card,status));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=(tasksOf(who)||[]).find(x=>x.id===id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
 function moveSelectHTML(who,task){
   if(!(window.__cur&&window.__cur.role==='admin'))return '';
   var opts=MEMBER_ORDER.filter(function(w){return w!==who;});
@@ -2954,7 +2954,8 @@ function openEdit(who,id){
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
-  document.getElementById('m-dz-status').value=(task.status==='on-hold'||task.status==='canceled')?'__'+task.status:statusToDz(task.status||'pending',task.dzStatus);
+  document.getElementById('m-dz-status').value=(task.status==='on-hold'||task.status==='canceled')?'__'+task.status:window.MarcomApproval&&MarcomApproval.isOpen(task)?'Review':statusToDz(task.status||'pending',task.dzStatus);
+  if(window.MarcomApproval)MarcomApproval.fillForm(task);
   renderModalLinks();
   styleModal(who);
   populateEventSelect(who,task.eventId||'');
@@ -3049,7 +3050,7 @@ function saveTask(){
   const designRole=modalState.who==='dew'&&modalState.taskType==='role';
   const stage=document.getElementById('m-dz-status').value;
   const paused=stage==='__on-hold'||stage==='__canceled';
-  const status=designRole?(paused?stage.slice(2):dzToStatus(stage)):document.getElementById('m-status').value;
+  const status=designRole?(paused?stage.slice(2):stage==='Review'&&window.MarcomApproval&&MarcomApproval.isOpen(_prev)?'waiting':dzToStatus(stage)):document.getElementById('m-status').value;
   const data={
     topic,description:document.getElementById('m-desc').value.trim(),
     dueDate:document.getElementById('m-due').value||'',
@@ -3077,6 +3078,7 @@ function saveTask(){
     data.dzStart=gv('m-dz-start');data.dzEnd=gv('m-dz-end');
   }
   if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
+  if(window.MarcomApproval)Object.assign(data,MarcomApproval.fromForm(modalState.who,_prev,data));
   const evSel=document.getElementById('m-event');
   if(evSel){
     data.eventId=evSel.value||'';
@@ -3204,7 +3206,8 @@ function deleteTask(who,id){
   });
 }
 function duplicateTask(who,id){
-  const task=(tasksOf(who)).find(t=>t.id===id);if(!task)return;
+  let task=(tasksOf(who)).find(t=>t.id===id);if(!task)return;
+  if(window.MarcomApproval)task=MarcomApproval.unasked(task);
   openAdd(who);
   document.getElementById('modal-title').textContent='Duplicate Task';
   document.getElementById('m-topic').value=(task.topic||task.title||'')+' (copy)';
@@ -15308,6 +15311,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/waiting.js"></script>
 <script src="assets/checklist.js"></script>
 <script src="assets/ready-lists.js"></script>
+<script src="assets/approval.js"></script>
 <script>
 /* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
 MarcomMotion.swipe(document,{

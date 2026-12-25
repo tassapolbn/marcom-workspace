@@ -4776,7 +4776,7 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
 **What it is for:** one press to ask, one press to answer, and the revision count
 moves by itself.
 
-- [ ] **137. What an approval is** (nothing to see yet)
+- [x] **137. What an approval is** (nothing to see yet)
   - Files: new `assets/approval.js`, `index.html` (`statusToDz`, `dzToStatus`,
     the status menus), new `tests/ui-step137.test.mjs`.
   - Change: one function for each move. **Ask:** the card waits for Boss or for
@@ -4788,6 +4788,17 @@ moves by itself.
     waits for an approval; today it would turn it into Waiting for Brief.
   - Test: every move from every status; a card finished or canceled while an
     approval is open; a card without design stages (O, Eye).
+  - As built: a card asks as long as it waits for the person who was asked.
+    Every move reads the card again at the moment it is saved, so an answer
+    counts once; whoever comes second is told, and nothing is overwritten. Every
+    move has Undo for six seconds, as long as nobody has gone on with the card.
+    A question that is taken back does not use up a round, and the card is again
+    what it was before. The status menus, dragging and the form keep to the same
+    rules: a tick leaves the question, Boss may answer with the stage menu as
+    before, any other change of status ends it. An answer that comes while the
+    form is open is not lost by saving the form. A copy of a card that asks
+    starts from the card before the question. Boss can ask the Director too, but
+    nobody can answer for somebody else.
 - [ ] **138. In the app**
   - Files: `index.html` (the card, the form, Today, the bell, the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step138.test.mjs`.

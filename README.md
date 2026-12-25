@@ -319,6 +319,7 @@ menu and the server validation both read that one list.
 | `waiting.js` | Who a card waits for, the reminder, "Waiting for you" (section 9a) |
 | `checklist.js` | The steps of a card, on the card and in the form (section 9a) |
 | `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
+| `approval.js` | Asking Boss or the Director for approval, and the answer (section 9a) |
 
 Each helper has a matching `tests/ui-*.test.mjs` file.
 
@@ -362,6 +363,7 @@ Google Sheet and the Director's board stay as they are.
 |---|---|
 | Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
 | The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
+| An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40) |
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 

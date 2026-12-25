@@ -379,7 +379,7 @@
   el('modal-body').addEventListener('change', formSync);
   el('m-wait').addEventListener('input', mark);
 
-  root.MarcomWait = {begin:begin, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
+  root.MarcomWait = {nameOf:nameOf, begin:begin, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
     heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
     used:used, copy:copy, share:share, remindClose:remindClose, forYou:forYou, dayHTML:dayHTML, go:go, more:more};
 })(window);
