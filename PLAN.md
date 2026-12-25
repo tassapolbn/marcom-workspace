@@ -4371,13 +4371,40 @@ no sideways scroll from 320px up; all earlier tests stay green.
     tab and ticking a task cost the same as before: a hidden tab's events are
     drawn in a quiet moment.
 
-- [ ] **128. The small moments**
+- [x] **128. The small moments**
   - Files: `index.html`, `assets/ui-motion.js`, `assets/workspace-ui.css`, new
     `tests/ui-step128.test.mjs`.
   - Change: dark mode opens as a circle from its button; loading shows the
     shapes of the cards to come; empty lists say something useful; the bell
     moves only when something is new.
   - Test: slow connection, an empty board, reduced motion.
+  - Done (25 Dec, by Claude): the other theme opens as a circle out of what was
+    pressed (menu or search box). While the data is on its way every place shows
+    the shapes of what is coming, and no number or sentence is shown before it is
+    known; what arrives fades in once in the place of its shapes. The bell swings
+    once, and only for something new since the last look, also since the last
+    visit; its open list follows changes and says "and n more".
+  - Empty places help: a board, links, notes, requests, templates and widgets say
+    what belongs there, with one button; a filter with nothing in it says so with
+    "Show all tasks"; an empty day of the week ahead leads to the next day with
+    work; Today names the next task when all is clear.
+  - A list that cannot be loaded says so, with "Try again", instead of loading for
+    ever or calling itself empty. If only a part is missing, the board, Today and
+    the number beside the name ("?") say that too. The small light in the header
+    and the menu is grey while connecting, green when all is there, red as long
+    as any list is missing.
+  - Old faults mended: windows that save a whole list (announcements, templates,
+    names, links, brand library, petty cash) wait for their data first, so an
+    early save cannot replace older entries; what people type is always shown as
+    plain text; the marks of the little calendar, the plus signs of the sidebar
+    and the Asset Library's "4 links" were wrong or could not be seen; the Notes
+    button and the events' heading fit on an iPhone; Boss's name is a little
+    deeper when no personal colour is picked (it was 3.98 to 1).
+  - Checked: 1,105 tests (36 new; 116 deliberate mistakes, every one caught);
+    1,266 checks in a browser on computer, tablet and phone in both themes, with
+    a slow connection, an empty database, refused lists and less motion; contrast
+    of all pages, also while loading, empty and refused. The app opens as fast as
+    before this step.
 
 - [ ] **129. Final check**
   - Files: `PLAN.md`, tests.

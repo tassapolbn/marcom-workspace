@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {loading} from './loading.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -38,7 +39,7 @@ function day(tasks,own=false){
     tasksOf:()=>tasks,tdy:()=> '2026-11-16',tmr:()=> '2026-11-17',
     evs:()=>[],esc:String,nm:()=> 'Dew',isOwn:()=>own,fdt:String,roleFocus:()=>null});
   helpers(c);
-  vm.runInContext(source('  function myDayTasks(','  function renderMyDay('),c);
+  vm.runInContext(loading+source('  function myDayTasks(','  function renderMyDay('),c);
   return c.myDayHTML('dew');
 }
 test('Today omits an empty new chip and preserves all existing chips and rows',()=>{
@@ -78,7 +79,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
     taskRef(){assert.fail('revealing must never mark a task seen');},
     window:{__cur:own?{workspace:'dew'}:{role:'admin'},matchMedia:()=>({matches:reduced})},
     SC:Object.fromEntries(statuses.map(s=>[s,{l:s,i:'ti-circle'}])),scColors:()=>[],
-    tcMomentGoOn(){},tcLingerFrom:t=>t.linger||'',tcLingerRec:()=>null,isSoon:()=>false,loadedOf:()=>true,
+    tcMomentGoOn(){},tcLingerFrom:t=>t.linger||'',tcLingerRec:()=>null,isSoon:()=>false,
     filterOf:w=>filters[w],setFilterVar(w,f){filters[w]=f;filterCalls.push([w,f]);},
     renderMember(w){c.renderList(c.tasksOf(w),w,w+'-list',null,filters[w]);}});
   function node(tagName='DIV'){
@@ -88,7 +89,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
       focus(opts){assert.equal(opts.preventScroll,true);focuses.push(this);c.document.activeElement=this;},
       scrollIntoView(opts){scrolls.push({node:this,opts:plain(opts)});},appendChild(el){this.children.push(el);}};
   }
-  for(const f of ['all','pending','done']){pills[f]=node('BUTTON');pills[f].classList.add(f===filter?'act-accent':'inactive');}
+  for(const f of ['all','pending','done']){pills[f]=node('BUTTON');pills[f].parentNode={scrollWidth:300,clientWidth:300};pills[f].classList.add(f===filter?'act-accent':'inactive');}
   for(const name of ['tasks','events']){tabs[name]=node('BUTTON');if(name===sub)tabs[name].classList.add('act');}
   const panel=node();elements['dew-sub-tasks']=panel;elements['dew-sub-events']=node();
   const input=node('INPUT'),clear=node('BUTTON');input.parentNode={querySelector:()=>clear};
@@ -114,7 +115,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
     querySelector(sel){return sel.includes('.st-tasks')?tabs.tasks:sel.includes('[data-f="all"]')?pills.all:null;},
     querySelectorAll(sel){return sel.includes('.sub-panel')?[elements['dew-sub-tasks'],elements['dew-sub-events']]:sel.includes('.sub-tab')?Object.values(tabs):Object.values(pills);}};
   helpers(c);
-  vm.runInContext(source('function motionBehavior(','\n')
+  vm.runInContext(loading+source('function motionBehavior(','\n')
     +source('function switchSub(','// DATES')
     +source('function setFilter(','const SC=')
     +source('function dueSortValue(','function taskOrder(')

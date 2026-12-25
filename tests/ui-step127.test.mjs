@@ -108,10 +108,10 @@ test('eight events, and the rest behind a button; each list opens by itself and 
 
 test('with only past events the hub says so, and they are open to look at; past ones are all shown, the latest first', () => {
   const h = eventPage({ events: Array.from({ length: 10 }, (_, i) => ({ id: 'p' + i, name: 'Past ' + i, day: -20 + i })) });
-  assert.match(h.text(h.all('.ev-empty')[0]), /^No event ahead\./); assert.equal(h.text(h.all('.ev-past-toggle')[0]), 'Past events (10)');
+  assert.match(h.text(h.all('.ev-empty')[0]), /^No event ahead/); assert.equal(h.text(h.all('.ev-past-toggle')[0]), 'Past events (10)');
   assert.deepEqual(h.all('.ev-chip').map(el => el.dataset.ev), ['p9', 'p8', 'p7', 'p6', 'p5', 'p4', 'p3', 'p2', 'p1', 'p0']); assert.ok(!h.hub('boss').querySelector('.ev-more'));
   assert.ok(h.document.getElementById('ov-cd-card').hidden, 'and the Overview has no row of events');
-  assert.match(h.text(eventPage().all('.ev-empty')[0]), /^No events yet\./);
+  assert.match(h.text(eventPage().all('.ev-empty')[0]), /^No events yet/);
 });
 
 test('a row pushed along stays where it is when it is drawn again; the row of past events is another one', () => {

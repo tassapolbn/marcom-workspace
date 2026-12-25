@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { loading } from './loading.mjs';
 import { miniDom } from './mini-dom.mjs';
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -43,11 +44,11 @@ function page({ phone = false, top = 100, reduced = false, cover = '', tab = 'ta
     scrollBy({ top, behavior }) { scrolled.push([top, behavior]); at.top -= top; at.side -= top; },
     SC: Object.fromEntries(statuses.map(s => [s, { l: s, i: 'ti-circle' }])), scColors: () => ['#fff', '#000'],
     tcLingerFrom: t => t.linger || '', tcLingerRec: t => t.linger ? { h: 88 } : null, isAutoArchived: () => false, isSoon: () => false,
-    dueSortValue: t => t.due, loadedOf: () => true, skeletonHTML: () => '<p>Loading</p>', kbSearchSync() {}, kbSearchNote() {}, tcMomentGoOn() {},
+    dueSortValue: t => t.due, skeletonHTML: () => '<p>Loading</p>', kbSearchSync() {}, kbSearchNote() {}, tcMomentGoOn() {},
     taskCardHTML: t => '<div class="task-card tc-' + t.status + '" draggable="true" data-id="' + t.id + '"><b>' + t.name.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b><select>'
       + statuses.map(s => '<option' + (s === t.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>' });
   c.window = c;
-  vm.runInContext(motion + between('const KB_STATUS_ORDER=', 'function taskCardClick(') + between('function kbFilterPass(', 'const DONE_ARCHIVE_DAYS=')
+  vm.runInContext(loading + motion + between('const KB_STATUS_ORDER=', 'function taskCardClick(') + between('function kbFilterPass(', 'const DONE_ARCHIVE_DAYS=')
     + between('function kanbanHTML(', '/* The board is rebuilt') + between('var __boardArgs=', 'function isUrl('), c);
   const tasks = [];
   const h = { c, dom, document, list, at, tasks, timers, scrolled, filter: 'all',

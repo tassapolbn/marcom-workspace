@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {loading} from './loading.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -113,9 +114,9 @@ function live(){
   }
   Object.assign(c,{window:{},document:{activeElement:null,getElementById:id=>elements[id]||null,createElement:tag=>element(tag.toUpperCase())},
     setTimeout(fn,delay){const id=++next;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),
-    loadedOf:()=>true,skeletonHTML:()=>'<div>Loading</div>',
+    skeletonHTML:()=>'<div>Loading</div>',
     renderMember(who){renders.push(who);c.renderList(tasks[who],who,who+'-list',who+'-empty','all');}});
-  vm.runInContext(source('var __boardArgs=','function isUrl('),c);
+  vm.runInContext(loading+source('var __boardArgs=','function isUrl('),c);
   const flush=()=>{for(const [id,timer] of [...timers]){timers.delete(id);timer.fn();}};
   return {c,tasks,timers,renders,elements,flush};
 }

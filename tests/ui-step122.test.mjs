@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { loading } from './loading.mjs';
 import { miniDom } from './mini-dom.mjs';
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -34,7 +35,7 @@ function page({ reduced = false, open = 'boss', events = false } = {}) {
     SC: Object.fromEntries(Object.entries(statuses).map(([key, l]) => [key, { l, i: 'ti-circle' }])), scColors: () => ['#fff', '#000'],
     tasksOf: w => tasks[w], taskRef: () => ({ doc: id => ({ update(change) { h.said.push('saved'); writes.push([id, plain(change)]); return h.refuse ? Promise.reject(new Error('no')) : Promise.resolve(); } }) }),
     stampEdit: () => ({}), dbSaveFailed(error, what) { errors.push('not saved: ' + what); }, uiToast(text, options) { toasts.push({ text, ...options }); }, todayStr: () => '2026-12-25',
-    daysUntil: day => (Date.parse(day) - Date.parse('2026-12-25')) / 864e5, fmtDate: day => 'on ' + day, fmtDue: () => 'soon', loadedOf: () => true, skeletonHTML: () => '',
+    daysUntil: day => (Date.parse(day) - Date.parse('2026-12-25')) / 864e5, fmtDate: day => 'on ' + day, fmtDue: () => 'soon', skeletonHTML: () => '',
     dueSortValue: t => t.dueDate, isAutoArchived: () => false, eventsOf: () => [], evOkClr: () => false, isEventTask: () => false, taskAssignees: () => [], memberName: w => w, esc: x => x, nmW: w => w,
     escHtml: text => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), safeUrl: url => url, isUrl: () => false,
     /* In the app the pages of the events follow every board a moment later (drawEventsSoon, step 127). */
@@ -42,7 +43,7 @@ function page({ reduced = false, open = 'boss', events = false } = {}) {
     WS: ['boss', 'dew'], ST: { boss: { open: true, tab: 'tasks' }, dew: { open: false } }, updateGtHint() {},
     renderPanel(w) { document.getElementById(w + '-sub-events').innerHTML = c.sharedKanbanHTML(h.event(), w); } });
   c.window = c;
-  vm.runInContext(motion + between('function myBoardKey(', 'function refOf(') + between('function isSoon(', '\n}') + '\n}\n' + between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS=')
+  vm.runInContext(loading + motion + between('function myBoardKey(', 'function refOf(') + between('function isSoon(', '\n}') + '\n}\n' + between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS=')
     + between('function evLabelHTML(', '/* The board is rebuilt') + between('var __boardArgs=', 'function isUrl(') + between('function oCardExtra(', 'function dewCardExtra(') + between('function dewCardExtra(', '\n}') + '\n}\n'
     + between('  function sharedKanbanHTML(', '  window.evwsColDrop=') + between('  var FIELD=', '  /* Step 121: the cards of an event')
     + 'var EWS_GLIDE=Object.assign({},BOARD_GLIDE,' + between('  var EWS_GLIDE=', '  });').split('BOARD_GLIDE,')[1] + '  });', c);

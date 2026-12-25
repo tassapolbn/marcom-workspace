@@ -56,7 +56,7 @@ test('switching a Resources tab shows exactly one panel and remembers it',()=>{
 function announcements(items){
   const list={innerHTML:''},card={on:new Set(),classList:{toggle(n,on){on?card.on.add(n):card.on.delete(n);},remove(n){card.on.delete(n);}}};
   const context=vm.createContext({fmtDate:String,window:{},document:{getElementById:id=>id==='ov-ann-list'?list:id==='ov-ann-card'?card:null},
-    annItems:items,buildAuthorOptions(){},esc:s=>String(s)});
+    annItems:items,answers:{announcements:true},buildAuthorOptions(){},esc:s=>String(s)});
   vm.runInContext(slice('  var ovAnnAll=false;','  function saveAnn(items){')+'\nthis.renderAnnouncements=renderAnnouncements;',context);
   context.renderAnnouncements();
   return {list,card,toggle:()=>context.window.ovAnnShowAll()};

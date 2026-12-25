@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { loading } from './loading.mjs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -50,7 +51,7 @@ function fixture() {
     accBtn: () => 'btn-primary',
   });
   context.window = context;
-  vm.runInContext(extract('function eventsOf(', 'function eventsLoadedOf('), context);
+  vm.runInContext(loading + extract('function eventsOf(', 'function eventsLoadedOf('), context);
   vm.runInContext(dates, context);
   /* Text in an event's colour (step 46); colours stay ignored here, since evOkClr is stubbed. */
   vm.runInContext(extract('function evInk(', 'const EV_TEXT_COLORS'), context);

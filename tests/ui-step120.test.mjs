@@ -91,7 +91,7 @@ test('a new theme, side column or width drops the kept drawings; a new height do
   assert.equal(p.kept().length, 4);
   p.on.window.resize(); assert.equal(p.kept().length, 4, 'the address bar of a phone changes the height only');
   p.window.innerWidth = 1180; p.on.window.resize(); assert.deepEqual(p.kept(), []); assert.equal(p.waiting().length, 1, 'and they are made ready again');
-  assert.match(between('function toggleDark(){', '\n}'), /tabsStale\(\);/);
+  assert.match(between('function toggleDark(from){', '\n}'), /tabsStale\(\);/);
   assert.match(between('  function applyCollapsed(v){', '\n  }'), /tabsStale\(\);/);
 });
 

@@ -71,13 +71,13 @@ test('when the pressed day has gone by, the page is back on today', () => {
 
 test('a clear day says so in words', () => {
   const h = overview();
-  const says = () => h.text(h.one('.ov-empty-sm'));
-  assert.equal(says(), 'No open tasks.');
+  const says = () => [h.one('.ov-empty-sm').children.find(el => el.matches('.ov-next')), h.one('.ov-empty-sm')].map((el, i, both) => el ? h.text(el).slice(0, i && both[0] ? -h.text(both[0]).length : undefined) : '').reverse();
+  assert.deepEqual(says(), ['No open tasks.', 'Add a task']);
   h.set('boss', [{ due: 1 }]).draw(); assert.equal(h.open(), 2);
-  h.press(h.day(0)); assert.equal(says(), 'Nothing is late.');
-  h.press(h.day(1)); assert.equal(says(), 'Nothing is due today.');
-  h.press(h.day(7)); assert.equal(says(), 'Nothing is due on Thursday.');
-  h.set('boss', []).draw(); all(h); assert.equal(says(), 'No open tasks.', 'the full list of nothing as well');
+  h.press(h.day(0)); assert.deepEqual(says(), ['Nothing is late.', 'Next: tomorrow, 1 task']);
+  h.press(h.day(1)); assert.deepEqual(says(), ['Nothing is due today.', 'Next: tomorrow, 1 task']);
+  h.press(h.day(7)); assert.deepEqual(says(), ['Nothing is due on Thursday.', '']);
+  h.set('boss', []).draw(); all(h); assert.deepEqual(says(), ['No open tasks.', 'Add a task'], 'the full list of nothing as well');
 });
 
 test('a day shows four tasks, or three and a button for the rest; the keyboard goes on at the fourth', () => {

@@ -1,4 +1,4 @@
-/* Shared folding and gliding motion, rolling counts, a finished job's moment, dialogs that open out of a card, a card in the hand, a card swiped aside, and keyboard-friendly dropdown behavior. */
+/* Shared folding and gliding motion, rolling counts, a finished job's moment, dialogs that open out of a card, a card in the hand, a card swiped aside, a new look that opens as a circle, a bell that swings, and keyboard-friendly dropdown behavior. */
 (function(root){
   'use strict';
   var running = new WeakMap();
@@ -84,7 +84,7 @@
   }
   function shift(x, y, size){return 'translate('+x+'px,'+y+'px)'+(size ? ' scale('+size+')' : '');}
   function pieces(box, selector){
-    return !box || !selector ? [] : Array.prototype.filter.call(box.querySelectorAll(selector), function(el){return !el.closest('.m-leaving');});
+    return !box || !selector ? [] : Array.prototype.filter.call(box.querySelectorAll(selector), function(el){return !el.closest('.m-leaving,.gh-box');});
   }
   /* A picture of a piece in its old surroundings (shell). Without its id, so nobody takes it for the
      real one. */
@@ -113,6 +113,7 @@
     if(still(box))return change();
     var height = root.innerHeight, top = box.getBoundingClientRect().top;
     if(top > height)return change();
+    var waited = box.querySelector('.gh-box'); /* what takes the place of its shapes comes as one, see below */
     var before = new Map(), counts = new Map(), filled = new Map(), leaving = [], start = [], fresh = 0;
     var held = hand && hand.put && box.contains(hand.piece) ? hand : null;
     function there(r){return r.width || r.height;}
@@ -185,7 +186,7 @@
       }
       before.delete(piece.key);
       if(was)travel(piece.el, was, piece.r, other);
-      else if(seen(piece.r))start.push(function(){
+      else if(!waited && seen(piece.r))start.push(function(){
         play(piece.el, {opacity:0, transform:shift(0, 10, .97)},
           {duration:timing.duration, easing:timing.easing, delay:Math.min(fresh++, 7)*24, fill:'backwards'});
       });
@@ -535,5 +536,58 @@
     }
     return {open:open, close:close, toggle:function(){if(isOpen())close();else open();}, isOpen:isOpen};
   }
-  root.MarcomMotion = {reduced:reduced, toggle:toggle, glide:glide, count:count, finish:finish, carry:carry, carried:carried, letGo:letGo, swipe:swipe, grow:grow, rise:rise, menu:menu};
+
+  /* Step 128: the whole page changes its look at once, and the new look opens as a circle out of what
+     was pressed, like an iris in a film. The browser keeps a picture of the page as it was and lays the
+     new one over it. Where it cannot do that, or with less motion, the page simply changes. */
+  var opening = {duration:600, easing:'cubic-bezier(.4,0,1,1)', pseudoElement:'::view-transition-new(root)'}; /* --m-fill, --m-leave: the edge leaves the screen */
+  function iris(change, from){
+    var doc = root.document, page = doc.documentElement, w = root.innerWidth, h = root.innerHeight;
+    if(reduced() || typeof doc.startViewTransition !== 'function'){change();return;}
+    var r = from ? from.getBoundingClientRect() : {width:0};
+    var x = r.width ? r.left + r.width/2 : w/2, y = r.width ? r.top + r.height/2 : 0;
+    /* A little more than to the farthest corner: on a phone the picture goes on behind the address bar. */
+    var all = 1.1*Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+    function circle(size){return 'circle('+size+'px at '+x+'px '+y+'px)';}
+    doc.startViewTransition(function(){
+      /* A colour that fades would still be fading inside the circle, so none does. */
+      page.classList.add('m-iris');
+      change();
+      page.getBoundingClientRect();
+      page.classList.remove('m-iris');
+    }).ready.then(function(){page.animate({clipPath:[circle(0), circle(all)]}, opening);}, function(){});
+  }
+
+  /* Step 128: what has come takes the place of its shapes (ghosts in index.html) and fades in once,
+     whoever draws it. What stood beside them and is still the same stays still. Asking the browser
+     whether a list can be seen makes it work out the whole page, and at the start twenty lists come one
+     after the other: so they are asked together, just before the next picture. */
+  var came = new Map();
+  function arrived(change){
+    var gone = Array.prototype.slice.call(change.removedNodes), list = came.get(change.target);
+    if(!list && !gone.some(function(node){return node.classList && node.classList.contains('gh-box');}))return;
+    if(!came.size)root.requestAnimationFrame(show);
+    if(!list)came.set(change.target, list = {stood:gone.map(function(node){return node.outerHTML;}), fresh:[]});
+    change.addedNodes.forEach(function(node){list.fresh.push(node);});
+  }
+  function show(){
+    var seen = [];
+    came.forEach(function(list, box){if(!still(box))seen.push(list);});
+    came.clear();
+    seen.forEach(function(list){
+      list.fresh.forEach(function(node){
+        if(node.animate && node.isConnected && list.stood.indexOf(node.outerHTML) < 0)node.animate([{opacity:0, offset:0}], timing);
+      });
+    });
+  }
+  if(typeof root.MutationObserver === 'function')new root.MutationObserver(function(changes){changes.forEach(arrived);})
+    .observe(root.document.body, {childList:true, subtree:true});
+
+  /* Step 128: a bell swings once. Says whether anybody could see it. */
+  function swing(bell){
+    if(still(bell))return false;
+    bell.firstElementChild.animate({transform:[0, 17, -14, 9, -5, 2, 0].map(function(lean){return 'rotate('+lean+'deg)';}), easing:'ease-in-out'}, filling.duration);
+    return true;
+  }
+  root.MarcomMotion = {reduced:reduced, toggle:toggle, glide:glide, count:count, finish:finish, carry:carry, carried:carried, letGo:letGo, swipe:swipe, grow:grow, rise:rise, menu:menu, iris:iris, swing:swing};
 })(window);

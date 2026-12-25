@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { loading } from './loading.mjs';
 import { miniDom } from './mini-dom.mjs';
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -53,13 +54,13 @@ function page({ phone = false, reduced = false, mouse = !phone, high = 90, image
     requestAnimationFrame(fn) { frames.set(++last, fn); return last; }, cancelAnimationFrame(id) { frames.delete(id); },
     setTimeout(fn, ms) { timers.set(++last, { fn, at: clock + ms }); return last; }, clearTimeout(id) { timers.delete(id); },
     SC: Object.fromEntries(statuses.map(s => [s, { l: s.toUpperCase(), i: 'ti-' + s }])), scColors: s => ['bg-' + s, 'ink-' + s],
-    tcLingerFrom: () => '', tcLingerRec: () => null, isAutoArchived: () => false, isSoon: () => false, dueSortValue: t => t.due, loadedOf: () => true,
+    tcLingerFrom: () => '', tcLingerRec: () => null, isAutoArchived: () => false, isSoon: () => false, dueSortValue: t => t.due,
     skeletonHTML: () => '', kbSearchSync() {}, kbSearchNote() {}, tcMomentGoOn() {}, tasksOf: () => tasks,
     tcMoment: (id, done) => h.said.push(['moment', id, done]), setTaskStatus: (who, id, status) => h.said.push(['status', id, status]),
     taskCardHTML: t => '<div class="task-card tc-' + t.status + '" draggable="true" data-id="' + t.id + '"><div class="task-head"><button class="task-check"></button><div class="task-topic">Task &lt;' + t.id + '&gt;</div></div><input><select class="tc-quick-sel">'
       + statuses.map(s => '<option' + (s === t.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>' });
   c.window = c;
-  vm.runInContext(motion + between('const KB_STATUS_ORDER=', 'window.__tcOpen={};') + between('function kbFilterPass(', 'const DONE_ARCHIVE_DAYS=')
+  vm.runInContext(loading + motion + between('const KB_STATUS_ORDER=', 'window.__tcOpen={};') + between('function kbFilterPass(', 'const DONE_ARCHIVE_DAYS=')
     + between('function kanbanHTML(', '/* The board is rebuilt') + between('var __boardArgs=', 'function isUrl(') + between('/* Step 124: on a phone a swipe over a card', '</script>'), c);
   const h = { c, document, list, frames, timers, listeners, view, said: [],
     put(id, status, due) { tasks.push({ id, status, due }); return h; },

@@ -567,7 +567,7 @@ body .tab-panel .two-col>.side-col>.widget[hidden]{display:none!important;}
 /* Step 21: light mode readability */
 
 html:not(.dark) .kb-col .kb-col-count{background:#fff!important;}
-html:not(.dark) #panel-boss :is(#boss-headname,.member-name,.member-role,.member-role i,.mh-greet){color:#366a9c!important;}
+html:not(.dark) #panel-boss :is(#boss-headname,.member-name,.member-role,.member-role i,.mh-greet){color:#2d5f8e!important;}
 html:not(.dark) #panel-dew :is(#dew-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title){color:#a25816!important;}
 html:not(.dark) #panel-o :is(#o-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title){color:#b73d0b!important;}
 html:not(.dark) button[onclick^="confirmReset"]{color:#be123c!important;}
@@ -2641,4 +2641,69 @@ html.dark .tl{--goal-mix:55%;}
 @media(prefers-reduced-motion:no-preference){
   .tl-enter .tl-bar{animation:tl-grow var(--m-fill) var(--m-enter) backwards;}
   .tl-enter .tl-dot{animation:tl-pop var(--m-large) var(--m-spring) var(--m-move) backwards;}
+}
+
+/* Step 128: the small moments. The other theme opens as a circle out of what was pressed (iris in
+   ui-motion.js): the browser's own cross-fade is off, and so are the fades of single colours. */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal;}
+.m-iris,.m-iris *,.m-iris ::before,.m-iris ::after{transition:none!important;}
+
+/* What is on its way shows its shapes, in the size of the real things and in their real boxes. They wait
+   a moment first, so a quick answer never makes them flash, and then they breathe together. */
+.gh,:is(.pc-bal-num,.lieu-hero-num,.sick-num,.member-head .mh-stat b,.ov-wd b,.rc-n):empty::before,.widget-sum.gh-box::before{
+  content:'';display:inline-block;height:.72em;width:3.4em;max-width:100%;border-radius:6px;background:color-mix(in srgb,var(--muted) 24%,transparent);vertical-align:middle;}
+:is(.member-head .mh-stat b,.ov-wd b,.rc-n):empty::before{width:.9em;}
+.gh-box{pointer-events:none;}
+.gh-box,:is(.pc-bal-num,.lieu-hero-num,.sick-num,.member-head .mh-stat b,.ov-wd b,.rc-n):empty{
+  animation:gh-in var(--m-small) linear var(--m-small) backwards,gh-breathe 1.2s ease-in-out var(--m-large) infinite alternate;}
+/* The headings of a board are true already: only its cards breathe. */
+.kanban-board.gh-box{animation:gh-in var(--m-small) linear var(--m-small) backwards;}
+.kanban-board.gh-box .task-card{animation:gh-breathe 1.2s ease-in-out var(--m-large) infinite alternate;}
+@keyframes gh-in{from{opacity:0;}}
+@keyframes gh-breathe{to{opacity:.55;}}
+@media(prefers-reduced-motion:reduce){
+  .gh-box,.kanban-board.gh-box .task-card,:is(.pc-bal-num,.lieu-hero-num,.sick-num,.member-head .mh-stat b,.ov-wd b,.rc-n):empty{animation:none;}
+}
+.gh-box .task-head{margin-bottom:4px;}
+.gh-box .task-head>.gh{flex:none;}
+.gh-box :is(.task-head,.ov-det,.ov-dl-owners)>.gh{border-radius:50%;}
+.gh-box .ov-det>.gh{flex:none;margin-top:6px;}
+.myday-chips .gh,.gh-box .task-meta+.task-meta .gh{border-radius:99px;}
+.gh-box .task-head>span{flex:1;font-size:15px;line-height:1.4;}
+.gh-box .task-meta{font-size:13px;line-height:20px;}
+.gh-box .task-meta+.task-meta{margin-top:8px;}
+.gh-box .ev-chip{background:color-mix(in srgb,var(--muted) 13%,var(--surface))!important;}
+.gh-box .rq-ic,.ov-wd-marks .gh{background:color-mix(in srgb,var(--muted) 24%,transparent);}
+.widget.collapsed>.widget-head>.widget-sum.gh-box{display:block;}
+.evc-count:empty{display:none;}
+#evb-done-count:not(:empty)::before{content:'(';}
+#evb-done-count:not(:empty)::after{content:')';}
+/* A list that was refused says so. */
+.gh-no{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:14px 2px;color:var(--muted);font-size:14px;}
+.gh-no i{font-size:20px;}
+:is(.links-grid,.notes-grid)>:is(.gh-box,.gh-no,.empty-state){grid-column:1/-1;}
+
+/* An empty list says what it is for. */
+.empty-state,.ev-empty{padding:30px 18px;color:var(--muted);text-align:center;}
+:is(.empty-state,.ev-empty)>i{display:block;margin-bottom:10px;font-size:32px;opacity:.5;}
+:is(.empty-state,.ev-empty)>b{display:block;color:var(--text);font-size:16px;}
+:is(.empty-state,.ev-empty)>p{max-width:46ch;margin:4px auto 0;font-size:14px;line-height:1.5;text-wrap:balance;}
+:is(.empty-state,.ev-empty)>.btn{margin-top:14px;}
+
+/* The bell hangs from its top. Its list keeps the page's own margin on a phone. */
+#uxp-bell>i{transform-origin:50% 8%;}
+#uxp-bell-panel .gh-no{padding:14px 16px;}
+.gh-box .uxp-nt>span{flex:1;}
+@media(max-width:640px){#uxp-bell-panel{right:12px;left:12px;max-width:none;}}
+.uxp-nt-more{padding:2px 16px 8px 41px;color:var(--muted);font-size:12.5px;}
+/* After a day with nothing in it, the way to the next one that has something. */
+.ov-next{padding:9px 6px;border:0;background:none;color:var(--link-ink,var(--navy-ink));font:inherit;font-weight:700;cursor:pointer;}
+.ov-next:hover{text-decoration:underline;text-underline-offset:3px;}
+#ov-deadlines .ov-empty-sm{flex-wrap:wrap;gap:0 8px;}
+/* The heading of the events on a phone: name and number stand beside the button, who shares them under it. */
+@media(max-width:600px){
+  .evc-title{flex:1 1 174px;flex-wrap:wrap;gap:0 8px;white-space:nowrap;}
+  .evc-title>.ti{display:none;}
+  .evc-shared{flex:1 0 100%;padding:0;background:none;color:var(--muted);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;}
+  .evc-shared i{color:inherit;}
 }

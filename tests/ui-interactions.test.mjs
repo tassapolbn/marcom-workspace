@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { loading } from './loading.mjs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const keyHandler = source.match(/function __uiKeys\(e\)\{[\s\S]*?(?=\r?\nfunction uiConfirm\()/)?.[0];
@@ -74,7 +75,7 @@ const boardScript = source.match(/var __boardArgs=\{\}, __boardTimer=\{\};[\s\S]
 assert.ok(boardScript, 'The board renderer must exist');
 
 function board() {
-  const state = { loaded: true, dragging: false, writes: 0, html: '', timers: [] };
+  const state = { dragging: false, writes: 0, html: '', timers: [] };
   const empty = { style: {} };
   const list = {
     querySelectorAll: () => [],
@@ -89,13 +90,13 @@ function board() {
   };
   const context = vm.createContext({
     document, window: {},
-    loadedOf: () => state.loaded, tcMomentGoOn() {},
+    answers: { 'boss tasks': true, shared: true }, tcMomentGoOn() {},
     skeletonHTML: () => '<div>Loading</div>',
     kanbanHTML: (tasks, who, filter) => JSON.stringify({ tasks, who, filter }),
     setTimeout: (fn, delay) => state.timers.push({ fn, delay }),
   });
   const searchScript = source.slice(source.indexOf('/* Step 111: board searches'),source.indexOf('/* Step 110: each person'));
-  vm.runInContext(searchScript + boardScript, context);
+  vm.runInContext(loading + searchScript + boardScript, context);
   context.__boardArgs.board = { tasks: [{ id: 'task-1', status: 'pending' }], who: 'boss', emptyId: 'empty', filter: 'all' };
   return { context, document, list, empty, state, draw: () => context.drawBoard('board') };
 }
@@ -113,11 +114,12 @@ test('An identical board snapshot preserves existing DOM; a changed task replace
 
 test('Board rendering caches loading and empty states without hiding state transitions', () => {
   const { context, state, empty, draw } = board();
-  state.loaded = false;
+  delete context.answers.shared;
   draw();
   draw();
   assert.equal(state.writes, 1);
-  state.loaded = true;
+  assert.equal(state.html, '<div>Loading</div>');
+  context.answers.shared = true;
   context.__boardArgs.board.tasks = [];
   draw();
   draw();

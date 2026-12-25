@@ -50,7 +50,8 @@ const pairs = [
   ['.btn-teal', '#ffffff', '#003057'],
   // The person tabs' buttons left their person colour for navy in step 49.
   // The Director request's count badge went in step 65: one quote and one action.
-  ['#panel-boss :is(', '#366a9c', '#e9f2f9'],
+  // Without a picked colour the header's light is a wash of navy, the darkest of the four (step 128).
+  ['#panel-boss :is(', '#2d5f8e', '#d1d9e1'],
   ['#panel-dew :is(', '#a25816', '#fbefe4'],
   ['#panel-o :is(', '#b73d0b', '#f8e8e2'],
   ['confirmReset', '#be123c', '#fde6ea'],

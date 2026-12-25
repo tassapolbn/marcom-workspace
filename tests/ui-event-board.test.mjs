@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {loading} from './loading.mjs';
 
 const source = readFileSync(new URL('../assets/event-board.js', import.meta.url), 'utf8');
 const context = vm.createContext({window: {}});
@@ -133,7 +134,7 @@ function boardFixture(saved = {}, blockedStorage = false) {
     BOARD_GLIDE: {}, boardStatusOf: () => '',
   });
   c.window = c;
-  vm.runInContext(source + renderScript + putText + eventScript, c);
+  vm.runInContext(loading + source + renderScript + putText + eventScript, c);
   return {c, nodes, body, filter, checkbox, card, saved, motions, glides, node,
     flush() { while (timers.length) timers.shift()(); }};
 }
@@ -292,7 +293,7 @@ test('Coming up tries the event group and falls back to the person only without 
   c.window = c;
   const tiles=page.slice(page.indexOf('function evDays('),page.indexOf('function evShowAll('));
   const colours=page.slice(page.indexOf('function evOkClr('),page.indexOf('const EV_TEXT_COLORS'));
-  vm.runInContext('var evAllOpen={};'+colours+tiles+countdown+';renderCountdown();', c);
+  vm.runInContext(loading+'var evAllOpen={};'+colours+tiles+countdown+';renderCountdown();', c);
   assert.match(el.innerHTML,/class="ev-grid" data-keep="ov"/);
   assert.match(el.innerHTML,/class="ev-chip ev-chip-filled"/);
   const handler = decode(el.innerHTML.match(/onclick="([^"]+)"/)[1]);

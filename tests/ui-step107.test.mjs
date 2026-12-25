@@ -207,7 +207,8 @@ test('the existing team listener copies valid menu settings and preserves member
   m.context.applyMemberNames=()=>applied++;
   m.context.syncErr=assert.fail;
   const listener=source("  teamRef=db.collection('dept_settings').doc('team');",'  assetsRef=db.collection');
-  assert.equal((listener.match(/\.onSnapshot\(/g)||[]).length,1);
+  assert.equal((listener.match(/\blisten\('team',teamRef,/g)||[]).length,1);
+  m.context.listen=(list,query,keep,draw)=>query.onSnapshot(s=>{keep(s);draw();});
   vm.runInContext(listener,m.context);
   snapshot({exists:true,data:()=>({names:{dew:'New name'},menuWeek:{week:2,monday:'2026-11-02'}})});
   assert.equal(m.elements['menu-week'].value,3);

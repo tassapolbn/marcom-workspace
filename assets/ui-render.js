@@ -7,7 +7,11 @@
      stays on its button, known by what it does (step 127). */
   function setHTML(element, html, glide){
     if(!element || rendered.get(element) === html)return false;
-    function rows(run){if(element.querySelectorAll)Array.prototype.forEach.call(element.querySelectorAll('[data-keep]'), run);}
+    /* Not the shapes of what is to come (step 128): nobody has pushed them along, and asking where a row
+       stands makes the browser work out the whole page. */
+    function rows(run){
+      if(element.querySelectorAll)Array.prototype.forEach.call(element.querySelectorAll('[data-keep]'), function(row){if(!row.closest('.gh-box'))run(row);});
+    }
     function draw(){
       var at = {}, on = root.document && root.document.activeElement, does;
       if(on && on !== element && element.contains(on) && on.matches(':focus-visible'))does = on.getAttribute('onclick');

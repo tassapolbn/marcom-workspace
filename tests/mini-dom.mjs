@@ -130,7 +130,7 @@ export function miniDom({ layout = () => null } = {}) {
     blur() { if (focused === this) focused = document.body; }
     getClientRects() { const r = this.getBoundingClientRect(); return r.width || r.height ? [r] : []; }
     animate(frames, options) {
-      const el = this, animation = { el, frames: JSON.parse(JSON.stringify(frames)), options: { ...options }, state: 'running',
+      const el = this, animation = { el, frames: JSON.parse(JSON.stringify(frames)), options: typeof options === 'number' ? { duration: options } : { ...options }, state: 'running',
         cancel() { if (this.state === 'idle') return; this.state = 'idle'; el.offset = { x: 0, y: 0 }; later.push(() => this.oncancel?.()); },
         finish() { this.state = 'finished'; el.offset = { x: 0, y: 0 }; this.onfinish?.(); } };
       this.animations.push(animation);

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { loading } from './loading.mjs';
 import { miniDom } from './mini-dom.mjs';
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -25,8 +26,9 @@ const code = [line('const MSHORT='), line('const SC={').trimEnd() + between("\n 
   read('assets/event-board.js'), between('<script id="evws-script">', '</script>').replace('<script id="evws-script">', '')].join('\n');
 
 /* events: { id, name, day (days from today, null without a date) or date, time, color... };
-   own: { person: [task] }, shared: cards of the Event Board; a task's due is in days from today too. */
-export function eventPage({ events = [], own = {}, shared = [], loaded = true, moving = false, layout } = {}) {
+   own: { person: [task] }, shared: cards of the Event Board; a task's due is in days from today too.
+   answers: what each list has said so far (all have answered when it is left out). */
+export function eventPage({ events = [], own = {}, shared = [], loaded = true, moving = false, layout, answers } = {}) {
   const clock = { now: '2026-12-25T11:30:00' }, timers = [];
   class Clock extends Date { constructor(...given) { super(...(given.length ? given : [clock.now])); } static now() { return new Clock().getTime(); } }
   const date = n => new Date(Date.UTC(2026, 11, 25 + n)).toISOString().slice(0, 10);
@@ -44,10 +46,10 @@ export function eventPage({ events = [], own = {}, shared = [], loaded = true, m
     setTimeout(fn, ms) { timers.push({ fn, at: at + ms, id: ++next }); return next; }, clearTimeout(gone) { const i = timers.findIndex(t => t.id === gone); if (i >= 0) timers.splice(i, 1); },
     setInterval(fn, ms) { if (ms === 500) fn(); return 0; }, clearInterval() {}, KB_STATUS_ORDER: ['pending', 'in-progress', 'waiting', 'on-hold', 'done', 'canceled'], scColors: () => ['#fff', '#000'], BOARD_GLIDE: {},
     boardStatusOf: () => '', tcLingerFrom: () => '', tcMomentGoOn() {}, taskCanonicalWs: t => (t.assignees || [])[0] || '', dueSortValue: t => t.dueDate, boardCardHTML: t => '<div class="task-card" data-id="' + t.id + '">' + t.topic + '</div>',
-    motionBehavior: () => 'auto', scrollTo() {}, uiToast() {}, uiConfirm(options) { asked.push(options); return Promise.resolve(true); }, deleteWithUndo: (ref, id) => { saved.push(['events', id, 'deleted']); return Promise.resolve(true); },
+    ...(answers ? { answers } : {}), motionBehavior: () => 'auto', scrollTo() {}, uiToast() {}, uiConfirm(options) { asked.push(options); return Promise.resolve(true); }, deleteWithUndo: (ref, id) => { saved.push(['events', id, 'deleted']); return Promise.resolve(true); },
     tabsSoon() { h.quiet++; }, openEdit: (...a) => said.push(['task', ...a]), openEventModal: (...a) => said.push(['event', ...a]), ovGoto: (...a) => said.push(['tab', ...a]), safeUrl: x => x, evAllOpen: {} });
   c.window = c;
-  vm.runInContext(render + (moving ? motion : '') + code + '\nwindow.tasksOf=function(w){return ownTasksOf(w).concat(eventTasks.filter(function(t){return t.assignees&&t.assignees.indexOf(w)>=0;}));};', c);
+  vm.runInContext(loading + render + (moving ? motion : '') + code + '\nwindow.tasksOf=function(w){return ownTasksOf(w).concat(eventTasks.filter(function(t){return t.assignees&&t.assignees.indexOf(w)>=0;}));};', c);
   c.renderOverview = () => c.renderCountdown();
   /* Boss's tab is open. Another person's hub and page are drawn when they are looked at, as when their tab opens. */
   const part = name => who => { c.drawStaleEvents(who); return document.getElementById(who + name); }, hub = part('-evhub-body'), page = part('-sub-events');

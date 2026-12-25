@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { loading } from './loading.mjs';
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const html = read('index.html'), css = read('assets/workspace-ui.css'), request = read('assets/request-centre.css');
@@ -27,7 +28,7 @@ test('the ring beside a name shows how much of the work is done, for the eye and
     const head = { querySelector: s => s === '.mh-ring' ? (ring ? part : null) : (shown[s] = shown[s] || {}) };
     const c = vm.createContext({ window: {}, putText: (el, v) => { el.textContent = v; },
       document: { querySelector: s => s === '#panel-' + who + ' .member-head' ? head : null, getElementById: id => from[id] || null } });
-    vm.runInContext(between('window.headCounts=function(w){', '  function pad(n)'), c); c.window.headCounts(who);
+    vm.runInContext(loading + between('window.headCounts=function(w){', '  function pad(n)'), c); c.window.headCounts(who);
     return { share: part.style['--done'], words: part['aria-label'], title: avatar.title, numbers: Object.values(shown).map(x => x.textContent) };
   };
   assert.deepEqual(run([6, 5, 2]), { share: 0.25, words: '2 of 8 tasks done', title: '2 of 8 tasks done', numbers: ['6', '5', '2'] }, 'due soon is part of active, not a third pile');

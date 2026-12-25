@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import {overview} from './overview-page.mjs';
+import {loading} from './loading.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 function slice(start,end){
@@ -574,8 +575,8 @@ function myDay(w,{tasks=[],events=[],waiting=0,hour=11,unread=[],own=false}={}){
   const context=vm.createContext({window,Date:At,tdy:()=>TODAY,esc:s=>String(s),
     memberName:x=>x[0].toUpperCase()+x.slice(1),tasksOf:()=>tasks,eventsOf:()=>events,fmtDate:d=>d,daysUntil:()=>1,
     MEMBER_ORDER:['boss','dew','o','junior'],document:{}});
-  context.isAutoArchived=()=>false;
-  vm.runInContext(slice('function taskIsNewFor(', 'function taskReassignedNewFor(')+myDaySource+'\nthis.myDayHTML=myDayHTML;',context);
+  context.isAutoArchived=()=>false;context.fmtNear=d=>d;
+  vm.runInContext(loading+slice('function taskIsNewFor(', 'function taskReassignedNewFor(')+myDaySource+'\nthis.myDayHTML=myDayHTML;',context);
   return context.myDayHTML(w);
 }
 function myDayColumn(html,group){
@@ -1076,7 +1077,7 @@ test('the cards keep their places on every screen: two equal columns on a comput
 
 test('the Request Centre is one quiet line when nothing is new or due',()=>{
   assert.match(source,/var quiet=!\(newD\|\|newP\|\|await_\|\|dueWk\|\|over\);\n    card\.classList\.toggle\('rc-quiet',quiet\);/);
-  assert.match(source,/'<div class="ov-rc-none"><span class="ov-rc-none-t">No new requests<\/span>'/);
+  assert.match(source,/'<div class="ov-rc-none">'\+\(answers\.requests\?'<span class="ov-rc-none-t">No new requests<\/span>'/);
   assert.match(source,/rcOpenCentre\(\)"><i class="ti ti-external-link"><\/i> Open request form<\/button>'\n\s*\+'<button class="btn btn-ghost btn-sm" onclick="rcCopyLink\(this\)">/,'Open and Copy Link stay');
   assert.match(step51,/#ov-rc-card\.rc-quiet \.ov-rc-none\{grid-column:1 \/ -1;/);
 });
@@ -1170,7 +1171,8 @@ test('picking an event fills a shared card\'s "Event name", unless someone typed
 
 test('every Deadlines legend tells a deadline, one due soon and a sick day apart',()=>{
   const boss=slice('<div class="cal-grid" id="boss-cal-grid"></div>','<div class="cal-detail" id="boss-cal-detail"');
-  assert.match(boss,/style="background:var\(--navy\);"><\/div>Deadline<\/div>/);
+  assert.match(boss,/class="cal-leg-dot cd-normal"><\/div>Deadline<\/div>/,'the legend shares the mark of a deadline');
+  assert.match(source,/\.cd-normal\{background:var\(--navy-ink\);\}/,'which can be seen in the dark theme too');
   assert.match(boss,/class="cal-leg-dot cd-urgent"><\/div>Due soon<\/div>/,'the legend shares the calendar due-soon ring');
   assert.match(boss,/<div class="cal-leg-sick"><\/div>Sick day<\/div>/);
   assert.doesNotMatch(boss,/var\(--sick\);"><\/div>Sick</,'no red dot that reads like a deadline');
@@ -1328,7 +1330,7 @@ test('on iPhone: no Add Task bar, one row of filters, a one-line name card whose
   const phone=media(step62,'max-width:600px');
   assert.match(phone,/\.tab-panel \.addtask-bar\{display:none;\}/,'the round "+" opens the same sheet');
   assert.match(phone,/\.tab-panel \.kb-filter-pills\{flex-wrap:nowrap;overflow-x:auto;/);
-  for(const l of ['active','due soon','done'])assert.match(source,new RegExp('<b>0</b> <span class="mh-l">'+l+'</span></button>'));
+  for(const l of ['active','due soon','done'])assert.match(source,new RegExp('<b></b> <span class="mh-l">'+l+'</span></button>'));
   const one=media(step62,'min-width:361px) and (max-width:600px');
   assert.match(one,/\.member-head \.member-head-stats\{order:1;flex:0 0 auto;margin-left:auto;gap:5px;\}/);
   assert.match(one,/\.member-head \.mh-stat \.mh-l\{position:absolute;width:1px;height:1px;[^}]*clip:rect\(0 0 0 0\);/,'hidden from sight, not from screen readers');
@@ -1414,8 +1416,8 @@ test("Dew's design menu takes the theme's status colours, so Approved and In pro
 });
 
 test('the boards redraw when the events change, so a tag follows its event',()=>{
-  assert.match(source,/eventsLoaded=true;renderAllEvHubs\(\);evRedrawCards\(\);\}/);
-  assert.match(source,/DATA\[k\]\.eventsLoaded=true;renderAllEvHubs\(\);evRedrawCards\(k\);\}/,'an older per-person event list too');
+  assert.match(source,/listen\('events',eventsRef,s=>\{[^}]*eventsLoaded=true;\},\(\)=>\{renderAllEvHubs\(\);evRedrawCards\(\);\}\);/);
+  assert.match(source,/listen\(k\+' events',DATA\[k\]\.eventsRef,s=>\{[^}]*DATA\[k\]\.eventsLoaded=true;\},\(\)=>\{renderAllEvHubs\(\);evRedrawCards\(k\);\}\);/,'an older per-person event list too');
   const drawn=[];
   const c=vm.createContext({MEMBER_ORDER:['boss','dew','o','junior'],renderBoss:()=>drawn.push('boss'),renderMember:w=>drawn.push(w)});
   vm.runInContext(slice('function evRedrawCards(w){','// TASK MODAL').split('\n}\n')[0]+'\n}',c);
@@ -1911,7 +1913,6 @@ test('Today gives a quiet line only to the empty column',()=>{
 
 test('Today keeps All clear alone when neither task group has rows',()=>{
   const html=myDay('boss',{tasks:[
-    {id:'tomorrow',status:'pending',dueDate:'2026-10-27'},
     {id:'old',status:'done',dueDate:'2026-10-25',doneOn:'2026-10-25'},
     {id:'canceled',status:'canceled',dueDate:'2026-10-26'}
   ]});

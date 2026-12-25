@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {loading} from './loading.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -157,10 +158,10 @@ function liveBoard(){
     }};
   Object.assign(c,{window:{},document:{activeElement:null,getElementById:id=>id==='boss-list'?list:buttons[id]||null},
     setTimeout(fn){const id=++next;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
-    loadedOf:()=>true,tasksOf:()=>tasks,
+    tasksOf:()=>tasks,
     renderMember(who){renders.push(who);c.renderList(tasks,who,who+'-list',null,'all');},
     setTaskStatus(who,id,status){tasks.find(t=>t.id===id).status=status;c.renderMember(who);}});
-  vm.runInContext(source('var __boardArgs=','function isUrl('),c);
+  vm.runInContext(loading+source('var __boardArgs=','function isUrl('),c);
   function flush(){for(const [id,fn] of [...timers]){timers.delete(id);fn();}}
   c.renderMember('boss');flush();
   return {...b,list,tasks,renders,timers,flush,getCols:()=>cols,getButtons:()=>buttons};
