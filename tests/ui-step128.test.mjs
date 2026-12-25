@@ -379,7 +379,7 @@ test('petty cash, sick leave and days in lieu show no amount that is not known',
 });
 
 test('a widget without content asks its own list before it says "none"', () => {
-  for (const [words, lists] of [['No watermark dates yet', "['o tasks']"], ['Nothing awaiting review', "['dew tasks']"], ['No revisions in progress', "['dew tasks']"], ['No calendar connected yet', "[who+' calendar']"], ['No calendar connected.', "[who+' calendar']"], ['No pinned notes yet', "MEMBER_ORDER.map(w=>w+' notes')"], ['No users yet', "['users']"],
+  for (const [words, lists] of [['No watermark dates yet', "['o tasks','shared']"], ['Nothing awaiting review', "['dew tasks','shared']"], ['No revisions in progress', "['dew tasks','shared']"], ['No calendar connected yet', "[who+' calendar']"], ['No calendar connected.', "[who+' calendar']"], ['No pinned notes yet', "MEMBER_ORDER.map(w=>w+' notes')"], ['No users yet', "['users']"],
     ['No templates yet', "['recurring']"], ['No messages yet.<br>', "['chat']"], ['No requests yet', "['suggestions']"], ['No links shared yet', "['assets']"]]) {
     const at = html.indexOf(words), from = html.lastIndexOf('whenHere(', at); assert.ok(at > 0 && from > 0 && at - from < 330, words); assert.ok(html.slice(from + 9).startsWith(lists), words + ': ' + html.slice(from, from + 60));
   }

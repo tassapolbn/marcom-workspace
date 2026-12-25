@@ -621,7 +621,6 @@ html.dark button[onclick^="confirmReset"]{color:#fda4af!important;}
 @media(max-width:980px){html.dark .mh-stat-soon b{color:#f6879d!important;}}
 html.dark #panel-overview .ov-pri{color:#a3adba!important;}
 html.dark #panel-overview .ov-pri.high{color:#f08a8a!important;}
-html.dark #evb-card .evb-g.unassigned .evb-g-h,html.dark #evb-card .evb-g.unassigned .evb-g-h i{color:#f59e0b;}
 
 /* Field hints. */
 html.dark body:not(.request-mode) :is(input,textarea):not(.kb-search-input)::placeholder{color:#9aa6b8!important;opacity:1;}
@@ -1501,8 +1500,7 @@ html.dark #ov-cal-card .ov-cal-detail,html.dark .cal-detail{border:0!important;b
 html.dark #panel-dew :is(#dew-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title),
 html.dark #panel-o :is(#o-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title),
 html.dark #panel-junior :is(#junior-headname,.member-name,.member-role,.member-role i,.mh-greet,.evhub-title){color:var(--accent-ondark)!important;}
-html.dark .salary-dock .salary-days-big,html.dark .uxp-chip.warn .uxp-chip-n,html.dark #evb-card .evb-g.unassigned .evb-g-h,
-html.dark #evb-card .evb-g.unassigned .evb-g-h i{color:#bdc7d5!important;}
+html.dark .salary-dock .salary-days-big,html.dark .uxp-chip.warn .uxp-chip-n{color:#bdc7d5!important;}
 html.dark #lunch-banner{background:#1b2c44;color:#bdc7d5;border-color:var(--border);}
 html.dark #lunch-banner .lb-close{color:#bdc7d5;}
 html.dark .cal-grid,html.dark .cal-detail,html.dark .cal-legend{--sick:#bdc7d5;--sick-light:#293343;--teal:#bdc7d5;--teal-light:#293343;}
@@ -2706,4 +2704,79 @@ html.dark .tl{--goal-mix:55%;}
   .evc-title>.ti{display:none;}
   .evc-shared{flex:1 0 100%;padding:0;background:none;color:var(--muted);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;}
   .evc-shared i{color:inherit;}
+}
+
+/* Step 129: the last mends of the redesign */
+/* The chat's Send button and the search's "Cancel" stay in view however narrow the phone is, and with
+   the photo button: the field between them gives way. */
+.chat-input,.cmdk-search input{min-width:0;}
+/* So does the Templates page. Names are not cut there: they take a second line, and on the narrowest
+   phones the four small buttons go under them. */
+@media(max-width:720px){
+  .sop-body{grid-template-columns:minmax(0,1fr);}
+  .sop-term-head,.sop-event{flex-wrap:wrap;}
+  .sop-term-name{flex:1 1 70px;}
+  .sop-event-main{flex:1 1 120px;}
+  .sop-event-name{white-space:normal;overflow-wrap:anywhere;}
+  .sop-term-actions,.sop-event-actions{margin-left:auto;}
+}
+
+/* The heading of a widget in the drawer is one line. The two arrows that move it used to push its own
+   buttons onto a second one, and were too small for a finger: they now come with a press on the handle,
+   in the place of those buttons, and go with the next. A pull on the handle moves the widget as before. */
+/* The line under a folded widget's name starts exactly under it again. */
+.tab-panel .side-col .widget-head{--wh-name-x:91px;}
+.side-col .widget.uxp-move>.widget-head .wmove{display:inline-flex;}
+@media(max-width:980px){
+  .tab-panel .side-col .widget-head{--wh-name-x:86px;column-gap:8px;}
+  .side-col .widget-head>.widget-title{flex:1 1 0;min-width:140px;}
+  .side-col .widget:not(.uxp-move)>.widget-head .wmove{display:none;}
+  .side-col .widget.uxp-move>.widget-head>:not(.uxp-wh-drag,.widget-title,.widget-sum){display:none!important;}
+  .side-col .uxp-move .wmove{gap:6px;margin-left:auto;}
+  .side-col .uxp-move .wmove-btn{width:36px;height:36px;border-radius:10px;font-size:17px;}
+  /* A finger's size, and the dots and the name where they were. */
+  .side-col .uxp-wh-drag{justify-content:center;width:36px;height:40px;margin:0 -8px 0 -10px;padding:0;}
+}
+
+/* The dark theme like the light one: no line above the first event of the Event Board, and an empty tick
+   box is dark instead of glaring white. */
+html #evb-card .evb-g:first-of-type{border-top-color:transparent!important;}
+:where(input[type="checkbox"]){accent-color:#2f6299;}
+html.dark body:not(.request-mode) input[type="checkbox"]{color-scheme:dark;}
+
+/* The small words beside a person's numbers read well on the deepest wash of a colour too. */
+html:not(.dark) .member-head .mh-stat .mh-l{color:#465369;}
+
+/* The cross of the chat was 18px, for the mouse as well. */
+.tc-x{justify-content:center;width:40px;height:40px;margin:-11px;}
+
+/* Room for a finger: what was lower than 32px on a phone. Where a look would change, only the part that
+   answers to the finger grows, into the empty space around it. */
+@media(max-width:600px),(pointer:coarse){
+  .uxp-cal-seg button,.copy-btn,.sop-add-event,.gcal-change,.ev-past-toggle{min-height:32px;}
+  .mini-copy{min-width:32px;min-height:32px;justify-content:center;}
+  .sop-ib{width:32px;height:32px;}
+  .link-card-url{margin:-9px 0 -4px;padding:9px 0;}
+  .cmdk-search input{height:36px;margin:-8px 0;}
+  #modal .tf-add{min-height:36px;margin:-6px 0;}
+  #modal .role-fold{min-height:44px;margin-bottom:0;}
+  #panel-overview .ov-ann-pin,.auth-remember,.auth-link{min-height:36px;}
+  .auth-row{margin:-9px 0 7px;}
+}
+/* The same on a tablet; the phone has its own measures for these two (step 126). */
+@media(min-width:601px) and (pointer:coarse){
+  html #panel-overview #ov-ann-card:not(.ov-ann-all) .ov-ann-open{padding-block:10px;margin-block:-10px;}
+  #panel-overview .ov-week-sum .ov-no-owner-btn{padding-block:9px;margin-block:-6px;}
+}
+/* On a phone nothing stands alone in half a row: the event's colours are two even rows, the seven days of
+   the lunch reminder one, and on an event's page the three buttons share theirs and the days left lead. */
+@media(max-width:600px){
+  .ews-head-actions .btn{flex:1 1 auto;justify-content:center;padding-inline:8px;}
+  .ews-ov-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ews-ov-grid>.ews-mini:first-child{grid-column:1/-1;}
+  #ev-color-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 8px;}
+  #ev-color-row .ev-swatch{width:100%;height:34px;}
+  #ev-tcolor-row .ev-swatch{width:34px;height:34px;}
+  #lunch-cfg .lc-days{display:grid;grid-template-columns:repeat(7,1fr);}
+  #lunch-cfg .lc-day{min-height:36px;padding:0;}
 }

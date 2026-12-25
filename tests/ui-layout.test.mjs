@@ -1259,7 +1259,7 @@ test('"For" at the top of Add Task: an admin picks whose board, or several peopl
   assert.equal(els['m-for-group'].hidden,true,'editing keeps Move to for that');
   vm.runInContext('modalState.editId=null;window.__cur={role:"designer"}',c);c.taskForFill('dew');
   assert.equal(els['m-for-group'].hidden,true,'a member adds to their own board only');
-  assert.match(source,/<div class="form-group m-for" id="m-for-group" hidden><label class="form-label" for="m-for">For<\/label><select class="form-select" id="m-for" onchange="taskForChange\(this\.value\)"><\/select><\/div>\n\s*<div class="form-group"><label class="form-label">Task Title<\/label>/,'it comes first');
+  assert.match(source,/<div class="form-group m-for" id="m-for-group" hidden><label class="form-label" for="m-for">For<\/label><select class="form-select" id="m-for" onchange="taskForChange\(this\.value\)"><\/select><\/div>\n\s*<div class="form-group"><label class="form-label" for="m-topic">Task Title<\/label>/,'it comes first');
 });
 
 test('the shown card is marked for a moment; on iPhone and iPad the page holds still behind a sheet',()=>{

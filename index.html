@@ -1026,7 +1026,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
             <div class="sick-num-lbl" id="boss-sick-year-label">days this year</div>
           </div>
           <div style="display:flex;gap:6px;margin:10px 0 4px;">
-            <input type="date" id="boss-sick-date-input" class="form-input" style="flex:1;" />
+            <input type="date" id="boss-sick-date-input" aria-label="Date of the sick leave" class="form-input" style="flex:1;" />
             <button class="btn btn-ghost btn-sm" onclick="addSickDay('boss')" style="flex-shrink:0;" title="Mark as sick day"><i class="ti ti-plus"></i> Add</button>
           </div>
           <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Pick any date to mark as sick leave</div>
@@ -1037,9 +1037,9 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         <div class="widget-head">
           <div class="widget-title"><i class="ti ti-calendar-month"></i> Deadlines</div>
           <div class="cal-nav-mini">
-            <button class="cal-arrow" onclick="prevMonth()"><i class="ti ti-chevron-left"></i></button>
+            <button class="cal-arrow" aria-label="Previous month" onclick="prevMonth()"><i class="ti ti-chevron-left"></i></button>
             <span id="boss-cal-title" style="font-size:12px;font-weight:700;min-width:88px;text-align:center;"></span>
-            <button class="cal-arrow" onclick="nextMonth()"><i class="ti ti-chevron-right"></i></button>
+            <button class="cal-arrow" aria-label="Next month" onclick="nextMonth()"><i class="ti ti-chevron-right"></i></button>
           </div>
         </div>
         <div class="widget-body">
@@ -1070,7 +1070,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="modal-title">Add Task</div>
-      <button class="modal-close" onclick="requestCloseModal()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="requestCloseModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body" id="modal-body">
       <div id="m-tasktype" class="tasktype-toggle" style="display:none;">
@@ -1078,13 +1078,13 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         <button type="button" class="tt-btn" id="tt-role" onclick="setTaskType('role')"><i class="ti ti-clipboard-data"></i> <span id="tt-role-label">Request</span></button>
       </div>
       <div class="form-group m-for" id="m-for-group" hidden><label class="form-label" for="m-for">For</label><select class="form-select" id="m-for" onchange="taskForChange(this.value)"></select></div>
-      <div class="form-group"><label class="form-label">Task Title</label><input type="text" class="form-input" id="m-topic" placeholder="Main heading of the task" /></div>
+      <div class="form-group"><label class="form-label" for="m-topic">Task Title</label><input type="text" class="form-input" id="m-topic" placeholder="Main heading of the task" /></div>
       <div class="form-row form-row-3">
-        <div class="form-group"><label class="form-label">Due Date</label><input type="date" class="form-input" id="m-due" /></div>
-        <div class="form-group"><label class="form-label">Priority</label>
+        <div class="form-group"><label class="form-label" for="m-due">Due Date</label><input type="date" class="form-input" id="m-due" /></div>
+        <div class="form-group"><label class="form-label" for="m-priority">Priority</label>
           <select class="form-select" id="m-priority"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
         </div>
-        <div class="form-group"><label class="form-label">Status</label>
+        <div class="form-group"><label class="form-label" for="m-status">Status</label>
           <select class="form-select" id="m-status">
             <option value="pending">Pending</option><option value="in-progress">In Progress</option>
             <option value="waiting">Waiting</option><option value="on-hold">On Hold</option>
@@ -1092,7 +1092,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
           </select>
         </div>
       </div>
-      <div class="form-group" id="m-event-group" style="display:none;"><label class="form-label"><i class="ti ti-confetti" style="font-size:11px;"></i> Event</label>
+      <div class="form-group" id="m-event-group" style="display:none;"><label class="form-label" for="m-event"><i class="ti ti-confetti" style="font-size:11px;"></i> Event</label>
         <select class="form-select" id="m-event" onchange="syncDesignEvent()"><option value="">None (General Task)</option></select>
       </div>
       <div class="form-group evt-box" id="m-evt-group">
@@ -1110,29 +1110,29 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
       </div>
       <div class="form-group tf-desc" id="m-desc-group">
         <button type="button" class="tf-add" id="m-desc-add" onclick="tfShowDesc(true)"><i class="ti ti-plus"></i> Add description</button>
-        <div class="tf-desc-wrap tf-hidden" id="m-desc-wrap"><label class="form-label">Description</label><textarea class="form-textarea" id="m-desc" placeholder="Details, instructions, context..." oninput="autoGrowDesc()"></textarea></div>
+        <div class="tf-desc-wrap tf-hidden" id="m-desc-wrap"><label class="form-label" for="m-desc">Description</label><textarea class="form-textarea" id="m-desc" placeholder="Details, instructions, context..." oninput="autoGrowDesc()"></textarea></div>
       </div>
       <div id="m-media-section" style="display:none;">
         <button type="button" class="role-divider role-fold" aria-expanded="true" onclick="toggleRoleDetails(this)"><i class="ti ti-camera"></i> Media request details <i class="ti ti-chevron-down role-chevron"></i></button>
         <div class="role-body">
-        <div class="form-group"><label class="form-label">Event Name</label><input type="text" class="form-input" id="m-md-event" placeholder="e.g. Year 13 Graduation" /></div>
+        <div class="form-group"><label class="form-label" for="m-md-event">Event Name</label><input type="text" class="form-input" id="m-md-event" placeholder="e.g. Year 13 Graduation" /></div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Shoot date</label><input type="date" class="form-input" id="m-md-taken" /></div>
-          <div class="form-group"><label class="form-label">Location</label><input type="text" class="form-input" id="m-md-location" placeholder="e.g. Courtyard by Marriott" /></div>
+          <div class="form-group"><label class="form-label" for="m-md-taken">Shoot date</label><input type="date" class="form-input" id="m-md-taken" /></div>
+          <div class="form-group"><label class="form-label" for="m-md-location">Location</label><input type="text" class="form-input" id="m-md-location" placeholder="e.g. Courtyard by Marriott" /></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">Shoot Start (24h)</label><span class="t24-mount" data-id="m-md-start"></span></div>
           <div class="form-group"><label class="form-label">Shoot End (24h)</label><span class="t24-mount" data-id="m-md-end"></span></div>
         </div>
-        <div class="form-group"><label class="form-label">Final files (link or folder)</label><input type="text" class="form-input" id="m-md-file" placeholder="Drive link or folder path" /></div>
+        <div class="form-group"><label class="form-label" for="m-md-file">Final files (link or folder)</label><input type="text" class="form-input" id="m-md-file" placeholder="Drive link or folder path" /></div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Media Category</label>
+          <div class="form-group"><label class="form-label" for="m-md-cat">Media Category</label>
             <select class="form-select" id="m-md-cat"><option value="">Select...</option><option value="Photos">Photos</option><option value="Videos">Videos</option><option value="Both">Both</option></select>
           </div>
-          <div class="form-group"><label class="form-label">Upload Date</label><input type="date" class="form-input" id="m-md-upload" oninput="calcWatermarkDate()" /></div>
+          <div class="form-group"><label class="form-label" for="m-md-upload">Upload Date</label><input type="date" class="form-input" id="m-md-upload" oninput="calcWatermarkDate()" /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Watermark Deletion Date <span style="color:var(--muted);font-weight:400;">(auto, +14 days)</span></label><input type="date" class="form-input" id="m-md-watermark" readonly style="background:var(--gray-light);" /></div>
+          <div class="form-group"><label class="form-label" for="m-md-watermark">Watermark Deletion Date <span style="color:var(--muted);font-weight:400;">(auto, +14 days)</span></label><input type="date" class="form-input" id="m-md-watermark" readonly style="background:var(--gray-light);" /></div>
           <div class="form-group" style="display:flex;align-items:flex-end;"><label class="md-check"><input type="checkbox" id="m-md-mailsent" /> <span>Mail sent</span></label></div>
         </div>
       </div>
@@ -1145,15 +1145,15 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
           <div class="form-group"><label class="form-label">Deadline End (24h) <span style="color:var(--muted);font-weight:400;">optional</span></label><span class="t24-mount" data-id="m-dz-end"></span></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Design Type</label><input type="text" class="form-input" id="m-dz-type" placeholder="e.g. Poster, Social, Banner" /></div>
-          <div class="form-group"><label class="form-label">Requested by</label><input type="text" class="form-input" id="m-dz-requestor" placeholder="e.g. Khun Miki" /></div>
+          <div class="form-group"><label class="form-label" for="m-dz-type">Design Type</label><input type="text" class="form-input" id="m-dz-type" placeholder="e.g. Poster, Social, Banner" /></div>
+          <div class="form-group"><label class="form-label" for="m-dz-requestor">Requested by</label><input type="text" class="form-input" id="m-dz-requestor" placeholder="e.g. Khun Miki" /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Brand / Campaign</label><input type="text" class="form-input" id="m-dz-brand" placeholder="Filled from the event, or type a campaign" /></div>
-          <div class="form-group"><label class="form-label">Revision Rounds</label><input type="number" class="form-input" id="m-dz-revisions" value="0" min="0" step="1" /></div>
+          <div class="form-group"><label class="form-label" for="m-dz-brand">Brand / Campaign</label><input type="text" class="form-input" id="m-dz-brand" placeholder="Filled from the event, or type a campaign" /></div>
+          <div class="form-group"><label class="form-label" for="m-dz-revisions">Revision Rounds</label><input type="number" class="form-input" id="m-dz-revisions" value="0" min="0" step="1" /></div>
         </div>
-        <div class="form-group"><label class="form-label">Final files (link or folder)</label><input type="text" class="form-input" id="m-dz-file" placeholder="Drive link or folder path" /></div>
-        <div class="form-group"><label class="form-label">Design Status</label>
+        <div class="form-group"><label class="form-label" for="m-dz-file">Final files (link or folder)</label><input type="text" class="form-input" id="m-dz-file" placeholder="Drive link or folder path" /></div>
+        <div class="form-group"><label class="form-label" for="m-dz-status">Design Status</label>
           <select class="form-select" id="m-dz-status">
             <option value="Waiting for Brief">Waiting for Brief</option><option value="Brief Received">Brief Received</option><option value="In Progress">In Progress</option>
             <option value="Review">Review</option><option value="Revision Required">Revision Required</option>
@@ -1169,11 +1169,11 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         </button>
         <div class="tf-more-body" id="m-more-body">
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Assigned By <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="text" class="form-input" id="m-assignedby" placeholder="e.g. Khun Miki" /></div>
-        <div class="form-group"><label class="form-label">Assigned Date</label><input type="date" class="form-input" id="m-assigned" /></div>
+        <div class="form-group"><label class="form-label" for="m-assignedby">Assigned By <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="text" class="form-input" id="m-assignedby" placeholder="e.g. Khun Miki" /></div>
+        <div class="form-group"><label class="form-label" for="m-assigned">Assigned Date</label><input type="date" class="form-input" id="m-assigned" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Category <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
+        <div class="form-group"><label class="form-label" for="m-cat">Category <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
           <select class="form-select" id="m-cat">
             <option value="">None</option><option value="Design">Design</option><option value="Photo &amp; Video">Photo &amp; Video</option>
             <option value="Social Media">Social Media</option><option value="Event">Event</option>
@@ -1182,13 +1182,13 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         </div>
         <div class="form-group"></div>
       </div>
-      <div class="form-group"><label class="form-label">Brief or reference link</label><input type="url" class="form-input" id="m-attach" placeholder="https://drive.google.com/..." /></div>
+      <div class="form-group"><label class="form-label" for="m-attach">Brief or reference link</label><input type="url" class="form-input" id="m-attach" placeholder="https://drive.google.com/..." /></div>
       <div class="links-section">
         <div class="links-section-title">Related Links</div>
         <div id="m-links-container"></div>
         <button class="btn btn-ghost btn-sm" onclick="addLinkRow()" style="margin-top:4px;"><i class="ti ti-plus"></i> Add Link</button>
       </div>
-      <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="m-notes" placeholder="Extra notes for this task..."></textarea></div>
+      <div class="form-group"><label class="form-label" for="m-notes">Notes</label><textarea class="form-textarea" id="m-notes" placeholder="Extra notes for this task..."></textarea></div>
         </div>
       </div>
     </div>
@@ -1206,12 +1206,12 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="link-modal-title">Add Link</div>
-      <button class="modal-close" onclick="closeLinkModal()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closeLinkModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">Title / Name</label><input type="text" class="form-input" id="lm-title" placeholder="e.g. Google Drive" /></div>
-      <div class="form-group"><label class="form-label">URL</label><input type="url" class="form-input" id="lm-url" placeholder="https://..." /></div>
-      <div class="form-group"><label class="form-label">Note (optional)</label><textarea class="form-textarea" id="lm-note" placeholder="What is this link for?"></textarea></div>
+      <div class="form-group"><label class="form-label" for="lm-title">Title / Name</label><input type="text" class="form-input" id="lm-title" placeholder="e.g. Google Drive" /></div>
+      <div class="form-group"><label class="form-label" for="lm-url">URL</label><input type="url" class="form-input" id="lm-url" placeholder="https://..." /></div>
+      <div class="form-group"><label class="form-label" for="lm-note">Note (optional)</label><textarea class="form-textarea" id="lm-note" placeholder="What is this link for?"></textarea></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeLinkModal()">Cancel</button>
@@ -1225,11 +1225,11 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="note-modal-title">Add Note</div>
-      <button class="modal-close" onclick="closeNoteModal()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closeNoteModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">Title (optional)</label><input type="text" class="form-input" id="nm-title" placeholder="Note title..." /></div>
-      <div class="form-group"><label class="form-label">Content</label><textarea class="form-textarea" id="nm-content" placeholder="Type your note here..." style="min-height:160px;"></textarea></div>
+      <div class="form-group"><label class="form-label" for="nm-title">Title (optional)</label><input type="text" class="form-input" id="nm-title" placeholder="Note title..." /></div>
+      <div class="form-group"><label class="form-label" for="nm-content">Content</label><textarea class="form-textarea" id="nm-content" placeholder="Type your note here..." style="min-height:160px;"></textarea></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeNoteModal()">Cancel</button>
@@ -1243,7 +1243,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title">Status</div>
-      <button class="modal-close" onclick="closeStatusModal()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closeStatusModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body"><div id="status-for"></div><div id="status-list"></div></div>
   </div>
@@ -1254,22 +1254,22 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title">Day-off in Lieu Record</div>
-      <button class="modal-close" onclick="closeLieu()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closeLieu()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">Record Type</label>
+      <div class="form-group"><label class="form-label" for="l-type">Record Type</label>
         <select class="form-select" id="l-type" onchange="lieuTypeChange()">
           <option value="earned">Earned (I worked extra)</option>
           <option value="used">Used (I took the leave)</option>
         </select>
       </div>
-      <div class="form-group"><label class="form-label" id="l-date-label">Date Worked</label><input type="date" class="form-input" id="l-date" /></div>
-      <div class="form-group"><label class="form-label">Event / Reason</label><input type="text" class="form-input" id="l-event" placeholder="e.g. 24 Hours to Make a Difference" /></div>
+      <div class="form-group"><label class="form-label" for="l-date" id="l-date-label">Date Worked</label><input type="date" class="form-input" id="l-date" /></div>
+      <div class="form-group"><label class="form-label" for="l-event">Event / Reason</label><input type="text" class="form-input" id="l-event" placeholder="e.g. 24 Hours to Make a Difference" /></div>
       <div class="form-row" id="l-time-row">
         <div class="form-group"><label class="form-label">Time From</label><span class="t24-mount" data-id="l-from"></span></div>
         <div class="form-group"><label class="form-label">Time To</label><span class="t24-mount" data-id="l-to"></span></div>
       </div>
-      <div class="form-group" style="max-width:160px;"><label class="form-label">Number of Days</label><input type="number" class="form-input" id="l-days" value="1" min="0.5" step="0.5" /></div>
+      <div class="form-group" style="max-width:160px;"><label class="form-label" for="l-days">Number of Days</label><input type="number" class="form-input" id="l-days" value="1" min="0.5" step="0.5" /></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeLieu()">Cancel</button>
@@ -1295,15 +1295,15 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="settings-title"><i class="ti ti-users" style="margin-right:6px;"></i> Team Settings</div>
-      <button class="modal-close" onclick="closeSettings()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closeSettings()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
       <div id="set-admin-only">
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.5;">Set the display name for each team member. These names appear on the tabs and headers and are saved for everyone.</p>
-      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:var(--member-boss);"></span> Boss &middot; Marcom manager</label><input type="text" class="form-input" id="set-name-boss" placeholder="Boss" /></div>
-      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:var(--member-dew);"></span> Dew &middot; Graphic Designer</label><input type="text" class="form-input" id="set-name-dew" placeholder="Dew" /></div>
-      <div class="form-group"><label class="form-label"><span class="set-dot" style="background:var(--member-o);"></span> O &middot; Photographer &amp; Video Editor</label><input type="text" class="form-input" id="set-name-o" placeholder="O" /></div>
-      <div class="form-group set-admin-last"><label class="form-label"><span class="set-dot" style="background:var(--member-junior);"></span> Junior Events Coordinator</label><input type="text" class="form-input" id="set-name-junior" placeholder="Enter name..." /></div>
+      <div class="form-group"><label class="form-label" for="set-name-boss"><span class="set-dot" style="background:var(--member-boss);"></span> Boss &middot; Marcom manager</label><input type="text" class="form-input" id="set-name-boss" placeholder="Boss" /></div>
+      <div class="form-group"><label class="form-label" for="set-name-dew"><span class="set-dot" style="background:var(--member-dew);"></span> Dew &middot; Graphic Designer</label><input type="text" class="form-input" id="set-name-dew" placeholder="Dew" /></div>
+      <div class="form-group"><label class="form-label" for="set-name-o"><span class="set-dot" style="background:var(--member-o);"></span> O &middot; Photographer &amp; Video Editor</label><input type="text" class="form-input" id="set-name-o" placeholder="O" /></div>
+      <div class="form-group set-admin-last"><label class="form-label" for="set-name-junior"><span class="set-dot" style="background:var(--member-junior);"></span> Junior Events Coordinator</label><input type="text" class="form-input" id="set-name-junior" placeholder="Enter name..." /></div>
       </div>
     </div>
     <div class="modal-footer">
@@ -1319,11 +1319,11 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title"><i class="ti ti-mail" style="margin-right:6px;"></i> Story Submission Email</div>
-      <button class="modal-close" onclick="closeStoryEmail()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closeStoryEmail()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.5;">Generated from this media task. Edit if needed, then copy and paste into your email.</p>
-      <textarea class="form-textarea" id="story-text" style="min-height:300px;"></textarea>
+      <textarea class="form-textarea" id="story-text" aria-label="The text of the e-mail" style="min-height:300px;"></textarea>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeStoryEmail()">Close</button>
@@ -1337,14 +1337,14 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title"><i class="ti ti-folders" style="margin-right:6px;"></i> Asset Library Links</div>
-      <button class="modal-close" onclick="closeAssets()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closeAssets()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.5;">Paste the link for each asset location. Saved for the whole team.</p>
-      <div class="form-group"><label class="form-label">Logos</label><input type="url" class="form-input" id="asset-logos" placeholder="https://..." /></div>
-      <div class="form-group"><label class="form-label">Brand Guidelines</label><input type="url" class="form-input" id="asset-brand" placeholder="https://..." /></div>
-      <div class="form-group"><label class="form-label">Templates</label><input type="url" class="form-input" id="asset-templates" placeholder="https://..." /></div>
-      <div class="form-group"><label class="form-label">Shared Drive</label><input type="url" class="form-input" id="asset-drive" placeholder="https://..." /></div>
+      <div class="form-group"><label class="form-label" for="asset-logos">Logos</label><input type="url" class="form-input" id="asset-logos" placeholder="https://..." /></div>
+      <div class="form-group"><label class="form-label" for="asset-brand">Brand Guidelines</label><input type="url" class="form-input" id="asset-brand" placeholder="https://..." /></div>
+      <div class="form-group"><label class="form-label" for="asset-templates">Templates</label><input type="url" class="form-input" id="asset-templates" placeholder="https://..." /></div>
+      <div class="form-group"><label class="form-label" for="asset-drive">Shared Drive</label><input type="url" class="form-input" id="asset-drive" placeholder="https://..." /></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeAssets()">Cancel</button>
@@ -1358,19 +1358,19 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title"><i class="ti ti-cash" style="margin-right:6px;"></i> Add Expense</div>
-      <button class="modal-close" onclick="closePcExpense()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closePcExpense()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="pc-date" /></div>
-        <div class="form-group"><label class="form-label">Amount (THB)</label><input type="number" class="form-input" id="pc-amount" placeholder="0" min="0" step="1" /></div>
+        <div class="form-group"><label class="form-label" for="pc-date">Date</label><input type="date" class="form-input" id="pc-date" /></div>
+        <div class="form-group"><label class="form-label" for="pc-amount">Amount (THB)</label><input type="number" class="form-input" id="pc-amount" placeholder="0" min="0" step="1" /></div>
       </div>
-      <div class="form-group"><label class="form-label">Expense Type</label>
+      <div class="form-group"><label class="form-label" for="pc-cat">Expense Type</label>
         <select class="form-select" id="pc-cat"><option value="Printing">Printing</option><option value="Decorations">Decorations</option><option value="Refreshments">Refreshments</option><option value="Transport">Transport</option><option value="Vendor Payments">Vendor Payments</option><option value="Event Materials">Event Materials</option><option value="Miscellaneous">Miscellaneous</option></select>
       </div>
-      <div class="form-group"><label class="form-label">Event Name <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="text" class="form-input" id="pc-event" placeholder="e.g. Year 13 Graduation" /></div>
-      <div class="form-group"><label class="form-label">Description</label><input type="text" class="form-input" id="pc-desc" placeholder="e.g. Backdrop sample printing" /></div>
-      <div class="form-group"><label class="form-label">Receipt Link <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="url" class="form-input" id="pc-receipt" placeholder="https://..." /></div>
+      <div class="form-group"><label class="form-label" for="pc-event">Event Name <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="text" class="form-input" id="pc-event" placeholder="e.g. Year 13 Graduation" /></div>
+      <div class="form-group"><label class="form-label" for="pc-desc">Description</label><input type="text" class="form-input" id="pc-desc" placeholder="e.g. Backdrop sample printing" /></div>
+      <div class="form-group"><label class="form-label" for="pc-receipt">Receipt Link <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="url" class="form-input" id="pc-receipt" placeholder="https://..." /></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closePcExpense()">Cancel</button>
@@ -1384,11 +1384,11 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title"><i class="ti ti-settings" style="margin-right:6px;"></i> Petty Cash Settings</div>
-      <button class="modal-close" onclick="closePcSettings()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="closePcSettings()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">Starting Balance (THB)</label><input type="number" class="form-input" id="pc-start" placeholder="10000" min="0" step="1" /></div>
-      <div class="form-group"><label class="form-label">Petty Cash Master Sheet</label><input type="url" class="form-input" id="pc-sheet" placeholder="https://docs.google.com/spreadsheets/..." /></div>
+      <div class="form-group"><label class="form-label" for="pc-start">Starting Balance (THB)</label><input type="number" class="form-input" id="pc-start" placeholder="10000" min="0" step="1" /></div>
+      <div class="form-group"><label class="form-label" for="pc-sheet">Petty Cash Master Sheet</label><input type="url" class="form-input" id="pc-sheet" placeholder="https://docs.google.com/spreadsheets/..." /></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closePcSettings()">Cancel</button>
@@ -1415,15 +1415,15 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="event-modal-title">Add Event</div>
-      <button class="modal-close" onclick="requestCloseEventModal()"><i class="ti ti-x"></i></button>
+      <button class="modal-close" aria-label="Close" onclick="requestCloseEventModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">Event name</label><input class="form-input" id="ev-name" placeholder="e.g. Graduation 2026" oninput="if(window.updateEvPreview)updateEvPreview()" /></div>
+      <div class="form-group"><label class="form-label" for="ev-name">Event name</label><input class="form-input" id="ev-name" placeholder="e.g. Graduation 2026" oninput="if(window.updateEvPreview)updateEvPreview()" /></div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="ev-date" type="date" /></div>
+        <div class="form-group"><label class="form-label" for="ev-date">Date</label><input class="form-input" id="ev-date" type="date" /></div>
         <div class="form-group"><label class="form-label">Time (optional)</label><span class="t24-mount" data-id="ev-time"></span></div>
       </div>
-      <div class="form-group"><label class="form-label">Category (optional)</label>
+      <div class="form-group"><label class="form-label" for="ev-category">Category (optional)</label>
         <select class="form-select" id="ev-category">
           <option value="">None</option>
           <option>School Event</option>
@@ -1451,7 +1451,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         <input type="hidden" id="ev-color" value="" />
         <input type="hidden" id="ev-tcolor" value="" />
       </div>
-      <div class="form-group"><label class="form-label">Notes (optional)</label><textarea class="form-textarea" id="ev-notes" placeholder="Details, venue, vendors..."></textarea></div>
+      <div class="form-group"><label class="form-label" for="ev-notes">Notes (optional)</label><textarea class="form-textarea" id="ev-notes" placeholder="Details, venue, vendors..."></textarea></div>
       <div id="ev-related"></div>
     </div>
     <div class="modal-footer">
@@ -1813,9 +1813,9 @@ function memberPanelHTML(w){
   +    '<div class="widget gcal-widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-calendar-event"></i> Google Calendar</div><button class="gcal-refresh" id="'+w+'-gcal-refresh" onclick="loadGCal(\''+w+'\')" title="Refresh"><i class="ti ti-refresh"></i></button></div><div class="widget-body"><div id="'+w+'-gcal-body"></div></div></div>'
   +    '<div class="widget upcoming-widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-clock-hour-4"></i> Upcoming Events</div><button class="gcal-refresh" id="'+w+'-upcoming-refresh" onclick="loadGCal(\''+w+'\')" title="Refresh"><i class="ti ti-refresh"></i></button></div><div class="widget-body"><div id="'+w+'-upcoming-body"></div></div></div>'
   +    '<div class="widget pin-widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-pin"></i> Pinned Notes</div></div><div class="widget-body"><input class="pin-search pin-search-input" placeholder="Search pinned notes..." oninput="pinSearchInput(this.value)" /><div class="pin-slot"></div></div></div>'
-  +    '<div class="widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-calendar-month"></i> Deadlines</div><div class="cal-nav-mini"><button class="cal-arrow" onclick="prevMonth()"><i class="ti ti-chevron-left"></i></button><span id="'+w+'-cal-title" style="font-size:12px;font-weight:700;min-width:88px;text-align:center;"></span><button class="cal-arrow" onclick="nextMonth()"><i class="ti ti-chevron-right"></i></button></div></div><div class="widget-body"><div class="cal-grid" id="'+w+'-cal-grid"></div><div class="cal-legend"><div class="cal-leg-item"><div class="cal-leg-dot cd-normal"></div>Deadline</div><div class="cal-leg-item"><div class="cal-leg-dot cd-urgent"></div>Due soon</div><div class="cal-leg-item"><div class="cal-leg-sick"></div>Sick day</div></div><div class="cal-detail" id="'+w+'-cal-detail" style="display:none;"><div class="cal-detail-title" id="'+w+'-cal-detail-title"></div><div id="'+w+'-cal-detail-list"></div></div></div></div>'
+  +    '<div class="widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-calendar-month"></i> Deadlines</div><div class="cal-nav-mini"><button class="cal-arrow" aria-label="Previous month" onclick="prevMonth()"><i class="ti ti-chevron-left"></i></button><span id="'+w+'-cal-title" style="font-size:12px;font-weight:700;min-width:88px;text-align:center;"></span><button class="cal-arrow" aria-label="Next month" onclick="nextMonth()"><i class="ti ti-chevron-right"></i></button></div></div><div class="widget-body"><div class="cal-grid" id="'+w+'-cal-grid"></div><div class="cal-legend"><div class="cal-leg-item"><div class="cal-leg-dot cd-normal"></div>Deadline</div><div class="cal-leg-item"><div class="cal-leg-dot cd-urgent"></div>Due soon</div><div class="cal-leg-item"><div class="cal-leg-sick"></div>Sick day</div></div><div class="cal-detail" id="'+w+'-cal-detail" style="display:none;"><div class="cal-detail-title" id="'+w+'-cal-detail-title"></div><div id="'+w+'-cal-detail-list"></div></div></div></div>'
   +    '<div class="widget lieu-widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-beach"></i> Day-off in Lieu</div><button class="btn btn-teal btn-sm" onclick="openLieu(\''+w+'\')"><i class="ti ti-plus"></i> Add</button></div><div class="widget-body"><div class="lieu-balance"><div class="lieu-num" id="'+w+'-lieu-balance">0</div><div class="lieu-num-lbl">days available</div><div class="lieu-split"><span>Earned: <b id="'+w+'-lieu-earned">0</b></span><span>Used: <b id="'+w+'-lieu-used">0</b></span></div></div><div class="lieu-records" id="'+w+'-lieu-records"></div></div></div>'
-  +    '<div class="widget sick-widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-heart-broken"></i> Sick Leave</div></div><div class="widget-body"><button class="btn btn-ghost btn-sm" onclick="confirmReset(\''+w+'\')"><i class="ti ti-refresh"></i> Reset Year</button><div class="sick-balance"><div class="sick-num" id="'+w+'-sick-count"></div><div class="sick-num-lbl" id="'+w+'-sick-year-label">days this year</div></div><div style="display:flex;gap:6px;margin:10px 0 4px;"><input type="date" id="'+w+'-sick-date-input" class="form-input" style="flex:1;" /><button class="btn btn-ghost btn-sm" onclick="addSickDay(\''+w+'\')" style="flex-shrink:0;"><i class="ti ti-plus"></i> Add</button></div><div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Pick any date to mark as sick leave</div><div class="sick-list" id="'+w+'-sick-list"></div></div></div>'
+  +    '<div class="widget sick-widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-heart-broken"></i> Sick Leave</div></div><div class="widget-body"><button class="btn btn-ghost btn-sm" onclick="confirmReset(\''+w+'\')"><i class="ti ti-refresh"></i> Reset Year</button><div class="sick-balance"><div class="sick-num" id="'+w+'-sick-count"></div><div class="sick-num-lbl" id="'+w+'-sick-year-label">days this year</div></div><div style="display:flex;gap:6px;margin:10px 0 4px;"><input type="date" id="'+w+'-sick-date-input" aria-label="Date of the sick leave" class="form-input" style="flex:1;" /><button class="btn btn-ghost btn-sm" onclick="addSickDay(\''+w+'\')" style="flex-shrink:0;"><i class="ti ti-plus"></i> Add</button></div><div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Pick any date to mark as sick leave</div><div class="sick-list" id="'+w+'-sick-list"></div></div></div>'
   +  '</div>'
   +  '</div>'
   +'</div>';
@@ -1851,12 +1851,13 @@ function buildRoleWidgets(){
    +'<div class="widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-rotate-clockwise"></i> Revision Tracker</div></div><div class="widget-body"><div id="dew-revision-body"></div></div></div>'
    +'<div class="widget"><div class="widget-head"><div class="widget-title"><i class="ti ti-folders"></i> Asset Library</div><button class="gcal-refresh" onclick="openAssets()" title="Edit asset links"><i class="ti ti-edit"></i></button></div><div class="widget-body"><div id="dew-assets-body"></div></div></div>';}
 }
+/* Step 129: the side widgets list what the board shows, cards shared with the team too. */
 function renderOWidgets(){
-  const tasks=(DATA.o&&DATA.o.tasks)||[];
+  const tasks=tasksOf('o');
   const wq=document.getElementById('o-watermark-body');
   if(wq){
     const items=tasks.filter(t=>t.mdWatermark).sort((a,b)=>(a.mdWatermark||'').localeCompare(b.mdWatermark||''));
-    if(!items.length)wq.innerHTML=whenHere(['o tasks'],'tasks','<div class="widget-empty">No watermark dates yet. Set an upload date on a media task.</div>');
+    if(!items.length)wq.innerHTML=whenHere(['o tasks','shared'],'tasks','<div class="widget-empty">No watermark dates yet. Set an upload date on a media task.</div>');
     else wq.innerHTML=items.map(t=>{
       const dr=daysUntil(t.mdWatermark);
       const cls=dr<0?'wmq-overdue':(dr===0?'wmq-today':(dr<=7?'wmq-soon':'wmq-ok'));
@@ -1871,24 +1872,24 @@ function renderOWidgets(){
     const pending=tasks.filter(t=>!t.mdUpload&&t.status!=='done'&&t.status!=='canceled');
     const uploaded=tasks.filter(t=>t.mdUpload);
     const row=t=>'<div class="wf-item" onclick="openEdit(\'o\',\''+t.id+'\')"><span class="wf-dot"></span><div class="wf-text"><div class="wf-name">'+escHtml(t.topic||t.title||'Untitled')+'</div>'+((t.mdEvent||t.mdCategory)?'<div class="wf-sub">'+escHtml([t.mdEvent,t.mdCategory].filter(Boolean).join(' \u00b7 '))+'</div>':'')+'</div></div>';
-    wf.innerHTML=whenHere(tasks.length?[]:['o tasks'],'tasks','<div class="wf-section"><div class="wf-head"><i class="ti ti-cloud-upload"></i> Pending Uploads <span class="wf-count">'+pending.length+'</span></div>'
+    wf.innerHTML=whenHere(tasks.length?[]:['o tasks','shared'],'tasks','<div class="wf-section"><div class="wf-head"><i class="ti ti-cloud-upload"></i> Pending Uploads <span class="wf-count">'+pending.length+'</span></div>'
       +(pending.length?pending.map(row).join(''):'<div class="widget-empty">Nothing pending.</div>')+'</div>'
       +'<div class="wf-section"><div class="wf-head"><i class="ti ti-cloud-check"></i> Uploaded Media Log <span class="wf-count">'+uploaded.length+'</span></div>'
       +(uploaded.length?uploaded.map(row).join(''):'<div class="widget-empty">No uploads logged yet.</div>')+'</div>');
   }
 }
 function renderDewWidgets(){
-  const tasks=(DATA.dew&&DATA.dew.tasks)||[];
+  const tasks=tasksOf('dew');
   const rq=document.getElementById('dew-review-body');
   if(rq){
     const items=tasks.filter(t=>t.dzStatus==='Review');
-    if(!items.length)rq.innerHTML=whenHere(['dew tasks'],'tasks','<div class="widget-empty">Nothing awaiting review.</div>');
+    if(!items.length)rq.innerHTML=whenHere(['dew tasks','shared'],'tasks','<div class="widget-empty">Nothing awaiting review.</div>');
     else rq.innerHTML=items.map(t=>'<div class="wf-item" onclick="openEdit(\'dew\',\''+t.id+'\')"><span class="wf-dot" style="background:#2563eb;"></span><div class="wf-text"><div class="wf-name">'+escHtml(t.topic||t.title||'Untitled')+'</div>'+((t.dzBrand||t.dzRequestor)?'<div class="wf-sub">'+escHtml([t.dzBrand,t.dzRequestor].filter(Boolean).join(' \u00b7 '))+'</div>':'')+'</div></div>').join('');
   }
   const rt=document.getElementById('dew-revision-body');
   if(rt){
     const items=tasks.filter(t=>t.dzStatus!=='Delivered'&&t.dzStatus!=='Approved').filter(t=>(t.dzRevisions||0)>0||t.dzStatus==='Revision Required').sort((a,b)=>(b.dzRevisions||0)-(a.dzRevisions||0));
-    if(!items.length)rt.innerHTML=whenHere(['dew tasks'],'tasks','<div class="widget-empty">No revisions in progress.</div>');
+    if(!items.length)rt.innerHTML=whenHere(['dew tasks','shared'],'tasks','<div class="widget-empty">No revisions in progress.</div>');
     else rt.innerHTML=items.map(t=>{const n=t.dzRevisions||0;return '<div class="rev-item" onclick="openEdit(\'dew\',\''+t.id+'\')"><div class="rev-name">'+escHtml(t.topic||t.title||'Untitled')+(t.dzStatus==='Revision Required'?' <span class="rev-flag">needs revision</span>':'')+'</div><div class="rev-badge">'+n+' round'+(n===1?'':'s')+'</div></div>';}).join('');
   }
   const ab=document.getElementById('dew-assets-body');
@@ -1899,7 +1900,7 @@ function renderDewWidgets(){
   }
 }
 function openStoryEmail(id){
-  const t=((DATA.o&&DATA.o.tasks)||[]).find(x=>x.id===id);
+  const t=tasksOf('o').find(x=>x.id===id); /* a card shared with the team has the button too */
   if(!t)return;
   const assignedBy=(t.assignedBy||'').trim()||'[Name]';
   const fileLoc=(t.mdFile||'').trim()||'[File location]';
@@ -2075,7 +2076,7 @@ try{
   bestLinksRef.orderBy('createdAt','asc').onSnapshot(s=>{bestLinks=rows(s);renderLinks('best');},e=>syncErr(e));
   listen('boss notes',bossNotesRef.orderBy('createdAt','desc'),s=>{bossNotes=rows(s);},()=>renderNotes('boss'));
   bestNotesRef.orderBy('createdAt','desc').onSnapshot(s=>{bestNotes=rows(s);renderNotes('best');},e=>syncErr(e));
-  listen('boss sick',sickRef.orderBy('date','desc'),s=>{sickLeave=rows(s);},()=>{renderSickWidget('boss');renderCalendar(bossTasks,'boss');});
+  listen('boss sick',sickRef.orderBy('date','desc'),s=>{sickLeave=rows(s);},()=>{renderSickWidget('boss');renderCalendar(tasksOf('boss'),'boss');});
   listen('events',eventsRef,s=>{schoolEvents=rows(s);eventsLoaded=true;},()=>{renderAllEvHubs();evRedrawCards();});
   // Department members (Dew, O, Junior): own task/link/note collections
   Object.keys(DATA).forEach(k=>{
@@ -2089,7 +2090,7 @@ try{
     listen(k+' links',DATA[k].linksRef.orderBy('createdAt','asc'),s=>{DATA[k].links=rows(s);},()=>renderLinks(k));
     listen(k+' notes',DATA[k].notesRef.orderBy('createdAt','desc'),s=>{DATA[k].notes=rows(s);},()=>renderNotes(k));
     listen(k+' events',DATA[k].eventsRef,s=>{DATA[k].events=rows(s);DATA[k].eventsLoaded=true;},()=>{renderAllEvHubs();evRedrawCards(k);});
-    listen(k+' sick',DATA[k].sickRef.orderBy('date','desc'),s=>{DATA[k].sick=rows(s);},()=>{renderSickWidget(k);renderCalendar(DATA[k].tasks,k);});
+    listen(k+' sick',DATA[k].sickRef.orderBy('date','desc'),s=>{DATA[k].sick=rows(s);},()=>{renderSickWidget(k);renderCalendar(tasksOf(k),k);});
     listen(k+' lieu',DATA[k].lieuRef.orderBy('date','desc'),s=>{DATA[k].lieu=rows(s);},()=>renderLieu(k));
   });
   // Editable team member names (synced + persistent)
@@ -2454,7 +2455,7 @@ function openLinksHub(){
     m=document.createElement('div'); m.className='modal-overlay'; m.id='links-hub-modal';
     m.setAttribute('onclick',"if(event.target===this)closeLinksHub()");
     m.innerHTML='<div class="modal" style="max-width:480px;">'
-      +'<div class="modal-header"><div class="modal-title"><i class="ti ti-link"></i> Frequently Used Links</div><button class="modal-close" onclick="closeLinksHub()"><i class="ti ti-x"></i></button></div>'
+      +'<div class="modal-header"><div class="modal-title"><i class="ti ti-link"></i> Frequently Used Links</div><button class="modal-close" aria-label="Close" onclick="closeLinksHub()"><i class="ti ti-x"></i></button></div>'
       +'<div class="modal-body" id="links-hub-body"></div></div>';
     document.body.appendChild(m);
   }
@@ -2495,7 +2496,7 @@ function renderModalLinks(){
     <div class="link-row">
       <input type="text" class="form-input" placeholder="Label" value="${escHtml(l.title)}" oninput="modalLinks[${i}].title=this.value" style="flex:0 0 120px;" />
       <input type="url" class="form-input" placeholder="https://..." value="${escHtml(l.url)}" oninput="modalLinks[${i}].url=this.value" style="flex:1;" />
-      <button class="icon-btn del" onclick="removeLinkRow(${i})"><i class="ti ti-x"></i></button>
+      <button class="icon-btn del" title="Remove" onclick="removeLinkRow(${i})"><i class="ti ti-x"></i></button>
     </div>`).join('');
 }
 function escHtml(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -3891,8 +3892,8 @@ function renderLinks(who){
       <div class="link-card-title"><i class="ti ti-grip-vertical link-grip" title="Drag to reorder"></i><i class="ti ti-link" style="color:var(--blue);font-size:14px;margin-right:4px;"></i>${escHtml(l.title)}${l.hidden?'<span class="link-hidden-tag"><i class="ti ti-eye-off"></i> Hidden</span>':''}</div>
       <div class="task-actions">
         <button class="icon-btn" onclick="toggleLinkHidden('${who}','${l.id}')" title="${l.hidden?'Show in overview hub':'Hide from overview (show only in this tab)'}"><i class="ti ti-eye${l.hidden?'-off':''}"></i></button>
-        <button class="icon-btn" onclick="openLink('${who}','${l.id}')"><i class="ti ti-edit"></i></button>
-        <button class="icon-btn del" onclick="deleteLink('${who}','${l.id}')"><i class="ti ti-trash"></i></button>
+        <button class="icon-btn" title="Edit" onclick="openLink('${who}','${l.id}')"><i class="ti ti-edit"></i></button>
+        <button class="icon-btn del" title="Delete" onclick="deleteLink('${who}','${l.id}')"><i class="ti ti-trash"></i></button>
       </div>
     </div>
     <a class="link-card-url" draggable="false" href="${escHtml(safeUrl(l.url))}" target="_blank" rel="noopener"><i class="ti ti-external-link" style="font-size:11px;"></i>${escHtml(l.url)}</a>
@@ -3996,8 +3997,8 @@ function renderNotes(who){
         <div class="note-card-title">${n.title?escHtml(n.title):'<span style="color:var(--muted);font-style:italic;font-weight:500;">Untitled</span>'}</div>
         <div class="task-actions">
           <button class="icon-btn note-pin-btn${n.pinned?' pinned':''}" onclick="togglePinNote('${who}','${n.id}')" title="${n.pinned?'Unpin note':'Pin note'}"><i class="ti ti-pin"></i></button>
-          <button class="icon-btn" onclick="openNote('${who}','${n.id}')"><i class="ti ti-edit"></i></button>
-          <button class="icon-btn del" onclick="deleteNote('${who}','${n.id}')"><i class="ti ti-trash"></i></button>
+          <button class="icon-btn" title="Edit" onclick="openNote('${who}','${n.id}')"><i class="ti ti-edit"></i></button>
+          <button class="icon-btn del" title="Delete" onclick="deleteNote('${who}','${n.id}')"><i class="ti ti-trash"></i></button>
         </div>
       </div>
       <div class="note-card-content" id="ncont-${n.id}">${escHtml(n.content)}</div>
@@ -4061,7 +4062,7 @@ function renderSickWidget(who){
   const sorted=[...list].sort((a,b)=>b.date.localeCompare(a.date));
   box.innerHTML=sorted.map(s=>`<div class="sick-item">
     <div style="display:flex;align-items:center;gap:6px;flex:1;"><div class="sick-dot"></div><span>${fmtDate(s.date)}</span></div>
-    <button class="icon-btn del" onclick="deleteSick('${s.id}','${who}')"><i class="ti ti-trash"></i></button>
+    <button class="icon-btn del" title="Delete" onclick="deleteSick('${s.id}','${who}')"><i class="ti ti-trash"></i></button>
   </div>`).join('');
 }
 function deleteSick(id,who){const ref=sickRefOf(who||'boss');if(ref)ref.doc(id).delete().catch(sickErr);}
@@ -4137,14 +4138,14 @@ function renderLieu(who){
     return '<div class="lieu-rec"><div class="lieu-rec-tag '+(isEarn?'lieu-tag-earn':'lieu-tag-use')+'">'+(isEarn?'+':'-')+(r.days||1)+'</div>'
       +'<div class="lieu-rec-body"><div class="lieu-rec-event">'+(r.event||(isEarn?'Worked extra':'Leave taken'))+'</div>'
       +'<div class="lieu-rec-sub">'+(isEarn?'Worked ':'Used ')+fmtDate(r.date)+timeStr+'</div></div>'
-      +'<button class="icon-btn del" onclick="deleteLieu(\''+r.id+'\',\''+who+'\')"><i class="ti ti-trash"></i></button></div>';
+      +'<button class="icon-btn del" title="Delete" onclick="deleteLieu(\''+r.id+'\',\''+who+'\')"><i class="ti ti-trash"></i></button></div>';
   }).join('');
 }
 
 // CALENDAR
 function prevMonth(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderAllCalendars();}
 function nextMonth(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderAllCalendars();}
-function renderAllCalendars(){renderCalendar(bossTasks,'boss');['dew','o','junior'].forEach(w=>{if(DATA[w])renderCalendar(DATA[w].tasks,w);});}
+function renderAllCalendars(){MEMBER_ORDER.forEach(w=>renderCalendar(tasksOf(w),w));}
 function renderCalendar(tasks,who){
   if(!document.getElementById(who+'-cal-grid'))return;
   document.getElementById(who+'-cal-title').textContent=MSHORT[calMonth]+' '+calYear;
@@ -4512,8 +4513,8 @@ function initWidgetReorder(){
       if(!titleEl.querySelector('.wmove')){
         titleEl.insertAdjacentHTML('afterbegin',
           '<span class="wmove">'
-          +'<button class="wmove-btn" onclick="moveWidget(event,\''+who+'\',\''+key+'\',-1)" title="Move up"><i class="ti ti-chevron-up"></i></button>'
-          +'<button class="wmove-btn" onclick="moveWidget(event,\''+who+'\',\''+key+'\',1)" title="Move down"><i class="ti ti-chevron-down"></i></button>'
+          +'<button class="wmove-btn" onclick="moveWidget(event,\''+who+'\',\''+key+'\',-1)" title="Move up" aria-label="Move this widget up"><i class="ti ti-chevron-up"></i></button>'
+          +'<button class="wmove-btn" onclick="moveWidget(event,\''+who+'\',\''+key+'\',1)" title="Move down" aria-label="Move this widget down"><i class="ti ti-chevron-down"></i></button>'
           +'</span>');
       }
     });
@@ -4545,6 +4546,7 @@ function moveWidget(ev,who,key,dir){
   w.classList.add('widget-flash');setTimeout(()=>w.classList.remove('widget-flash'),700);
   const order=Array.from(sidecol.querySelectorAll(':scope > .widget')).map(x=>x.dataset.wid);
   localStorage.setItem('bb_worder_'+who,JSON.stringify(order));
+  localStorage.removeItem('uxp_worder_'+who); /* what was dragged before would undo this at the next visit */
   updateWMoveButtons(who);
 }
 function updateWMoveButtons(who){
@@ -4715,9 +4717,9 @@ function renderGCal(who){
   const y=gcalView[who].getFullYear(),m=gcalView[who].getMonth(),tStr=todayStr(),realNow=new Date();
   if(!gcalSel[who]&&y===realNow.getFullYear()&&m===realNow.getMonth())gcalSel[who]=tStr;
   let html='<div class="gcal-monthnav">'
-    +'<button class="cal-arrow" onclick="gcalNav(-1,\''+who+'\')"><i class="ti ti-chevron-left"></i></button>'
+    +'<button class="cal-arrow" aria-label="Previous month" onclick="gcalNav(-1,\''+who+'\')"><i class="ti ti-chevron-left"></i></button>'
     +'<span class="gcal-month-label">'+gcalView[who].toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</span>'
-    +'<button class="cal-arrow" onclick="gcalNav(1,\''+who+'\')"><i class="ti ti-chevron-right"></i></button></div>';
+    +'<button class="cal-arrow" aria-label="Next month" onclick="gcalNav(1,\''+who+'\')"><i class="ti ti-chevron-right"></i></button></div>';
   html+='<div class="cal-grid">';
   ['S','M','T','W','T','F','S'].forEach(d=>html+='<div class="cal-dow">'+d+'</div>');
   const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
@@ -6315,9 +6317,9 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     if(document.getElementById('ov-res-modal'))return;
     var m=document.createElement('div'); m.className='modal-overlay'; m.id='ov-res-modal';
     var fields=RES_DEFS.filter(function(r){ return r[0]!=='links'; }).map(function(r){
-      return '<div class="form-group"><label class="form-label">'+r[1]+'</label><input class="form-input" id="ovres-'+r[0]+'" placeholder="https://..."></div>';
+      return '<div class="form-group"><label class="form-label" for="ovres-'+r[0]+'">'+r[1]+'</label><input class="form-input" id="ovres-'+r[0]+'" placeholder="https://..."></div>';
     }).join('');
-    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title">Edit Department Resources</div><button class="modal-close" onclick="ovCloseResources()"><i class="ti ti-x"></i></button></div><div class="modal-body">'+fields+'<div style="font-size:11px;color:var(--muted);margin-top:4px;">These links are shared with the whole team. Petty Cash falls back to the link saved in the Petty Cash settings.</div></div><div class="modal-footer"><button class="btn btn-ghost btn-full" onclick="ovCloseResources()">Cancel</button><button class="btn btn-navy btn-full" onclick="ovSaveResources()">Save Links</button></div></div>';
+    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title">Edit Department Resources</div><button class="modal-close" aria-label="Close" onclick="ovCloseResources()"><i class="ti ti-x"></i></button></div><div class="modal-body">'+fields+'<div style="font-size:11px;color:var(--muted);margin-top:4px;">These links are shared with the whole team. Petty Cash falls back to the link saved in the Petty Cash settings.</div></div><div class="modal-footer"><button class="btn btn-ghost btn-full" onclick="ovCloseResources()">Cancel</button><button class="btn btn-navy btn-full" onclick="ovSaveResources()">Save Links</button></div></div>';
     document.body.appendChild(m);
   }
 
@@ -6597,7 +6599,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
       return '<div class="lieu-rec"><div class="lieu-rec-tag '+(isE?'lieu-tag-earn':'lieu-tag-use')+'">'+(isE?'+':'-')+fmtNum(h)+'h</div>'
         +'<div class="lieu-rec-body"><div class="lieu-rec-event">'+esc(r.event||(isE?'Overtime':'Leave taken'))+'</div>'
         +'<div class="lieu-rec-sub">'+(isE?'Earned ':'Used ')+fdt(r.date)+tm+note+' &middot; bal '+fmtDH(r.__after)+'</div></div>'
-        +'<button class="icon-btn del" onclick="deleteLieu(\''+(r.id||'')+'\',\''+who+'\')"><i class="ti ti-trash"></i></button></div>';
+        +'<button class="icon-btn del" title="Delete" onclick="deleteLieu(\''+(r.id||'')+'\',\''+who+'\')"><i class="ti ti-trash"></i></button></div>';
     }).join('') : '<div class="widget-empty">No records yet. Tap Add to log overtime hours.</div>';
     var pend = t.balance>0 ? (t.balance - Math.floor(t.balance/HPD)*HPD) : 0;
     body.innerHTML=''
@@ -6615,14 +6617,14 @@ html.dark .l2-hint b{color:#2bb3a5;}
   function buildModal(){
     if(document.getElementById('lieu2-modal'))return;
     var m=document.createElement('div'); m.className='modal-overlay'; m.id='lieu2-modal'; m.setAttribute('onclick',"if(event.target===this)lieu2Close()");
-    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title" id="lieu2-title">Leave in Lieu</div><button class="modal-close" onclick="lieu2Close()"><i class="ti ti-x"></i></button></div>'
+    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title" id="lieu2-title">Leave in Lieu</div><button class="modal-close" aria-label="Close" onclick="lieu2Close()"><i class="ti ti-x"></i></button></div>'
       +'<div class="modal-body">'
       +'<div class="l2-seg"><button type="button" class="l2-seg-btn" id="l2-seg-earn" onclick="lieu2Type(\'earned\')"><i class="ti ti-plus"></i> Earn hours</button><button type="button" class="l2-seg-btn" id="l2-seg-use" onclick="lieu2Type(\'used\')"><i class="ti ti-minus"></i> Use leave</button></div>'
-      +'<div class="form-group"><label class="form-label" id="l2-date-lbl">Date worked</label><input type="date" class="form-input" id="l2-date"></div>'
-      +'<div class="form-group"><label class="form-label">Event / Reason</label><input type="text" class="form-input" id="l2-event" placeholder="e.g. Year 13 Graduation"></div>'
-      +'<div id="l2-earn-sec"><div class="form-row"><div class="form-group"><label class="form-label">Time from</label>'+t24HTML('l2-from')+'</div><div class="form-group"><label class="form-label">Time to</label>'+t24HTML('l2-to')+'</div></div><div class="form-group" style="max-width:200px;"><label class="form-label">Hours earned</label><input type="number" class="form-input" id="l2-hours" min="0.5" step="0.25" value="4"></div></div>'
+      +'<div class="form-group"><label class="form-label" for="l2-date" id="l2-date-lbl">Date worked</label><input type="date" class="form-input" id="l2-date"></div>'
+      +'<div class="form-group"><label class="form-label" for="l2-event">Event / Reason</label><input type="text" class="form-input" id="l2-event" placeholder="e.g. Year 13 Graduation"></div>'
+      +'<div id="l2-earn-sec"><div class="form-row"><div class="form-group"><label class="form-label">Time from</label>'+t24HTML('l2-from')+'</div><div class="form-group"><label class="form-label">Time to</label>'+t24HTML('l2-to')+'</div></div><div class="form-group" style="max-width:200px;"><label class="form-label" for="l2-hours">Hours earned</label><input type="number" class="form-input" id="l2-hours" min="0.5" step="0.25" value="4"></div></div>'
       +'<div id="l2-use-sec" style="display:none;"><div class="form-group"><label class="form-label">How much to use</label><div class="l2-usemode"><button type="button" class="l2-mode-btn" id="l2-m-full" onclick="lieu2Use(\'full\')">Full day</button><button type="button" class="l2-mode-btn" id="l2-m-half" onclick="lieu2Use(\'half\')">Half day</button><button type="button" class="l2-mode-btn" id="l2-m-custom" onclick="lieu2Use(\'custom\')">Custom</button></div><input type="number" class="form-input" id="l2-usehours" min="0.5" step="0.5" value="1" style="max-width:200px;margin-top:8px;display:none;"></div></div>'
-      +'<div class="form-group"><label class="form-label">Notes (optional)</label><textarea class="form-textarea" id="l2-note" rows="2" placeholder="e.g. Stayed after event for venue pack down"></textarea></div>'
+      +'<div class="form-group"><label class="form-label" for="l2-note">Notes (optional)</label><textarea class="form-textarea" id="l2-note" rows="2" placeholder="e.g. Stayed after event for venue pack down"></textarea></div>'
       +'<div class="l2-hint" id="l2-hint"></div>'
       +'</div>'
       +'<div class="modal-footer"><button class="btn btn-ghost" style="flex:0 0 auto;" onclick="lieu2Close()">Cancel</button><button class="btn btn-teal" style="flex:1;justify-content:center;" id="l2-save-btn" onclick="lieu2Save()"><i class="ti ti-check"></i> Save</button></div></div>';
@@ -6698,7 +6700,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
 
   function injectSettings(){ var body=document.querySelector('#settings-modal .modal-body'); if(!body||document.getElementById('lieu-cfg'))return;
     var div=document.createElement('div'); div.id='lieu-cfg'; div.style.cssText='margin-top:14px;padding-top:14px;border-top:1px solid var(--border);';
-    div.innerHTML='<label class="form-label"><i class="ti ti-beach" style="margin-right:5px;"></i> Leave in Lieu · hours per working day</label><input type="number" class="form-input" id="lieu-hpd-input" min="1" step="0.5" style="max-width:160px;" value="'+fmtNum(HPD)+'"><div style="font-size:11px;color:var(--muted);margin-top:5px;">Converts earned hours into days. Saved with the button below.</div>';
+    div.innerHTML='<label class="form-label" for="lieu-hpd-input"><i class="ti ti-beach" style="margin-right:5px;"></i> Leave in Lieu · hours per working day</label><input type="number" class="form-input" id="lieu-hpd-input" min="1" step="0.5" style="max-width:160px;" value="'+fmtNum(HPD)+'"><div style="font-size:11px;color:var(--muted);margin-top:5px;">Converts earned hours into days. Saved with the button below.</div>';
     body.appendChild(div); }
   var _openS=window.openSettings;
   window.openSettings=function(){ try{if(_openS)_openS();}catch(e){} injectSettings(); var i=document.getElementById('lieu-hpd-input'); if(i)i.value=fmtNum(HPD); };
@@ -6786,8 +6788,8 @@ body.auth-locked{overflow:hidden;}
      +'<div class="auth-card">'
      +'<div class="auth-brand"><img class="auth-logo-img" src="assets/brand/headstart-logo-colour.png" width="240" height="60" alt="HeadStart International School, Phuket"><div class="auth-brand-t">Marcom Workspace</div><div class="auth-brand-s">Marketing &amp; Communications</div></div>'
      +'<div class="auth-form" id="auth-form">'
-     +'<div class="auth-field"><label>Email</label><input type="email" id="auth-email" autocomplete="username" placeholder="name.city@headstartphuket.com"></div>'
-     +'<div class="auth-field"><label>Password</label><input type="password" id="auth-pass" autocomplete="current-password" placeholder="Your password"></div>'
+     +'<div class="auth-field"><label for="auth-email">Email</label><input type="email" id="auth-email" autocomplete="username" placeholder="name.city@headstartphuket.com"></div>'
+     +'<div class="auth-field"><label for="auth-pass">Password</label><input type="password" id="auth-pass" autocomplete="current-password" placeholder="Your password"></div>'
      +'<div class="auth-row"><label class="auth-remember"><input type="checkbox" id="auth-remember" checked> Remember me</label><button type="button" class="auth-link" onclick="authForgot()">Forgot password?</button></div>'
      +'<button type="button" class="auth-btn" onclick="authLogin()"><i class="ti ti-login-2"></i> Sign in</button>'
      +'<div class="auth-or"><span>or</span></div>'
@@ -6860,7 +6862,7 @@ body.auth-locked{overflow:hidden;}
     var d=document.createElement('div'); d.id='users-panel'; d.style.cssText='margin-top:16px;padding-top:14px;border-top:1px solid var(--border);';
     d.innerHTML='<label class="form-label"><i class="ti ti-users-group" style="margin-right:5px;"></i> User access (roles &amp; permissions)</label>'
       +'<div id="users-list" class="users-list"></div>'
-      +'<div class="users-add"><input type="email" id="u-email" class="form-input" placeholder="email@headstartphuket.com"><select id="u-role" class="form-select" style="max-width:170px;"><option value="admin">Admin (full access)</option><option value="designer">Designer (Dew)</option><option value="media">Media (O)</option><option value="junior">Junior Events</option></select><button class="btn btn-navy btn-sm" onclick="usersSave()"><i class="ti ti-plus"></i> Add / Update</button></div>'
+      +'<div class="users-add"><input type="email" id="u-email" class="form-input" placeholder="email@headstartphuket.com"><select id="u-role" aria-label="Role" class="form-select" style="max-width:170px;"><option value="admin">Admin (full access)</option><option value="designer">Designer (Dew)</option><option value="media">Media (O)</option><option value="junior">Junior Events</option></select><button class="btn btn-navy btn-sm" onclick="usersSave()"><i class="ti ti-plus"></i> Add / Update</button></div>'
       +'<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">Authorises who may sign in and what they can edit. Enforced by the database. Users log in with their own school account.</div>';
     body.appendChild(d); usersWatch();
   }
@@ -7032,23 +7034,23 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
   /* ---------- Generic edit modal ---------- */
   function buildEditModal(){ if(el('editrec-modal'))return;
     var m=document.createElement('div'); m.className='modal-overlay'; m.id='editrec-modal'; m.setAttribute('onclick',"if(event.target===this)closeEditRec()");
-    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title" id="editrec-title">Edit</div><button class="modal-close" onclick="closeEditRec()"><i class="ti ti-x"></i></button></div><div class="modal-body" id="editrec-body"></div><div class="modal-footer"><button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeEditRec()">Cancel</button><button class="btn btn-navy" style="flex:1;justify-content:center;" onclick="editRecSave()"><i class="ti ti-check"></i> Save changes</button></div></div>';
+    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title" id="editrec-title">Edit</div><button class="modal-close" aria-label="Close" onclick="closeEditRec()"><i class="ti ti-x"></i></button></div><div class="modal-body" id="editrec-body"></div><div class="modal-footer"><button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeEditRec()">Cancel</button><button class="btn btn-navy" style="flex:1;justify-content:center;" onclick="editRecSave()"><i class="ti ti-check"></i> Save changes</button></div></div>';
     document.body.appendChild(m);
   }
   window.closeEditRec=function(){ var m=el('editrec-modal'); if(m)m.classList.remove('open'); };
   window.openEditSick=function(who,id){ var r=sOf(who).find(function(x){return x.id===id;}); if(!r)return; editCtx={kind:'sick',who:who,id:id}; buildEditModal();
     el('editrec-title').textContent='Edit sick day';
-    el('editrec-body').innerHTML='<div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="er-date" value="'+esc(r.date||'')+'"></div>';
+    el('editrec-body').innerHTML='<div class="form-group"><label class="form-label" for="er-date">Date</label><input type="date" class="form-input" id="er-date" value="'+esc(r.date||'')+'"></div>';
     el('editrec-modal').classList.add('open'); };
   window.openEditLieu=function(who,id){ var r=lOf(who).find(function(x){return x.id===id;}); if(!r)return; editCtx={kind:'lieu',who:who,id:id};
     var hrs=(r.hours!=null&&r.hours!=='')?r.hours:((r.days||0)*HPD); buildEditModal();
     el('editrec-title').textContent='Edit leave in lieu';
-    el('editrec-body').innerHTML='<div class="form-group"><label class="form-label">Type</label><select class="form-select" id="er-type" onchange="var tr=document.getElementById(\'er-time-row\'); if(tr)tr.style.display=this.value===\'used\'?\'none\':\'flex\';"><option value="earned">Earned (add hours)</option><option value="used">Used (deduct hours)</option></select></div>'
-      +'<div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="er-date" value="'+esc(r.date||'')+'"></div>'
-      +'<div class="form-group"><label class="form-label">Event / Reason</label><input type="text" class="form-input" id="er-event" value="'+esc(r.event||'')+'"></div>'
+    el('editrec-body').innerHTML='<div class="form-group"><label class="form-label" for="er-type">Type</label><select class="form-select" id="er-type" onchange="var tr=document.getElementById(\'er-time-row\'); if(tr)tr.style.display=this.value===\'used\'?\'none\':\'flex\';"><option value="earned">Earned (add hours)</option><option value="used">Used (deduct hours)</option></select></div>'
+      +'<div class="form-group"><label class="form-label" for="er-date">Date</label><input type="date" class="form-input" id="er-date" value="'+esc(r.date||'')+'"></div>'
+      +'<div class="form-group"><label class="form-label" for="er-event">Event / Reason</label><input type="text" class="form-input" id="er-event" value="'+esc(r.event||'')+'"></div>'
       +'<div class="form-row" id="er-time-row" style="display:'+(r.type==='used'?'none':'flex')+';"><div class="form-group"><label class="form-label">Time from</label>'+t24HTML('er-from')+'</div><div class="form-group"><label class="form-label">Time to</label>'+t24HTML('er-to')+'</div></div>'
-      +'<div class="form-group" style="max-width:200px;"><label class="form-label">Hours</label><input type="number" class="form-input" id="er-hours" min="0.5" step="0.25" value="'+esc(String(hrs))+'"></div>'
-      +'<div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="er-note" rows="2">'+esc(r.note||'')+'</textarea></div>';
+      +'<div class="form-group" style="max-width:200px;"><label class="form-label" for="er-hours">Hours</label><input type="number" class="form-input" id="er-hours" min="0.5" step="0.25" value="'+esc(String(hrs))+'"></div>'
+      +'<div class="form-group"><label class="form-label" for="er-note">Notes</label><textarea class="form-textarea" id="er-note" rows="2">'+esc(r.note||'')+'</textarea></div>';
     var ty=el('er-type'); if(ty)ty.value=(r.type==='used')?'used':'earned';
     try{t24Set('er-from',r.timeFrom||'');t24Set('er-to',r.timeTo||'');}catch(e){}
     (function(){ var ef=el('er-from'), et=el('er-to'), eh=el('er-hours');
@@ -7058,7 +7060,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     el('editrec-modal').classList.add('open'); };
   window.openEditAnn=function(id){ var r=annCache.find(function(x){return x.id===id;}); if(!r)return; editCtx={kind:'ann',id:id}; buildEditModal();
     el('editrec-title').textContent='Edit announcement';
-    el('editrec-body').innerHTML='<div class="form-group"><label class="form-label">Message</label><textarea class="form-textarea" id="er-text" rows="3">'+esc(r.text||'')+'</textarea></div><label style="font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="er-pin" '+(r.pinned?'checked':'')+'> Pinned to top</label>';
+    el('editrec-body').innerHTML='<div class="form-group"><label class="form-label" for="er-text">Message</label><textarea class="form-textarea" id="er-text" rows="3">'+esc(r.text||'')+'</textarea></div><label style="font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="er-pin" '+(r.pinned?'checked':'')+'> Pinned to top</label>';
     el('editrec-modal').classList.add('open'); };
   window.editRecSave=function(){ if(!editCtx)return; var c=editCtx;
     if(c.kind==='sick'){ var d=(el('er-date')||{}).value; if(!d)return; var ref=sRef(c.who); if(ref)ref.doc(c.id).update({date:d,updatedAt:ts()}); }
@@ -7088,13 +7090,13 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
       side.appendChild(c); }
     renderBrand();
   }
-  function colorRowHtml(name,hex){ return '<div class="be-row"><input type="color" class="be-swatch" value="'+esc(hex||'#003057')+'" oninput="this.parentNode.querySelector(\'.be-hex\').value=this.value"><input class="form-input" placeholder="Name" value="'+esc(name||'')+'"><input class="form-input be-hex" placeholder="#000000" value="'+esc(hex||'')+'" style="max-width:110px;"><button class="icon-btn del" onclick="beDel(this)"><i class="ti ti-x"></i></button></div>'; }
-  function assetRowHtml(label,url){ return '<div class="be-row"><input class="form-input" placeholder="Label (e.g. Logo pack)" value="'+esc(label||'')+'"><input class="form-input" placeholder="https://..." value="'+esc(url||'')+'"><button class="icon-btn del" onclick="beDel(this)"><i class="ti ti-x"></i></button></div>'; }
+  function colorRowHtml(name,hex){ return '<div class="be-row"><input type="color" class="be-swatch" aria-label="Colour" value="'+esc(hex||'#003057')+'" oninput="this.parentNode.querySelector(\'.be-hex\').value=this.value"><input class="form-input" placeholder="Name" value="'+esc(name||'')+'"><input class="form-input be-hex" placeholder="#000000" value="'+esc(hex||'')+'" style="max-width:110px;"><button class="icon-btn del" title="Remove" onclick="beDel(this)"><i class="ti ti-x"></i></button></div>'; }
+  function assetRowHtml(label,url){ return '<div class="be-row"><input class="form-input" placeholder="Label (e.g. Logo pack)" value="'+esc(label||'')+'"><input class="form-input" placeholder="https://..." value="'+esc(url||'')+'"><button class="icon-btn del" title="Remove" onclick="beDel(this)"><i class="ti ti-x"></i></button></div>'; }
   function buildBrandEdit(){ if(el('brand-edit-modal'))return;
     var m=document.createElement('div'); m.className='modal-overlay'; m.id='brand-edit-modal'; m.setAttribute('onclick',"if(event.target===this)closeBrandEdit()");
-    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title">Edit Brand Library</div><button class="modal-close" onclick="closeBrandEdit()"><i class="ti ti-x"></i></button></div><div class="modal-body">'
+    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title">Edit Brand Library</div><button class="modal-close" aria-label="Close" onclick="closeBrandEdit()"><i class="ti ti-x"></i></button></div><div class="modal-body">'
       +'<div class="links-section-title">Colours</div><div id="be-colors"></div><button class="btn btn-ghost btn-sm" onclick="beAddColor()"><i class="ti ti-plus"></i> Add colour</button>'
-      +'<div class="links-section"><div class="links-section-title">Typography</div><div class="form-group"><label class="form-label">Primary font</label><input class="form-input" id="be-font1"></div><div class="form-group"><label class="form-label">Secondary font</label><input class="form-input" id="be-font2"></div><div class="form-group"><label class="form-label">Font usage notes</label><textarea class="form-textarea" id="be-fontnotes" rows="2"></textarea></div></div>'
+      +'<div class="links-section"><div class="links-section-title">Typography</div><div class="form-group"><label class="form-label" for="be-font1">Primary font</label><input class="form-input" id="be-font1"></div><div class="form-group"><label class="form-label" for="be-font2">Secondary font</label><input class="form-input" id="be-font2"></div><div class="form-group"><label class="form-label" for="be-fontnotes">Font usage notes</label><textarea class="form-textarea" id="be-fontnotes" rows="2"></textarea></div></div>'
       +'<div class="links-section"><div class="links-section-title">Brand assets</div><div id="be-assets"></div><button class="btn btn-ghost btn-sm" onclick="beAddAsset()"><i class="ti ti-plus"></i> Add asset link</button></div>'
       +'<div style="font-size:11px;color:var(--muted);margin-top:8px;">Saved for the whole team. Editing requires admin once security rules are live.</div>'
       +'</div><div class="modal-footer"><button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeBrandEdit()">Cancel</button><button class="btn btn-navy" style="flex:1;justify-content:center;" onclick="saveBrand()"><i class="ti ti-check"></i> Save brand library</button></div></div>';
@@ -7200,13 +7202,13 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
   }
   function buildTplModal(){ if(el('tpl-modal')){tintDialog('tpl-modal');return;}
     var m=document.createElement('div'); m.className='modal-overlay'; m.id='tpl-modal'; m.setAttribute('onclick',"if(event.target===this)tplClose()");
-    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title" id="tpl-title">New Template</div><button class="modal-close" onclick="tplClose()"><i class="ti ti-x"></i></button></div><div class="modal-body">'
-      +'<div class="form-group"><label class="form-label">Event / Task name</label><input class="form-input" id="tpl-name" placeholder="e.g. Friday Market Coverage"></div>'
-      +'<div class="form-group"><label class="form-label">Category (optional)</label><input class="form-input" id="tpl-cat" placeholder="e.g. Photography"></div>'
-      +'<div class="form-group"><label class="form-label">Recurrence</label><select class="form-select" id="tpl-recur" onchange="tplRecurChange()"><option value="once">One time</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>'
+    m.innerHTML='<div class="modal"><div class="modal-header"><div class="modal-title" id="tpl-title">New Template</div><button class="modal-close" aria-label="Close" onclick="tplClose()"><i class="ti ti-x"></i></button></div><div class="modal-body">'
+      +'<div class="form-group"><label class="form-label" for="tpl-name">Event / Task name</label><input class="form-input" id="tpl-name" placeholder="e.g. Friday Market Coverage"></div>'
+      +'<div class="form-group"><label class="form-label" for="tpl-cat">Category (optional)</label><input class="form-input" id="tpl-cat" placeholder="e.g. Photography"></div>'
+      +'<div class="form-group"><label class="form-label" for="tpl-recur">Recurrence</label><select class="form-select" id="tpl-recur" onchange="tplRecurChange()"><option value="once">One time</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>'
       +'<div class="form-group" id="tpl-weekly" style="display:none;"><label class="form-label">Day(s) of week</label><div class="tpl-days" id="tpl-days"></div></div>'
-      +'<div class="form-group" id="tpl-monthly" style="display:none;"><label class="form-label">Day of month</label><input type="number" class="form-input" id="tpl-dom" min="1" max="28" value="1" style="max-width:120px;"></div>'
-      +'<div class="form-group"><label class="form-label">Notes (optional)</label><textarea class="form-textarea" id="tpl-notes" rows="2"></textarea></div>'
+      +'<div class="form-group" id="tpl-monthly" style="display:none;"><label class="form-label" for="tpl-dom">Day of month</label><input type="number" class="form-input" id="tpl-dom" min="1" max="28" value="1" style="max-width:120px;"></div>'
+      +'<div class="form-group"><label class="form-label" for="tpl-notes">Notes (optional)</label><textarea class="form-textarea" id="tpl-notes" rows="2"></textarea></div>'
       +'<div style="font-size:11px;color:var(--muted);line-height:1.5;">Recurring templates auto-create a task on the due day when someone opens the app. Use the Use button to create one immediately.</div>'
       +'</div><div class="modal-footer"><button class="btn btn-ghost" style="flex:0 0 auto;" onclick="tplClose()">Cancel</button><button class="btn btn-accent" style="flex:1;justify-content:center;" onclick="tplSave()"><i class="ti ti-check"></i> Save template</button></div></div>';
     document.body.appendChild(m);
@@ -7684,7 +7686,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     fab.onclick=toggle; document.body.appendChild(fab);
     watchPlace(); placeChat();
     var p=document.createElement('div'); p.className='chat-panel'; p.id='tc-panel';
-    p.innerHTML='<div class="chat-header"><div class="chat-header-title"><i class="ti ti-messages"></i> Team Chat</div><button class="tc-x" id="tc-close"><i class="ti ti-x"></i></button></div>'
+    p.innerHTML='<div class="chat-header"><div class="chat-header-title"><i class="ti ti-messages"></i> Team Chat</div><button class="tc-x" id="tc-close" aria-label="Close Team Chat"><i class="ti ti-x"></i></button></div>'
       +'<div class="tc-presence" id="tc-presence"></div>'
       +'<div class="chat-messages" id="tc-messages"></div>'
       +'<div class="tc-progress" id="tc-progress"><div class="tc-progress-lbl" id="tc-progress-lbl"><i class="ti ti-upload"></i> Uploading…</div><div class="tc-progress-track"><div class="tc-progress-bar" id="tc-progress-bar"></div></div></div>'
@@ -8731,7 +8733,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     c.innerHTML='<div class="ov-card-head"><div class="ov-card-title"><i class="ti ti-bulb"></i> Suggest an app improvement</div></div>'
       +'<div class="trq-hint">Ideas, bugs or workflow changes for this app. The whole team can see them.</div>'
       +'<div class="trq-compose"><textarea class="trq-input" id="trq-input" placeholder="Request an app upgrade, a fix, or anything work related..."></textarea>'
-      +'<div class="trq-row"><select class="trq-sel" id="trq-cat">'+opts+'</select>'
+      +'<div class="trq-row"><select class="trq-sel" id="trq-cat" aria-label="Kind of request">'+opts+'</select>'
       +'<button class="btn btn-navy btn-sm" id="trq-submit" style="margin-left:auto;"><i class="ti ti-send"></i> Submit request</button></div></div>'
       +'<div class="trq-list" id="trq-list"></div>';
     main.appendChild(c);
@@ -8879,7 +8881,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       +'<div class="sscal-note">Support staff work 5 days per week. For departments that must operate on Saturdays and/or Sundays, weekly days off are assigned on alternative days at the discretion of each department head. Children\u2019s Day is a special holiday for support staff with children under 15 living in Phuket.</div>';
     host.appendChild(c);
     var lb=document.createElement('div'); lb.className='sscal-lightbox'; lb.id='sscal-lb';
-    lb.innerHTML='<button class="sscal-lb-close" id="sscal-lb-x"><i class="ti ti-x"></i></button><img src="'+IMG+'" alt="Support Staff Work Calendar 2026-2027">';
+    lb.innerHTML='<button class="sscal-lb-close" id="sscal-lb-x" aria-label="Close"><i class="ti ti-x"></i></button><img src="'+IMG+'" alt="Support Staff Work Calendar 2026-2027">';
     document.body.appendChild(lb);
     var op=document.getElementById('sscal-open'); if(op)op.onclick=function(){ lb.classList.add('open'); lb.scrollTop=0; };
     lb.onclick=function(){ lb.classList.remove('open'); };
@@ -9547,7 +9549,7 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
       +'<div class="lc-hint">Shows a banner on every tab during the lunch window. Saved for everyone.</div>'
       +'<div class="lc-toggle" id="lc-toggle"><span class="lc-switch"></span><span>Enabled</span></div>'
       +'<div class="lc-row"><div class="lc-field"><label>Show from</label>'+t24HTML('lc-start')+'</div><div class="lc-field"><label>Hide after</label>'+t24HTML('lc-end')+'</div></div>'
-      +'<div class="lc-field" style="margin-bottom:6px;"><label>Message</label><input type="text" class="form-input" id="lc-label" placeholder="Lunch time"></div>'
+      +'<div class="lc-field" style="margin-bottom:6px;"><label for="lc-label">Message</label><input type="text" class="form-input" id="lc-label" placeholder="Lunch time"></div>'
       +'<label class="form-label" style="margin-top:8px;">Days</label><div class="lc-days" id="lc-days"></div>'
       +'<button class="btn btn-navy btn-full" id="lc-save" style="justify-content:center;"><i class="ti ti-check"></i> Save lunch reminder</button>';
     body.appendChild(w);
@@ -10365,11 +10367,11 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     if(ST[w].form==='supplier'){
       var e=ST[w].edit?sup.find(function(x){return x.id===ST[w].edit;}):null; e=e||{};
       h+='<div class="ews-form">'
-        +'<div class="form-row"><div class="form-group"><label class="form-label">Supplier name</label><input class="form-input" id="sup-name" value="'+esc(e.name||'')+'" placeholder="e.g. Phuket Party Rentals" /></div>'
-        +'<div class="form-group"><label class="form-label">Status</label><select class="form-select" id="sup-status">'+SUP_STATUSES.map(function(s){return '<option'+(s===(e.status||'Contacted')?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div></div>'
-        +'<div class="form-row"><div class="form-group"><label class="form-label">Contact person</label><input class="form-input" id="sup-contact" value="'+esc(e.contact||'')+'" placeholder="e.g. Khun Somchai" /></div>'
-        +'<div class="form-group"><label class="form-label">Phone / LINE / Email</label><input class="form-input" id="sup-phone" value="'+esc(e.phone||'')+'" placeholder="081-234-5678" /></div></div>'
-        +'<div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="sup-note" placeholder="Quotes, agreed prices, delivery details...">'+esc(e.note||'')+'</textarea></div>'
+        +'<div class="form-row"><div class="form-group"><label class="form-label" for="sup-name">Supplier name</label><input class="form-input" id="sup-name" value="'+esc(e.name||'')+'" placeholder="e.g. Phuket Party Rentals" /></div>'
+        +'<div class="form-group"><label class="form-label" for="sup-status">Status</label><select class="form-select" id="sup-status">'+SUP_STATUSES.map(function(s){return '<option'+(s===(e.status||'Contacted')?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div></div>'
+        +'<div class="form-row"><div class="form-group"><label class="form-label" for="sup-contact">Contact person</label><input class="form-input" id="sup-contact" value="'+esc(e.contact||'')+'" placeholder="e.g. Khun Somchai" /></div>'
+        +'<div class="form-group"><label class="form-label" for="sup-phone">Phone / LINE / Email</label><input class="form-input" id="sup-phone" value="'+esc(e.phone||'')+'" placeholder="081-234-5678" /></div></div>'
+        +'<div class="form-group"><label class="form-label" for="sup-note">Notes</label><textarea class="form-textarea" id="sup-note" placeholder="Quotes, agreed prices, delivery details...">'+esc(e.note||'')+'</textarea></div>'
         +'<div class="ews-form-btns"><button class="btn btn-ghost btn-sm" onclick="evwsCancelForm(\''+w+'\')">Cancel</button>'
         +'<button class="btn '+accBtn(w)+' btn-sm" onclick="evwsSaveSupplier(\''+w+'\',\''+ev.id+'\')"><i class="ti ti-check"></i> Save Supplier</button></div></div>';
     }
@@ -10398,9 +10400,9 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     if(ST[w].form==='file'){
       var e=ST[w].edit?fl.find(function(x){return x.id===ST[w].edit;}):null; e=e||{};
       h+='<div class="ews-form">'
-        +'<div class="form-row"><div class="form-group"><label class="form-label">Title</label><input class="form-input" id="fl-title" value="'+esc(e.title||'')+'" placeholder="e.g. Poster final v3" /></div>'
-        +'<div class="form-group"><label class="form-label">Link (Drive, folder...)</label><input class="form-input" id="fl-url" value="'+esc(e.url||'')+'" placeholder="https://drive.google.com/..." /></div></div>'
-        +'<div class="form-group"><label class="form-label">Note</label><input class="form-input" id="fl-note" value="'+esc(e.note||'')+'" placeholder="Optional note" /></div>'
+        +'<div class="form-row"><div class="form-group"><label class="form-label" for="fl-title">Title</label><input class="form-input" id="fl-title" value="'+esc(e.title||'')+'" placeholder="e.g. Poster final v3" /></div>'
+        +'<div class="form-group"><label class="form-label" for="fl-url">Link (Drive, folder...)</label><input class="form-input" id="fl-url" value="'+esc(e.url||'')+'" placeholder="https://drive.google.com/..." /></div></div>'
+        +'<div class="form-group"><label class="form-label" for="fl-note">Note</label><input class="form-input" id="fl-note" value="'+esc(e.note||'')+'" placeholder="Optional note" /></div>'
         +'<div class="ews-form-btns"><button class="btn btn-ghost btn-sm" onclick="evwsCancelForm(\''+w+'\')">Cancel</button>'
         +'<button class="btn '+accBtn(w)+' btn-sm" onclick="evwsSaveFile(\''+w+'\',\''+ev.id+'\')"><i class="ti ti-check"></i> Save File</button></div></div>';
     }
@@ -10576,10 +10578,10 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     if(ST[w].form==='budget'){
       var e=ST[w].edit?bg.items.find(function(x){return x.id===ST[w].edit;}):null; e=e||{};
       h+='<div class="ews-form">'
-        +'<div class="form-row"><div class="form-group" style="flex:2;"><label class="form-label">Item name</label><input class="form-input" id="bg-name" value="'+esc(e.name||'')+'" placeholder="e.g. Balloons, Banner printing" /></div>'
-        +'<div class="form-group"><label class="form-label">Quantity</label><input class="form-input" id="bg-qty" type="number" min="0" step="any" value="'+(e.qty!=null?esc(String(e.qty)):'1')+'" /></div>'
-        +'<div class="form-group"><label class="form-label">Price per item (THB)</label><input class="form-input" id="bg-price" type="number" min="0" step="any" value="'+(e.price!=null?esc(String(e.price)):'')+'" placeholder="0.00" /></div></div>'
-        +'<div class="form-group"><label class="form-label">Notes / link</label><input class="form-input" id="bg-note" value="'+esc(e.note||'')+'" placeholder="Supplier, quote link, remarks..." /></div>'
+        +'<div class="form-row"><div class="form-group" style="flex:2;"><label class="form-label" for="bg-name">Item name</label><input class="form-input" id="bg-name" value="'+esc(e.name||'')+'" placeholder="e.g. Balloons, Banner printing" /></div>'
+        +'<div class="form-group"><label class="form-label" for="bg-qty">Quantity</label><input class="form-input" id="bg-qty" type="number" min="0" step="any" value="'+(e.qty!=null?esc(String(e.qty)):'1')+'" /></div>'
+        +'<div class="form-group"><label class="form-label" for="bg-price">Price per item (THB)</label><input class="form-input" id="bg-price" type="number" min="0" step="any" value="'+(e.price!=null?esc(String(e.price)):'')+'" placeholder="0.00" /></div></div>'
+        +'<div class="form-group"><label class="form-label" for="bg-note">Notes / link</label><input class="form-input" id="bg-note" value="'+esc(e.note||'')+'" placeholder="Supplier, quote link, remarks..." /></div>'
         +'<div class="ews-form-btns"><button class="btn btn-ghost btn-sm" onclick="evwsCancelForm(\''+w+'\')">Cancel</button>'
         +'<button class="btn '+accBtn(w)+' btn-sm" onclick="evwsSaveBudgetItem(\''+w+'\',\''+ev.id+'\')"><i class="ti ti-check"></i> Save Item</button></div></div>';
     }
@@ -11953,7 +11955,7 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
       panel.className='sub-panel';panel.id=w+'-sub-requests';panel.style.display='none';
       panel.innerHTML='<div class="rc-toolbar">'
         +'<div class="rc-search-wrap"><i class="ti ti-search"></i><input class="rc-search" placeholder="Search by event, requester, department, ref..." oninput="rcQ(\''+w+'\',this.value)" /></div>'
-        +'<select class="rc-fsel" onchange="rcStF(\''+w+'\',this.value)"><option value="">All statuses</option>'+RC_STATUSES.map(function(s){return '<option>'+s+'</option>';}).join('')+'</select>'
+        +'<select class="rc-fsel" aria-label="Status" onchange="rcStF(\''+w+'\',this.value)"><option value="">All statuses</option>'+RC_STATUSES.map(function(s){return '<option>'+s+'</option>';}).join('')+'</select>'
         +'<span class="evc-count"><span class="rc-n" id="'+w+'-rc-count"></span> requests</span>'
         +'<button class="btn btn-ghost btn-sm" onclick="rcCopyLink(this)" title="Share this link with staff"><i class="ti ti-link"></i> Copy form link</button>'
         +'</div><div id="'+w+'-rc-list"></div>';
@@ -13164,8 +13166,8 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
       var col=wd.parentNode;
       var h=document.createElement('button');
       h.type='button'; h.className='uxp-wh-drag';
-      h.title='Reorder widget (drag, or use arrow keys)';
-      h.setAttribute('aria-label','Reorder this widget. Press arrow up or arrow down to move it.');
+      h.title='Move this widget: drag it, or press for arrows';
+      h.setAttribute('aria-label','Move this widget. Press arrow up or arrow down to move it.');
       h.innerHTML='<i class="ti ti-grip-vertical"></i>';
       h.addEventListener('mousedown',function(){wd.draggable=true;});
       h.addEventListener('keydown',function(e){
@@ -13179,14 +13181,16 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
         try{if(typeof window.uxpSbToggle==='function'&&document.body.classList.contains('uxp-sb-collapsed'))document.querySelectorAll('.side-col').forEach(function(c){});}catch(e2){}
       });
       /* Pointer capture keeps touch reordering on the handle while the drawer scrolls elsewhere. */
-      var touchTarget=null,touchAbove=false;
+      var touchTarget=null,touchAbove=false,pressedAt=0,pulled=false,lifted=0;
       h.addEventListener('pointerdown',function(e){
         if(e.pointerType==='mouse')return;
         e.preventDefault(); touchTarget=null; h.setPointerCapture(e.pointerId);
+        pressedAt=e.clientY; pulled=false;
         wd.classList.add('uxp-dragging');
       });
       h.addEventListener('pointermove',function(e){
         if(!h.hasPointerCapture(e.pointerId))return;
+        if(Math.abs(e.clientY-pressedAt)>6)pulled=true;
         var hit=document.elementFromPoint(e.clientX,e.clientY);
         var row=hit&&hit.closest('.widget');
         clearMarks(col); touchTarget=null;
@@ -13200,8 +13204,13 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
         if(touchTarget){col.insertBefore(wd,touchAbove?touchTarget:touchTarget.nextSibling);saveOrder(col);}
         h.releasePointerCapture(e.pointerId); touchTarget=null;
         wd.classList.remove('uxp-dragging'); clearMarks(col); h.focus();
+        lifted=Date.now(); if(!pulled)arrows();
       });
       h.addEventListener('pointercancel',function(){touchTarget=null;wd.classList.remove('uxp-dragging');clearMarks(col);});
+      /* Step 129: a press without a pull shows the arrows, which move it without any dragging. A finger
+         is answered as it lifts, so the click that may follow does not count. */
+      function arrows(){h.setAttribute('aria-expanded',String(wd.classList.toggle('uxp-move')));}
+      h.addEventListener('click',function(){if(Date.now()-lifted>700)arrows();});
       head.insertBefore(h,head.firstChild);
       wd.addEventListener('dragstart',function(e){dragEl=wd;wd.classList.add('uxp-dragging');try{e.dataTransfer.setData('text/plain','w');e.dataTransfer.effectAllowed='move';}catch(err){}});
       wd.addEventListener('dragend',function(){wd.classList.remove('uxp-dragging');wd.draggable=false;clearMarks(col);dragEl=null;});
@@ -13351,8 +13360,6 @@ html.dark .mb-shared{background:rgba(59,110,165,.28);color:#cfe0f5;}
 .evb-g{border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .evb-g-h{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--gray-light);font-size:12.5px;font-weight:800;color:var(--text);}
 .evb-g-h i{color:var(--muted);}
-.evb-g.unassigned .evb-g-h{background:var(--amber-light,#fdf3e0);color:#b45309;}
-.evb-g.unassigned .evb-g-h i{color:#b45309;}
 .evb-count{margin-left:auto;font-size:11px;font-weight:800;color:var(--muted);}
 .evb-row{display:flex;align-items:center;gap:9px;padding:9px 12px;border-top:1px solid var(--border);font-size:12.5px;}
 .evb-row-main{flex:1;min-width:0;}
@@ -13577,7 +13584,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var html=result.groups.map(function(group){
       var k=group.label,items=group.tasks,open=!!evbOpen[k];
       var labelArg=esc(JSON.stringify(k));
-      return '<div class="evb-g'+(group.unassigned?' unassigned':'')+(open?'':' evb-g-closed')+'" data-label="'+esc(k)+'">'
+      return '<div class="evb-g'+(open?'':' evb-g-closed')+'" data-label="'+esc(k)+'">'
         +'<button type="button" class="evb-g-h" aria-expanded="'+open+'" onclick="evbToggle('+labelArg+')">'
         +'<i class="ti ti-chevron-down evb-chevron" aria-hidden="true"></i>'+esc(k)+'<span class="evb-summary">'+group.open+' open'
         +(group.unassigned?' &middot; <span class="evb-warn">'+group.unassigned+' unassigned</span>':'')

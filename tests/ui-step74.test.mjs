@@ -28,11 +28,12 @@ test('touch reorder moves and saves a row, restores focus and cancels cleanly',(
   const wd={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}};
   const row={parentNode:col,nextSibling:{},getBoundingClientRect:()=>({top:100,height:60}),classList:{add(){}}};
   const h={addEventListener:(n,f)=>handlers[n]=f,setPointerCapture:()=>captured=true,hasPointerCapture:()=>captured,releasePointerCapture:()=>captured=false,focus:()=>focused++};
-  const start=html.indexOf('      var touchTarget=null,touchAbove=false;');
+  const start=html.indexOf('      var touchTarget=null,touchAbove=false,');
   vm.runInNewContext(html.slice(start,html.indexOf('      head.insertBefore(h,head.firstChild);',start)),{h,wd,col,document:{elementFromPoint:()=>({closest:()=>row})},clearMarks:()=>cleared++,saveOrder:()=>saved++});
   const e={pointerType:'touch',pointerId:1,clientX:20,clientY:110,preventDefault(){}};
   handlers.pointerdown(e); assert.ok(captured); assert.ok(classes.has('uxp-dragging'));
-  handlers.pointermove(e); handlers.pointerup(e);
+  const pulled={...e,clientY:120}; /* further than a press trembles: step 129 */
+  handlers.pointermove(pulled); handlers.pointerup(pulled);
   assert.deepEqual(moved,[wd,row]); assert.equal(saved,1);assert.equal(focused,1);assert.ok(!classes.size);assert.ok(!captured);
   handlers.pointerdown(e);handlers.pointermove(e);handlers.pointercancel(e);assert.ok(!classes.size);assert.ok(cleared>=3);assert.equal(saved,1);
 });

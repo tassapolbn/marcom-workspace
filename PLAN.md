@@ -4406,10 +4406,39 @@ no sideways scroll from 320px up; all earlier tests stay green.
     of all pages, also while loading, empty and refused. The app opens as fast as
     before this step.
 
-- [ ] **129. Final check**
+- [x] **129. Final check**
   - Files: `PLAN.md`, tests.
   - Change: all tests; contrast scans in both themes; iPhone widths 320 to 440;
     speed measured again; screenshots for Boss; merge and deploy when Boss says.
+  - Done (25 Dec, by Claude): walked through every page, dialog, menu and message
+    on 15 screen sizes, from the smallest phone (320 px) to a large screen
+    (1,920 px), and looked at every page on a computer and a phone in both themes.
+    What did not hold was mended in the same step (`index.html`,
+    `assets/workspace-ui.css`, new `tests/ui-step129.test.mjs`, `README.md`).
+  - On the phone: the chat's Send button left the panel, always when the photo
+    button was there; the Templates page was wider than the screen; the heading of
+    a widget stood on two lines, so its two arrows now come with a press on the six
+    dots (a pull still moves it); about fifteen small controls are large enough for
+    a finger; the event's colours, the days of the lunch reminder, and the buttons
+    and numbers of an event's page fill their rows.
+  - Old faults mended on every screen: the widgets' order set with the arrows was
+    forgotten at the next visit once one had been dragged; cards shared with the
+    team were missing in the side widgets of Dew and O, and in the small calendar
+    after turning the month, and their "Story email" did nothing; an event with a
+    task for nobody had an orange name in the light theme only; empty tick boxes
+    were glaring white in the dark theme.
+  - For people who use a screen reader: every button that is only an icon has a name,
+    and the words above a field belong to it, so a press on them goes into the field.
+  - Checked: 1,120 tests (16 new; 64 deliberate mistakes, every one caught); the
+    browser checks of steps 124 to 129 (about 2,000, none wrong) and 1,389 places
+    where something could be cut, too wide or too small; contrast of all pages in
+    both themes, also while loading, empty and refused.
+  - Measured against the live version, on a processor slowed four times: with 50
+    cards on each board a person's tab opens in 0.12 seconds (0.27 before) and
+    again in 0.10 (0.23); the app opens in 2.5 seconds (2.6); a card's dialog as
+    fast as before. The Overview is 1.48 screens long on a computer (2.23 before),
+    1.88 on a tablet (2.60) and 3.32 on a phone (4.07).
+  - Not tested: Safari on a real iPhone or Mac. Going live waits for Boss.
 
 ## Tools that would help the team
 

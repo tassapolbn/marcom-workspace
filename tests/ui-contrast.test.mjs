@@ -118,7 +118,6 @@ const darkPairs = [
   ['.mh-stat-soon b', 'color', '#f6879d', '#3f3a31'],
   ['#panel-overview .ov-pri{', 'color', '#a3adba', '#242831'],
   ['.ov-pri.high', 'color', '#f08a8a', '#3a2834'],
-  ['.evb-g-h', 'color', '#f59e0b', '#161a24'],
   ['#ov-ann-new', 'color', '#eaf0f8', '#192231'],
   ['::placeholder', 'color', '#9aa6b8', '#282e39'],
 ];

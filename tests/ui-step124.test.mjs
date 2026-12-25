@@ -334,7 +334,7 @@ test('up and down stay with the browser on a phone, and the words under the card
 });
 test('the status list is a dialog like the others, with rows large enough for a thumb', () => {
   const dialog = between('<div class="modal-overlay" id="status-modal"', '<!-- LIEU MODAL -->');
-  assert.match(dialog, /onclick="if\(event\.target===this\)closeStatusModal\(\)"/); assert.match(dialog, /<div class="modal-title">Status<\/div>\s*<button class="modal-close" onclick="closeStatusModal\(\)">/);
+  assert.match(dialog, /onclick="if\(event\.target===this\)closeStatusModal\(\)"/); assert.match(dialog, /<div class="modal-title">Status<\/div>\s*<button class="modal-close" aria-label="Close" onclick="closeStatusModal\(\)">/);
   assert.match(rule('.status-row'), /min-height:52px;.*color:var\(--text\);/); assert.doesNotMatch(dialog, /<input|<select|<textarea/, 'nothing in it can be lost');
 });
 test('the column under a carried card lights up in its own colour without moving, and the card in the hand has a deep shadow', () => {
