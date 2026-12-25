@@ -5115,6 +5115,46 @@ What was checked for this plan:
 - [ ] **162. Check of round 5 and of all ten together:** as step 136, with a real
   iPhone.
 
+## Plan 27: Everyone can save in all their own lists (waits for Boss's approval)
+
+**What it is for:** some things that Dew, O and Eye save in their own tab are
+refused by the database, although the rules mean to allow them.
+
+**What was found (25 Dec 2026):** for the first time the app ran against the
+real database engine with the rules of this repository. Firestore stops after
+1,000 steps for one request and then refuses it. The rules look up the role
+again for every list they compare, and the last lists in the row go over that
+number. Boss is not affected. On the live database this has not been seen yet,
+because nobody can sign in there from here. It can be checked in a minute: does
+the Team Chat ever show Dew, O or Eye as online? Or Eye adds a note: does the app
+say that it could not be saved?
+
+| Refused today | Dew | O | Eye |
+|---|---|---|---|
+| The colour of the own tab, the calendar link and connection, "online now" in the Team Chat | yes | yes | yes |
+| Asset library | yes | | |
+| Recurring templates | | yes | |
+| Notes | | | yes |
+
+Two of these are refused without a word: the colour and "online now". The others
+say on the screen that they could not be saved.
+
+- [ ] **163. The role is looked up once**
+  - Files: `firestore.rules`, `tests/rules.test.mjs`, `index.html` (the colour of
+    a tab), `README.md` (section 7).
+  - Change: the rules look up the role one time for each request and compare with
+    that. Nobody gets a right that the rules did not mean to give. A colour that
+    is refused says so. Two old lines of the rules test are put right: every
+    member may write events of the school, on purpose.
+  - Test: every person, every list and every action compared between today's
+    rules and the new ones on the real engine; everything in the table saved
+    through the app itself by Dew, O and Eye; the whole rules test.
+  - Tried already, outside this project: of 4,992 such cases 48 change from
+    refused to allowed, all of them a person's own lists; none becomes allowed
+    that should not be; everything in the table is saved.
+  - Publishing: only Boss can do it, in the Firebase Console (Firestore Database,
+    Rules). The console keeps the old rules, so going back is one press.
+
 ## The decisions Boss was asked for (plans 17 to 26)
 
 The recommended answer came first. What Boss chose stands at the top, under
