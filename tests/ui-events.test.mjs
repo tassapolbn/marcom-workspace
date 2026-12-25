@@ -378,9 +378,8 @@ test('every event fill reads at 4.5:1 under the text colour the team chose, keep
   }
   assert.equal(c.evFill('#d6336c', '#ffffff'), '#d6336c', 'pink with white text already reads (4.62:1)');
   assert.equal(c.evFill('', '#ffffff'), '', 'no colour, no fill');
-  for (const use of [`if(t)st=' style="background:'+evFill(c,t)+';color:'+t+';"';`, "return {fill:evFill(ev.color,text),text:text};",
-    'const bg=t?evFill(base,t):evTint(base,0.14);', "background:'+evFill(_ec,_et)+';color:'+_et"])
-    assert.ok(source.includes(use), 'the card label, the tile, the form preview and the event-day bar all use it: ' + use);
+  for (const use of ["return {fill:evFill(ev.color,text),text:text};", 'tile=evTileColours({color:c,textColor:t})', "background:'+evFill(_ec,_et)+';color:'+_et"])
+    assert.ok(source.includes(use), 'the tile, the form preview and the event-day bar all use it: ' + use);
 });
 
 test('Timeline names use readable shades and Overview uses the shared filled tiles', () => {

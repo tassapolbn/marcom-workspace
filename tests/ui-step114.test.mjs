@@ -221,11 +221,11 @@ test('new chip inherits chip sizing and focus, with accessible gold colours in b
   assert.match(block,/\.myday-chip\.new::after\{[^}]*height:44px;/);
 });
 test('flash fades an additive gold ring and reduced motion keeps a steady ring',()=>{
-  assert.match(block,/\.task-card\.tc-new-flash\{\s*--tc-new-shadow:var\(--hs-shadow-tile\);\s*box-shadow:0 0 0 3px #F0B323,var\(--tc-new-shadow\);\s*animation:tcNewFlash 1\.6s ease-out;/);
+  assert.match(block,/\.task-card\.tc-new-flash\{\s*box-shadow:0 0 0 3px #F0B323,var\(--hs-shadow-tile\);\s*animation:tcNewFlash 1\.6s ease-out;/);
   assert.match(css,/\.task-card\{border-radius:var\(--hs-radius-tile\);box-shadow:var\(--hs-shadow-tile\);/);
-  assert.match(css,/html.dark\{\s*--hs-shadow-card:[^;]+; --hs-shadow-tile:none;/);
-  assert.match(block,/html.dark \.task-card\.tc-new-flash\{--tc-new-shadow:0 0 0 0 transparent;/);
-  assert.match(block,/@keyframes tcNewFlash\{\s*from\{box-shadow:0 0 0 3px #F0B323,var\(--tc-new-shadow\);\}\s*to\{box-shadow:0 0 0 3px transparent,var\(--tc-new-shadow\);\}/);
+  assert.match(css,/--hs-shadow-tile:var\(--hs-shadow-card\);/);
+  assert.doesNotMatch(css,/--hs-shadow-(?:card|tile):none/,'the keyword none cannot stand beside a ring, so the tile always has a real shadow');
+  assert.match(block,/@keyframes tcNewFlash\{\s*from\{box-shadow:0 0 0 3px #F0B323,var\(--hs-shadow-tile\);\}\s*to\{box-shadow:0 0 0 3px transparent,var\(--hs-shadow-tile\);\}/);
   assert.match(block,/@media\(prefers-reduced-motion:reduce\)\{\s*\.task-card\.tc-new-flash\{animation:none;transition:none;\}/);
   assert.doesNotMatch(block,/!important/);
 });

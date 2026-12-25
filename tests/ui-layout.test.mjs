@@ -718,7 +718,7 @@ function card(task,{who='dew',admin=true,soon=false,acts=false,du=-1,events=null
   /* With events, the real colour helpers (step 63: the card draws the event's own tag). */
   if(events)vm.runInContext(slice('function evOkClr(','const EV_TEXT_COLORS'),context);
   vm.runInContext(slice('function myBoardKey(', 'function refOf(')+slice('function scColors(s){','function setTaskStatus(')+slice('function moveSelectHTML(who,task){','function moveCardTo(')
-    +slice('function evTagHTML(','function kanbanHTML(')+'\nthis.taskCardHTML=taskCardHTML;',context);
+    +slice('function evLabelHTML(','function kanbanHTML(')+'\nthis.taskCardHTML=taskCardHTML;',context);
   return context.taskCardHTML(task,who);
 }
 const sample={id:'t1',topic:'Plan the open day',status:'pending',dueDate:'2026-10-25',priority:'high',eventName:'Open Day',description:'More',links:[]};
@@ -859,7 +859,7 @@ test("a task label on a coloured event keeps the event's own colours",()=>{
   assert.doesNotMatch(css26,/#0b6e69/,'no teal label any more (step 63): the event\'s own colours, or the quiet tag');
   assert.doesNotMatch(css26,/html:not\(\.dark\) \.mb-event\{color/,'no rule repaints a filled label');
   assert.doesNotMatch(css26,/\.mb-event[^{]*\{[^}]*!important/,'nothing outranks the colours a tag is drawn with');
-  assert.match(source,/var cls='mb mb-event'\+\(t\?' mb-event-filled':\(c\?' mb-event-tint':''\)\),st='';/);
+  assert.match(source,/return '<span class="mb mb-event'\+\(evOkClr\(c\)\?' mb-event-tint" style="background:'\+evTint\(c,0\.14\)\+';--evc-ink:'/);
 });
 
 
@@ -1376,9 +1376,9 @@ const EVS=[{id:'sports-day',name:'Sports Day',color:'#d6336c',textColor:'#ffffff
   {id:'party',name:'Staff Party'},{id:'book-week',title:'Book Week',color:'#0d9488'}];
 const meta=html=>html.slice(html.indexOf('<div class="task-meta">'),html.indexOf('<i class="ti ti-arrow-up-right tc-open-hint"'));
 
-test("one event tag: the event's own fill, a tint with a readable shade, or the quiet tag",()=>{
+test("one event tag: a tint of the event's colour with a readable shade, or the quiet tag",()=>{
   assert.match(meta(card({...sample,eventId:'sports-day',eventName:'Sports Day'},{events:EVS})),
-    /<span class="mb mb-event mb-event-filled" style="background:#d6336c;color:#ffffff;"><i class="ti ti-confetti"[^>]*><\/i> Sports Day<\/span>/,'its fill under its own text colour');
+    /<span class="mb mb-event mb-event-tint" style="background:rgba\(214,51,108,0\.14\);--evc-ink:#[0-9a-f]{6};--evc-ink-d:#[0-9a-f]{6};"><i class="ti ti-confetti"[^>]*><\/i> Sports Day<\/span>/,'pale too when the team chose letters for its tile (step 125)');
   const tint=meta(card({...sample,eventId:'open-day',eventName:'School Open Day'},{events:EVS}));
   const m=tint.match(/<span class="mb mb-event mb-event-tint" style="background:rgba\(75,143,208,0\.14\);--evc-ink:(#[0-9a-f]{6});--evc-ink-d:(#[0-9a-f]{6});">/);
   assert.ok(m,'a colour without a text colour: its tint, and a readable shade of it as the text');
@@ -1459,9 +1459,11 @@ test('the boards redraw when the events change, so a tag follows its event',()=>
   drawn.length=0;c.evRedrawCards('o');assert.deepEqual(drawn,['o']);
 });
 
-test('the Event form previews the tag the cards will show',()=>{
-  assert.match(source,/const tag=t\?\('mb mb-event mb-event-filled" style="background:'\+bg\+';color:'\+t\+';'\)\n    :\('mb mb-event mb-event-tint" style="background:'\+bg\+';--evc-ink:'\+evTagInk\(base\)\+';--evc-ink-d:'\+evTagInkDark\(base\)\+';'\);/,'the same shades as the card, measured on the tint (step 66)');
-  assert.match(source,/\+'<span class="'\+tag\+'box-shadow:inset 0 0 0 1px '\+evTint\(base,0\.4\)\+';">/);
+test('the Event form previews the tile and the tag the cards will show, drawn by the same code',()=>{
+  const preview=slice('function updateEvPreview(){','function openEventModal(');
+  assert.match(preview,/tile=evTileColours\(\{color:c,textColor:t\}\);/);
+  assert.match(preview,/>Tile<\/span>'\s*\+'<span class="mb mb-event mb-event-filled" style="background:'\+tile\.fill\+';color:'\+tile\.text\+';">'\+escHtml\(nm\)/);
+  assert.match(preview,/>On cards<\/span>'\+evLabelHTML\(nm,c\);/);
 });
 
 /* ===== Step 64: trim what says a thing twice or only helps a keyboard ===== */
@@ -1813,7 +1815,7 @@ test('desktop Add Task follows the filters and Today dates follow task names',()
   const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8').split('/* Step 71:')[1];
   assert.match(css,/@media\(min-width:981px\)/);
   assert.match(css,/\.filter-tabs \.addtask-bar\{margin-left:0;flex:0 0 auto;/);
-  assert.match(stepBlock(103),/html.dark \.tab-panel \.btn-accent\{background:#10243a;color:#fff;/);
+  assert.match(stepBlock(103),/html.dark :is\(\.btn-accent,\.btn-navy,\.btn-gold\)\{background:var\(--hs-blue-strong\);color:#fff;/);
   assert.match(css,/\.myday-row \.md-sub\{margin-left:0;flex:0 0 auto;/);
   assert.match(source,/dateLabel=new Date\(\)\.toLocaleDateString\('en-GB',\{weekday:'long',day:'numeric',month:'long',year:'numeric'\}\)/,'the shared payday line keeps the full British date');
   assert.doesNotMatch(slice('window.ovDaily=function(){','/* quick actions */'),/Good morning|Good afternoon|Good evening|ov-greet/);
@@ -1994,7 +1996,7 @@ test('desktop stat figures sit 24px after the identity with dividers and the col
   assert.match(media(css,'prefers-reduced-motion:reduce'),/\.member-head button\.mh-stat\{transition:none;\}/);
   const c=vm.createContext({});
   vm.runInContext(slice('  var STAT_CHIPS=','  document.addEventListener(\'click\''),c);
-  for(const [filter,label,title] of [['all','active','Show all tasks'],['soon','due soon','Show tasks due soon'],['done','done','Show done tasks']]){
+  for(const [filter,label,title] of [['all','active','Show all tasks'],['soon','due soon','Show tasks due soon'],['done','done','Show tasks finished in the last 7 days']]){
     assert.ok(c.STAT_CHIPS.includes('data-f="'+filter+'" title="'+title+'"'));
     assert.ok(c.STAT_CHIPS.includes('<span class="mh-l">'+label+'</span>'),'the readable button name stays in the markup');
   }

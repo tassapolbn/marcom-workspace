@@ -16,6 +16,7 @@ html body.request-mode #rc-root {
   --amber-light:#fff3d4; --st-waiting:#825a00;
   --purple-light:#f0eafa; --st-hold:#66428a;
   --teal-light:#e3f3f0; --teal:#196557;
+  --field:#f2f5f8; --field-border:#aebfce; --hs-btn-line:#aebfce; --hs-btn-hover:rgba(0,48,87,.06); --hs-focus:0 0 0 3px rgba(0,48,87,.18);
   --green-light:#e8f5eb; --st-done:#24653b; --st-cancel:#b42318;
   max-width:1040px;
   padding:32px 24px 48px;
@@ -85,9 +86,9 @@ body.request-mode #rc-root .rc-lang button.on:focus-visible {outline-color:#0030
   body.request-mode #rc-root .rc-card {padding:20px 16px;}
   body.request-mode #rc-root .rc-brand {align-items:flex-start;flex-direction:column;}
   body.request-mode #rc-root .rc-link-row {flex-wrap:wrap;}
-  body.request-mode #rc-root .rc-link-row .form-input {min-width:0;flex:1 1 180px;}
+  body.request-mode #rc-root .rc-link-row .form-input:first-child {flex:1 1 100%;}
 }
 .rc-field-msg{margin-top:5px;font-size:12px;font-weight:600;color:#b42318;}
-html.dark .rc-field-msg{color:#ffb4a8;}
+html.dark body:not(.request-mode) .rc-field-msg{color:#ffb4a8;}
 .t24.rc-err select{border-color:#b42318!important;box-shadow:0 0 0 3px rgba(180,35,24,.12);}
-html.dark .t24.rc-err select{border-color:#ffb4a8!important;}
+html.dark body:not(.request-mode) .t24.rc-err select{border-color:#ffb4a8!important;}

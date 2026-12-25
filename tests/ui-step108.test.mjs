@@ -24,7 +24,7 @@ function builder({acts=false,admin=true}={}){
   vm.runInContext(source('function myBoardKey(', 'function refOf(')+source('const SC=','function setTaskStatus(')
     +source('function moveSelectHTML(','function moveCardTo(')
     +source('const KB_STATUS_ORDER=','var _taskDrag=')
-    +source('function evTagHTML(','/* The board is rebuilt')
+    +source('function evLabelHTML(','/* The board is rebuilt')
     +source('  function sharedKanbanHTML(tasks,w){','  window.evwsColDrop='),context);
   return context;
 }

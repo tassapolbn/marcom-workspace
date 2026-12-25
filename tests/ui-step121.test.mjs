@@ -310,8 +310,8 @@ test('the movement uses the shared timings, solid colours on the way, and no mov
     const [, ms, easing] = motion.match(new RegExp('var ' + name + " = \\{duration:(\\d+), easing:'([^']+)'"));
     assert.deepEqual([ms + 'ms', easing], [token(length), token(curve)], name);
   }
-  assert.match(block, /html\.dark \.task-card\.m-move,html\.dark \.m-leaving \.task-card\{background:#[0-9a-f]{6};\}/);
-  assert.match(block, /html\.dark \.ews-ownwrap\.m-move>\.task-card,html\.dark \.m-leaving \.ews-ownwrap>\.task-card\{background:#[0-9a-f]{6};\}/, 'also inside the frame with an owner\'s name');
+  assert.match(block, /#panel-overview :is\(\.ov-dl,\.evb-row\)\.m-move,#panel-overview \.m-leaving>:is\(\.ov-dl,\.evb-row\)\{background:var\(--surface\)!important;\}/, 'a row of the Overview has no ground of its own at rest');
+  assert.match(css.slice(css.indexOf('/* Step 125:')), /html\.dark \.kb-col-body \.task-card[^{]*\{background:var\(--surface\);\}/, 'a card is solid at all times (step 125)');
   assert.match(block, /\.m-leaving\{position:fixed;[^}]*pointer-events:none;\}/);
   for (const [, selector] of block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|\})\s*([^@{}]+)\{/g))
     if (!/^(to|from|\.kanban-board,#ov-deadlines,#evb-body)$/.test(selector.trim())) assert.match(selector, /\.m-(move|above|leaving|roll)/, 'only things on the move: ' + selector.trim());

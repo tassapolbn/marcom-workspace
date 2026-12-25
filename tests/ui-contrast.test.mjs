@@ -110,7 +110,7 @@ const darkPairs = [
   ['html.dark{', '--st-progress', '#95a2ff', '#2c3b4d'],
   ['html.dark{', '--st-cancel', '#ff8aa0', '#3c2a36'],
   ['.tcard-move', 'color', '#e6edf5', '#1b2c44'],
-  ['#panel-boss .btn-accent', 'color', '#ffffff', '#10243a'],
+  ['.btn-accent', 'color', '#ffffff', '#2b6cab'],
   ['.btn-teal', 'color', '#ffffff', '#0f766e'],
   ['sick-mode-label', 'color', '#fb7185', '#252c37'],
   ['confirmReset', 'color', '#fda4af', '#370f1a'],
@@ -124,7 +124,7 @@ const darkPairs = [
 
 for (const [fragment, property, value, background] of darkPairs) {
   test(`dark mode ${fragment} ${property} has at least 4.5:1 contrast`, () => {
-    const rule = fragment==='#ov-ann-new' ? {declarations:'color:'+darkInk} : fragment==='#panel-boss .btn-accent' ? sharedRules.find(r=>r.selector==='html.dark .tab-panel .btn-accent') : fragment==='.btn-teal' ? sharedRules.find(r=>r.selector==='html.dark .btn-teal') : darkRules.find(({ selector }) => (selector + '{').includes(fragment));
+    const rule = fragment==='#ov-ann-new' ? {declarations:'color:'+darkInk} : fragment==='.btn-accent' ? sharedRules.find(r=>r.selector==='html.dark :is(.btn-accent,.btn-navy,.btn-gold)') : fragment==='.btn-teal' ? sharedRules.find(r=>r.selector==='html.dark .btn-teal') : darkRules.find(({ selector }) => (selector + '{').includes(fragment));
     assert.ok(rule, `missing selector ${fragment}`);
     if(fragment==='#ov-ann-new')assert.match(sharedRules.find(r=>r.selector.startsWith('.btn,.auth-btn')&&r.declarations.includes('color:')).declarations,/color:var\(--text\)/);
     const declaration = rule.declarations.split(';').map(part => part.trim())

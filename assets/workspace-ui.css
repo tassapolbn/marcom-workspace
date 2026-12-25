@@ -435,7 +435,6 @@ body.uxp-sb-entering .tab-panel .two-col>.side-col>*:not(.uxp-sb-head):not(.uxp-
     transform:translateX(105%);visibility:hidden;
     transition:transform var(--m-move) var(--m-enter),visibility 0s linear var(--m-move);
   }
-  html.dark .tab-panel .two-col>.side-col{background:#0d1422;}
   body.uxp-drawer-open .tab-panel.active .two-col>.side-col{transform:none;visibility:visible;transition:transform var(--m-move) var(--m-enter),visibility 0s;}
   body.uxp-drawer-open .uxp-drawer-backdrop{opacity:1;visibility:visible;transition:opacity var(--m-small) var(--m-enter);}
   html.uxp-drawer-lock{overflow:hidden;} /* not the body too: see step 123 */
@@ -1058,8 +1057,7 @@ html.dark .tm-meet{color:#93c5fd;}
   .tab-panel .sub-nav::-webkit-scrollbar{display:none;}
   .tab-panel .sub-nav .sub-tab,.tab-panel .sub-nav .uxp-drawer-btn{flex:0 0 auto;}
   .tab-panel .sub-nav::after{content:'';position:sticky;right:-5px;flex:0 0 32px;align-self:stretch;margin:-5px -5px -5px 0;
-    pointer-events:none;background:linear-gradient(90deg,rgba(245,247,250,0),#F5F7FA 75%);}
-  html.dark .tab-panel .sub-nav::after{background:linear-gradient(90deg,rgba(15,21,32,0),#0f1520 75%);}
+    pointer-events:none;background:linear-gradient(90deg,transparent,var(--canvas) 75%);}
 }
 /* The first iPhone SE and other 320px screens: the counters and today's chips
    drop their icons and some padding so each stays on one line. */
@@ -1793,15 +1791,15 @@ html.dark body .salary-dock #salary-card .salary-days-label{color:#e9edf3;}
 
 /* Step 102: shared card surfaces, spacing, titles and today's gold ring. */
 :root{
-  --hs-radius-card:16px; --hs-radius-tile:12px;
-  --hs-shadow-card:0 1px 2px rgba(16,36,62,.04),0 10px 24px -18px rgba(16,36,62,.22);
-  --hs-shadow-tile:0 1px 2px rgba(16,36,62,.05);
+  --hs-radius-card:20px; --hs-radius-tile:16px;
+  --hs-shadow-card:0 1px 1px rgba(16,36,62,.05),0 12px 28px -16px rgba(16,36,62,.28);
+  --hs-shadow-tile:var(--hs-shadow-card);
   --hs-shadow-float:0 16px 40px -16px rgba(16,36,62,.34);
   --hs-pad-card:20px; --hs-gap:16px;
   --hs-icon-tile-bg:rgba(0,48,87,.06); --hs-icon-tile-ink:#003057;
 }
 html.dark{
-  --hs-shadow-card:0 1px 2px rgba(0,0,0,.30); --hs-shadow-tile:none;
+  --hs-shadow-card:0 1px 1px rgba(0,0,0,.33),0 12px 28px -16px rgba(0,0,0,.73);
   --hs-shadow-float:0 16px 40px -16px rgba(0,0,0,.6);
   --hs-icon-tile-bg:rgba(255,255,255,.08); --hs-icon-tile-ink:#cfe0f5;
 }
@@ -1882,7 +1880,7 @@ body.uxp-sb-collapsed .uxp-sb-head{padding:0;}
 .cal-grid,#panel-overview .ov-cal-grid{overflow:visible;padding:4px;gap:8px;}
 
 /* Step 103: shared buttons, pills, sub-tabs, fields and keyboard focus. */
-:root{ --hs-ctl-h:36px; --hs-ctl-h-sm:30px; --hs-ctl-radius:10px; --hs-pill-h:30px; --hs-field-h:44px;
+:root{ --hs-ctl-h:36px; --hs-ctl-h-sm:30px; --hs-ctl-radius:11px; --hs-pill-h:30px; --hs-field-h:44px;
   --hs-btn-main:#003057; --hs-btn-main-hover:#0b3f6b;
   /* Step 118a (Boss): white letters on strong colours, so gold and the dark theme's buttons are deep enough for them. */
   --hs-gold-deep:#8a6000; --hs-gold-deep-hover:#775200; --hs-blue-strong:#2b6cab; --hs-btn-line:#cfd8e3; --hs-btn-hover:rgba(0,48,87,.06);
@@ -1913,7 +1911,6 @@ html.dark{ --hs-btn-line:rgba(255,255,255,.18); --hs-btn-hover:rgba(255,255,255,
 html.dark :is(.btn-accent,.btn-navy,.btn-gold){background:var(--hs-blue-strong);color:#fff;}
 html.dark .btn-coral{background:var(--coral2);color:#fff;}
 html.dark .btn-teal{background:#0f766e;color:#fff;}
-html.dark .tab-panel .btn-accent{background:#10243a;color:#fff;}
 html.dark :is(.btn-accent,.btn-navy,.btn-coral,.btn-teal,.btn-gold):hover{filter:brightness(1.08);}
 .btn-ghost,.task-link,.task-card .tc-more,.tab-panel .side-col .widget-head .btn,
 .tab-panel .sick-widget button[onclick^="addSickDay"]{
@@ -1976,7 +1973,7 @@ html body :is(.modal,.uxp-modal,.widget,[role="dialog"]) input:not([type="checkb
 html body textarea{
   height:var(--hs-field-h);border-radius:var(--hs-ctl-radius);border:1px solid var(--hs-btn-line);font-size:14px;padding:0 12px;
 }
-html body :is(textarea,.form-textarea){height:auto;min-height:88px;padding:10px 12px;}
+html body :is(textarea,.form-textarea):not(input){height:auto;min-height:88px;padding:10px 12px;}
 html body :is(.form-input,.form-select,.form-textarea,select,.auth-field input,.notes-search,.trq-input,.tc-gif-input,.gcal-url-input,.co-time-input):focus,
 html body :is(.modal,.uxp-modal,.widget,[role="dialog"]) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus,
 html body textarea:focus{border-color:#003057;box-shadow:var(--hs-focus);outline:none;}
@@ -2173,17 +2170,13 @@ html.dark .kb-search-reset{color:#cfe0f5;}
 .myday-chip.new{position:relative;background:var(--hs-gold-deep);color:#fff;font-weight:700;border:0;box-shadow:inset 0 0 0 1px rgba(240,179,35,.55);}
 .myday-chip.new b,.myday-chip.new i{color:#fff;font-weight:700;}
 .myday-chip.new:hover{background:var(--hs-gold-deep-hover);}
-/* Keep the tile shadow in the light theme; the dark theme's tile has none.
-   A transparent shadow can be added to a ring, whereas the keyword none cannot. */
 .task-card.tc-new-flash{
-  --tc-new-shadow:var(--hs-shadow-tile);
-  box-shadow:0 0 0 3px #F0B323,var(--tc-new-shadow);
+  box-shadow:0 0 0 3px #F0B323,var(--hs-shadow-tile);
   animation:tcNewFlash 1.6s ease-out;
 }
-html.dark .task-card.tc-new-flash{--tc-new-shadow:0 0 0 0 transparent;}
 @keyframes tcNewFlash{
-  from{box-shadow:0 0 0 3px #F0B323,var(--tc-new-shadow);}
-  to{box-shadow:0 0 0 3px transparent,var(--tc-new-shadow);}
+  from{box-shadow:0 0 0 3px #F0B323,var(--hs-shadow-tile);}
+  to{box-shadow:0 0 0 3px transparent,var(--hs-shadow-tile);}
 }
 @media(max-width:600px),(pointer:coarse){
   .myday-chip.new::after{content:"";position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%);}
@@ -2224,9 +2217,8 @@ html.dark .member-head .member-avatar{border:1px solid rgba(255,255,255,.3);}
    stops clear of the heading and of the buttons. Very low screens scroll as before.
    Team Settings is left out: its buttons save the names only, not the parts below. */
 .modal-overlay>.modal{scroll-padding:76px 0 132px;}
-.modal-overlay:not(#settings-modal)>.modal>.modal-footer{position:sticky;bottom:0;z-index:2;background:#fff;}
-html.dark .modal-overlay>.modal>.modal-header,
-html.dark .modal-overlay:not(#settings-modal)>.modal>.modal-footer{background:#101621;}
+.modal-overlay:not(#settings-modal)>.modal>.modal-footer{position:sticky;bottom:0;z-index:2;background:var(--surface);}
+html.dark .modal-overlay>.modal>.modal-header{background:var(--surface);}
 @media(max-height:480px){
   .modal-overlay>.modal{scroll-padding-bottom:0;}
   .modal-overlay:not(#settings-modal)>.modal>.modal-footer{position:static;}
@@ -2271,12 +2263,9 @@ html body .notes-search-wrap .notes-search{padding-left:38px!important;}
 .m-leaving.m-above{z-index:5;}
 .m-leaving>*{height:100%;margin:0!important;}
 /* See-through at rest, solid on the move, and at once: words must not mix with the words
-   underneath. The dark colours are what those cards look like on the page. */
+   underneath. (Cards on a board are always solid.) */
 .m-move{transition:none!important;}
-html.dark .task-card.m-move,html.dark .m-leaving .task-card{background:#181c25;}
-html.dark .ews-ownwrap.m-move>.task-card,html.dark .m-leaving .ews-ownwrap>.task-card{background:#242830;} /* on the lighter page of one event */
-#panel-overview :is(.ov-dl,.evb-row).m-move,#panel-overview .m-leaving>:is(.ov-dl,.evb-row){background:#fff!important;}
-html.dark #panel-overview :is(.ov-dl,.evb-row).m-move,html.dark #panel-overview .m-leaving>:is(.ov-dl,.evb-row){background:#151a26!important;}
+#panel-overview :is(.ov-dl,.evb-row).m-move,#panel-overview .m-leaving>:is(.ov-dl,.evb-row){background:var(--surface)!important;}
 /* A count that rolls, upwards when it grows. The old number is only drawn, so what is read out and
    copied is the new one. */
 .m-roll{--m-up:1;position:relative;overflow:clip;}
@@ -2318,7 +2307,7 @@ html.dark .m-done .task-check{--m-green:#0b8360;--m-gold:#ffd166;--m-gold2:#f0b3
 .modal-overlay:not(#uxp-modal){--m-scrim:rgba(0,23,40,.5);--m-blur:blur(6px) saturate(1.1);background:var(--m-scrim);-webkit-backdrop-filter:var(--m-blur);backdrop-filter:var(--m-blur);}
 html.dark .modal-overlay:not(#uxp-modal){--m-scrim:rgba(2,5,10,.72);--m-blur:blur(10px);}
 /* In the dark theme too: before, it was a pane of glass that showed what lies behind it. */
-html.dark .modal-overlay>.modal{background:#0f141c;-webkit-backdrop-filter:none;backdrop-filter:none;}
+html.dark .modal-overlay>.modal{-webkit-backdrop-filter:none;backdrop-filter:none;}
 html.dark .modal-overlay>.modal>.modal-header{-webkit-backdrop-filter:none;backdrop-filter:none;}
 /* The dialog itself holds the keyboard's place when it opens; that needs no ring. */
 .modal-overlay>.modal:focus,.modal-overlay>.modal:focus-visible{outline:none;box-shadow:var(--hs-shadow-float);}
@@ -2350,8 +2339,7 @@ html.dark .modal-overlay>.modal>.modal-header{-webkit-backdrop-filter:none;backd
   html.dark .modal-overlay:not(#uxp-modal)>.modal>.modal-header::before{background:#4a5568;}
   .modal-overlay:not(#uxp-modal)>.modal>:last-child{border-bottom:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--m-keys,0px))) solid transparent;}
   /* Behind the keyboard the sheet goes on, so the page does not show there while the keyboard comes and goes. */
-  .modal-overlay:not(#uxp-modal).open::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--m-keys,0px);background:#fff;}
-  html.dark .modal-overlay:not(#uxp-modal).open::after{background:#101621;}
+  .modal-overlay:not(#uxp-modal).open::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--m-keys,0px);background:var(--surface);}
   #uxp-modal{padding-bottom:calc(12px + var(--m-keys,0px));}
   /* Then there is little room: the buttons of a task stand in one row, the outer two as their icons,
      and the field in use keeps its label in view. */
@@ -2412,3 +2400,138 @@ html.dark .m-carry:not(.m-put) .task-card{box-shadow:0 26px 48px -12px #000,0 0 
 .status-row:active,.status-row.on{background:var(--hs-btn-hover);}
 .status-row .kb-col-ic{width:34px;height:34px;border-radius:var(--hs-ctl-radius);font-size:18px;}
 .status-row>.ti-check{margin-left:auto;font-size:19px;color:var(--navy-ink);}
+
+/* Step 125: the new look. A soft daylight behind the page, white cards with a gentle depth, softer
+   lines, clear numbers. The dark theme has the same depths in solid night blues instead of glass. */
+html:not(.dark){
+  --canvas:#f5f7fb;--bg:#f5f7fb;--tray:#edf1f7;--row:#f4f6fa;--row-over:#e8eef6;--surface-3:#f4f6fa;
+  --text:#10243e;--muted:#53617a;--border:rgba(16,36,62,.11);--border-soft:rgba(16,36,62,.07);--border-strong:rgba(16,36,62,.18);--hs-ring:#b9c4d2;
+  --hs-shadow-lift:0 4px 10px rgba(16,36,62,.11),0 28px 54px -18px rgba(16,36,62,.45);
+}
+html.dark{
+  --canvas:#0b1525;--bg:#0b1525;--tray:#0f1a2d;--row:#1a2840;--row-over:#22314d;
+  --surface:#142036;--surface-2:#1a2840;--surface-3:#1a2840;--text:#eef3fa;--muted:#a9b6c9;--hs-ring:#5b6b82;
+  --hs-shadow-lift:0 4px 10px rgba(0,0,0,.4),0 28px 54px -18px rgba(0,0,0,.87);
+}
+/* The page: a little sky on the left, a little sun on the right, only at its top. Their size ends
+   there too: over the whole page the browser needs 25 times longer to draw it. */
+html:not(.dark) body:not(.request-mode){background:radial-gradient(60% 420px at 12% 60px,rgba(75,143,208,.15),rgba(75,143,208,0)) 0 0/100% 480px no-repeat,radial-gradient(50% 380px at 92% 40px,rgba(240,179,35,.14),rgba(240,179,35,0)) 0 0/100% 420px no-repeat,var(--canvas)!important;}
+html.dark body:not(.request-mode){background:radial-gradient(60% 420px at 12% 60px,rgba(75,143,208,.17),rgba(75,143,208,0)) 0 0/100% 480px no-repeat,radial-gradient(50% 380px at 92% 40px,rgba(240,179,35,.08),rgba(240,179,35,0)) 0 0/100% 420px no-repeat,var(--canvas);}
+html.dark body:not(.request-mode)::before{content:none;}
+html.dark body:not(.request-mode)::after{background:none;}
+html.dark :is(.widget,.kb-col,.chat-panel,.sub-nav,.stat-box,.card,.rq-card,.link-card,.note-card,.ov-card,.evc-card,.ews-card,.myday,.modal-header){-webkit-backdrop-filter:none;backdrop-filter:none;}
+.tab-panel .evhub-title,.myday .myday-greet,.ov-team-title,.uxp-sb-title,#panel-overview :is(.ov-card-title,.ov-more-title){font-size:17px;font-weight:800;letter-spacing:-.01em;}
+.tab-panel .evhub-body{padding-top:4px;}
+
+/* The person: a light wash of their colour, and a ring that shows how much of the board is done. */
+.tab-panel .member-head,.tab-panel .member-head:has(+[id$="-myday"]>.myday){
+  --who:var(--accent-ink);flex-wrap:nowrap;gap:0 14px;margin-bottom:var(--hs-gap);padding:16px var(--hs-pad-card);
+  background:linear-gradient(100deg,color-mix(in oklab,var(--accent) 17%,var(--surface)),var(--surface) 62%);
+  border-radius:var(--hs-radius-card);border:1px solid var(--border);box-shadow:var(--hs-shadow-card);
+}
+.tab-panel .member-head+[id$="-myday"]>.myday{border-radius:var(--hs-radius-card);}
+.member-head .member-avatar{position:relative;flex:0 0 46px;width:46px!important;height:46px!important;margin:10px;font-size:21px!important;}
+.mh-ring{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;transform:rotate(-90deg);fill:none;stroke-width:5;stroke-linecap:round;pointer-events:none;}
+.mh-ring circle{stroke:color-mix(in oklab,var(--who) 22%,transparent);}
+.mh-ring .mh-part{stroke:var(--who);stroke-dasharray:188.5px;stroke-dashoffset:calc(188.5px*(1 - var(--done,0)));opacity:calc(var(--done,0)*999);transition:stroke-dashoffset var(--m-fill) var(--m-enter);}
+.member-head .member-name{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.15;}
+.member-head .member-role{font-size:14px;font-weight:600;letter-spacing:0;margin-top:1px;}
+.member-head .member-head-text{flex:1 1 auto;min-width:0;}
+.member-head .member-head-stats{flex:0 0 auto;flex-wrap:nowrap;margin-left:auto;gap:6px;}
+.member-head .mh-stat,.member-head .mh-stat+.mh-stat{flex-direction:column;align-items:flex-start;gap:0;margin:0;padding:6px 12px;border:0;border-radius:14px;background:transparent;font-size:13.5px;font-weight:500;}
+.member-head .mh-stat i{display:none;}
+html .tab-panel .member-head .mh-stat b{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text)!important;}
+.member-head .member-head-extra{flex:0 0 auto;margin:0;}
+@media(max-width:600px){
+  .tab-panel .member-head,.tab-panel .member-head:has(+[id$="-myday"]>.myday){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 6px;padding:14px 14px 12px 10px;}
+  .member-head .member-avatar{grid-row:1/3;}
+  .member-head .member-name{font-size:23px;}
+  .member-head .member-role{display:none;}
+  .member-head .member-head-stats{grid-column:2/4;gap:4px;margin:0;justify-content:flex-start;}
+  .member-head .member-head-text{padding-left:8px;}
+  .member-head .mh-stat,.member-head .mh-stat+.mh-stat{min-height:44px;padding:3px 8px;font-size:13px;}
+  .member-head .mh-stat+.mh-stat::before{content:none;}
+  html .tab-panel .member-head .mh-stat b{font-size:20px;}
+}
+
+/* Today: a quiet row for each task, its date at the end. */
+.tab-panel .myday-list{margin:4px 0 0;}
+.myday-list,.myday-columns,.myday-column{display:grid;gap:8px;align-content:start;}
+.tab-panel .myday-row{min-height:46px;padding:11px 13px;border-radius:14px;background:var(--row);font-size:14.5px;}
+.tab-panel .myday-row i{font-size:17px;}
+.myday-row .md-sub{font-size:13px;}
+.myday-row.bad .md-sub{color:var(--danger);}
+@media(min-width:981px){
+  .myday-columns{gap:12px;}
+  .tab-panel .myday-row .md-sub{margin-left:auto;}
+  .myday-label{margin:0 2px;}
+  .myday-empty{padding:11px 13px;}
+}
+@media(max-width:600px){
+  .tab-panel .myday-row{display:grid;grid-template-columns:17px minmax(0,1fr);gap:0 10px;padding:9px 13px;}
+  .tab-panel .myday-row i{margin:0;grid-row:1/3;align-self:center;}
+  .tab-panel .myday-row .md-sub{grid-column:2;margin:0;}
+}
+@media(hover:hover) and (pointer:fine){button.myday-row:hover{background:var(--row-over);}}
+
+/* The board: each status has an area of its own, which lights up under a carried card. */
+.kb-col[data-status] .kb-col-head{border-bottom:0!important;padding:4px 5px 10px!important;gap:9px;}
+.kb-col .kb-col-name{font-size:15px;font-weight:700;}
+.kb-col .kb-col-ic{width:10px;height:10px;margin-top:3px;border-radius:4px;}
+.kb-col .kb-col-ic i{display:none;}
+html .kb-col[data-status] .kb-col-count{height:24px;min-width:28px;padding:0 8px;font-size:13.5px;font-variant-numeric:tabular-nums;background:var(--surface)!important;color:var(--text)!important;}
+.kb-col-body{padding-top:0!important;gap:10px;}
+@media(min-width:601px){
+  .kanban-board{gap:12px;}
+  .kb-col:not([data-status="done"],[data-status="canceled"]){padding:10px;min-height:260px;}
+  .kb-col:not([data-status="done"],[data-status="canceled"])::after{content:"";position:absolute;inset:0;z-index:-2;border-radius:20px;background:var(--tray);}
+  .kb-col::before{inset:0;}
+}
+.kb-col:is([data-status="done"],[data-status="canceled"])>.kb-col-head{padding:10px 14px!important;border-radius:16px!important;background:color-mix(in oklab,var(--c) 11%,var(--surface))!important;}
+.kb-col:is([data-status="done"],[data-status="canceled"])>.kb-col-body{padding-top:10px!important;}
+
+/* The cards. */
+.task-card{--tc-name-inset:37px;}
+.kb-col .task-card{padding:13px 13px 14px;border-radius:17px;}
+.task-card .task-head{gap:9px;margin-bottom:5px;}
+.task-card .task-topic{font-size:15.5px;line-height:1.35;}
+.task-card .task-check{width:28px;height:28px;min-width:0;min-height:0;}
+.task-card .task-check:not(.checked,:hover){border-color:var(--hs-ring);}
+/* Under a finger: 28px to see, 44px to press. The circle is drawn inside a border that does not show. */
+@media(max-width:640px),(pointer:coarse){
+  .task-card .task-head .task-check{width:44px;height:44px;margin:-8px;border:8px solid transparent!important;background-clip:padding-box;box-shadow:inset 0 0 0 2px var(--hs-ring);}
+  .task-card .task-head .task-check.checked{box-shadow:none;}
+  .task-check .ti{font-size:19px;-webkit-text-stroke-width:.7px;}
+  .m-done .task-check{--m-sparks:1.1;}
+  .m-done .task-check::before{inset:0;}
+}
+.task-card .task-meta .mb:not(.mb-event):not(.mb-shared):not(.mb-new){font-size:13px;}
+/* What Dew and O have on their cards stands under the title too. On a computer the palette of the
+   design menu takes the place under the tick; its word is still read out. */
+.task-card :is(.role-row,.role-actions){margin-left:var(--tc-name-inset);}
+@media(min-width:601px) and (pointer:fine){
+  .task-card .dzsel-wrap{position:relative;gap:0;}
+  .task-card .dzsel-tag{position:absolute;right:100%;width:var(--tc-name-inset);font-size:0!important;text-align:center;}
+  .task-card .dzsel-tag i{font-size:16px!important;padding-right:9px;}
+}
+html.dark .task-card,html.dark .kb-col-body .task-card,html.dark .task-card:is(.tc-pending,.tc-in-progress,.tc-waiting,.tc-on-hold,.tc-done,.tc-canceled){background:var(--surface);}
+@media(hover:hover) and (pointer:fine){
+  .kb-col .task-card:hover{box-shadow:var(--hs-shadow-lift);}
+}
+/* Narrower computers: the space goes to the words. Beside open widgets the four areas stand two by two. */
+@media(min-width:981px) and (max-width:1500px){
+  .kanban-board{gap:9px;}
+  .kb-col:not([data-status="done"],[data-status="canceled"]){padding:7px;}
+  .kb-col .task-card{padding:12px 11px 13px;}
+}
+@media(min-width:981px) and (max-width:1240px){
+  body:not(.uxp-sb-collapsed) .two-col :is(.kanban-board,.kb-col[data-status="done"]>.kb-col-body,.kb-col[data-status="canceled"]>.kb-col-body){grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+/* What opens, in the same colours. */
+html.dark body:not(.request-mode) :is(input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"]){color-scheme:dark;}
+html.dark .tcard-sel{background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23c3cddb' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");}
+html.dark .ews-tabs{background:var(--canvas);}
+html.dark .ews-tab.act{background:var(--row-over);}
+.tab-panel .side-col .widget:not(.collapsed)>.widget-head{padding-bottom:6px;}
+.tab-panel .side-col .widget-body{padding-top:8px;}

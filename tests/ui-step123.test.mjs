@@ -322,7 +322,7 @@ test('the style sheet: the page dims and the dialog moves each on its own, and t
   assert.match(rule('.modal-overlay:not(#uxp-modal).open>.modal'), /opacity:1;.*opacity var\(--m-press\)/, 'solid almost at once');
   assert.match(rule('.modal-overlay.m-home:not(#uxp-modal):not(.open),.modal-overlay.m-home:not(#uxp-modal):not(.open)>.modal'), /^transition-duration:var\(--m-move\);$/, 'strong enough to win');
   assert.match(rule('.modal-overlay:not(#uxp-modal)'), /display var\(--m-small\) allow-discrete/);
-  assert.match(block, /html\.dark \.modal-overlay>\.modal\{background:#0f141c;-webkit-backdrop-filter:none;backdrop-filter:none;\}/, 'the dark dialog is solid too');
+  assert.match(block, /html\.dark \.modal-overlay>\.modal\{-webkit-backdrop-filter:none;backdrop-filter:none;\}/, 'the dark dialog is solid too: --surface is, since step 125');
   assert.match(css, /@media\(max-width:980px\)\{html:has\(\.modal-overlay\.open\)\{overflow:hidden;\}\}/); assert.match(css, /html\.uxp-drawer-lock\{overflow:hidden;\}/); assert.doesNotMatch(css, /(modal-overlay\.open\)|uxp-drawer-lock) body\{overflow/, 'locking the body too takes the heading of the page away');
 });
 

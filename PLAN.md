@@ -4261,7 +4261,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
 
 ### Make it beautiful
 
-- [ ] **125. The new look**
+- [x] **125. The new look**
   - Files: `assets/workspace-ui.css`, `index.html` (colour tokens), new
     `tests/ui-step125.test.mjs`.
   - Change: a soft daylight behind the page, white cards with gentle depth,
@@ -4270,6 +4270,35 @@ no sideways scroll from 320px up; all earlier tests stay green.
     gets the same care. The header stays flat navy. (Decision 2)
   - Test: contrast scan of all tabs in both themes at 1440 and 390px;
     screenshots for Boss.
+  - Done (25 Dec, by Claude): the page has a soft light at its top (sky blue on
+    the left, a little gold on the right) and the cards lie on it, white, with
+    round corners and a gentle depth. Each status has a pale area of its own.
+    Lines are softer, titles and numbers larger. The dark theme has the same
+    depths in solid night blues instead of glass. The header is untouched.
+    A person's heading has a light wash of their colour, and the ring round the
+    picture shows how much of the board is done ("2 of 8 tasks done" under the
+    pointer). The number "done" beside the name now counts the last 7 days, as
+    the Done column and the ring do; before, it counted everything ever finished.
+    Event labels on cards are pale for every event; the strong colour stays on
+    the event's tile. The event form shows both.
+    Between 981 and 1240px with the widgets open the four columns stand two by
+    two, so at 1024px a title has 221px instead of 69. The tick is 28px to see
+    and still 44px to press. What Dew and O have on their cards lines up
+    under the title.
+  - Checked: 1,024 tests (ten new, tried out with 62 deliberate mistakes: every
+    one is caught); contrast of all pages in both themes on computer and phone,
+    nothing found; widths from 320 to 1920px, nothing too wide; swipe, carry and
+    long column again (62, 48 and 9 checks). Speed: tabs and dialogs open as
+    fast as before, scrolling on a slowed computer is smoother (middle frame 17
+    ms instead of 28 to 57). The first version of the light was slow to draw (840
+    ms of work after each tab); drawn only where it shows it takes 108.
+  - Found on the way and mended: two old faults of the public request form,
+    which are live until this goes live. (1) A visitor who never chose a theme
+    gets the dark one, and there the fields of the form have no visible frame.
+    (2) The box for a link under "Images & supporting documents" is only 26px
+    wide on a computer and 55 to 66 on a phone; it is now 211 to 543.
+    Also: calendar marks in dark date fields can be seen, the figure "Due soon"
+    on an event's page is no longer red, note fields have their top space back.
 
 - [ ] **126. The week ahead on the Overview**
   - Files: `index.html` (the Overview's drawing code), `assets/workspace-ui.css`,

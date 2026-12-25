@@ -24,7 +24,7 @@ function app() {
   const els = {}, el = id => els[id] || (els[id] = { id, value: '', innerHTML: '', style: {}, classList: { toggle() {} } });
   const c = vm.createContext({ document: { getElementById: el, activeElement: null }, escHtml: String, eventsOf: () => c.events, events: [], eventById: id => c.events.find(e => e.id === id) });
   vm.runInContext(between('const EV_COLORS=', 'const EV_TEXT_COLORS') + between('const EV_TEXT_COLORS', 'function openEventModal(')
-    + between('function evTagHTML(', '\n}\n') + '\n}\n' + between('function evTileColours(', 'function evTileKey('), c);
+    + between('function evLabelHTML(', 'function taskCardHTML(') + between('function evTileColours(', 'function evTileKey('), c);
   c.el = el;
   return c;
 }
@@ -41,7 +41,7 @@ test('letters on an event are the chosen light shade, otherwise white', () => {
     ['#f0b323', '#ffffff'], ['', '#ffffff'], [undefined, '#ffffff'], ['red', '#ffffff'], ['#fff', '#ffffff']]) assert.equal(evLetters(given), wanted, String(given));
 });
 
-test('tiles, card labels, the form preview and the event day all have light letters that read', () => {
+test('tiles, the form preview and the event day all have light letters that read; the label on a card is pale', () => {
   const c = app();
   const day = between("var _ec=(ev.color&&", "h+='<div class=\"ews-tl-eventday\"'");
   for (const color of colours) for (const textColor of saved) {
@@ -49,7 +49,8 @@ test('tiles, card labels, the form preview and the event day all have light lett
     readsLight('background:' + tile.fill + ';color:' + tile.text, 'tile ' + where);
     if (!c.evOkClr(textColor)) continue;
     c.events = [{ id: 'e', name: 'Open day', color, textColor }];
-    readsLight(c.evTagHTML('Open day', { eventId: 'e' }, 'boss'), 'label ' + where);
+    const label = c.evTagHTML('Open day', { eventId: 'e' }, 'boss');
+    assert.match(label, /^<span class="mb mb-event mb-event-tint" style="background:rgba\([\d,]+,0\.14\);--evc-ink:#[0-9a-f]{6};--evc-ink-d:#[0-9a-f]{6};">/, 'label ' + where);
     c.renderEvColorRow(color); c.renderEvTColorRow(textColor);
     readsLight(c.el('ev-preview').innerHTML, 'preview ' + where);
     c.ev = { color, textColor };
@@ -57,11 +58,12 @@ test('tiles, card labels, the form preview and the event day all have light lett
   }
 });
 
-test('an event without a text colour keeps its pale label with a dark shade of its colour', () => {
+test('the label is the same with and without letters chosen for the tile', () => {
   const c = app();
   c.events = [{ id: 'e', name: 'Open day', color: '#0d9488' }];
   const tag = c.evTagHTML('Open day', { eventId: 'e' }, 'boss');
   assert.match(tag, /mb-event-tint" style="background:rgba\(13,148,136,0\.14\);--evc-ink:#[0-9a-f]{6};/);
+  c.events[0].textColor = '#ffffff'; assert.equal(c.evTagHTML('Open day', { eventId: 'e' }, 'boss'), tag);
 });
 
 test('the event form offers and keeps light letters only, and saves nothing by itself', () => {

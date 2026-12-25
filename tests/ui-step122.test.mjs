@@ -42,7 +42,7 @@ function page({ reduced = false, open = 'boss' } = {}) {
     renderPanel(w) { document.getElementById(w + '-sub-events').innerHTML = c.sharedKanbanHTML(h.event(), w); } });
   c.window = c;
   vm.runInContext(motion + between('function myBoardKey(', 'function refOf(') + between('function isSoon(', '\n}') + '\n}\n' + between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS=')
-    + between('function evTagHTML(', '/* The board is rebuilt') + between('var __boardArgs=', 'function isUrl(') + between('function oCardExtra(', 'function dewCardExtra(') + between('function dewCardExtra(', '\n}') + '\n}\n'
+    + between('function evLabelHTML(', '/* The board is rebuilt') + between('var __boardArgs=', 'function isUrl(') + between('function oCardExtra(', 'function dewCardExtra(') + between('function dewCardExtra(', '\n}') + '\n}\n'
     + between('  function sharedKanbanHTML(', '  window.evwsColDrop=') + between('  window.evwsRefresh=', '  /* Step 121: the cards of an event')
     + 'var EWS_GLIDE=Object.assign({},BOARD_GLIDE,' + between('  var EWS_GLIDE=', '  });').split('BOARD_GLIDE,')[1] + '  });', c);
   const h = { c, dom, document, tasks, writes, toasts, errors, drawn, timers, said: [], refuse: false,

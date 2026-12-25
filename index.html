@@ -1727,7 +1727,7 @@ function renderMember(who){
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
   set(who+'-s-total',active.length);
   set(who+'-s-soon',t.filter(x=>isSoon(x)).length);
-  set(who+'-s-done',t.filter(x=>x.status==='done').length);
+  set(who+'-s-done',t.filter(x=>x.status==='done'&&!isAutoArchived(x)).length); /* what the Done column shows */
   if(window.headCounts)headCounts(who);
   renderList(t,who,who+'-list',who+'-empty',d.filter);
   renderCalendar(t,who);
@@ -3416,10 +3416,13 @@ function reconcileDoneAt(who){
     });
   }catch(e){console.error(e);}
 }
-/* Step 63: one event tag, in the event's own colours wherever a task shows it:
-   filled with its own text colour, or tinted with a readable shade of it. An
-   event without a colour gets the quiet tag. The event is found by its id, or
-   by its name on a shared card. */
+/* One event label wherever a task shows its event: the event's colour, pale, with a
+   readable shade of it as the letters (step 125; the strong colour is for its tile).
+   An event without a colour gets the quiet label. */
+function evLabelHTML(name,c){
+  return '<span class="mb mb-event'+(evOkClr(c)?' mb-event-tint" style="background:'+evTint(c,0.14)+';--evc-ink:'+evTagInk(c)+';--evc-ink-d:'+evTagInkDark(c)+';':'')+'"><i class="ti ti-confetti" style="font-size:11px;"></i> '+escHtml(name)+'</span>';
+}
+/* The event is found by its id, or by its name on a shared card (step 63). */
 function evTagHTML(label,task,who){
   label=String(label||'').trim();
   var ev=null;
@@ -3428,11 +3431,7 @@ function evTagHTML(label,task,who){
     ev=(task&&task.eventId&&all.find(function(e){return e.id===task.eventId;}))
       ||(key&&all.find(function(e){return String(e.name||e.title||'').trim().toLowerCase()===key;}))||null;
   }catch(e){}
-  var c=(ev&&evOkClr(ev.color))?ev.color:'',t=(c&&evOkClr(ev.textColor))?evLetters(ev.textColor):'';
-  var cls='mb mb-event'+(t?' mb-event-filled':(c?' mb-event-tint':'')),st='';
-  if(t)st=' style="background:'+evFill(c,t)+';color:'+t+';"';
-  else if(c)st=' style="background:'+evTint(c,0.14)+';--evc-ink:'+evTagInk(c)+';--evc-ink-d:'+evTagInkDark(c)+';"';
-  return '<span class="'+cls+'"'+st+'><i class="ti ti-confetti" style="font-size:11px;"></i> '+escHtml(label||(ev&&(ev.name||ev.title))||'Event')+'</span>';
+  return evLabelHTML(label||(ev&&(ev.name||ev.title))||'Event',ev&&ev.color);
 }
 /* from: a card ticked (or taken back) a moment ago waits in its column; this is the status it had. Its
    facts and controls stay as they were until it leaves, so nothing in it jumps (step 122). */
@@ -4225,7 +4224,7 @@ function renderBoss(){
   const active=all.filter(t=>t.status!=='done'&&t.status!=='canceled');
   document.getElementById('bs-total').textContent=active.length;
   document.getElementById('bs-soon').textContent=all.filter(t=>isSoon(t)).length;
-  document.getElementById('bs-done').textContent=all.filter(t=>t.status==='done').length;
+  document.getElementById('bs-done').textContent=all.filter(t=>t.status==='done'&&!isAutoArchived(t)).length; /* what the Done column shows */
   if(window.headCounts)headCounts('boss');
   renderList(all,'boss','boss-list','boss-empty',bossFilter);
   renderCalendar(all,'boss');
@@ -5068,8 +5067,8 @@ function evInk(hex,bg){
 }
 /* Dark mode (step 57): the colour itself when it reads at 4.5:1 on the dark
    card, otherwise the darkest lighter shade of the same colour that does.
-   Measured against the card's hover tint (#242831; #161a24 at rest), so it
-   reads on both. */
+   Measured against #242831, lighter than any card (#142036), so it reads on
+   all of them. */
 function evInkDark(hex,bg,target){
   if(!evOkClr(hex))return '';
   var rgb=[1,3,5].map(function(i){return parseInt(hex.slice(i,i+2),16);});
@@ -5159,17 +5158,13 @@ function updateEvPreview(){
   const c=((document.getElementById('ev-color')||{}).value||'');
   const t=((document.getElementById('ev-tcolor')||{}).value||'');
   if(!c&&!t){el.style.display='none';el.innerHTML='';return;}
-  const base=c||'#1f3a5f';
-  const bg=t?evFill(base,t):evTint(base,0.14); /* as the tiles will draw it (step 59) */
-  /* Step 63: the card's own event tag, so a colour without a text colour shows
-     the readable shade the card will use, in either theme. */
-  const tag=t?('mb mb-event mb-event-filled" style="background:'+bg+';color:'+t+';')
-    :('mb mb-event mb-event-tint" style="background:'+bg+';--evc-ink:'+evTagInk(base)+';--evc-ink-d:'+evTagInkDark(base)+';');
+  const tile=evTileColours({color:c,textColor:t});
   const nm=((document.getElementById('ev-name')||{}).value||'').trim()||'Event name';
   el.style.display='flex';
-  el.innerHTML='<span class="ev-preview-lbl">Preview</span>'
-    +'<span class="'+tag+'box-shadow:inset 0 0 0 1px '+evTint(base,0.4)+';"><i class="ti ti-confetti" style="font-size:11px;"></i> '+escHtml(nm)+'</span>'
-    +'<span class="ev-preview-bar" style="background:'+base+';"></span>';
+  /* The two places an event is seen: its tile, and its label on the cards. */
+  el.innerHTML='<span class="ev-preview-lbl">Tile</span>'
+    +'<span class="mb mb-event mb-event-filled" style="background:'+tile.fill+';color:'+tile.text+';">'+escHtml(nm)+'</span>'
+    +'<span class="ev-preview-lbl">On cards</span>'+evLabelHTML(nm,c);
 }
 function openEventModal(id,who){
   eventModalWho=who||curTab();
@@ -9206,7 +9201,9 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
   /* The header numbers are also the quickest filters for the board below. */
   var STAT_CHIPS='<button type="button" class="mh-stat mh-stat-active" data-f="all" title="Show all tasks"><i class="ti ti-clipboard-list"></i> <b>0</b> <span class="mh-l">active</span></button>'
                 +'<button type="button" class="mh-stat mh-stat-soon" data-f="soon" title="Show tasks due soon"><i class="ti ti-clock"></i> <b>0</b> <span class="mh-l">due soon</span></button>'
-                +'<button type="button" class="mh-stat mh-stat-done" data-f="done" title="Show done tasks"><i class="ti ti-circle-check"></i> <b>0</b> <span class="mh-l">done</span></button>';
+                +'<button type="button" class="mh-stat mh-stat-done" data-f="done" title="Show tasks finished in the last 7 days"><i class="ti ti-circle-check"></i> <b>0</b> <span class="mh-l">done</span></button>';
+  /* The ring round the picture: how much of the board is done (step 125). */
+  var RING='<svg class="mh-ring" viewBox="0 0 66 66" role="img"><circle cx="33" cy="33" r="30"/><circle class="mh-part" cx="33" cy="33" r="30"/></svg>';
   document.addEventListener('click',function(e){
     var chip=e.target&&e.target.closest?e.target.closest('.member-head .mh-stat[data-f]'):null; if(!chip)return;
     var panel=chip.closest('.tab-panel'); if(!panel)return;
@@ -9234,6 +9231,7 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
       if(!head.querySelector('.member-head-stats')){
         var st=document.createElement('div'); st.className='member-head-stats'; st.innerHTML=STAT_CHIPS; head.appendChild(st);
       }
+      if(!head.querySelector('.mh-ring')) head.querySelector('.member-avatar').insertAdjacentHTML('beforeend',RING);
       if(!head.querySelector('.member-head-extra')){
         var ex=document.createElement('div'); ex.className='member-head-extra'; ex.innerHTML='<div class="mh-greet"></div><div class="mh-dt"></div>'; head.appendChild(ex);
       }
@@ -9251,14 +9249,21 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
       var d=document.createElement('div'); d.className='stat-desc'; d.textContent=SDESC[key]||''; box.appendChild(d);
     });
   }
-  /* The three numbers beside a person's name. They follow their board at once (step 121). */
+  /* The three numbers beside a person's name. They follow their board at once (step 121),
+     and the ring round the picture follows them. */
   window.headCounts=function(w){
     var head=document.querySelector('#panel-'+w+' .member-head'); if(!head) return;
-    ['total','soon','done'].forEach(function(n,i){
+    var n=['total','soon','done'].map(function(n,i){
       var from=document.getElementById(w==='boss'?'bs-'+n:w+'-s-'+n),to=head.querySelector(['.mh-stat-active b','.mh-stat-soon b','.mh-stat-done b'][i]);
-      if(!from||!to) return;
-      if(window.MarcomMotion)MarcomMotion.count(to,from.textContent.trim());else putText(to,from.textContent.trim());
+      if(!from||!to) return 0;
+      var v=from.textContent.trim();
+      if(window.MarcomMotion)MarcomMotion.count(to,v);else putText(to,v);
+      return +v||0;
     });
+    var ring=head.querySelector('.mh-ring'),all=n[0]+n[2]; if(!ring) return;
+    ring.style.setProperty('--done',all?n[2]/all:0);
+    ring.parentNode.title=n[2]+' of '+all+' tasks done';
+    ring.setAttribute('aria-label',ring.parentNode.title);
   };
   function pad(n){return n<10?'0'+n:''+n;}
   var DOWs=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -9817,7 +9822,6 @@ html.dark input[type="color"].ev-wheel.sel{box-shadow:0 0 0 2px var(--surface),0
 .ev-preview{margin-top:11px;border:1.5px dashed var(--border);border-radius:12px;padding:10px 13px;display:flex;align-items:center;gap:11px;flex-wrap:wrap;}
 .ev-preview-lbl{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
 .ev-preview .mb{font-size:11.5px;padding:5px 12px;}
-.ev-preview-bar{width:34px;height:10px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);}
 
 /* ---- 19) SHARED EVENTS: owner chips + shared badge --------------------- */
 .evc-shared{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;background:var(--teal-light);color:var(--teal);border-radius:99px;padding:4px 11px;display:inline-flex;gap:5px;align-items:center;}
@@ -10126,7 +10130,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var h='<div class="ews-ov-grid">'
       +'<div class="ews-mini"><div class="ews-mini-num">'+(d===null?'–':(d<0?'Done':d+' day'+(d===1?'':'s')))+'</div><div class="ews-mini-lbl"><i class="ti ti-hourglass-high"></i>'+(d!==null&&d>=0?'Until event day':'Event finished')+'</div></div>'
       +'<div class="ews-mini"><div class="ews-mini-num">'+open+'</div><div class="ews-mini-lbl"><i class="ti ti-clipboard-list"></i>Open tasks</div></div>'
-      +'<div class="ews-mini"><div class="ews-mini-num" style="color:'+(soon?'var(--st-overdue)':'inherit')+';">'+soon+'</div><div class="ews-mini-lbl"><i class="ti ti-alarm"></i>Due soon</div></div>'
+      +'<div class="ews-mini"><div class="ews-mini-num">'+soon+'</div><div class="ews-mini-lbl"><i class="ti ti-alarm"></i>Due soon</div></div>'
       +'<div class="ews-mini"><div class="ews-mini-num">'+supOk+'/'+sup.length+'</div><div class="ews-mini-lbl"><i class="ti ti-building-store"></i>Suppliers confirmed</div></div>'
       +'<div class="ews-mini"><div class="ews-mini-num">'+(ev.files||[]).length+'</div><div class="ews-mini-lbl"><i class="ti ti-folder"></i>Files linked</div></div>'
       +'</div>';
@@ -10653,6 +10657,8 @@ html.dark body.request-mode::after{background:radial-gradient(circle,rgba(96,150
 .rc-chip input:checked+span{background:var(--rc-c,var(--navy));border-color:var(--rc-c,var(--navy));color:#fff;}
 .rc-chip input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px;}
 .rc-link-row{display:flex;gap:7px;margin-bottom:7px;}
+.rc-link-row .form-input{flex:1 1 0;min-width:0;}
+.rc-link-row .form-input+.form-input{flex-grow:1.6;}
 
 .rc-submit-bar{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;}
 .rc-submit-btn{flex:1;min-width:220px;justify-content:center;padding:13px 20px;font-size:14px;}
@@ -11238,7 +11244,7 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
     var box=document.getElementById('rc-links-box');if(!box)return;
     box.innerHTML=rcLinks.map(function(l,i){
       return '<div class="rc-link-row"><input class="form-input" placeholder="Title (e.g. Logo file)" value="'+esc(l.title)+'" oninput="rcLinkVal('+i+',\'title\',this.value)" />'
-        +'<input class="form-input" placeholder="https://drive.google.com/..." value="'+esc(l.url)+'" oninput="rcLinkVal('+i+',\'url\',this.value)" style="flex:1.4;" />'
+        +'<input class="form-input" placeholder="https://drive.google.com/..." value="'+esc(l.url)+'" oninput="rcLinkVal('+i+',\'url\',this.value)" />'
         +'<button class="icon-btn del" onclick="rcRmLink('+i+')" title="Remove"><i class="ti ti-trash"></i></button></div>';
     }).join('');
   }
@@ -13152,7 +13158,7 @@ html.dark .mb-shared{background:rgba(59,110,165,.28);color:#cfe0f5;}
 .evb-groups{display:flex;flex-direction:column;gap:11px;}
 .evb-g{border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .evb-g-h{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--gray-light);font-size:12.5px;font-weight:800;color:var(--text);}
-.evb-g-h i{color:#7c3aed;}
+.evb-g-h i{color:var(--muted);}
 .evb-g.unassigned .evb-g-h{background:var(--amber-light,#fdf3e0);color:#b45309;}
 .evb-g.unassigned .evb-g-h i{color:#b45309;}
 .evb-count{margin-left:auto;font-size:11px;font-weight:800;color:var(--muted);}
@@ -14337,7 +14343,7 @@ html.dark .task-card.tc-on-hold,html.dark .task-card.tc-done,html.dark .task-car
 /* ---- 11. Readability guards for light-only hardcoded rules ---- */
 html.dark .evt-chip{background:rgba(255,255,255,.07);border-color:var(--border);color:var(--text);}
 html.dark .meet-card{background:linear-gradient(135deg,rgba(240,179,35,.20),rgba(45,212,191,.14));border:1px solid var(--border);color:var(--text);}
-html.dark .note-card-content::after{background:linear-gradient(transparent,rgba(18,24,35,.95));}
+html.dark .note-card-content::after{background:linear-gradient(transparent,var(--surface));}
 
 /* ---- 12. Soft aurora for the light theme too (same language, brighter key) ---- */
 html:not(.dark) body::before{content:'';position:fixed;inset:-10%;z-index:0;pointer-events:none;filter:blur(30px);
@@ -14427,7 +14433,7 @@ html:not(.dark) .task-card{background:rgba(255,255,255,.88);}
   border:1px solid var(--border);width:232px;
   -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);
   animation:tcpIn var(--m-small) var(--m-enter) both;}
-html.dark .tcp-pop{background:rgba(18,24,35,.94);}
+html.dark .tcp-pop{background:var(--surface-2);}
 html:not(.dark) .tcp-pop{background:rgba(255,255,255,.96);}
 .tcp-ttl{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:9px;}
 .tcp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}

@@ -23,8 +23,8 @@ test('the text of the Notes search starts after its icon', () => {
 });
 
 test('a dialog keeps its buttons in view, on a solid ground, except Team Settings and very low screens', () => {
-  assert.match(block, /\.modal-overlay:not\(#settings-modal\)>\.modal>\.modal-footer\{position:sticky;bottom:0;z-index:2;background:#fff;\}/);
-  assert.match(block, /html\.dark \.modal-overlay>\.modal>\.modal-header,\s*html\.dark \.modal-overlay:not\(#settings-modal\)>\.modal>\.modal-footer\{background:#[0-9a-f]{6};\}/, 'nothing shines through in the dark theme');
+  assert.match(block, /\.modal-overlay:not\(#settings-modal\)>\.modal>\.modal-footer\{position:sticky;bottom:0;z-index:2;background:var\(--surface\);\}/);
+  assert.match(block, /html\.dark \.modal-overlay>\.modal>\.modal-header\{background:var\(--surface\);\}/);
   assert.match(block, /@media\(max-height:480px\)\{[^@]*\.modal-overlay:not\(#settings-modal\)>\.modal>\.modal-footer\{position:static;\}/);
   assert.match(block, /\.modal-overlay>\.modal\{scroll-padding:76px 0 132px;\}/, 'a field reached with the Tab key is not left under them');
   assert.match(slice('function saveSettings(){', '\n}'), /names:memberNames/, 'the buttons of Team Settings save the names only');
