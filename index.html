@@ -4976,6 +4976,10 @@ function evTileColours(ev){
 function evTileKey(e){
   if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.currentTarget.click();}
 }
+/* A ring that shows how much of something is done; key names it, so that it fills on from where it was. */
+function ringHTML(key,done,all){
+  return '<svg class="mh-ring" viewBox="0 0 66 66" aria-hidden="true" style="--done:'+(all?+(done/all).toFixed(3):0)+'"><circle cx="33" cy="33" r="30"/><circle class="mh-part" data-ring="'+escHtml(key)+'" cx="33" cy="33" r="30"/></svg>';
+}
 function evTileHTML(ev,who,options){
   options=options||{};
   var cd=evCountdown(ev),colours=evTileColours(ev);
@@ -5501,11 +5505,6 @@ html.dark #panel-overview .ov-st-ok{color:#5fcf85;}
 #panel-overview .ov-dl-grp-t{margin-bottom:7px;display:flex;align-items:center;gap:7px;}
 #panel-overview .ov-dl-grp-t.od{color:var(--danger);}
 #panel-overview .ov-dl-count{background:var(--gray-light);color:var(--muted);font-size:10px;padding:1px 7px;border-radius:99px;}
-#panel-overview .ov-dl{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;margin-bottom:7px;cursor:pointer;transition:background-color var(--m-small) var(--m-enter);}
-#panel-overview .ov-dl:hover{background:var(--gray-light);}
-#panel-overview .ov-dl-main{flex:1;min-width:0;}
-#panel-overview .ov-dl-topic{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#panel-overview .ov-dl-sub{font-size:11px;color:var(--muted);margin-top:1px;}
 #panel-overview .ov-pri{font-size:10px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gray-light);color:var(--muted);flex-shrink:0;}
 #panel-overview .ov-pri.high{background:var(--danger-light);color:var(--danger);}
 #panel-overview .ov-pri.low{background:var(--blue-light);color:var(--blue);}
@@ -5593,10 +5592,10 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   function pad2(n){ return String(n).padStart(2,'0'); }
 
   /* ---------- shell ---------- */
-  /* Layout: announcements at the top as one line; the greeting and search; Team
-     today; main column (deadlines, Event Board, calendar); side column (Request
-     Centre, countdown, watermark when urgent); and a folded "Resources & more"
-     section for everything used less often.
+  /* Layout: announcements at the top as one line (Boss, 24 Oct); the week ahead beside
+     the team; the next events; two columns (Event Board and Request Centre, watermark
+     when urgent and the calendar); and a folded "Resources & more" section for
+     everything used less often (step 126).
      ovLayout() keeps cards that other scripts add in these slots. */
   var SHELL=''
    +'<div class="ov-top" id="ov-top">'
@@ -5613,26 +5612,29 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
    +      '<div class="ov-ann-list" id="ov-ann-list" tabindex="-1"></div>'
    +    '</div>'
    +'</div>'
-   +'<section class="ov-team" id="ov-team" aria-labelledby="ov-team-title">'
-   +  '<div class="ov-team-head"><div class="ov-team-title" id="ov-team-title"><i class="ti ti-users" aria-hidden="true"></i> Team today</div><span class="ov-team-sum" id="team-sum"></span><span class="ov-team-next" id="ov-team-next"></span><button type="button" class="ov-mini-btn" onclick="avlRefresh(true)" title="Refresh availability" aria-label="Refresh availability"><i class="ti ti-refresh"></i></button></div>'
-   +  '<div class="ov-team-list" id="team-list"></div>'
-   +'</section>'
+   +'<div class="ov-first">'
+   +  '<section class="ov-card" id="ov-dl-card" aria-labelledby="ov-dl-title">'
+   +    '<div class="ov-card-head"><div class="ov-card-title" id="ov-dl-title">The week ahead</div><div class="ov-week-sum" id="ov-week-sum"></div></div>'
+   +    '<div class="ov-week" id="ov-week"><span class="ov-week-on" aria-hidden="true"></span><div class="ov-week-days" id="ov-week-days" role="group" aria-label="Open tasks by date"></div></div>'
+   +    '<div id="ov-deadlines"></div>'
+   +  '</section>'
+   +  '<section class="ov-team" id="ov-team" aria-labelledby="ov-team-title">'
+   +    '<div class="ov-team-head"><div class="ov-team-title" id="ov-team-title">Team this week</div><span class="ov-team-sum" id="team-sum"></span><button type="button" class="ov-mini-btn" onclick="avlRefresh(true)" title="Refresh availability" aria-label="Refresh availability"><i class="ti ti-refresh"></i></button><span class="ov-team-next" id="ov-team-next"></span></div>'
+   +    '<div class="ov-team-list" id="team-list"></div>'
+   +  '</section>'
+   +'</div>'
+   +'<section class="ov-soon" id="ov-cd-card" aria-label="Coming up"><div class="ov-countdown" id="ov-countdown"></div></section>'
    +'<div class="ov-grid">'
-   +  '<div class="ov-col-main">'
-   +    '<div class="ov-card" id="ov-dl-card"><div class="ov-card-head"><div class="ov-card-title" id="ov-dl-title" tabindex="-1"><i class="ti ti-clock-exclamation"></i> Upcoming Deadlines</div><div class="ov-dl-filters" id="ov-dl-filters" role="group" aria-label="Filter deadlines"></div></div><div id="ov-deadlines"></div></div>'
-   +  '</div>'
+   +  '<div class="ov-col-main"></div>'
    +  '<div class="ov-col-side">'
    +    '<div class="ov-card" id="ov-wm-card" hidden><div class="ov-card-head"><div class="ov-card-title"><i class="ti ti-eraser"></i> Watermark deletions due</div></div><div id="ov-watermark"></div></div>'
-   +    '<div class="ov-card" id="ov-cd-card"><div class="ov-card-head"><div class="ov-card-title"><i class="ti ti-confetti"></i> Event Countdown</div></div><div class="ov-countdown" id="ov-countdown"></div></div>'
    +    '<div class="ov-card ov-calendar-card" id="ov-cal-card"><div class="ov-card-head"><div class="ov-card-title"><i class="ti ti-calendar-month"></i> MARCOM Master Calendar</div><div class="ov-cal-nav"><button type="button" class="ov-fpill" onclick="ovCalToday()">Today</button><button class="cal-arrow" aria-label="Previous month" onclick="ovCalPrev()"><i class="ti ti-chevron-left"></i></button><span id="ov-cal-title" class="ov-cal-title" aria-live="polite"></span><button class="cal-arrow" aria-label="Next month" onclick="ovCalNext()"><i class="ti ti-chevron-right"></i></button></div></div>'
-   +      '<div class="ov-cal-filters" id="ov-cal-filters"></div>'
+   +      '<div class="ov-cal-bar"><div class="ov-cal-filters" id="ov-cal-filters"></div><div class="ov-cal-legend" id="ov-cal-legend"></div></div>'
    +      '<div class="ov-cal-layout"><div class="ov-cal-month"><div class="cal-grid ov-cal-grid" id="ov-cal-grid" role="group" aria-label="Choose a calendar date"></div>'
-   +      '<div class="ov-cal-legend" id="ov-cal-legend"></div>'
    +      '</div><div class="ov-cal-detail" id="ov-cal-detail" role="region" aria-label="Selected day agenda" aria-live="polite"></div></div>'
    +    '</div>'
    +  '</div>'
    +'</div>'
-   +'<div class="ov-wide" id="ov-wide"></div>'
    +'<section class="ov-more ov-more-closed" id="ov-more" aria-label="Resources and more">'
    +  '<button type="button" class="ov-more-toggle" id="ov-more-toggle" aria-expanded="false" aria-controls="ov-more-body" onclick="ovMoreToggle()"><i class="ti ti-layout-grid-add"></i><span class="ov-more-title">Resources &amp; more</span><span class="ov-more-sum">Links, brand guidelines, assets, lunch menu, staff calendar, team activity</span><i class="ti ti-chevron-down ov-more-chev"></i></button>'
    +  '<div class="ov-more-body" id="ov-more-body">'
@@ -5652,25 +5654,11 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
    +  '</div>'
    +'</section>';
 
-  /* Step 51: the countdown list becomes the Event Board's "Coming up" section. Its
-     own card hides only after the move, so if the board never loads it stays. */
-  function ovAdoptCountdown(){
-    var list=document.getElementById('ov-countdown'),soon=document.getElementById('evb-soon'),wrap=document.getElementById('ov-cd-card');
-    if(!list||!soon)return;
-    if(list.parentNode!==soon)soon.appendChild(list);
-    if(wrap)wrap.hidden=true;
-  }
-  window.ovAdoptCountdown=ovAdoptCountdown;
-  /* Turning an iPad, or resizing across 980px, moves the Event Board with the columns. */
-  try{ var ovColMq=window.matchMedia('(max-width:980px)'); if(ovColMq.addEventListener)ovColMq.addEventListener('change',function(){ovLayout();}); else if(ovColMq.addListener)ovColMq.addListener(function(){ovLayout();}); }catch(e){}
   /* ---------- layout: one order for every card, wherever a script added it ---------- */
   var LAYOUT={
     top:['ov-ann-card'],
-    main:['ov-dl-card','evb-card'],
-    side:['ov-rc-card','ov-wm-card','ov-cd-card','ov-cal-card'],
-    /* Two columns (wider than 980px): the Event Board runs full width under them.
-       One column: it follows the deadlines (step 51). */
-    wide:['evb-card'],
+    main:['evb-card','ov-rc-card'],
+    side:['ov-wm-card','ov-cal-card'],
     more:['ov-resx-card','ov-menu-card','ov-act-card','sscal-card']
   };
   /* Moves only the cards that are out of place, so a card someone is typing in
@@ -5687,13 +5675,10 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   }
   function ovLayout(){
     var panel=document.getElementById('panel-overview'); if(!panel)return;
-    ovAdoptCountdown();
     var mw=document.getElementById('ov-menu-card')||document.querySelector('#panel-overview .menu-widget, #panel-boss .menu-widget');
     if(mw&&!mw.id)mw.id='ov-menu-card';
     ovPlace(document.getElementById('ov-top'),LAYOUT.top);
-    var oneCol=!!(window.matchMedia&&window.matchMedia('(max-width:980px)').matches);
-    ovPlace(panel.querySelector('.ov-col-main'),oneCol?LAYOUT.main:LAYOUT.main.filter(function(id){return LAYOUT.wide.indexOf(id)<0;}));
-    if(!oneCol)ovPlace(document.getElementById('ov-wide'),LAYOUT.wide);
+    ovPlace(panel.querySelector('.ov-col-main'),LAYOUT.main);
     ovPlace(panel.querySelector('.ov-col-side'),LAYOUT.side);
     ovPlace(document.getElementById('ov-more-body'),LAYOUT.more);
     ovPlace(document.getElementById('ov-resx-brand'),['ov-brand-card']);
@@ -5802,24 +5787,6 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     return !!document.getElementById('panel-overview');
   }
 
-  /* ---------- counts ---------- */
-  /* Pure counts for a list of tasks. items are tasks with status and dueDate;
-     dayFn(dateStr) returns days until that date (negative when overdue). A task
-     due today is never also counted in the next 7 days. */
-  function todayCounts(items,dayFn){
-    var out={overdue:0,oldest:0,dueToday:0,week:0,open:0};
-    (items||[]).forEach(function(x){
-      if(!x||x.status==='done'||x.status==='canceled')return;
-      out.open++;
-      if(!x.dueDate)return;
-      var d=dayFn(x.dueDate);
-      if(d===null||d===undefined||isNaN(d))return;
-      if(d<0){ out.overdue++; if(-d>out.oldest)out.oldest=-d; }
-      else if(d===0)out.dueToday++;
-      else if(d<=7)out.week++;
-    });
-    return out;
-  }
   /* ---------- availability ---------- */
   function statusOf(w){
     var t=tdy();
@@ -5827,16 +5794,9 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     if(lOf(w).some(function(r){ return r.type==='used'&&r.date===t; }))return {l:'On Leave',c:'ov-st-leave',i:'ti-beach'};
     return {l:'Available',c:'ov-st-ok',i:'ti-circle-check'};
   }
-  /* Team today: one cell per person showing only what needs attention, in the
-     shared status colours. Someone with nothing wrong reads "Clear". Each person
-     counts their own share of a shared task; the team total counts it once. */
-  /* One exception: its icon, then the count and word; a phone shows the icon and
-     count only (or a short word when there is no count). */
-  function teamChip(kind,icon,text,n,short){
-    var tail=n?'<span class="tm-n">'+n+'</span><span class="tm-w">'+esc(text.slice(String(n).length))+'</span>'
-              :'<span class="tm-w">'+esc(text)+'</span><span class="tm-s">'+esc(short||text)+'</span>';
-    return '<span class="tm-x tm-'+kind+'" title="'+esc(text)+'"><i class="ti '+icon+'" aria-hidden="true"></i>'+tail+'</span>';
-  }
+  /* The team this week: a ring for each person, as beside their name (what is done of what
+     their board shows), what is open and waiting, and under it only what needs attention, in
+     the shared status colours. Each person counts their own share of a shared task. */
   function scIcon(s,fallback){ try{ return (SC[s]&&SC[s].i)||fallback; }catch(e){ return fallback; } }
   /* Sick days this year and the lieu balance, kept from the old Leave card. The
      lieu script converts earned hours into days; fall back to plain days. */
@@ -5869,37 +5829,34 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   }
   function renderTeam(){
     var el=document.getElementById('team-list'); if(!el)return;
-    var unowned=(typeof eventTasks==='undefined'?[]:eventTasks).filter(function(t){return t.__src==='event'&&isActive(t)&&!taskAssignees(t).length;}).sort(function(a,b){return (a.dueDate||'9999-12-31').localeCompare(b.dueDate||'9999-12-31');});
-    var total=MORDER.reduce(function(s,w){ return s+tOf(w).filter(isActive).length; },unowned.length);
     /* Work finished in the last 7 days, kept from the old "Due today" tile. */
     var doneWk=0,wkAgo=new Date(Date.now()-7*86400000);
     MORDER.forEach(function(w){ tOf(w).forEach(function(x){ if(x.status!=='done')return; var dd=tsToDate(x.doneAt); if(dd&&dd>=wkAgo)doneWk++; }); });
-    MarcomUI.setHTML(el,MORDER.map(function(w){
-      var mine=tReal(w).filter(isActive),c=todayCounts(mine,dU);
+    var html=MORDER.map(function(w){
+      var mine=tReal(w).filter(isActive),late=mine.filter(function(t){ return t.dueDate&&dU(t.dueDate)<0; }).length,done=tReal(w).filter(function(t){ return t.status==='done'&&!isAutoArchived(t); }).length;
       var wait=mine.filter(function(t){ return t.status==='waiting'; }).length;
       var hold=mine.filter(function(t){ return t.status==='on-hold'; }).length;
       var away=statusOf(w),cal=(away.c==='ov-st-ok'&&typeof window.avlState==='function')?window.avlState(w):null;
-      var bits=[],words=[];
-      function add(kind,icon,text,n,short){ bits.push(teamChip(kind,icon,text,n,short)); words.push(text); }
-      if(away.c!=='ov-st-ok')add('out',away.i,away.c==='ov-st-sick'?'Out sick':'On leave',0,'Out');
-      else if(cal&&cal.cls==='away')add('out','ti-beach','On leave',0,'Out');
-      if(c.overdue)add('over','ti-alert-triangle',c.overdue+' overdue',c.overdue);
-      if(wait)add('wait',scIcon('waiting','ti-clock-pause'),wait+' waiting',wait);
-      if(hold)add('hold',scIcon('on-hold','ti-player-pause'),hold+' on hold',hold);
-      if(cal&&cal.cls==='busy')add('meet','ti-calendar-time',cal.txt,0,'Busy');
-      if(cal&&cal.cls==='soon')add('soon','ti-calendar-time',cal.txt,0,'Soon');
-      var calm=!bits.length;
-      if(calm){ bits.push('<span class="tm-x tm-clear"><i class="ti ti-check" aria-hidden="true"></i>Clear</span>'); words.push('clear'); }
+      var bits=[],words=[(mine.length||'nothing')+' open'+(wait?', '+wait+' waiting':'')];
+      function add(kind,icon,text,rest){ bits.push('<span class="tm-x tm-'+kind+'">'+(icon?'<i class="ti '+icon+'" aria-hidden="true"></i>':'')+esc(text)+(rest?'<span class="tm-w"> '+rest+'</span>':'')+'</span>'); words.push(text+(rest?' '+rest:'')); }
+      if(away.c!=='ov-st-ok')add('out',away.i,away.c==='ov-st-sick'?'Out sick':'On leave');
+      else if(cal&&cal.cls==='away')add('out','ti-beach','On leave');
+      if(late)add('over','ti-alert-triangle',late+' overdue');
+      if(hold)add('hold',scIcon('on-hold','ti-player-pause'),hold,'on hold');
+      /* "In a meeting", then "free in 20 min": two pieces, so a narrow tile can put them one under the other. */
+      if(cal&&cal.cls==='busy')cal.txt.split(' \u00b7 ').forEach(function(text,i){ add(i?'soon':'meet',i?'':'ti-calendar-time',text); });
+      if(cal&&cal.cls==='soon')add('soon','ti-calendar-time',cal.txt);
       var name=nm(w),initial=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase(),leave=leaveLine(w);
-      return '<button type="button" class="tm'+(calm?' tm-calm':'')+'" data-member="'+esc(w)+'" onclick="ovGoto(\''+esc(w)+'\')" aria-label="'+esc(name+': '+words.join(', ')+'. '+mine.length+' open. '+(leave?leave.replace(' \u00b7 Lieu',', lieu')+'. ':'')+'Open '+name+'’s tab.')+'">'
-        +'<span class="tm-mono" aria-hidden="true">'+esc(initial)+'</span>'
-        +'<span class="tm-body"><span class="tm-top"><span class="tm-name">'+esc(name)+'</span><span class="tm-open">'+mine.length+' open</span></span>'
-        +'<span class="tm-st">'+bits.join('')+'</span>'
-        +(leave?'<span class="tm-lv">'+esc(leave)+'</span>':'')+'</span></button>';
-    }).join(''));
-    MarcomUI.setHTML(document.getElementById('team-sum'),'<span class="ov-team-sep" aria-hidden="true">· </span>'+total+' open<span class="ov-team-sum-w"> tasks</span>'
-      +(doneWk?'<span class="ov-team-done"> · '+doneWk+' done this week</span>':'')
-      +(unowned.length?' <button type="button" class="ov-no-owner-btn evb-warn" onclick="evbShowTask('+esc(JSON.stringify(unowned[0].id))+')">'+unowned.length+' with no owner</button>':''));
+      if(done)words.push(done+' done in the last 7 days');
+      if(leave)words.push(leave.replace(' \u00b7 Lieu',', lieu'));
+      return '<button type="button" class="tm tint-'+esc(w)+'" data-member="'+esc(w)+'" onclick="ovGoto(\''+esc(w)+'\')" aria-label="'+esc(name+': '+words.join(', ')+'. Open '+name+'’s tab.')+'">'
+        +'<span class="tm-mono" aria-hidden="true">'+esc(initial)+ringHTML(w,done,done+mine.length)+'</span>'
+        +'<span class="tm-name">'+esc(name)+'</span><span class="tm-open">'+(mine.length?mine.length+' open':'Nothing open')+(wait?', '+wait+' waiting':'')+'</span>'
+        +(bits.length?'<span class="tm-st">'+bits.join('')+'</span>':'')
+        +(leave?'<span class="tm-lv">'+esc(leave)+'</span>':'')+'</button>';
+    }).join('');
+    MarcomUI.setHTML(el,html,{rings:'.mh-part'});
+    MarcomUI.setHTML(document.getElementById('team-sum'),doneWk?doneWk+' done':'');
     var nx=nextMeeting(new Date()),nxEl=document.getElementById('ov-team-next');
     /* "Next meeting: 14:00 Title", which opens Google Calendar as the old
        Meetings tile did; a phone keeps the time and as much title as fits. */
@@ -5969,77 +5926,122 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     MarcomUI.setHTML(el,'<div class="ov-cal-detail-title">'+fdt(ovSel)+'</div><div class="ov-agenda-count">'+rows.length+' scheduled item'+(rows.length===1?'':'s')+'</div><div class="ov-agenda-items">'+(rows.length?rows.join(''):'<div class="ov-agenda-empty"><i class="ti ti-calendar-check" aria-hidden="true"></i><strong>A clear day</strong><span>No deadlines, events or leave for this selection. Choose another date to see what’s planned.</span></div>')+'</div>');
   }
 
-  /* ---------- deadlines ---------- */
-  var ovDl='all', ovDlOpen={};
-  var DL_GROUPS=[['overdue','Overdue',-Infinity,-1],['today','Today',0,0],['tomorrow','Tomorrow',1,1],['week','This Week',2,7],['next','Next Week',8,14]];
-  var DL_SHOW={all:['overdue','today','tomorrow','week','next'],overdue:['overdue'],today:['today'],week:['tomorrow','week']};
-  /* Pure grouping for Upcoming Deadlines. items are {d,...} where d is days until
-     the due date; filter is all, overdue, today or week (the next 7 days). */
-  function dlGroups(items,filter){
-    var show=DL_SHOW[filter]||DL_SHOW.all, out=[];
-    DL_GROUPS.forEach(function(g){
-      if(show.indexOf(g[0])<0)return;
-      var gi=(items||[]).filter(function(it){ return it.d>=g[2]&&it.d<=g[3]; }).sort(function(a,b){ return a.d-b.d; });
-      if(gi.length)out.push({key:g[0],title:g[1],items:gi,over:g[0]==='overdue'});
-    });
-    return out;
+  /* ---------- the week ahead (step 126) ---------- */
+  /* ovDue: the day that was pressed ('late' or its date), 'all' for the full list, or null: then
+     the strip opens the day that matters. */
+  var ovDue=null, ovDlOpen={};
+  var DL_GROUPS=[['overdue','Overdue',-Infinity,-1],['today','Today',0,0],['tomorrow','Tomorrow',1,1],['week','This Week',2,7],['next','Next Week',8,14],['later','Later',15,Infinity],['none','No date']];
+  /* Work that belongs to nobody yet: shared cards without a person. */
+  function unownedWork(){
+    return (typeof eventTasks==='undefined'?[]:eventTasks).filter(function(t){ return t.__src==='event'&&isActive(t)&&!taskAssignees(t).length; });
   }
-  window.ovDlFilter=function(f,scroll){
-    ovDl=(!f||ovDl===f)?'all':f; ovDlOpen={};
-    renderDeadlines();
-    if(!scroll)return;
-    var card=document.getElementById('ov-dl-card');
-    if(card){ try{ card.scrollIntoView({behavior:motionBehavior(),block:'start'}); }catch(e){ card.scrollIntoView(); } }
-    var title=document.getElementById('ov-dl-title');
-    if(title){ try{ title.focus({preventScroll:true}); }catch(e){} }
-  };
-  window.ovDlMore=function(k){ ovDlOpen[k]=true; renderDeadlines(); };
-  function renderDeadlines(){
-    var el=document.getElementById('ov-deadlines'); if(!el)return;
+  /* Everything open, once: a shared task under its first person, work with no owner under nobody.
+     d: days until its date, null without one. who: the people it belongs to. */
+  function openWork(){
     var items=[];
-    MORDER.forEach(function(w){ tOf(w).forEach(function(t){
-      if(isActive(t)&&t.dueDate){ var d=dU(t.dueDate); if(d===null)return; if(d<=14)items.push({w:w,t:t,d:d}); }
-    }); });
-    (typeof eventTasks==='undefined'?[]:eventTasks).forEach(function(t){
-      if(t.__src==='event'&&isActive(t)&&!taskAssignees(t).length&&t.dueDate){
-        var d=dU(t.dueDate); if(d!==null&&d<=14)items.push({w:'',t:t,d:d});
-      }
+    function add(w,t){ var d=t.dueDate?dU(t.dueDate):null; items.push({w:w,t:t,d:typeof d==='number'&&!isNaN(d)?d:null,who:w&&t.__src!=='event'?[w]:taskAssignees(t)}); }
+    MORDER.forEach(function(w){ tOf(w).forEach(function(t){ if(isActive(t))add(w,t); }); });
+    unownedWork().forEach(function(t){ add('',t); });
+    return items;
+  }
+  /* Pure: by date, then what is marked High; otherwise the order they came in. */
+  function dlSort(items){ return items.slice().sort(function(a,b){ return a.d-b.d||(b.t.priority==='high')-(a.t.priority==='high'); }); }
+  /* Pure: the full list in its groups. */
+  function dlGroups(items){
+    return DL_GROUPS.map(function(g){
+      return {key:g[0],title:g[1],over:g[0]==='overdue',items:dlSort(items.filter(function(it){ return g[0]==='none'?it.d===null:it.d!==null&&it.d>=g[2]&&it.d<=g[3]; }))};
+    }).filter(function(g){ return g.items.length; });
+  }
+  /* Pure: the eight places of the strip: late, today and the next six days. A task counts once; it
+     has a mark for each of its people, in the order given, nobody ('') last. */
+  function weekStrip(items,order){
+    var days=[0,1,2,3,4,5,6,7].map(function(){ return {items:[],marks:[]}; });
+    items.forEach(function(it){
+      if(it.d===null||it.d>6)return;
+      var day=days[Math.max(it.d,-1)+1]; day.items.push(it);
+      (it.who.length?it.who:['']).forEach(function(w){
+        var mark=day.marks.find(function(m){ return m.w===w; });
+        if(mark)mark.n++; else day.marks.push({w:w,n:1});
+      });
     });
-    var fl=document.getElementById('ov-dl-filters');
-    if(fl)MarcomUI.setHTML(fl,[['all','All'],['overdue','Overdue'],['today','Today'],['week','7 days']].map(function(o){
-      var on=ovDl===o[0];
-      return '<button type="button" class="ov-fpill'+(on?' on':'')+'" aria-pressed="'+on+'" onclick="ovDlFilter(\''+o[0]+'\')">'+o[1]+'</button>';
+    function at(w){ var i=order.indexOf(w); return i<0?order.length:i; }
+    days.forEach(function(day){ day.marks.sort(function(a,b){ return at(a.w)-at(b.w); }); });
+    return days;
+  }
+  /* Pure: the place that is open. A pressed day stays until it has gone by; otherwise today, or when
+     nothing is due today what is late, or else the next day with work. */
+  function weekOpen(days,dates,picked){
+    var i=dates.indexOf(picked); if(i>=0)return i;
+    i=[1,0,2,3,4,5,6,7].find(function(n){ return days[n].items.length; });
+    return i===undefined?1:i;
+  }
+  function weekDates(){
+    var p=tdy().split('-').map(Number);
+    return ['late'].concat([0,1,2,3,4,5,6].map(function(n){ var d=new Date(p[0],p[1]-1,p[2]+n); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }));
+  }
+  function longDate(ds){ return new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}); }
+  function plural(n,word){ return n+' '+word+(n===1?'':'s'); }
+  /* What was pressed is drawn again: the keyboard stays on it. */
+  function redraw(el,html){
+    var at=el.contains(document.activeElement)&&document.activeElement.getAttribute('data-day');
+    if(!MarcomUI.setHTML(el,html)||!at)return;
+    var again=el.querySelector('[data-day="'+at+'"]'); if(again)again.focus({preventScroll:true});
+  }
+  window.ovPickDue=function(day){ ovDue=day==='all'&&ovDue==='all'?null:day; ovDlOpen={}; renderWeek(); };
+  window.ovDlMore=function(k){
+    ovDlOpen[k]=true; renderWeek();
+    var next=document.querySelectorAll('#ov-deadlines [data-group="'+k+'"]>.ov-dl')[3]; if(next)next.focus({preventScroll:true});
+  };
+  function dueRow(it){
+    var t=it.t,date=String(t.dueDate||'').split('-'),label=String(t.eventLabel||t.eventName||'').trim();
+    /* The year only when it says something: a date far away. */
+    var when=it.d===null?'No date':Math.abs(it.d)>180?fdt(t.dueDate):Number(date[2])+' '+MSH[date[1]-1];
+    var marks=it.who.slice(0,3).map(function(w){
+      var name=nm(w),ini=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase();
+      return '<span class="ov-dl-who" data-member="'+esc(w)+'" title="'+esc(name)+'" aria-hidden="true">'+esc(ini)+'</span>';
+    }).join('');
+    if(it.who.length>3)marks+='<span class="ov-dl-who ov-dl-extra" aria-hidden="true">+'+(it.who.length-3)+'</span>';
+    if(!it.who.length)marks='<span class="ov-dl-who ov-dl-unowned" aria-hidden="true"><i class="ti ti-user-question"></i></span>';
+    var action=it.w?"ovShowTask('"+it.w+"','"+t.id+"')":'evbShowTask('+JSON.stringify(t.id)+')',s=SC[t.status]?t.status:'pending';
+    return '<div class="ov-dl" data-key="'+esc(it.w+' '+t.id)+'" role="button" tabindex="0" onkeydown="ovRowKey(event)" onclick="'+esc(action)+'">'
+      +'<span class="ov-dl-date'+(it.d<0?' od':'')+'">'+esc(when)+'</span><span class="ov-dl-owners">'+marks+'</span>'
+      +'<span class="ov-dl-main">'+(it.who.length?'<span class="ov-dl-wn">'+esc(it.who.map(nm).join(', '))+' &middot; </span>':'')+'<span class="ov-dl-topic">'+esc(topicOf(t))+'</span>'
+      +(it.who.length?'':' <span class="ov-dl-no-owner evb-warn">No owner</span>')
+      +(label||t.eventId?' '+evTagHTML(label,t,it.w||'boss'):'')
+      +(t.priority==='high'?' <span class="ov-pri high"><i class="ti ti-arrow-up" aria-hidden="true"></i>High</span>':t.priority==='low'?' <span class="ov-pri low">Low</span>':'')+'</span>'
+      +'<span class="ov-dl-st" data-status="'+s+'">'+SC[s].l+'</span></div>';
+  }
+  function renderWeek(){
+    var el=document.getElementById('ov-deadlines'),bar=document.getElementById('ov-week-days'),strip=document.getElementById('ov-week'); if(!el||!bar||!strip)return;
+    var items=openWork(),days=weekStrip(items,MORDER),dates=weekDates(),all=ovDue==='all',at=weekOpen(days,dates,ovDue),lost=items.filter(function(it){ return !it.who.length; });
+    strip.style.setProperty('--i',at);
+    strip.classList.toggle('ov-week-all',all);
+    redraw(bar,days.map(function(day,i){
+      var date=i?new Date(dates[i]+'T12:00:00'):null,n=day.items.length;
+      var name=!i?'Late':(i===1?'Today, ':'')+longDate(dates[i]);
+      var who=day.marks.map(function(m){ return (m.w?nm(m.w):'no owner')+' '+m.n; }).join(', ');
+      return '<button type="button" class="ov-wd'+(!i&&n?' ov-wd-late':i===1?' ov-wd-today':'')+'" data-day="'+dates[i]+'" aria-pressed="'+(!all&&i===at)+'" aria-label="'+esc(name+': '+(n?plural(n,'task')+' ('+who+')':'no tasks'))+'" onclick="ovPickDue(\''+dates[i]+'\')">'
+        +'<span>'+(!i?'Late':i===1?'Today':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getDay()])+'</span><b>'+(i?date.getDate():n)+'</b>'
+        +'<span class="ov-wd-marks">'+day.marks.map(function(m){ return '<i'+(m.w?' class="tint-'+esc(m.w)+'"':'')+' style="--n:'+Math.min(m.n,4)+'"></i>'; }).join('')+'</span></button>';
     }).join(''));
-    function pri(t){ return t.priority==='high'?'<span class="ov-pri high"><i class="ti ti-arrow-up" aria-hidden="true"></i>High</span>':(t.priority==='low'?'<span class="ov-pri low">Low</span>':'<span class="ov-pri">Med</span>'); }
-    function row(it){
-      var owners=it.t.__src==='event'?taskAssignees(it.t):[it.w];
-      var who=owners.length?owners.map(nm).join(', '):'No owner';
-      var marks=owners.slice(0,3).map(function(w){
-        var name=nm(w),ini=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase();
-        return '<span class="ov-dl-who" data-member="'+esc(w)+'" title="'+esc(name)+'" aria-hidden="true">'+esc(ini)+'</span>';
-      }).join('');
-      if(owners.length>3)marks+='<span class="ov-dl-who ov-dl-extra" aria-hidden="true">+'+(owners.length-3)+'</span>';
-      if(owners.length>1)marks='<span class="ov-dl-owners">'+marks+'</span>';
-      if(!owners.length)marks='<span class="ov-dl-who ov-dl-unowned" aria-hidden="true"><i class="ti ti-user-question"></i></span>';
-      var action=owners.length?"ovShowTask('"+it.w+"','"+it.t.id+"')":'evbShowTask('+JSON.stringify(it.t.id)+')';
-      return '<div class="ov-dl" data-key="'+esc(it.w+' '+it.t.id)+'" role="button" tabindex="0" onkeydown="ovRowKey(event)" onclick="'+esc(action)+'">'+marks+'<div class="ov-dl-main"><div class="ov-dl-topic">'+esc(topicOf(it.t))+'</div><div class="ov-dl-sub"><span class="'+(owners.length?'ov-dl-wn':'ov-dl-no-owner evb-warn')+'">'+esc(who)+' &middot; </span>'+fdt(it.t.dueDate)+'</div></div>'+pri(it.t)+'</div>';
-    }
-    /* The All view shows three per group so the list stays short; a filter shows five. */
-    var cap=ovDl==='all'?3:5;
-    var html=dlGroups(items,ovDl).map(function(g){
-      var list=ovDlOpen[g.key]?g.items:g.items.slice(0,cap);
-      return '<div class="ov-dl-grp" data-group="'+g.key+'"><div class="ov-dl-grp-t'+(g.over?' od':'')+'">'+g.title+' <span class="ov-dl-count">'+g.items.length+'</span></div>'
-        +list.map(row).join('')
+    redraw(document.getElementById('ov-week-sum'),(lost.length?'<button type="button" class="ov-no-owner-btn evb-warn" onclick="evbShowTask('+esc(JSON.stringify(dlSort(lost)[0].t.id))+')">'+lost.length+' with no owner</button>':'')
+      +'<button type="button" class="ov-fpill'+(all?' on':'')+'" data-day="all" aria-pressed="'+all+'" onclick="ovPickDue(\'all\')">'+plural(items.length,'open task')+'</button>');
+    /* A day shows four rows, or three and a button for the rest; the full list three in each group. */
+    var room=all?3:4,groups=all?dlGroups(items):[{key:'day',items:dlSort(days[at].items)}];
+    var html=items.length&&groups[0].items.length?groups.map(function(g){
+      var list=ovDlOpen[g.key]||g.items.length<=room?g.items:g.items.slice(0,3);
+      return '<div class="ov-dl-grp" data-group="'+g.key+'">'+(g.title?'<div class="ov-dl-grp-t'+(g.over?' od':'')+'">'+g.title+' <span class="ov-dl-count">'+g.items.length+'</span></div>':'')
+        +list.map(dueRow).join('')
         +(g.items.length>list.length?'<button type="button" class="ov-dl-more" onclick="ovDlMore(\''+g.key+'\')">Show '+(g.items.length-list.length)+' more</button>':'')
         +'</div>';
-    }).join('');
-    var empty={all:'No deadlines in the next two weeks.',overdue:'Nothing overdue. Nice work.',today:'Nothing due today.',week:'Nothing due in the next 7 days.'}[ovDl];
-    MarcomUI.setHTML(el,html||'<div class="ov-empty-sm">'+empty+'</div>',DL_GLIDE);
+    }).join(''):'<div class="ov-dl-grp" data-group="day"><div class="ov-empty-sm"><i class="ti ti-circle-check" aria-hidden="true"></i>'+(!items.length?'No open tasks.':!at?'Nothing is late.':'Nothing is due '+(at===1?'today':'on '+longDate(dates[at]).split(' ')[0])+'.')+'</div></div>';
+    strip.closest('.ov-first').classList.toggle('ov-long',all||!!ovDlOpen.day);
+    MarcomUI.setHTML(el,html,DL_GLIDE);
   }
   /* Step 121: rows travel to their new place, and the cards under the list close the gap. */
   function dlGroupOf(el){ return el.closest('.ov-dl-grp').dataset.group; }
   var DL_GLIDE={
-    items:'.ov-dl-grp-t,.ov-dl,.ov-dl-more',
+    items:'.ov-dl-grp-t,.ov-dl,.ov-dl-more,.ov-empty-sm',
     key:function(el){ return el.dataset.key||el.className+' '+dlGroupOf(el); },
     group:dlGroupOf,
     shell:function(el,group,box){
@@ -6048,16 +6050,16 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
       return box.appendChild(shell);
     },
     numbers:'.ov-dl-count',numberKey:dlGroupOf,
-    around:'.ov-card,#ov-more'
+    around:'.ov-card,#ov-team,#ov-cd-card,#ov-more'
   };
 
   /* ---------- event countdown ---------- */
   function renderCountdown(){
     var el=document.getElementById('ov-countdown'); if(!el)return;
-    var arr=[];
+    var arr=[],row=document.getElementById('ov-cd-card');
     MORDER.forEach(function(w){ eOf(w).forEach(function(e){ if(e.date){ var d=dU(e.date); if(d!==null&&d>=0)arr.push({w:w,e:e,d:d}); } }); });
     arr.sort(function(a,b){ return a.d-b.d; });
-    if(!arr.length){ MarcomUI.setHTML(el,'<div class="ov-empty-sm">No upcoming events.</div>'); return; }
+    if(row)row.hidden=!arr.length;
     MarcomUI.setHTML(el,'<div class="ev-grid-wrap"><div class="ev-grid">'+arr.slice(0,8).map(function(it){
       var action='if(!window.evbShowEvent||!evbShowEvent('+JSON.stringify(it.e.name||'')+'))ovGoto('+JSON.stringify(it.w)+')';
       return evTileHTML(it.e,'boss',{action:action,days:it.d});
@@ -6193,7 +6195,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   /* ---------- master render ---------- */
   function renderOverview(){
     if(!document.getElementById('panel-overview'))return;
-    renderTeam(); calFilters(); renderCal(); renderDeadlines();
+    renderWeek(); renderTeam(); calFilters(); renderCal();
     renderCountdown(); renderActivity(); renderWM(); renderRes(); ovLayout();
     try{ if(window.ovDaily)window.ovDaily(); }catch(e){}
   }
@@ -6509,7 +6511,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
   function patchOverview(){ var box=document.getElementById('ov-leave'); if(!box)return; var rows=box.querySelectorAll('.ov-lv');
     for(var i=0;i<rows.length;i++){ var w=MORDER[i]; if(!w)continue; var pill=rows[i].querySelector('.ov-lv-pill.lieu'); if(pill)pill.innerHTML='<i class="ti ti-beach"></i> '+fmtDH(totals(w).balance); } }
   var ovObs=null;
-  /* The Overview no longer has a leave card (Team today shows the balance), so stop
+  /* The Overview no longer has a leave card (the team tiles show the balance), so stop
      waiting once the Overview exists without one. */
   function attachOv(){ var box=document.getElementById('ov-leave'); if(!box){ if(!document.getElementById('panel-overview'))setTimeout(attachOv,800); return; } patchOverview();
     try{ ovObs=new MutationObserver(function(){ ovObs.disconnect(); patchOverview(); ovObs.observe(box,{childList:true}); }); ovObs.observe(box,{childList:true}); }catch(e){} }
@@ -8952,7 +8954,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 .container{max-width:min(98vw,2560px);padding-left:24px;padding-right:24px;}
 /* Task Board keeps maximum width; sidebar held at ~352px */
 .two-col{grid-template-columns:minmax(0,1fr) 352px;gap:var(--hs-gap);}
-#panel-overview .ov-grid{grid-template-columns:minmax(0,1fr) 352px;gap:var(--hs-gap);}
+#panel-overview .ov-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--hs-gap);}
 
 /* ---- 2) SALARY DASHBOARD BAND --------------------------------------- */
 .salary-strip{
@@ -11744,13 +11746,11 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
     });
   }
   function renderDashCard(){
-    var side=document.querySelector('#panel-overview .ov-col-side');if(!side)return;
+    var main=document.querySelector('#panel-overview .ov-col-main');if(!main)return;
     var card=document.getElementById('ov-rc-card');
     if(!card){
       card=document.createElement('div');card.className='ov-card';card.id='ov-rc-card';
-      var qa=document.getElementById('ov-qa');
-      var after=qa?qa.closest('.ov-card'):null;
-      if(after&&after.nextSibling)side.insertBefore(card,after.nextSibling);else side.insertBefore(card,side.firstChild);
+      main.appendChild(card);
     }
     var newD=0,newP=0,await_=0,dueWk=0,over=0;
     reqs.forEach(function(r){
@@ -11855,7 +11855,7 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
     var tries2=0;
     var t2=setInterval(function(){if(watch()||++tries2>40)clearInterval(t2);},700);
     var tries3=0;
-    var t3=setInterval(function(){if(document.querySelector('#panel-overview .ov-col-side')){renderDashCard();clearInterval(t3);}else if(++tries3>40)clearInterval(t3);},700);
+    var t3=setInterval(function(){if(document.querySelector('#panel-overview .ov-col-main')){renderDashCard();clearInterval(t3);}else if(++tries3>40)clearInterval(t3);},700);
   }
   function bootRC(){
     document.body.classList.add('request-mode');
@@ -12011,7 +12011,7 @@ html.dark .rc-review-sec-h .rc-review-edit{color:#93b8e8;}
   function decorate(){
     var panel=document.getElementById('panel-overview'); if(!panel)return;
     panel.querySelectorAll('.ov-card').forEach(function(card){
-      if(card.id==='ov-ann-card'){card.classList.remove('uxp-collapsed');return;}
+      if(card.id==='ov-ann-card'||card.id==='ov-dl-card'){card.classList.remove('uxp-collapsed');return;}
       if(card.id==='uxp-today-card')return;
       var head=card.querySelector(':scope>.ov-card-head'); if(!head)return;
       if(head.querySelector('.uxp-col-btn'))return;
@@ -13291,10 +13291,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var toggle=document.getElementById('evb-show-done');if(toggle)toggle.checked=evbShowDone;
     var body=document.getElementById('evb-body');
     if(body)Array.prototype.forEach.call(body.querySelectorAll('.evb-g[data-label]'),function(row){
-      if(row.getAttribute('data-label')!==label)return;
-      try{row.scrollIntoView({behavior:motionBehavior(),block:'center'});}catch(e){row.scrollIntoView();}
-      row.classList.remove('tc-found');void row.offsetWidth;row.classList.add('tc-found');
-      setTimeout(function(){row.classList.remove('tc-found');},2400);
+      if(row.getAttribute('data-label')===label)evbPoint(row);
     });
     return true;
   };
@@ -13309,12 +13306,18 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     window.evbRender();
     var body=document.getElementById('evb-body'); if(!body)return;
     Array.prototype.forEach.call(body.querySelectorAll('.evb-row[data-id]'),function(row){
-      if(row.getAttribute('data-id')!==String(id))return;
-      try{row.scrollIntoView({behavior:motionBehavior(),block:'center'});}catch(e){row.scrollIntoView();}
-      row.classList.remove('tc-found');void row.offsetWidth;row.classList.add('tc-found');
-      setTimeout(function(){row.classList.remove('tc-found');},2400);
+      if(row.getAttribute('data-id')===String(id))evbPoint(row);
     });
   };
+  /* Brings one row of the board to the middle of the screen and marks it for a moment. A folded
+     board opens first, by its own button, and at once: the row's place has to be known. */
+  function evbPoint(row){
+    var card=document.getElementById('evb-card'),fold=card&&card.classList.contains('uxp-collapsed')&&card.querySelector('.uxp-col-btn');
+    if(fold){fold.click();if(card.getAnimations)card.getAnimations().forEach(function(a){a.finish();});}
+    try{row.scrollIntoView({behavior:motionBehavior(),block:'center'});}catch(e){row.scrollIntoView();}
+    row.classList.remove('tc-found');void row.offsetWidth;row.classList.add('tc-found');
+    setTimeout(function(){row.classList.remove('tc-found');},2400);
+  }
   window.evbShowMore=function(label){evbMore[label]=true;evbRender();};
   window.evbFilter=function(v){flt=v;evbRender();};
   window.evbAssign=function(id,owner){
@@ -13337,16 +13340,14 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var c=document.getElementById('evb-card');
     if(!c){
       c=document.createElement('div'); c.className='ov-card'; c.id='evb-card';
-      /* One card for events (step 51): the next events with their days left, then
-         the shared tasks by event, with the filter that applies to them. */
+      /* The shared tasks by event, with the filter that applies to them. The events
+         themselves stand above it in their own row (step 126). */
       c.innerHTML='<div class="ov-card-head"><div class="ov-card-title"><i class="ti ti-confetti"></i> Event Board</div></div>'
-        +'<div class="evb-soon" id="evb-soon"><div class="evb-sec-h">Coming up</div></div>'
         +'<div class="evb-sec-h evb-tasks-h"><span>Shared tasks</span>'
         +'<select class="evb-sel" id="evb-filter" aria-label="Filter shared tasks by event" onchange="evbFilter(this.value)"></select>'
         +'<label class="evb-done-toggle"><input type="checkbox" id="evb-show-done"'+(evbShowDone?' checked':'')+'> <span>Show completed (<span id="evb-done-count">0</span>)</span></label></div>'
         +'<div class="evb-groups" id="evb-body"></div>';
       main.insertBefore(c,main.firstChild);
-      if(window.ovAdoptCountdown)window.ovAdoptCountdown();
       c.querySelector('#evb-show-done').addEventListener('change',function(){
         evbShowDone=this.checked;
         try{localStorage.setItem('evb_show_done',String(evbShowDone));}catch(e){}
@@ -14089,7 +14090,7 @@ body.request-mode .dlv-row{background:rgba(255,255,255,.97);}
     var c=cache[w];
     if(!c)return {cls:'',txt:'Calendar not connected'};
     if(c.state==='busy')return {cls:'busy',txt:'In a meeting'+(c.freeInMinutes?(' · free in '+c.freeInMinutes+' min'):'')};
-    if(c.state==='soon')return {cls:'soon',txt:'Free now · next in '+c.startsInMinutes+' min'};
+    if(c.state==='soon')return {cls:'soon',txt:'Meeting in '+c.startsInMinutes+' min'};
     return {cls:'free',txt:'Available'+(c.eventsToday?(' · '+c.eventsToday+' today'):' · nothing today')};
   }
   window.avlState=function(w){ return label(w); };

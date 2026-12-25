@@ -4300,7 +4300,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
     Also: calendar marks in dark date fields can be seen, the figure "Due soon"
     on an event's page is no longer red, note fields have their top space back.
 
-- [ ] **126. The week ahead on the Overview**
+- [x] **126. The week ahead on the Overview**
   - Files: `index.html` (the Overview's drawing code), `assets/workspace-ui.css`,
     new `tests/ui-step126.test.mjs`.
   - Change: a strip with Late, Today and the next six days, each with small
@@ -4310,6 +4310,33 @@ no sideways scroll from 320px up; all earlier tests stay green.
     the calendar follow below, more compact.
   - Test: numbers compared with the boards; empty days; no-owner and shared
     tasks counted once; target about 1.4 screens on a computer.
+  - Done (25 Dec, by Claude): under the announcement line stand the week and,
+    beside it, the team. The strip has Late, Today and the next six days. Each
+    open task stands in one place, with a mark for each of its people (grey for
+    work with no owner). It opens on today, on Late when nothing is due today,
+    or else on the next day with work. A pressed day lists its tasks, four of
+    them or three and "Show more". The button "22 open tasks" opens the full
+    list in its groups, now also Later and No date. The rows glide.
+    The team: a ring for each person, as beside their name on their own tab,
+    with what is open and waiting, and under it only what needs attention.
+    The events have a row of their own on the page, over the full width.
+    Below: the Event Board and the Request Centre beside the calendar.
+  - The announcement line stays first, as Boss decided on 24 October.
+  - What reads differently: the filters All, Overdue, Today and 7 days became
+    the strip and the button; "Med" and "Clear" are no longer written; "Free
+    now, next in 10 min" is "Meeting in 10 min"; the week card has no fold
+    arrow; on phones "on hold" is its sign and number.
+  - Length: the page is 1.45 screens on a computer (it was 2.23), 1.83 on a
+    tablet (2.60) and 3.28 on a phone (4.07).
+  - Checked: 1,038 tests (the ones about the week and the team run the app's own
+    code now; tried out with 93 deliberate mistakes: every one is caught); 71
+    checks in a browser on computer and phone in both themes; contrast of all
+    pages, nothing found; phone widths from 320 to 440px. It opens as fast as
+    before (0.07 seconds on a slowed phone).
+  - Mended on the way: a task or an event opened from the Overview was not to be
+    seen while the Event Board was folded; the board now opens first. Small
+    words to press ("Show more", "Show completed", the announcement) have room
+    for a finger. A folded card has the same space above and under its title.
 
 - [ ] **127. Events that show progress**
   - Files: `index.html` (`evHubHTML`, line 4728, and `wsTimelineHTML`, line

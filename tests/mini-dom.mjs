@@ -68,13 +68,13 @@ export function miniDom({ layout = () => null } = {}) {
       const into = this.content || this;
       [...into.childNodes].forEach(detach);
       let at = into;
-      for (const m of html.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-z][a-z0-9]*)((?:\s+[a-z-]+(?:="[^"]*")?)*)\s*>|([^<]+)/g)) {
-        if (m[4] !== undefined) at.appendChild(new Text(unescape(m[4])));
+      for (const m of html.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-z][a-z0-9]*)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g)) {
+        if (m[5] !== undefined) at.appendChild(new Text(unescape(m[5])));
         else if (m[1]) { if (at.localName !== m[2]) throw Error('unexpected </' + m[2] + '> in <' + at.localName + '>'); at = at.parentNode; }
         else if (m[2]) {
           const el = at.appendChild(new Element(m[2]));
-          for (const [, name, value = ''] of m[3].matchAll(/([a-z-]+)(?:="([^"]*)")?/g)) el.setAttribute(name, unescape(value));
-          if (!VOID.has(m[2])) at = el;
+          for (const [, name, value = ''] of m[3].matchAll(/([a-zA-Z-]+)(?:="([^"]*)")?/g)) el.setAttribute(name, unescape(value));
+          if (!VOID.has(m[2]) && !m[4]) at = el; /* <circle/> closes itself */
         }
       }
       if (at !== into) throw Error('<' + at.localName + '> is not closed');

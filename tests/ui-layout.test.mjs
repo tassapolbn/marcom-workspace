@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {overview} from './overview-page.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 function slice(start,end){
@@ -17,15 +18,16 @@ function order(ids,text){
 }
 
 test('the Overview shell puts every card in its column and folds the rest away',()=>{
+  const first=shell.slice(shell.indexOf('class="ov-first"'),shell.indexOf('class="ov-grid"'));
   const main=shell.slice(shell.indexOf('ov-col-main'),shell.indexOf('ov-col-side'));
   const side=shell.slice(shell.indexOf('ov-col-side'),shell.indexOf('id="ov-more"'));
   const more=shell.slice(shell.indexOf('id="ov-more"'));
-  assert.ok(order(['ov-dl-card'],main));
-  assert.doesNotMatch(main,/id="ov-cal-card"/,'the Master Calendar moved to the side column (step 51)');
-  assert.ok(order(['ov-wm-card','ov-cd-card','ov-cal-card'],side));
-  assert.doesNotMatch(side,/team-card/,'Team today left the side column for the strip above the work');
+  assert.ok(order(['ov-dl-card','ov-team','ov-cd-card'],first),'the week, the team, then the events (step 126)');
+  assert.doesNotMatch(main,/id="/,'the Event Board and the Request Centre are put here once they exist');
+  assert.ok(order(['ov-wm-card','ov-cal-card'],side));
+  assert.doesNotMatch(side,/team-card/);
   const topAt=shell.indexOf('id="ov-top"'),annAt=shell.indexOf('id="ov-ann-card"'),teamAt=shell.indexOf('id="ov-team"');
-  assert.ok(topAt>0&&annAt>topAt&&teamAt>annAt,'announcements sit in the top slot before Team today');
+  assert.ok(topAt>0&&annAt>topAt&&teamAt>annAt,'announcements sit in the top slot before the team');
   assert.doesNotMatch(side,/id="ov-ann-card"/);
   assert.ok(order(['ov-res-card','ov-act-card'],more));
   assert.match(shell,/class="ov-more ov-more-closed" id="ov-more"/,'Resources & more starts folded');
@@ -342,8 +344,9 @@ test('kanban counts are written in ink, and body text is at least 13px',()=>{
 const step32=stepBlock(32);
 
 test('boxes inside a card become rows separated by hairlines',()=>{
-  const rows=step32.match(/html:not\(\.dark\) #ov-dl-card \.ov-dl,\s*html:not\(\.dark\) #evb-card \.evb-g\{([^}]*)\}/);
-  assert.ok(rows,'Upcoming Deadlines and Event Board rows share one rule');
+  const rows=step32.match(/html:not\(\.dark\) #evb-card \.evb-g\{([^}]*)\}/);
+  assert.ok(rows,'the groups of the Event Board');
+  assert.match(rule(stepBlock(126),'#panel-overview .ov-dl'),/border-top:1px solid var\(--border\);cursor:pointer;$/,'and the rows of the week, in both themes');
   for(const want of [/border:0!important/,/border-radius:0!important/,/box-shadow:none!important/,/border-top:1px solid var\(--border\)!important/])
     assert.match(rows[1],want);
   assert.match(step32,/\.evb-g:first-of-type\{border-top-color:transparent!important;\}/,'no hairline above the first row');
@@ -375,7 +378,8 @@ test('on phones every tab ends with room to scroll its last item clear of the fl
   const stackTop=px('.quickadd-fab','bottom')+px('.quickadd-fab','height');
   assert.ok(px('.chat-fab','bottom')+px('.chat-fab','height')<stackTop,'Team Chat sits below Quick Add');
   assert.ok(pad>stackTop,'the panel ends '+pad+'px up, clear of the '+stackTop+'px stack');
-  assert.doesNotMatch(media(stepBlock(98),'max-width:600px'),/\.tab-panel\{[^}]*padding-bottom/,'step 98 preserves this room on phones');
+  assert.equal(stepBlock(98).split('.tab-panel{').length,2);
+  assert.match(media(stepBlock(98),'min-width:601px'),/\.tab-panel\{/,'step 98 ends the page earlier on computers only');
   /* Each panel is also the page container; this replaces its old bottom padding. */
   assert.match(source,/class="container tab-panel active tint-boss" id="panel-boss"/);
   assert.ok(css26.indexOf('.tab-panel{padding-bottom')>css26.indexOf('.container{max-width:100%;padding:14px 12px 48px;}'),'the phone padding cannot win back');
@@ -498,17 +502,17 @@ const rule=(css,sel)=>{const i=css.indexOf(sel+'{');assert.ok(i>=0,sel+' has a r
 const media=(css,q)=>{const i=css.indexOf('@media('+q+'){');assert.ok(i>=0,q+' block exists');
   let depth=0,j=css.indexOf('{',i);for(;j<css.length;j++){if(css[j]==='{')depth++;else if(css[j]==='}'&&--depth===0)break;}return css.slice(i,j+1);};
 
-test('the Overview opens on the work: one announcement line, Team today, then the work list',()=>{
-  const at=['id="ov-ann-card"','id="ov-team"','class="ov-grid"','id="ov-dl-card"'].map(s=>shell.indexOf(s));
+test('the Overview opens on the work: one announcement line, then the week beside the team, then the events',()=>{
+  const at=['id="ov-ann-card"','class="ov-first"','id="ov-dl-card"','id="ov-team"','id="ov-cd-card"','class="ov-grid"'].map(s=>shell.indexOf(s));
   at.forEach((n,i)=>assert.ok(n>0&&(i===0||n>at[i-1]),'out of order at '+i));
   assert.doesNotMatch(shell,/ov-stats|ov-stat\b/,'the five number tiles are gone');
   const render=slice('  function renderOverview(){','\n  }\n');
-  assert.match(render,/renderTeam\(\);/);
+  assert.match(render,/renderTeam\(\);/);assert.match(render,/renderWeek\(\);/);
   assert.doesNotMatch(source,/function renderStats\(/);
   const context=vm.createContext({});
   vm.runInContext(slice('  var LAYOUT={','  };')+'  };',context);
-  assert.deepEqual(Array.from(context.LAYOUT.side),['ov-rc-card','ov-wm-card','ov-cd-card','ov-cal-card'],'step 51: the calendar joins the side column');
-  assert.deepEqual(Array.from(context.LAYOUT.main),['ov-dl-card','evb-card']);
+  assert.deepEqual(Array.from(context.LAYOUT.main),['evb-card','ov-rc-card']);
+  assert.deepEqual(Array.from(context.LAYOUT.side),['ov-wm-card','ov-cal-card']);
 });
 
 test('the announcement line holds one item on one row, and its text opens the rest',()=>{
@@ -522,51 +526,40 @@ test('the announcement line holds one item on one row, and its text opens the re
   assert.match(shell,/<div class="ov-ann-list" id="ov-ann-list" tabindex="-1"><\/div>/,'focus can move to the opened list');
 });
 
-test('Team today is a strip of four people on a computer, two per row on an iPad and a phone',()=>{
-  assert.match(rule(step37,'.ov-team-list'),/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
-  assert.match(media(step37,'max-width:1100px'),/\.ov-team-list\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\);\}/);
-  const cell=rule(step37,'.tm');
-  assert.match(cell,/grid-template-areas:"mono name open" "mono st st" "mono lv lv"/);
-  assert.match(cell,/cursor:pointer/);
-  assert.match(step37,/\.tm:focus-visible\{outline:2px solid var\(--focus-ink\)/,'each person is a visible keyboard stop');
+const step126=stepBlock(126);
+test('the team is two by two beside the week and on a phone, and four in a row on an iPad',()=>{
+  assert.match(rule(step126,'.ov-team-list'),/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(step126,/@media\(min-width:601px\) and \(max-width:980px\)\{\.ov-team-list\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\);\}\}/);
+  const cell=rule(step126,'.tm');
+  assert.match(cell,/cursor:pointer/);assert.match(cell,/font-size:13\.5px/);
+  assert.match(cell,/align-content:start/,'the rings stand on one line, whatever is written under them');
   assert.match(rule(step37,'.tm-lv'),/font-size:13px;color:var\(--muted\)/,'sick days and lieu read quietly');
 });
 
-test('on a phone each person is one short line and the work list starts on the first screen',()=>{
+test('on a phone the week starts on the first screen, and nothing that can be pressed is hidden',()=>{
   const phone=media(step37,'max-width:600px');
-  assert.match(phone,/\.tm\{display:flex;align-items:flex-start;/,'the initial, then the name and flags as one line of text');
-  assert.match(phone,/\.tm-top,\.tm-st\{display:inline;\}/);
-  assert.doesNotMatch(phone,/\.tm-st\{[^}]*overflow:hidden/,'flags wrap under the name on a narrow phone, never cut off');
-  assert.match(phone,/\.tm-open,\.tm-w,\.tm-lv\{display:none;\}/,'counts with icons; the words stay in the label');
-  assert.match(phone,/\.ov-team-sum-w,\.nx-l\{display:none;\}/,'"21 open" and "14:00 Weekly sync" keep the heading to one line');
-  assert.match(phone,/\.ov-team-head:has\(\.nx-btn\) \.ov-team-done\{display:none;\}/,'a next meeting takes the room of the done count');
-  assert.match(media(stepBlock(98),'max-width:600px'),/\.ov-team-next\{grid-column:1\/-1;grid-row:3;/,'the next meeting keeps its own row below the summary');
-  assert.match(phone,/#ov-top,#ov-team\{margin-bottom:var\(--hs-gap\);\}/);
-  assert.match(phone,/\.tm-s\{display:inline;\}/,'a flag without a count keeps a short word');
+  assert.match(phone,/html #panel-overview #ov-ann-card:not\(\.ov-ann-all\) \.ov-ann-foot\{display:none;\}/,'the line keeps its text and New; tapping the text shows the rest');
   assert.doesNotMatch(shell,/ov-hello|ov-datesub/,'the removed date block leaves the phone showing the work');
   assert.doesNotMatch(css26,/\.ov-team-note/,'the calendar setup note moved to Settings (step 64)');
-  assert.doesNotMatch(phone,/\.ov-mini-btn[^{]*\{[^}]*display:none/,'refreshing availability stays on a phone');
-  assert.doesNotMatch(phone,/\.ov-team-next[^{]*\{[^}]*display:none/,'so does the next meeting');
-  assert.match(phone,/html #panel-overview #ov-ann-card:not\(\.ov-ann-all\) \.ov-ann-foot\{display:none;\}/,'the line keeps its text and New; tapping the text shows the rest');
-  assert.match(step37,/#panel-overview \.ov-dl-filters\{overflow-x:auto;scrollbar-width:none;\}/,'the four filters stay on one line and scroll');
-  assert.match(step37,/#panel-overview \.ov-dl-filters \.ov-fpill\{flex:0 0 auto;white-space:nowrap;/);
+  assert.doesNotMatch(css26,/\.(?:ov-mini-btn|ov-team-next|tm-open|tm-st)(?!:empty)[^{}]*\{[^}]*display:none/,'refreshing the calendars, the next meeting and the counts stay on a phone');
+  assert.match(step126,/@media\(max-width:600px\),\(min-width:981px\) and \(max-width:1239px\)\{\.tm-hold \.tm-w\{display:none;\}\}/,'"on hold" is its sign and number where the tile is narrow; the words stay in the label');
 });
 
 test('what needs attention is written in the shared status inks, which read at AA',()=>{
   const inks={over:rule(step37,'.tm-over').match(/#[0-9a-f]{6}/i)[0]};
-  for(const [kind,token] of [['wait','waiting'],['hold','hold'],['out','pending'],['meet','progress']]){
+  for(const [kind,token] of [['hold','hold'],['out','pending'],['meet','progress']]){
     assert.match(rule(step37,'.tm-'+kind),new RegExp('color:var\\(--st-'+token+'-ink,'),kind+' uses the shared ink');
     inks[kind]=hex(step30,'st-'+token+'-ink');
   }
   for(const [kind,ink] of Object.entries(inks)){
     assert.ok(contrast(ink,'#ffffff')>=4.5,kind+' on white: '+contrast(ink,'#ffffff').toFixed(2));
   }
-  assert.match(step37,/\.tm-clear,\.tm-soon\{font-weight:600;color:var\(--muted\);\}/,'nothing wrong reads quietly');
+  assert.match(step37,/\.tm-soon\{font-weight:600;color:var\(--muted\);\}/,'a meeting later reads quietly');
   /* The person colours carry a white initial. */
   const members=step37.match(/:root\{--member-boss:(#\w{6});--member-dew:(#\w{6});--member-o:(#\w{6});--member-junior:(#\w{6});\}/);
   assert.ok(members,'default person colours are set');
   for(const c of members.slice(1))assert.ok(contrast(c.toLowerCase(),'#ffffff')>=4.5,c+' behind a white initial');
-  assert.match(source,/css\+=':root\{--member-'\+w\+':'\+ink\+';\}';/,'a saved tab colour carries into Team today');
+  assert.match(source,/css\+=':root\{--member-'\+w\+':'\+ink\+';\}';/,'a saved tab colour carries into the team');
 });
 
 /* ===== Step 38: iPhone person tabs put the work above the dock ===== */
@@ -807,7 +800,6 @@ test('headings and rows share two left edges: the page edge and one inner edge i
   assert.match(step42,/#panel-overview \.ov-more-toggle\{padding-left:var\(--hs-pad-card\);padding-right:var\(--hs-pad-card\);\}/);
   assert.match(step42,/\.myday-list\{margin-left:-8px;margin-right:-8px;\}/,'today\'s rows start under "Dew\'s day", their hover still has room');
   assert.match(media(step42,'max-width:600px'),/\.myday-list\{margin-left:-6px;margin-right:-6px;\}/);
-  assert.match(media(step42,'min-width:601px'),/\.tm\{padding-left:6px;\}/,'Team today\'s initials line up with its heading');
 });
 
 test('event tiles share the row on computers and keep one design for a single event',()=>{
@@ -1071,33 +1063,19 @@ test('the row stays hidden until "⋯"; in a status column the status menu waits
 /* ===== Step 51: the Overview, one heavy block and columns that end together ===== */
 const step51=stepBlock(51);
 
-test('the countdown list becomes the Event Board\'s "Coming up", and its old card hides only after the move',()=>{
-  const wrap={hidden:false,kids:[]},soon={kids:[],appendChild(el){el.parentNode=this;this.kids.push(el);}},list={parentNode:wrap};
-  const ids={'ov-countdown':list,'ov-cd-card':wrap};
-  const c=vm.createContext({document:{getElementById:id=>ids[id]||null},window:{}});
-  vm.runInContext(slice('  function ovAdoptCountdown(){','  window.ovAdoptCountdown=ovAdoptCountdown;'),c);
-  c.ovAdoptCountdown();
-  assert.equal(list.parentNode,wrap,'no board yet: the list stays in its own card');
-  assert.equal(wrap.hidden,false,'and that card stays visible, so no event is ever out of sight');
-  ids['evb-soon']=soon;c.ovAdoptCountdown();
-  assert.equal(list.parentNode,soon);assert.equal(wrap.hidden,true);
-  c.ovAdoptCountdown();assert.equal(soon.kids.length,1,'moved once');
-  assert.match(source,/main\.insertBefore\(c,main\.firstChild\);\n      if\(window\.ovAdoptCountdown\)window\.ovAdoptCountdown\(\);/,'the board adopts it as soon as it exists');
-  assert.match(source,/'<div class="evb-soon" id="evb-soon"><div class="evb-sec-h">Coming up<\/div><\/div>'/);
-  assert.match(source,/'<div class="evb-sec-h evb-tasks-h"><span>Shared tasks<\/span>'\n\s*\+'<select class="evb-sel" id="evb-filter" aria-label="Filter shared tasks by event"/,'the filter sits with the tasks it filters');
+test('the events have a row of their own on the page, and the Event Board keeps the shared tasks with their filter',()=>{
+  assert.match(shell,/<section class="ov-soon" id="ov-cd-card" aria-label="Coming up"[^>]*><div class="ov-countdown" id="ov-countdown"><\/div><\/section>/);
+  assert.doesNotMatch(source,/evb-soon|ovAdoptCountdown/,'nothing is moved into the board any more (step 126)');
+  assert.match(source,/<span>Shared tasks<\/span>'\n\s*\+'<select class="evb-sel" id="evb-filter" aria-label="Filter shared tasks by event"/,'the filter sits with the tasks it filters');
+  assert.match(step126,/\.ov-soon\[hidden\]\{display:none;\}/,'and without events the row takes no room');
 });
 
-test('with two columns the Event Board runs full width under them; in one column it follows the deadlines',()=>{
-  const context=vm.createContext({});
-  vm.runInContext(slice('  var LAYOUT={','  };')+'  };',context);
-  assert.deepEqual(Array.from(context.LAYOUT.wide),['evb-card']);
+test('the cards keep their places on every screen: two equal columns on a computer, one under the other below 981px',()=>{
   const layout=slice('  function ovLayout(){','\n  }\n');
-  assert.match(layout,/var oneCol=!!\(window\.matchMedia&&window\.matchMedia\('\(max-width:980px\)'\)\.matches\);/,'the same 980px where the grid becomes one column');
-  assert.match(layout,/ovPlace\(panel\.querySelector\('\.ov-col-main'\),oneCol\?LAYOUT\.main:LAYOUT\.main\.filter\(/);
-  assert.match(layout,/if\(!oneCol\)ovPlace\(document\.getElementById\('ov-wide'\),LAYOUT\.wide\);/);
-  assert.match(source,/ovColMq\.addEventListener\('change',function\(\)\{ovLayout\(\);\}\)/,'turning an iPad moves it with the columns');
-  assert.ok(shell.indexOf('id="ov-wide"')>shell.indexOf('class="ov-col-side"'),'the band comes after both columns');
-  assert.match(step51,/#panel-overview \.ov-wide:empty\{display:none;\}/);
+  assert.doesNotMatch(layout,/matchMedia|oneCol/,'the order is the same for all sizes, so turning an iPad moves nothing');
+  assert.match(layout,/ovPlace\(panel\.querySelector\('\.ov-col-main'\),LAYOUT\.main\);\s*ovPlace\(panel\.querySelector\('\.ov-col-side'\),LAYOUT\.side\);/);
+  assert.ok(source.includes('#panel-overview .ov-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);'));
+  assert.ok(!(source+css26).includes('ov-wide'));
 });
 
 test('the Request Centre is one quiet line when nothing is new or due',()=>{
@@ -1110,30 +1088,22 @@ test('the Request Centre is one quiet line when nothing is new or due',()=>{
 /* ===== Step 52: Team today, what needs Boss reads first ===== */
 const step52=stepBlock(52);
 
-test('Team today: overdue reads strongest, waiting next, on hold and Clear quietest; a calm name fades',()=>{
-  assert.match(css26,/\.tm-x\{display:inline-flex;[^}]*font-weight:700;/,'waiting keeps the base weight');
+test('the team: overdue reads strongest and on hold quietest',()=>{
+  assert.match(css26,/\.tm-x\{display:inline-flex;[^}]*font-weight:700;/);
   assert.match(step52,/\.tm-x\.tm-over\{font-weight:800;\}/);
   assert.match(step52,/\.tm-x\.tm-hold\{font-weight:500;\}/);
-  assert.match(step52,/\.tm-x\.tm-clear\{font-weight:500;\}/,'the two-class selector outweighs .tm-clear{font-weight:600}');
-  assert.match(step52,/\.tm\.tm-calm \.tm-name\{color:var\(--muted\);font-weight:600;\}/);
-  assert.match(source,/class="tm'\+\(calm\?' tm-calm':''\)\+'"/);
+  assert.doesNotMatch(css26+source,/tm-calm|tm-clear/);
 });
 
-test('each deadline opens with its owner\'s initial in their colour; screen readers still hear the name',()=>{
-  const nodes={'ov-deadlines':{innerHTML:''},'ov-dl-filters':{innerHTML:''}};
-  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const tasks={boss:[{id:'b1',status:'pending',dueDate:'2026-10-28',topic:'Brochure'}],dew:[{id:'d1',status:'pending',dueDate:'2026-10-29',topic:'Banner',priority:'high'}]};
-  const context=vm.createContext({window:{},document:{getElementById:id=>nodes[id]||null},MORDER:['boss','dew'],
-    tOf:w=>tasks[w]||[],isActive:()=>true,dU:d=>d==='2026-10-28'?0:1,nm:w=>({boss:'Boss',dew:'<b>dew</b>'})[w],esc,
-    topicOf:t=>t.topic,fdt:d=>'on '+d,MarcomUI:{setHTML:(el,h)=>{el.innerHTML=h;}}});
-  vm.runInContext(slice("  var ovDl='all', ovDlOpen={};",'  /* ---------- event countdown ---------- */'),context);
-  context.renderDeadlines();
-  const html=nodes['ov-deadlines'].innerHTML;
-  assert.match(html,/<div class="ov-dl" data-key="boss b1" role="button" tabindex="0" onkeydown="ovRowKey\(event\)" onclick="ovShowTask\('boss','b1'\)"><span class="ov-dl-who" data-member="boss" title="Boss" aria-hidden="true">B<\/span><div class="ov-dl-main">/,'the row opens its task (step 60), by keyboard too (step 65)');
-  assert.match(html,/<div class="ov-dl-sub"><span class="ov-dl-wn">Boss &middot; <\/span>on 2026-10-28<\/div>/,'the name stays in the text for screen readers');
-  assert.match(html,/data-member="dew" title="&lt;b&gt;dew&lt;\/b&gt;" aria-hidden="true">&lt;<\/span>/,'names are escaped; the initial is the first letter shown');
-  assert.doesNotMatch(html,/<b>dew<\/b>/);
-  assert.match(step52,/#panel-overview \.ov-dl \.ov-dl-who\{flex:0 0 auto;width:24px;height:24px;border-radius:50%;[^}]*color:#fff;background:var\(--tm-c,var\(--navy,#003057\)\);\}/);
+test('each deadline shows its owner\'s initial in their colour; screen readers still hear the name',()=>{
+  const h=overview({own:{boss:[{id:'b1',due:0,topic:'Brochure'}],dew:[{id:'d1',due:0,topic:'Banner'}]},names:{boss:'Boss',dew:'<b>dew</b>',o:'O',junior:'Eye'}});
+  const [boss,dew]=h.all('.ov-dl'),who=boss.querySelector('.ov-dl-who');
+  assert.deepEqual(['data-key','role','tabindex','onkeydown','onclick'].map(a=>boss.getAttribute(a)),['boss b1','button','0','ovRowKey(event)',"ovShowTask('boss','b1')"],'the row opens its task (step 60), by keyboard too');
+  assert.deepEqual([who.dataset.member,who.getAttribute('title'),who.getAttribute('aria-hidden'),who.textContent],['boss','Boss','true','B']);
+  assert.equal(boss.querySelector('.ov-dl-wn').textContent.replace('&middot;','·'),'Boss · ','the name stays in the text for screen readers');
+  assert.equal(dew.querySelector('.ov-dl-who').textContent,'<','the initial is the first letter shown');
+  assert.ok(!dew.querySelector('b'),'names are escaped');
+  assert.match(step52,/#panel-overview \.ov-dl \.ov-dl-who\{flex:0 0 auto;width:28px;height:28px;border-radius:50%;[^}]*color:#fff;background:var\(--tm-c,var\(--navy,#003057\)\);\}/);
   for(const w of ['boss','dew','o','junior'])
     assert.match(step52,new RegExp('#panel-overview \\.ov-dl-who\\[data-member="'+w+'"\\]\\{--tm-c:var\\(--member-'+w+'\\);\\}'));
   assert.match(step52,/#panel-overview \.ov-dl-wn\{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect\(0 0 0 0\);white-space:nowrap;border:0;\}/);
@@ -1543,10 +1513,10 @@ test('an empty status column is its header and its 0, with a drop area only whil
 /* ===== Step 65: polish ===== */
 const step65=stepBlock(65);
 
-test('iPhone: Upcoming Deadlines keeps its title, and its four filters get a row of their own',()=>{
-  const phone=media(step65,'max-width:600px');
-  assert.match(phone,/#panel-overview #ov-dl-card \.ov-card-head\{flex-wrap:wrap;row-gap:10px;\}/);
-  assert.match(phone,/#panel-overview #ov-dl-card \.ov-dl-filters\{order:3;flex:1 1 100%;margin-left:0;\}/,'under the title and its fold button, so "7 days" is not cut off');
+test('iPhone: the week keeps its title with the full list beside it; work with no owner has a line of its own',()=>{
+  const phone=step126.slice(step126.indexOf('/* On a phone the title has the first line'));
+  assert.match(phone,/^[^{]*@media\(max-width:600px\)\{\s*\.ov-week-sum\{display:contents;\}\s*\.ov-week-sum \.ov-fpill\{margin-left:auto;\}\s*#panel-overview \.ov-week-sum \.ov-no-owner-btn\{order:3;/);
+  assert.match(step126,/#panel-overview \.ov-first :is\(\.ov-card-head,\.ov-team-head\)\{display:flex;flex-wrap:wrap;/);
   assert.doesNotMatch(css26,/#ov-dl-title\{font-size:0/,'the title is no longer shrunk to its icon');
 });
 
@@ -1566,10 +1536,10 @@ test('one set of left edges: every card title after the same chip, and flat rows
   const shared=stepBlock(102),tile=shared.slice(shared.indexOf('#panel-overview .ov-card-title>i.ti:first-child'),shared.indexOf('.ov-team-sum,.ov-team-next'));
   for(const selector of ['.ov-card-title>i.ti:first-child','.ov-team-title>i.ti:first-child','.widget-title>i.ti:first-of-type'])assert.ok(tile.includes(selector));
   assert.match(tile,/width:32px;height:32px;flex:0 0 32px;/,'every title uses the same icon tile');
-  assert.match(step65,/html:not\(\.dark\) #ov-dl-card \.ov-dl,\nhtml:not\(\.dark\) #evb-card \.evb-row\{padding-left:0;padding-right:0;\}/);
-  assert.match(step65,/box-shadow:-11px 0 0 var\(--surface-3\),11px 0 0 var\(--surface-3\)!important;/,'the hover tint reaches into the card padding');
-  assert.match(step65,/html:not\(\.dark\) #evb-card \.evb-g-h\{width:calc\(100% \+ 24px\);margin-left:-12px;margin-right:-12px;\}/);
-  assert.match(step65,/html:not\(\.dark\) #evb-card \.evb-g\{overflow:visible;\}/,'the fold animation still clips while it runs (ui-motion sets it inline)');
+  assert.match(step65,/\n#evb-card \.evb-row\{padding-left:0;padding-right:0;\}/,'in both themes (step 126)');
+  assert.match(stepBlock(126),/#panel-overview \.ov-dl:hover\{background:var\(--row\);box-shadow:-8px 0 0 var\(--row\),8px 0 0 var\(--row\);\}/,'the hover tint reaches into the card padding');
+  assert.match(step65,/\n#evb-card \.evb-g-h\{width:calc\(100% \+ 24px\);margin-left:-12px;margin-right:-12px;\}/);
+  assert.match(step65,/\n#evb-card \.evb-g\{overflow:visible;\}/,'the fold animation still clips while it runs (ui-motion sets it inline)');
   assert.match(readFileSync(new URL('../assets/ui-motion.js',import.meta.url),'utf8'),/animate\.style\.overflow = 'hidden';/);
 });
 
@@ -1620,8 +1590,8 @@ test('the Director request is one quote and one action',()=>{
   assert.ok(contrast('#003057','#ffffff')>=4.5&&contrast('#8fb4dc','#262b36')>=4.5);
 });
 
-test('deadline priorities at 13px beside a 13px date; Low is as quiet as Medium',()=>{
-  assert.match(step65,/#panel-overview #ov-dl-card \.ov-dl-sub\{font-size:13px;\}/);
+test('deadline priorities at 13px beside a 13px date; Low is quiet, and a normal one is not written',()=>{
+  assert.match(rule(stepBlock(126),'.ov-dl-date'),/font-size:13\.5px;font-weight:700;/);
   assert.match(step65,/#panel-overview \.ov-pri\{font-size:13px!important;font-weight:600;padding:0;background:none!important;\}/);
   assert.match(step65,/#panel-overview \.ov-pri\.low\{color:#636e7e!important;\}/);
   assert.ok(contrast('#636e7e','#ffffff')>=4.5);
@@ -1896,7 +1866,7 @@ test('event tiles form one snapping row at 600px and keep their desktop grid',()
   const tile=rule(phone,'.ev-grid>.ev-chip');
   for(const declaration of ['flex:0 0 150px','width:150px','min-height:84px','scroll-snap-align:start'])assert.ok(tile.includes(declaration),declaration);
   assert.match(phone,/\.ev-grid-wrap::after\{[^}]*background:linear-gradient\(to right,transparent,var\(--surface\)\);pointer-events:none;/);
-  assert.match(step99,/\.evhub,\.evhub-body,\.ev-past,\.ev-grid-wrap,\.ev-grid,#evb-card,#evb-soon,\.ov-countdown,\.ov-wide\{min-width:0;\}/);
+  assert.match(step99,/\.evhub,\.evhub-body,\.ev-past,\.ev-grid-wrap,\.ev-grid,#evb-card,\.ov-countdown\{min-width:0;\}/);
   assert.match(css26,/\.two-col>\*\{min-width:0;\}/,'the person column can shrink around the scrolling row');
   assert.match(source,/\.ev-grid\{display:grid;/,'computers keep the grid');
   assert.match(step99,/\.ev-grid\{align-items:stretch;\}/,'tiles have equal heights within a row');

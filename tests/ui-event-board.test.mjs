@@ -261,10 +261,16 @@ test('event navigation matches normalized names, clears a hiding filter and high
   wrapper.attributes['data-label'] = 'School Open Day';
   const classes = new Set();
   wrapper.classList = {add: v => classes.add(v), remove: v => classes.delete(v)};
+  /* Step 126: a folded board opens first, and at once, so that the place of the group is known. */
+  const done = [], card = h.c.document.getElementById('evb-card'), closed = new Set(['uxp-collapsed']);
+  card.classList = {contains: v => closed.has(v)};
+  card.querySelector = selector => selector === '.uxp-col-btn' ? {click() { closed.clear(); done.push('open'); }} : null;
+  card.getAnimations = () => [{finish: () => done.push('finished')}];
   let scrolled = false;
-  wrapper.scrollIntoView = () => { scrolled = true; };
+  wrapper.scrollIntoView = () => { scrolled = true; done.push('scroll'); };
   h.body.children = [wrapper];
   assert.equal(h.c.evbShowEvent('  SCHOOL   Open Day  '), true);
+  assert.deepEqual(done, ['open', 'finished', 'scroll']);
   assert.match(h.body.innerHTML, /data-label="School Open Day"/);
   assert.doesNotMatch(h.body.innerHTML, /evb-g-closed/);
   assert.equal(scrolled, true);

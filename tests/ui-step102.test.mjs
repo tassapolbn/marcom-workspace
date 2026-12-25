@@ -80,7 +80,7 @@ test('card padding and gaps use the same responsive rhythm without changing the 
   assert.match(rule('.tab-panel .member-head'),/padding:16px var\(--hs-pad-card\)/);
   assert.match(rule('.tab-panel .myday'),/padding:16px var\(--hs-pad-card\);margin-bottom:var\(--hs-gap\)/);
   assert.equal(rule('.tab-panel .two-col,#panel-overview .ov-grid'),'gap:var(--hs-gap);');
-  assert.equal(rule('#ov-top,#ov-team'),'margin-bottom:var(--hs-gap);');
+  assert.equal(rule('#ov-top,.ov-first,.ov-soon'),'margin-bottom:var(--hs-gap);');
   assert.equal(rule('#panel-overview .ov-more'),'margin:0;');
   assert.doesNotMatch(shared,/\.kanban-board|\.kb-col\[|\.myday-columns|grid-template-columns:/,'Steps 100 and 101 retain their column layouts');
 });

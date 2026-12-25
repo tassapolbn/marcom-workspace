@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {overview} from './overview-page.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -135,23 +136,10 @@ test('drawer wraps Tab in both directions using only visible enabled controls',(
   assert.equal(h.document.activeElement,h.first,'escaped focus returns to the drawer');
 });
 
-test('Team today counts shared cards once in the total while each person counts their share',()=>{
-  const nodes=Object.fromEntries(['team-list','team-sum','team-note','ov-team-next'].map(id=>[id,{innerHTML:'',addEventListener(){}}]));
-  const context=vm.createContext({window:{},document:{getElementById:id=>nodes[id]},MORDER:['boss','dew'],
-    eventTasks:[{status:'pending',assignees:['boss','dew']},{status:'done',assignees:['boss','dew']}],
-    ownTasksOf:w=>w==='boss'?[{status:'pending'}]:[],taskAssignees:t=>t.assignees,taskCanonicalWs:t=>t.assignees[0],
-    isActive:t=>t.status!=='done'&&t.status!=='canceled',dU:()=>null,tdy:()=>'2026-10-26',tsToDate:()=>null,
-    sOf:()=>[],lOf:()=>[],esc:String,nm:w=>w,
-    MarcomUI:{setHTML:(el,html)=>{el.innerHTML=html;}}});
-  vm.runInContext(slice('function tasksOf(w){','/* Every write goes through here'),context);
-  vm.runInContext('function tReal(w){return tasksOf(w);} function tOf(w){return ovTasksOf(w);}',context);
-  vm.runInContext(slice('  function todayCounts(items,dayFn){','  window.ovRenderTeam=renderTeam;'),context);
-  context.renderTeam();
-  assert.match(nodes['team-sum'].innerHTML,/<span class="ov-team-sep" aria-hidden="true">· <\/span>2 open<span class="ov-team-sum-w"> tasks<\/span>$/);
-  const cells=nodes['team-list'].innerHTML.split(/class="tm(?: tm-calm)?"/).slice(1);
-  assert.equal(cells.length,2);
-  assert.match(cells[0],/<span class="tm-open">2 open<\/span>/);
-  assert.match(cells[1],/<span class="tm-open">1 open<\/span>/);
+test('shared cards count once in the number of open tasks while each person counts their share',()=>{
+  const h=overview({own:{boss:[{}]},shared:[{assignees:['boss','dew']},{status:'done',assignees:['boss','dew']}]});
+  assert.equal(h.text(h.one('#ov-week-sum')),'2 open tasks');
+  assert.deepEqual(h.all('.tm-open').map(el=>el.textContent),['2 open','1 open','Nothing open','Nothing open']);
 });
 
 test('ovAnnCompose unfolds through the card button before opening the composer',()=>{

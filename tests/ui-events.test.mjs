@@ -427,6 +427,8 @@ test('tile letters are white or a light shade on a readable fill, for automatic,
 test('Coming up keeps the next eight, calendar day wording, safe click and keyboard activation', () => {
   const { context: c } = fixture();
   let rendered;
+  const row={hidden:false};
+  c.document.getElementById=id=>id==='ov-cd-card'?row:{};
   const events = Array.from({length:10},(_,i)=>({id:'e'+i,name:i===0?'Fair \"<&':('Event '+i),date:'2099-01-'+String(i+1).padStart(2,'0')}));
   c.MORDER=['boss','dew'];
   c.eOf=w=>w==='dew'?[...events].reverse():[];
@@ -437,6 +439,7 @@ test('Coming up keeps the next eight, calendar day wording, safe click and keybo
   assert.match(rendered,/^<div class="ev-grid-wrap"><div class="ev-grid">/);
   const tiles = rendered.match(/<div class="ev-chip ev-chip-filled"[\s\S]*?<\/button><\/div>/g);
   assert.equal(tiles.length,8);
+  assert.equal(row.hidden,false);
   assert.doesNotMatch(rendered,/Event 8|Event 9/);
   for(const [i,label] of ['Today','Tomorrow','2 days','3 days','4 days','5 days','6 days','7 days'].entries())
     assert.ok(tiles[i].includes('>'+label+'</div>'));
@@ -463,5 +466,6 @@ test('Coming up keeps the next eight, calendar day wording, safe click and keybo
   c.eOf=()=>[{date:'past'},{date:'invalid'},{}];
   c.dU=date=>date==='past'?-1:null;
   c.renderCountdown();
-  assert.match(rendered,/No upcoming events/);
+  assert.equal(row.hidden,true,'with nothing to come the row is not there at all');
+  assert.doesNotMatch(rendered,/class="ev-chip/);
 });
