@@ -1254,6 +1254,29 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   </div>
 </div>
 
+<!-- REMINDER (step 133: a polite word to whoever a card waits for) -->
+<div class="modal-overlay" id="remind-modal" onclick="if(event.target===this)MarcomWait.remindClose()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="remind-title">Remind</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomWait.remindClose()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="remind-langs" class="tc-ask-names" role="group" aria-label="Language">
+        <button type="button" class="tc-ask-name" lang="en" onclick="MarcomWait.speak('en')">English</button>
+        <button type="button" class="tc-ask-name" lang="th" onclick="MarcomWait.speak('th')">ไทย</button>
+      </div>
+      <textarea class="form-textarea" id="remind-text" aria-label="The text of the reminder" oninput="MarcomWait.link()"></textarea>
+      <p id="remind-hint">Change it as you like. Nothing is sent until you send it yourself.</p>
+    </div>
+    <div class="modal-footer">
+      <a class="btn btn-ghost" id="remind-mail" rel="noopener" onclick="MarcomWait.used()"><i class="ti ti-mail" aria-hidden="true"></i> E-mail</a>
+      <button type="button" class="btn btn-navy" id="remind-copy" onclick="MarcomWait.copy()"><i class="ti ti-copy" aria-hidden="true"></i> Copy</button>
+      <button type="button" class="btn btn-navy" id="remind-share" onclick="MarcomWait.share()"><i class="ti ti-share" aria-hidden="true"></i> Share</button>
+    </div>
+  </div>
+</div>
+
 <!-- LIEU MODAL -->
 <div class="modal-overlay" id="lieu-modal" onclick="if(event.target===this)closeLieu()">
   <div class="modal">
@@ -12300,13 +12323,16 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     if(c.role==='admin')return true;
     return c.workspace===ws;
   }
-  /* The lists the bell speaks for. */
-  function bellLists(){return scopeWs().map(function(w){return w+' tasks';}).concat('shared','requests','director');}
+  /* The lists the bell speaks for: everybody's tasks, as any card may wait for the person who has signed in. */
+  function bellLists(){return members().map(function(w){return w+' tasks';}).concat('shared','requests','director');}
   /* k: what the item is, the same at every drawing. */
   function items(){
     var out=[],today=tdy();
     /* Requests the Director raised on the shared board (see the dirq block). */
     try{ (window.dirqItems?window.dirqItems():[]).forEach(function(x){out.push(x);}); }catch(e){}
+    (window.MarcomWait?MarcomWait.forYou(myBoardKey()):[]).forEach(function(x){
+      out.push({k:'waited '+x.key,g:'Waiting for you',cls:'warn',ic:'ti-hourglass',t:x.name,s:x.sub,go:x.who,id:x.card.id});
+    });
     var rc=window.__rcCounts||{};
     (rc.unreadList||[]).forEach(function(r){
       if(!reqVisible(r.ws))return;
@@ -12342,13 +12368,13 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
         :ghosts('notifications',['64%','48%','56%'].map(function(w){return '<div class="uxp-nt">'+ghost('16px','16px')+'<span>'+ghost(w)+'<br>'+ghost('36%')+'</span></div>';}).join(''))));
       return p;
     }
-    var groups=['Director requests','Overdue','Due today','New requests','Waiting / needs clarification'];
+    var groups=['Director requests','Waiting for you','Overdue','Due today','New requests','Waiting / needs clarification'];
     var html='';
     groups.forEach(function(g){
       var all=list.filter(function(x){return x.g===g;}),gi=all.slice(0,6);
       if(!gi.length)return;
       html+='<div class="uxp-nt-h">'+esc(g)+'</div>'+gi.map(function(x){
-        return '<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\')"><i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span></span></button>';
+        return '<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\''+(x.id?',\''+esc(x.id)+'\'':'')+')"><i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span></span></button>';
       }).join('')+(all.length>6?'<div class="uxp-nt-more">and '+(all.length-6)+' more</div>':'');
     });
     MarcomUI.setHTML(p,lost+html);
@@ -12379,8 +12405,9 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
   function badgeSoon(){
     if(!badgeAt)badgeAt=setTimeout(function(){badgeAt=0;badge();},300);
   }
-  window.uxpBellGo=function(w){
+  window.uxpBellGo=function(w,id){
     uxpBellToggle(true);
+    if(id)return MarcomWait.go(w,id);
     try{ if(typeof switchTab==='function')switchTab(w); }catch(e){}
   };
   window.uxpBellToggle=function(forceClose){
@@ -13097,13 +13124,15 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
     var rows=(overdue.length||dueToday.length)?'<div class="myday-columns">'
       +'<div class="myday-column myday-overdue"><div class="myday-label">Overdue</div>'+(overdueRows||'<div class="myday-empty">'+(lost?'Not loaded':'Nothing overdue')+'</div>')+'</div>'
       +'<div class="myday-column myday-today"><div class="myday-label">Due today</div>'+(todayRows||'<div class="myday-empty">'+(lost?'Not loaded':'Nothing due today')+'</div>')+'</div></div>':'';
+    if(window.MarcomWait)rows+=MarcomWait.dayHTML(w); /* step 133: what others wait for from this person */
     evToday.slice(0,1).forEach(function(e){
       rows+='<button type="button" class="myday-row info" onclick="uxpGoto(\'#'+w+'-evhub-body\')"><i class="ti ti-confetti"></i>'+esc(e.name||'Event')+'<span class="md-sub">event today</span></button>';
     });
     var rf=roleFocus(w);
     if(rf)rows+='<div class="myday-row '+rf.cls+'" style="cursor:default;"><i class="ti '+rf.ic+'"></i>'+esc(rf.txt)+'</div>';
-    if(away){
-      chips=ghost('92px','32px')+ghost('104px','32px');
+    if(away)chips=ghost('92px','32px')+ghost('104px','32px');
+    /* Nothing of their own, and the other boards may still bring something that waits for them. */
+    if(away||(!rows&&!tasksAnswered())){
       rows=ghosts('today','<div class="myday-columns">'
         +['56%','64%'].map(function(size){return '<div class="myday-column"><div class="myday-label">'+ghost('62px')+'</div><div class="myday-row">'+ghost('16px','16px')+ghost(size)+'</div></div>';}).join('')+'</div>');
     }else if(!rows){
@@ -13142,6 +13171,7 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
     });
   }
   function renderAllMyDay(){members().forEach(renderMyDay);}
+  window.renderMyDay=renderMyDay;
 
   /* ---------- widget reorder (drag + keyboard), remembered per workspace ---------- */
   function slug(t){return (t||'w').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40);}
@@ -13274,6 +13304,9 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
       window.renderBoss=function(){var r=_rb.apply(this,arguments);try{renderMyDay('boss');}catch(e){}return r;};
     }
     window.addEventListener('uxp-rccounts',renderAllMyDay);
+    /* Step 133: a card on any board may wait for somebody, or no longer. Once for several lists. */
+    var soon=0;
+    window.addEventListener('marcom-answer',function(){if(!soon)soon=setTimeout(function(){soon=0;renderAllMyDay();},300);});
     setInterval(function(){renderAllMyDay();decorateWidgets();},60000);
   }
   function start(){ whenAuthed(boot); }

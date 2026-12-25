@@ -16,7 +16,7 @@ export const between = (from, to) => {
 };
 export const plain = value => JSON.parse(JSON.stringify(value));
 export const people = ['boss', 'dew', 'o', 'junior'], names = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
-const code = [between('const MSHORT=', '\n'), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'),
+const code = [between('const MONTHS=', 'function getPayday('), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'),
   between('function taskAssignees(t){', '/* Own tasks plus shared cards'), between('function taskRef(', '/* Identity for change'), between('function myBoardKey(', 'function refOf('),
   between('function dbErrIsPerm(', '// SALARY'), between('function editable(', '/* An empty list'), between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS='), between('function evLabelHTML(', '/* The board is rebuilt'),
   between('var __boardArgs=', 'function isUrl('), between('function oCardExtra(', 'function dewCardExtra('), between('function dewCardExtra(', '\n}') + '\n}',
@@ -24,8 +24,8 @@ const code = [between('const MSHORT=', '\n'), between('// DATES', '// FILTERS'),
 /* What the form also calls and what is not looked at here. */
 const quiet = ['t24Set', 'evtFill', 'renderModalLinks', 'styleModal', 'populateEventSelect', 'taskForFill', 'tintDialog', 'autoGrowDesc', 'tfSync', 'syncModalDelete', 'resetRoleDetails', 'setTaskCategory', 'designEventName', 'syncErr'];
 
-/* open: whose tab is open; role: who has signed in; closed: the closed days the database holds (null: none saved). */
-export function boardPage({ open = 'boss', role = 'admin', closed = null, now = '2026-12-17T10:00:00' } = {}) {
+/* open: whose tab is open; role: who has signed in; closed: the closed days the database holds (null: none saved); phone: a finger instead of a mouse. */
+export function boardPage({ open = 'boss', role = 'admin', closed = null, now = '2026-12-17T10:00:00', phone = false } = {}) {
   const clock = { now }, timers = [], heard = [], h = {}, own = Object.fromEntries(people.map(w => [w, []]));
   class Clock extends Date { constructor(...given) { super(...(given.length ? given : [clock.now])); } static now() { return new Clock().getTime(); } }
   let at = 0, next = 0, news;
@@ -36,24 +36,24 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, now = 
     dispatchEvent(event) { for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
     scrollIntoView() { h.seen.push(this.className); } });
   document.body.innerHTML = people.map(w => '<div class="tab-panel' + (w === open ? ' active' : '') + '" id="panel-' + w + '"><div id="' + w + '-list"></div></div>').join('')
-    + between('<div class="modal-overlay" id="modal"', '<!-- LINK MODAL -->')
+    + between('<div class="modal-overlay" id="modal"', '<!-- LINK MODAL -->') + between('<div class="modal-overlay" id="remind-modal"', '<!-- LIEU MODAL -->')
     + '<div id="settings-modal"><div class="modal-body"><div id="lunch-cfg"></div><div id="users-panel"></div></div></div>';
   /* The database: what is written is put down, and reaches the lists when the test says so (answer). */
   const ref = list => ({ list, doc: (id = 'new' + ++next) => ({ id,
     update: change => h.write([list, id, change]), set: data => h.write([list, id, data, 'set']), onSnapshot(fn) { news = fn; fn(settled()); } }) });
   const settled = () => ({ exists: !!closed, data: () => ({ days: closed }) });
   const c = vm.createContext({ document, Date: Clock, console: { error(...e) { h.errors.push(e.join(' ')); } }, innerWidth: 1200, innerHeight: 800, performance: { now: () => at },
-    Event: class { constructor(type, more) { Object.assign(this, { type }, more); } }, localStorage: { getItem: () => null, setItem() {} }, requestAnimationFrame: fn => c.setTimeout(fn, 16),
-    matchMedia: () => ({ matches: false }), addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), motionBehavior: () => 'auto',
+    Event: class { constructor(type, more) { Object.assign(this, { type }, more); } }, localStorage: { getItem: key => h.saved[key] ?? null, setItem(key, value) { h.saved[key] = value; } }, navigator: {}, legacyCopy: () => false, requestAnimationFrame: fn => c.setTimeout(fn, 16),
+    matchMedia: query => ({ matches: phone && /coarse/.test(query) }), addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), motionBehavior: () => 'auto',
     setTimeout(fn, ms) { timers.push({ fn, at: at + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
     __cur: { role: role === 'admin' ? 'admin' : 'member', workspace: role === 'admin' ? '' : role, email: role + '@example.test' }, MEMBER_ORDER: people, eventTasks: [], eventTasksRef: ref('event_tasks'),
     db: { collection: ref }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
     ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: w => names[w], evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
     isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', safeUrl: url => url, showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
-    evRedrawCards(w) { h.draw(w); }, MarcomDialogs: { markDirty() { h.dirty++; }, enter() {} }, ...Object.fromEntries(quiet.map(name => [name, () => {}])) });
+    evRedrawCards(w) { h.draw(w); }, MarcomDialogs: { markDirty() { h.dirty++; }, clearDirty() { h.dirty = 0; }, enter() {} }, ...Object.fromEntries(quiet.map(name => [name, () => {}])) });
   c.window = c;
-  Object.assign(h, { c, dom, document, clock, own, events: [], errors: [], toasts: [], writes: [], seen: [], dirty: 0, refuse: false,
+  Object.assign(h, { c, dom, document, clock, own, events: [], errors: [], toasts: [], writes: [], seen: [], saved: {}, dirty: 0, refuse: false,
     write(change) { if (h.refuse) return Promise.reject(Object.assign(new Error('no'), { code: h.refuse })); h.writes.push(plain(change)); return Promise.resolve(); },
     put(who, id, status, more) { own[who].push({ id, topic: 'Task ' + id, status, ...more }); return h; },
     share(id, status, assignees, more) { c.eventTasks.push({ __src: 'event', id, topic: 'Shared ' + id, status, assignees, ...more }); return h; },

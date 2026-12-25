@@ -8,7 +8,7 @@ const block = css.slice(css.indexOf('/* Step 132:')).split(/\/\* Step 13[3-9]:/)
 /* Elements are compared here: a message with a whole page in it would take minutes to write. */
 const same = (a, b, what = 'another element') => assert.ok(a === b, what);
 const nasty = '<img src="x" onerror="alert(1)"> & "co"';
-const ask = card => card.querySelector('.tc-ask'), line = (h, card) => h.text(card.querySelector('.tc-wait'));
+const ask = card => card.querySelector('.tc-ask'), line = (h, card) => h.text(card.querySelector('.tc-wait-line'));
 const namesOn = card => ask(card).querySelectorAll('.tc-ask-name').map(el => el.textContent);
 const press = (h, card, name) => h.press(ask(card).querySelectorAll('.tc-ask-name').find(el => el.textContent === name));
 const start = options => boardPage(options).put('boss', 'a', 'in-progress').put('boss', 'b', 'pending').draw();

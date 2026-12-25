@@ -92,7 +92,7 @@ test('the small calendar keeps the shared cards when the month is turned and whe
 test('every button that is only an icon says what it does', () => {
   const icons = [...html.matchAll(/<(button|a)\b((?:[^>]|=>)*?)>\s*<i\b[^>]*>\s*<\/i>\s*<\/\1>/g)]; assert.ok(icons.length > 80, String(icons.length));
   assert.deepEqual(icons.filter(m => !/title=|aria-label=/.test(m[2])).map(m => m[0].slice(0, 120)), []);
-  assert.equal((html.match(/class="modal-close"/g) || []).length, 18); assert.match(html, /id="tc-close" aria-label="Close Team Chat"/);
+  assert.equal((html.match(/class="modal-close"/g) || []).length, 19); assert.match(html, /id="tc-close" aria-label="Close Team Chat"/);
 });
 
 test('the words above a field are its name, so a press on them goes into the field', () => {

@@ -83,7 +83,7 @@ function fixtureBootstrap() {
     owners: ['boss'], source: 'team-board', createdAtIso: new Date().toISOString(), createdAt: Timestamp.now() });
   /* ?role=designer|media|junior signs in as that member instead of the admin. */
   const previewRole = ['designer', 'media', 'junior'].includes(new URLSearchParams(location.search).get('role')) ? new URLSearchParams(location.search).get('role') : 'admin';
-  docs.set('acl/preview@example.test', { role: previewRole, workspace: null, disabled: false });
+  docs.set('acl/preview@example.test', { role: previewRole, workspace: { designer: 'dew', media: 'o', junior: 'junior' }[previewRole] || null, disabled: false });
   docs.set('dept_settings/team', { names: { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' } });
   docs.set('boss_settings/theme', { color: '#4B8FD0', textColor: 'auto' });
   docs.set('school_events/open-day', { title: 'School Open Day', name: 'School Open Day', date: date(7), category: 'School Event', color: '#4B8FD0', notes: 'Synthetic visual QA event' });

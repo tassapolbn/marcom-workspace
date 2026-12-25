@@ -4678,7 +4678,7 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
     Settings, a holiday in one line, with Undo.
   - Mended on the way: a duplicated card's description was copied but not shown;
     the fields of the sign-in page had lost their frame in the dark theme.
-- [ ] **133. A polite reminder, and "Waiting for you"**
+- [x] **133. A polite reminder, and "Waiting for you"**
   - Files: `index.html` (Today, the bell), `assets/waiting.js`, new
     `tests/ui-step133.test.mjs`.
   - Change: "Remind" writes a short, polite text in English or Thai, with Khun
@@ -4687,6 +4687,16 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
     sees "Waiting for you" in Today.
   - Test: both languages, long names, no name, a card without a date; the e-mail
     keeps Thai letters.
+  - As built: "Remind" stands on every card that waits for somebody by name,
+    but not for the person who is waited for. The text can be changed before it
+    is sent. Dates are said only when there are some: a late job "had hoped to
+    have it by", a wait of today is not mentioned. A name with a title of its
+    own, a firm or an office gets no Khun; "The printer" becomes "Dear Sir or
+    Madam". It opens in Thai for a name in Thai letters, else in the language
+    used last. E-mail opens Gmail on a computer and the app for e-mail on a
+    phone; Share is there on a phone only. "Waiting for you" stands in Today
+    (from the fifth card the rest is folded) and on the bell; a press goes to
+    the card. "All clear" is said only when every board has answered.
 
 ## Plan 19: Checklist in a card
 

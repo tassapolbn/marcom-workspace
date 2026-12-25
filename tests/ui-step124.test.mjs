@@ -333,7 +333,7 @@ test('up and down stay with the browser on a phone, and the words under the card
   for (const selector of ['.m-under', '.m-under.m-left']) assert.ok(1.05 / (light(rule(selector).match(/background:(#[0-9a-f]{6});/)[1]) + .05) >= 4.5, selector);
 });
 test('the status list is a dialog like the others, with rows large enough for a thumb', () => {
-  const dialog = between('<div class="modal-overlay" id="status-modal"', '<!-- LIEU MODAL -->');
+  const dialog = between('<div class="modal-overlay" id="status-modal"', '<!-- REMINDER ');
   assert.match(dialog, /onclick="if\(event\.target===this\)closeStatusModal\(\)"/); assert.match(dialog, /<div class="modal-title">Status<\/div>\s*<button class="modal-close" aria-label="Close" onclick="closeStatusModal\(\)">/);
   assert.match(rule('.status-row'), /min-height:52px;.*color:var\(--text\);/); assert.doesNotMatch(dialog, /<input|<select|<textarea/, 'nothing in it can be lost');
 });

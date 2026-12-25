@@ -70,13 +70,20 @@
     if(key)name = nameOf(key);
     return {waitFor:name, waitWho:key, waitSince:(!before || before.toLowerCase() === name.toLowerCase()) && card.waitSince || todayStr()};
   }
+  function inLine(card){return nameOn(card).replace(/^The (?=\S)/, 'the ');}
+  function daysOf(card){return card.waitSince ? MarcomDays.between(card.waitSince, todayStr()) : 0;}
+  function sinceOf(card){
+    var since = card.waitSince;
+    return !since ? '' : 'since ' + (since >= todayStr() ? 'today' : fmtNear(since).replace(/ /g, '\u00a0'));
+  }
   function lineHTML(card, who){
-    var name = nameOn(card).replace(/^The (?=\S)/, 'the '), since = card.waitSince, days = since ? MarcomDays.between(since, todayStr()) : 0;
-    var when = !since ? '' : since >= todayStr() ? 'since today' : (days ? days + (days === 1 ? ' working day' : ' working days') + ', ' : '')
-      + 'since ' + fmtNear(since).replace(/ /g, '\u00a0');
+    var name = inLine(card), days = daysOf(card), since = sinceOf(card);
+    var when = (days ? days + (days === 1 ? ' working day' : ' working days') + ', ' : '') + since, press = '(\'' + who + '\',\'' + card.id + '\')"';
     return '<div class="tc-wait' + (days >= LONG ? ' tc-wait-long' : '') + '"><button type="button" class="tc-wait-line" title="' + (name ? 'Change who is waited for' : 'Say who is waited for')
-      + '" onclick="event.stopPropagation();MarcomWait.ask(\'' + who + '\',\'' + card.id + '\')"><i class="ti ti-hourglass" aria-hidden="true"></i><span><b>'
-      + (name ? 'Waiting for ' + escHtml(name) : 'Waiting. For whom?') + '</b>' + (when ? '<small>' + when + '</small>' : '') + '</span></button></div>';
+      + '" onclick="event.stopPropagation();MarcomWait.ask' + press + '><i class="ti ti-hourglass" aria-hidden="true"></i><span><b>'
+      + (name ? 'Waiting for ' + escHtml(name) : 'Waiting. For whom?') + '</b>' + (since ? '<small>' + when + '</small>' : '') + '</span></button>'
+      + (name && card.waitWho !== myBoardKey() ? '<button type="button" class="tc-remind" title="Write a polite reminder" aria-label="Remind ' + escHtml(name)
+        + '" onclick="event.stopPropagation();MarcomWait.remind' + press + '><i class="ti ti-send" aria-hidden="true"></i>Remind</button>' : '') + '</div>';
   }
   /* The card cannot be dragged while something in the question is pressed: the mouse marks letters there. */
   function askHTML(card){
@@ -196,6 +203,133 @@
     }
   }
 
+  /* ---- A polite reminder: a text to copy, to share from the phone or to open in an e-mail. The app itself
+     sends nothing. ---- */
+  var THAI = /[\u0e00-\u0e7f]/;
+  var DAYS_TH = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+  var MONTHS_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  /* A name with a title of its own, a firm and an office get no "Khun". In คุณากร the letters คุณ are part
+     of the name: a vowel stands behind them. */
+  var KHUN = /^(?:khun\s+|k\.\s*|คุณ(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
+  var TITLED = /^(?:mr|mrs|ms|miss|dr|prof|professor|ajarn|khru|kru|teacher|coach)\b|^(?:นาย|นาง|ครู|อาจารย์|อ\.|ดร\.|ผศ\.|รศ\.|ผอ\.|พี่|น้อง|ลุง|ป้า|ท่าน|ช่าง)(?![\u0e30-\u0e3a\u0e47-\u0e4e])/i;
+  var OFFICE = /^(?:accounts?|accounting|admin|finance|parents|printers?|reception|staff|suppliers?|students|teachers)$|.\s(?:agency|co\.?|committee|company|department|dept\.?|group|ltd\.?|office|print|printing|school|shop|store|studio|team)$|^(?:ผู้|ฝ่าย|แผนก|ทีม.|ห้อง|ร้าน|บริษัท|บจก|หจก|โรง|สำนัก|ศูนย์|กลุ่ม)/i;
+  var touch = typeof root.matchMedia === 'function' ? root.matchMedia('(pointer:coarse)') : {matches:false};
+  var letter = null; /* the reminder on the screen: {job, lang, en, th} */
+
+  function greeting(card, th){
+    /* "Khun Somchai, banners" is Khun Somchai. */
+    var whole = nameOn(card), name = tidy(whole.split(/[,(\/|:;]|\s-/)[0]) || whole, bare = name.replace(KHUN, '');
+    if(card.waitWho === DIRECTOR)return th ? 'ท่านผู้อำนวยการ' : 'Director';
+    if(!card.waitWho && /^the\s|@/i.test(name))return th ? 'ท่านผู้เกี่ยวข้อง' : 'Sir or Madam';
+    if(!card.waitWho && (TITLED.test(name) || OFFICE.test(name) || /^(?:HR|IT|PTA)$/.test(name)))return name;
+    return th ? 'คุณ' + (THAI.test(bare.charAt(0)) ? '' : ' ') + bare : 'Khun ' + bare;
+  }
+  function longDay(day, th){
+    var d = new Date(day + 'T00:00:00'), far = Math.abs(daysUntil(day)) > 180; /* as in fmtNear */
+    return th ? 'วัน' + DAYS_TH[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + MONTHS_TH[d.getMonth()] + (far ? ' ' + (d.getFullYear() + 543) : '')
+      : DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (far ? ' ' + d.getFullYear() : '');
+  }
+  /* A date is said only when there is one, and never that a wait began today. */
+  function words(card, th){
+    var job = '\u201c' + tidy(card.topic || card.title) + '\u201d', left = daysUntil(card.dueDate), by = left === null ? '' : longDay(card.dueDate, th);
+    var since = card.waitSince && card.waitSince < todayStr() ? longDay(card.waitSince, th) : '', need;
+    if(th){
+      need = left === null ? '' : left < 0 ? (since ? ' และงานมีกำหนดใช้งานเมื่อ' : ' ซึ่งมีกำหนดใช้งานเมื่อ') + by
+        : (since ? ' และจำเป็นต้องใช้งานภายใน' : ' ทางทีมจำเป็นต้องใช้งานภายใน') + (left ? by : 'วันนี้');
+      return 'เรียน ' + greeting(card, th) + '\n\nขออนุญาตสอบถามความคืบหน้าของงาน ' + job + (since ? ' ทางทีมรอมาตั้งแต่' + since : '') + need + '\n\nขอขอบคุณล่วงหน้ามา ณ ที่นี้';
+    }
+    need = left === null ? '' : left < 0 ? 'had hoped to have it by ' + by : left ? 'need it by ' + by : 'need it today';
+    return 'Dear ' + greeting(card) + ',\n\nI hope you are well. May I ask how ' + job + ' is coming along?'
+      + (since ? ' We have been waiting since ' + since + (need && ' and ' + need) + '.' : need && ' We ' + need + '.') + '\n\nThank you very much for your help.';
+  }
+  /* On a computer it opens in Gmail, on a phone in the app for e-mail. */
+  function link(){
+    var subject = (letter.lang === 'th' ? 'สอบถามความคืบหน้า: ' : 'Following up: ') + Array.from(letter.job).slice(0, 100).join('');
+    var a = el('remind-mail'), text = encodeURIComponent(subject) + '&body=' + encodeURIComponent(el('remind-text').value.replace(/\n/g, '\r\n'));
+    a.href = touch.matches ? 'mailto:?subject=' + text : 'https://mail.google.com/mail/?view=cm&fs=1&su=' + text;
+    a.target = touch.matches ? '' : '_blank';
+  }
+  function show(lang){
+    var field = el('remind-text');
+    if(letter.lang)letter[letter.lang] = field.value; /* what was changed by hand stays */
+    letter.lang = lang;
+    field.value = letter[lang];
+    field.lang = lang;
+    document.querySelectorAll('#remind-langs button').forEach(function(b){b.setAttribute('aria-pressed', b.lang === lang);});
+    link();
+  }
+  /* A name in Thai letters is written to in Thai; anybody else in the language that was used last. */
+  function remind(who, id){
+    var card = tasksOf(who).find(function(t){return t.id === id;}), name = card && inLine(card), lang = 'en', shares = !!navigator.share && touch.matches;
+    if(!name)return;
+    try{lang = localStorage.getItem('mc_remind_lang') || lang;}catch(e){}
+    letter = {job:tidy(card.topic || card.title), en:words(card), th:words(card, true)};
+    el('remind-title').textContent = 'Remind ' + name;
+    el('remind-share').hidden = !shares;
+    el('remind-copy').className = 'btn ' + (shares ? 'btn-ghost' : 'btn-navy');
+    show(THAI.test(name) ? 'th' : lang);
+    el('remind-modal').classList.add('open');
+  }
+  function speak(lang){
+    try{localStorage.setItem('mc_remind_lang', lang);}catch(e){}
+    show(lang);
+  }
+  function remindClose(){el('remind-modal').classList.remove('open');}
+  function used(){MarcomDialogs.clearDirty(el('remind-modal'));} /* the words are on their way: closing asks nothing */
+  function copy(){
+    var text = el('remind-text').value, button = el('remind-copy');
+    function say(ok){
+      button.innerHTML = ok ? '<i class="ti ti-check" aria-hidden="true"></i> Copied' : '<i class="ti ti-alert-triangle" aria-hidden="true"></i> Try again';
+      setTimeout(function(){button.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i> Copy';}, 1800);
+      if(ok)used();
+    }
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject())
+      .then(function(){say(true);}, function(){say(legacyCopy(text));});
+  }
+  function share(){
+    navigator.share({text:el('remind-text').value}).then(function(){used();remindClose();}, function(e){
+      if(!e || e.name !== 'AbortError')uiToast('Sharing did not work. Please copy the text instead.');
+    });
+  }
+
+  /* ---- "Waiting for you": the cards on any board that wait for this person, the longest wait first ---- */
+  var showAll = {};
+  function forYou(who){
+    var found = [];
+    function look(card, on, names){
+      if(card.status !== 'waiting' || card.waitWho !== who)return;
+      found.push({card:card, who:on, key:on + '/' + card.id, name:card.topic || card.title || 'Task',
+        sub:[names.filter(function(w){return w !== who;}).map(memberName).join(' and '), sinceOf(card)].filter(Boolean).join(', ')});
+    }
+    MEMBER_ORDER.forEach(function(w){ownTasksOf(w).forEach(function(t){look(t, w, [w]);});});
+    /* A shared card stands there once: on the board of this person if it is theirs too, else on the first one's. */
+    eventTasks.forEach(function(t){
+      var all = taskAssignees(t);
+      look(t, all.indexOf(who) >= 0 ? who : all[0] || '', all);
+    });
+    return found.sort(function(a, b){return (a.card.waitSince || '') < (b.card.waitSince || '') ? -1 : (a.card.waitSince || '') > (b.card.waitSince || '') ? 1 : 0;});
+  }
+  /* The card where it stands; one without an owner is in the list of the events. */
+  function go(who, id){
+    if(who)showTask(who, id);
+    else evbShowTask(id);
+  }
+  /* In Today on a person's tab. */
+  function dayHTML(who){
+    var all = forYou(who), rest = showAll[who] || all.length < 5 ? 0 : all.length - 3;
+    if(!all.length)return '';
+    return '<div class="md-wait"><div class="myday-label">Waiting for ' + (who === myBoardKey() ? 'you' : escHtml(memberName(who))) + '</div>'
+      + all.slice(0, all.length - rest).map(function(x){
+        return '<button type="button" class="myday-row' + (daysOf(x.card) >= LONG ? ' md-long' : '') + '" onclick="MarcomWait.go(\'' + x.who + '\',\'' + x.card.id + '\')"><i class="ti ti-hourglass" aria-hidden="true"></i><span class="md-title">'
+          + escHtml(x.name) + '</span><span class="md-sub">' + escHtml(x.sub) + '</span></button>';
+      }).join('') + (rest ? '<button type="button" class="md-wait-all" onclick="MarcomWait.more(\'' + who + '\')">Show ' + rest + ' more</button>' : '') + '</div>';
+  }
+
+  function more(who){
+    showAll[who] = true;
+    renderMyDay(who);
+  }
+
   /* ---- In the form, while the status there says Waiting ---- */
   function edited(){
     var s = modalState;
@@ -246,5 +380,6 @@
   el('m-wait').addEventListener('input', mark);
 
   root.MarcomWait = {begin:begin, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
-    heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, choose:choose, fromForm:fromForm};
+    heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
+    used:used, copy:copy, share:share, remindClose:remindClose, forYou:forYou, dayHTML:dayHTML, go:go, more:more};
 })(window);
