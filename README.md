@@ -315,12 +315,55 @@ menu and the server validation both read that one list.
 | `event-board.js` | Grouping and sorting for the Event Board |
 | `widget-summary.js` | Key numbers in widget headers |
 | `sheet-sync.js` | Google Sheet columns for each member's tab; tested in `tests/ui-sheet-sync.test.mjs` |
+| `work-days.js` | The school's working days and the closed days in Settings |
+| `waiting.js` | Who a card waits for, the reminder, "Waiting for you" (section 9a) |
+| `checklist.js` | The steps of a card, on the card and in the form (section 9a) |
+| `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
 
 Each helper has a matching `tests/ui-*.test.mjs` file.
 
 **Live site:** `netlify.toml` returns "not found" for the plans, README,
 review notes, rules, package files, tests, Apps Script and function sources.
 A test fails if a new top-level file is added without a rule.
+
+## 9a. Tools for the work (December 2026, plans 18 to 26)
+
+They are built in rounds. An older card needs no change for any of them, and the
+Google Sheet and the Director's board stay as they are.
+
+**Waiting for whom** (round 1)
+
+- A card that goes to Waiting asks "Waiting for whom?" and offers the names used
+  most and the suppliers of its event. The question can be left alone.
+- The card then says who holds it up and for how many working days. The first day
+  is not counted, nor are weekends and closed days. From the third working day
+  the line is amber, never red.
+- The closed days are one list for the team, in Settings (Boss). Until one is
+  saved, those of the school year 2026 to 2027 in `assets/work-days.js` count.
+  **Once a year the closed days of the new school year must be added in Settings.**
+- "Remind" writes a polite text in English or Thai to copy, to share from a phone
+  or to open as an e-mail. The app sends nothing by itself.
+- A teammate who is waited for sees "Waiting for you" in Today and on the bell.
+
+**Checklist in a card** (round 1)
+
+- Steps are written in the form (Enter for the next one, the grip or the arrow
+  keys to move one) or on the card itself. A list pasted from a letter becomes
+  one step for each line. At most 60 steps of 160 letters.
+- The card shows "2 of 5" with a bar; a press opens the steps to tick them there.
+  When all are ticked the app offers "Mark as done" and never does it by itself.
+- Ready-made lists (Design, Photo and video, Event, and any other) are kept on the
+  Templates page. A task template may have one, and brings its steps along. A list
+  that is changed later leaves the cards alone.
+
+**Where it is kept** (no rule of the database had to change)
+
+| What | Where |
+|---|---|
+| Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
+| The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
+| Closed days | `dept_settings/closed_days`, field `days` |
+| Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 
 ## 10. Google Sheet link (November 2026)
 

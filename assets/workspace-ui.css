@@ -338,7 +338,8 @@ html.dark #panel-overview .ov-dl-more:hover,html.dark #panel-overview .ov-dl-mor
 #panel-overview #ov-wm-card[hidden]{display:none!important;}
 /* App feedback, now inside Settings. */
 #settings-modal #trq-card{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:14px;box-shadow:none;background:var(--surface);}
-#settings-modal #trq-card .trq-hint{font-size:12px;color:var(--muted);margin:-4px 0 12px;}
+#settings-modal #trq-card .ov-card-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;}
+#settings-modal #trq-card .trq-hint{font-size:12px;color:var(--muted);margin:4px 0 12px;}
 @media(prefers-reduced-motion:reduce){#panel-overview .ov-more-chev{transition:none;}}
 
 /* Compact Overview cards. */
@@ -2982,3 +2983,8 @@ html body #list-steps{min-height:170px;max-height:46vh;font-size:14px;line-heigh
   .sop-lists::-webkit-scrollbar{display:none;}
   .sop-lists>*{flex:0 0 auto;}
 }
+
+/* Step 136: a long name makes the heading of a dialog longer, never its × smaller. */
+.modal-header{gap:14px;}
+.modal-title{min-width:0;overflow-wrap:anywhere;}
+.modal-close{flex:0 0 auto;}

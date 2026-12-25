@@ -719,7 +719,7 @@ html.dark .mb-med{color:#e3b15f;}
 html.dark .mb-low{color:#9fb0c2;}
 html.dark .mb-assign{color:#8fb4dc;}
 /* ===== ROLE MODULES (Phase 2 O / Phase 3 Dew) ===== */
-.role-divider{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--accent,var(--navy));display:flex;align-items:center;gap:6px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border);}
+.role-divider{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--accent-ink,var(--navy-ink));display:flex;align-items:center;gap:6px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border);}
 .md-check{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer;padding:9px 0;}
 .md-check input{width:16px;height:16px;cursor:pointer;}
 .role-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
@@ -9005,8 +9005,10 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 .sop-term-count{font-size:11px;font-weight:700;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:1px 8px;}
 .sop-term-actions,.sop-event-actions{display:inline-flex;gap:1px;}
 .sop-ib{background:none;border:none;cursor:pointer;color:var(--muted);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0;flex:0 0 auto;}
+@media(hover:hover){
 .sop-ib:hover{background:var(--navy-light);color:var(--navy-ink);}
 .sop-ib.del:hover{background:var(--danger-light);color:var(--danger);}
+}
 .sop-events{padding:2px 0 6px 12px;display:flex;flex-direction:column;gap:3px;}
 .sop-event{display:flex;align-items:center;gap:5px;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text);border:1px solid transparent;}
 .sop-event:hover{background:var(--surface);}

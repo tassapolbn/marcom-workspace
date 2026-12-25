@@ -4755,10 +4755,21 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
     phone a template has the whole line for its words, with its buttons under
     them; on the Templates page the keyboard stays on its button when a
     teammate's change is drawn; a message keeps its button on one line.
-- [ ] **136. Check of round 1**
+- [x] **136. Check of round 1**
   - Files: `PLAN.md`, `README.md`, tests.
   - Change: every page on computer and iPhone in both themes, contrast, speed
     against the redesign, a preview for Boss; live when Boss says.
+  - Result: 120 pages, dialogs and menus were walked through on ten screen sizes
+    from 320 to 1,920 px: nothing is too wide, cut off or hidden. Every text can
+    be read in both themes. The three tools work together on one card, with the
+    label New, a shared card, the search, a draft, Duplicate, the swipe and
+    dragging. Opening the app, a tab and a dialog, and scrolling, take as long as
+    before. The Director's board and the request form look the same to the point.
+  - Mended on the way: a long name squeezed the × of a dialog; in Settings the
+    heading "Suggest an app improvement" stood on the line under it; the heading
+    of a design request was too light to read on white; the small buttons of the
+    Templates page kept their colour after a tap. The guide (README) describes
+    the new tools and where they keep their data.
 
 ## Plan 20: Approval button
 
