@@ -3478,7 +3478,7 @@ function taskCardHTML(task,who,from){
   const byBadge=task.assignedBy?'<span class="mb mb-assign"><i class="ti ti-user-check" style="font-size:11px;"></i> '+escHtml(task.assignedBy)+'</span>':'';
   let dueLabel='';
   if(task.dueDate){
-    if(overdue)dueLabel='<span class="mb mb-overdue"><i class="ti ti-calendar" style="font-size:11px;"></i> Overdue · was due '+fmtDate(task.dueDate)+'</span>';
+    if(overdue)dueLabel='<span class="mb mb-overdue"><i class="ti ti-calendar" style="font-size:11px;"></i> Overdue · '+fmtDate(task.dueDate).replace(/ /g,'\u00a0')+'</span>'; /* short, and a date never breaks in two */
     else if(soon)dueLabel='<span class="mb mb-soon"><i class="ti ti-clock" style="font-size:11px;"></i> '+fmtDue(task.dueDate)+'</span>';
     else dueLabel='<span class="mb mb-date"><i class="ti ti-calendar" style="font-size:11px;"></i> '+fmtDate(task.dueDate)+'</span>';
   }

@@ -141,7 +141,7 @@ test('a save that fails is said, and nothing of the moment stays behind', async 
 test('the card that waits keeps its height, its facts and its buttons; the plain ones come when it has left', () => {
   const h = page().put('boss', 'b', 'waiting').draw().wait(10);
   const before = h.card('b').querySelector('.task-meta').textContent;
-  assert.match(before, /Overdue · was due on 2026-12-20/);
+  assert.match(before, /Overdue · on\u00a02026-12-20/);
   h.tick('b').wait(130).answer();
   const facts = card => card.querySelector('.task-meta').textContent.replace(/^(waiting|done)/, '');
   assert.equal(facts(h.card('b')), before.replace(/^waiting/, ''), 'no fact in it changes while it waits');

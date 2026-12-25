@@ -19,7 +19,7 @@ test('step 76 formats dates with Sep and a year only outside the current year',(
 test('step 76 uses complete relative wording across today, tomorrow and overdue',()=>{
   const c=dates();
   for(const [input,expected] of [['2026-10-31','2 days left'],['2026-10-30','1 day left'],['2026-10-29','Due today'],['2026-10-27','Overdue'],['','']])assert.equal(c.fmtDue(input),expected);
-  assert.match(html,/Overdue · was due '\+fmtDate\(task.dueDate\)/);
+  assert.match(html,/Overdue · '\+fmtDate\(task.dueDate\)/); /* "was due" went with step 129 */
   assert.doesNotMatch(html,/\+'d left'|\+'d late'|cd='in '\+dys\+'d'/);
 });
 test('step 76 calls the first person sub-tab All Tasks for every person',()=>{

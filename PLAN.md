@@ -4426,10 +4426,11 @@ no sideways scroll from 320px up; all earlier tests stay green.
     team were missing in the side widgets of Dew and O, and in the small calendar
     after turning the month, and their "Story email" did nothing; an event with a
     task for nobody had an orange name in the light theme only; empty tick boxes
-    were glaring white in the dark theme.
+    were glaring white in the dark theme; on narrow cards an overdue date broke in
+    two, so it now reads "Overdue · 24 Dec".
   - For people who use a screen reader: every button that is only an icon has a name,
     and the words above a field belong to it, so a press on them goes into the field.
-  - Checked: 1,120 tests (16 new; 64 deliberate mistakes, every one caught); the
+  - Checked: 1,120 tests (16 new; 66 deliberate mistakes, every one caught); the
     browser checks of steps 124 to 129 (about 2,000, none wrong) and 1,389 places
     where something could be cut, too wide or too small; contrast of all pages in
     both themes, also while loading, empty and refused.
