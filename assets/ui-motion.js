@@ -1,4 +1,4 @@
-/* Shared folding and gliding motion, rolling counts, a finished job's moment, dialogs that open out of a card, and keyboard-friendly dropdown behavior. */
+/* Shared folding and gliding motion, rolling counts, a finished job's moment, dialogs that open out of a card, a card in the hand, a card swiped aside, and keyboard-friendly dropdown behavior. */
 (function(root){
   'use strict';
   var running = new WeakMap();
@@ -84,6 +84,15 @@
   function pieces(box, selector){
     return !box || !selector ? [] : Array.prototype.filter.call(box.querySelectorAll(selector), function(el){return !el.closest('.m-leaving');});
   }
+  /* A picture of a piece in its old surroundings (shell). Without its id, so nobody takes it for the
+     real one. */
+  function stage(shell, picture, r){
+    [picture].concat(pieces(picture, '[data-id]')).forEach(function(el){el.removeAttribute('data-id');});
+    shell.classList.add('m-leaving');
+    shell.style.width = r.width+'px';
+    shell.style.height = r.height+'px';
+    shell.appendChild(picture);
+  }
   /* Only the start is given: each piece ends in whatever look its own style gives it. */
   function play(el, from, options, looks){
     from.offset = 0;
@@ -103,9 +112,14 @@
     var height = root.innerHeight, top = box.getBoundingClientRect().top;
     if(top > height)return change();
     var before = new Map(), counts = new Map(), leaving = [], start = [], fresh = 0;
+    var held = hand && hand.put && box.contains(hand.piece) ? hand : null;
     function there(r){return r.width || r.height;}
     function seen(r){return r.top < height+60 && r.bottom > -60;}
-    function read(el){return {el:el, key:opts.key(el), group:opts.group ? opts.group(el) : '', above:el.classList.contains('m-above'), r:el.getBoundingClientRect()};}
+    function read(el){
+      var key = opts.key(el);
+      return {el:el, key:key, group:opts.group ? opts.group(el) : '', above:el.classList.contains('m-above'),
+        r:held && held.key === key ? held.place() : el.getBoundingClientRect()};
+    }
     function free(el){if(moving.get(el))moving.get(el)();}
     function travel(el, was, now, other){
       var x = was.r.left-now.left, y = was.r.top-now.top, off, looks = was.key === undefined ? [] : other ? ['m-move', 'm-above'] : ['m-move'];
@@ -148,6 +162,7 @@
        read right, and it is not taken for a changed one. */
     nodes.forEach(free);
     around.forEach(function(block){free(block.el);});
+    if(held){held.end();held = null;} /* its place in the hand is read: from here on the card itself moves */
     change();
     nodes = pieces(box, opts.items);
     measure();
@@ -176,17 +191,11 @@
     leaving = leaving.filter(function(piece){
       piece.shell = opts.shell && seen(piece.r) ? opts.shell(piece.el, piece.group, box) : null;
       if(!piece.shell)return false;
-      piece.shell.classList.add('m-leaving');
-      if(piece.into)piece.shell.classList.add('m-above');
+      /* What fades is a copy if the piece itself is still in use, e.g. in a folded shelf. */
+      stage(piece.shell, piece.el.isConnected ? piece.el.cloneNode(true) : piece.el, piece.r);
       piece.shell.setAttribute('aria-hidden', 'true');
       piece.shell.inert = true;
-      piece.shell.style.width = piece.r.width+'px';
-      piece.shell.style.height = piece.r.height+'px';
-      /* What fades is a picture: a copy if the piece itself is still in use, e.g. in a folded shelf.
-         Without its id, so nobody takes it for the real one. */
-      var picture = piece.el.isConnected ? piece.el.cloneNode(true) : piece.el;
-      [picture].concat(pieces(picture, '[data-id]')).forEach(function(el){el.removeAttribute('data-id');});
-      piece.shell.appendChild(picture);
+      if(piece.into)piece.shell.classList.add('m-above');
       return true;
     });
     leaving.forEach(function(piece){piece.at = piece.shell.getBoundingClientRect();});
@@ -203,6 +212,182 @@
       var was = counts.get(opts.numberKey(el));
       if(was !== undefined && was !== el.textContent)roll(el, was);
     });
+  }
+
+  /* Step 124: a card in the hand. A browser shows only a pale picture of what is dragged. Here the
+     card itself seems to come along: its picture, above everything, hangs from the mouse and leans
+     into the movement, while its own place stays, pale. Put down on another column it waits there
+     until the board is drawn again, and glide takes it from the hand to its new place. Let go
+     anywhere else it goes back. A finger's long press is left alone: there the phone or tablet lifts
+     the card itself.
+     piece  what is dragged, key and opts as in glide */
+  var hand = null, blank = typeof root.Image === 'function' ? new root.Image() : null;
+  if(blank)blank.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  function carry(piece, key, event, opts){
+    var data = event.dataTransfer, page = piece.ownerDocument, shell = null, frame = 0, wait = 0, last = 0, at;
+    if(hand)hand.end();
+    if(still(piece) || !blank || !data || !data.setDragImage || !root.matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+    var r = piece.getBoundingClientRect(), picture = piece.cloneNode(true);
+    var from = {x:event.clientX, y:event.clientY}, to = {x:0, y:0}, now = {x:0, y:0, lean:0, size:1};
+    data.setDragImage(blank, 0, 0); /* so the browser draws nothing of its own */
+    var me = hand = {piece:piece, key:key, put:false, place:place, home:home, end:end, shell:function(){return shell;}, stay:stay};
+
+    function place(){
+      var left = r.left+now.x, top = r.top+now.y;
+      return {left:left, top:top, width:r.width, height:r.height, right:left+r.width, bottom:top+r.height};
+    }
+    /* A moment later than the drag: a browser may give it up when the page changes in the middle of its start. */
+    function lift(time){
+      if(!piece.isConnected)return end();
+      shell = opts.shell(piece, opts.group(piece), piece.closest('.kanban-board'));
+      stage(shell, picture, r);
+      picture.setAttribute('aria-hidden', 'true');
+      picture.inert = true;
+      shell.classList.add('m-above', 'm-carry');
+      if(shell.showPopover){shell.setAttribute('popover', 'manual');shell.showPopover();} /* above the page's own heading and widgets too */
+      at = shell.getBoundingClientRect();
+      picture.style.transformOrigin = (from.x-r.left)+'px '+(from.y-r.top)+'px';
+      piece.classList.add('m-held');
+      draw(last = time);
+    }
+    /* It follows with the shortest delay that still smooths the steps in which a browser reports a
+       drag, and leans the more the faster it goes sideways. */
+    function draw(time){
+      if(!piece.isConnected)return end();
+      var step = Math.min(50, time-last), near = 1-Math.exp(-step/24), ease = 1-Math.exp(-step/(me.put ? 30 : 70)), was = now.x;
+      last = time;
+      now.x += (to.x-now.x)*near;
+      now.y += (to.y-now.y)*near;
+      now.lean += ((me.put ? 0 : 1.5+Math.max(-5.5, Math.min(5.5, (now.x-was)/(step || 16)*7)))-now.lean)*ease;
+      now.size += ((me.put ? 1 : 1.03)-now.size)*ease;
+      shell.style.transform = shift(r.left+now.x-at.left, r.top+now.y-at.top);
+      picture.style.transform = 'rotate('+now.lean+'deg) scale('+now.size+')';
+      frame = root.requestAnimationFrame(draw);
+    }
+    /* The whole page takes the card while it is carried. Otherwise a Mac keeps it in the air for half a
+       second after it is let go outside the board, and a field would take its number as a text. */
+    function over(event){
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      to = {x:event.clientX-from.x, y:event.clientY-from.y};
+    }
+    function drop(event){event.preventDefault();}
+    function home(){
+      var own = shell && piece.isConnected && !still(piece) ? piece.getBoundingClientRect() : null;
+      if(!own)return end();
+      root.cancelAnimationFrame(frame);
+      root.clearTimeout(wait);
+      me.put = false;
+      shell.classList.add('m-put');
+      picture.animate([{transform:picture.style.transform}, {transform:'none'}], across);
+      shell.animate([{transform:shell.style.transform}, {transform:shift(own.left-at.left, own.top-at.top)}], across).onfinish = end;
+      shell.style.transform = shift(own.left-at.left, own.top-at.top);
+      picture.style.transform = 'none';
+    }
+    function end(){
+      if(hand === me)hand = null;
+      root.cancelAnimationFrame(frame);
+      root.clearTimeout(wait);
+      page.removeEventListener('dragover', over, true);
+      page.removeEventListener('drop', drop);
+      if(shell)shell.remove();
+      piece.classList.remove('m-held');
+    }
+    /* If nothing on the board changes after all, it goes back. */
+    function stay(){
+      me.put = true;
+      if(shell)shell.classList.add('m-put');
+      wait = root.setTimeout(home, 900);
+    }
+    page.addEventListener('dragover', over, true);
+    page.addEventListener('drop', drop);
+    frame = root.requestAnimationFrame(lift);
+  }
+  /* put: it was dropped on another column. Without it, it goes back, unless it was put down already. */
+  function letGo(put){
+    if(!hand)return;
+    if(put)hand.stay();
+    else if(!hand.put)hand.home();
+  }
+  /* The picture in the hand, for what else belongs on it. */
+  function carried(){return hand && hand.shell();}
+
+  /* Step 124: a swipe across a card on a phone. Pushed to the right or to the left it uncovers a word:
+     what happens when it is let go there. Let go too early, it only comes back. The page scrolls as
+     freely as before: the style sheet leaves nothing but the sideways movement to us (touch-action),
+     and a finger that the browser takes for itself after all ends the swipe (pointercancel).
+     opts.items        the cards
+     opts.right, left  {text, icon, run(card)} */
+  var far = 84;
+  function swipe(page, opts){
+    var phone = root.matchMedia('(max-width:600px)'), now = null, until = 0;
+    function down(event){
+      var card = event.pointerType === 'touch' && phone.matches && event.target.closest(opts.items);
+      if(now)return up(event); /* a second finger */
+      /* The edges of the screen belong to the browser: there it goes a page back or forward. */
+      if(!card || !event.isPrimary || event.clientX < 24 || event.clientX > root.innerWidth-24 || event.target.closest('input,select,textarea'))return;
+      now = {card:card, id:event.pointerId, x:event.clientX, y:event.clientY, by:0};
+    }
+    function start(event, x){
+      var card = now.card, piece = now.piece = card.closest('.ews-ownwrap') || card, height = card.offsetHeight;
+      if(moving.get(piece))moving.get(piece)();
+      now.x += x > 0 ? 14 : -14; /* from here on the card sticks to the finger */
+      now.under = page.createElement('div');
+      now.under.className = 'm-under';
+      now.under.setAttribute('aria-hidden', 'true');
+      now.under.style.cssText = 'left:'+card.offsetLeft+'px;top:'+card.offsetTop+'px;width:'+card.offsetWidth+'px;height:'+height+'px;';
+      /* In the middle of the card; on a tall one, beside the finger. */
+      now.under.style.setProperty('--m-at', (height < 240 ? height/2 : Math.max(40, Math.min(height-40, event.clientY-card.getBoundingClientRect().top)))+'px');
+      card.offsetParent.appendChild(now.under);
+      card.classList.add('m-swipe');
+      piece.classList.add('m-move'); /* solid, as on every move */
+    }
+    function move(event){
+      if(!now || event.pointerId !== now.id)return;
+      var x = event.clientX-now.x, y = Math.abs(event.clientY-now.y), way = Math.abs(x), to;
+      if(!now.under){
+        if(y > 12 && way < 1.5*y || !now.card.isConnected)now = null; /* up or down: the page scrolls; or the board was drawn again */
+        if(!now || way < 14 || way < 1.5*y)return;
+        start(event, x);
+        x = event.clientX-now.x;
+        way = Math.abs(x);
+      }
+      to = x > 0 ? 'right' : 'left';
+      if(now.to !== to){
+        now.to = to;
+        now.under.innerHTML = '<span><i class="ti '+opts[to].icon+'"></i>'+opts[to].text+'</span>';
+        now.under.classList.toggle('m-left', to === 'left');
+      }
+      now.by = (way < 130 ? way : 130+(way-130)*.3)*.92; /* further than that there is nothing to see */
+      now.under.classList.toggle('m-far', now.by >= far);
+      now.card.style.transform = shift(to === 'left' ? -now.by : now.by, 0);
+    }
+    function up(event){
+      var was = now;
+      now = null;
+      if(!was || !was.under)return;
+      until = event.timeStamp+300;
+      function end(){
+        was.card.classList.remove('m-swipe');
+        was.piece.classList.remove('m-move');
+        was.under.remove();
+      }
+      var from = was.card.style.transform;
+      was.card.style.transform = '';
+      if(still(was.card))end();
+      else was.card.animate([{transform:from}, {transform:'none'}], timing).onfinish = end;
+      if(event.type === 'pointerup' && event.pointerId === was.id && was.by >= far)opts[was.to].run(was.card);
+    }
+    page.addEventListener('pointerdown', down);
+    page.addEventListener('pointermove', move);
+    page.addEventListener('pointerup', up);
+    page.addEventListener('pointercancel', up);
+    /* The end of a swipe is not a press on the card. */
+    page.addEventListener('click', function(event){
+      if(!event.isTrusted || event.timeStamp > until)return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
   }
 
   /* The old number rolls out and the new one in: upwards when it grows. The text is the new number
@@ -343,5 +528,5 @@
     }
     return {open:open, close:close, toggle:function(){if(isOpen())close();else open();}, isOpen:isOpen};
   }
-  root.MarcomMotion = {reduced:reduced, toggle:toggle, glide:glide, count:count, finish:finish, grow:grow, rise:rise, menu:menu};
+  root.MarcomMotion = {reduced:reduced, toggle:toggle, glide:glide, count:count, finish:finish, carry:carry, carried:carried, letGo:letGo, swipe:swipe, grow:grow, rise:rise, menu:menu};
 })(window);

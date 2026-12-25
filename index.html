@@ -1280,6 +1280,17 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   </div>
 </div>
 
+<!-- STATUS LIST (step 124: a card swiped to the left on a phone) -->
+<div class="modal-overlay" id="status-modal" onclick="if(event.target===this)closeStatusModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Status</div>
+      <button class="modal-close" onclick="closeStatusModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body"><div id="status-for"></div><div id="status-list"></div></div>
+  </div>
+</div>
+
 <!-- LIEU MODAL -->
 <div class="modal-overlay" id="lieu-modal" onclick="if(event.target===this)closeLieu()">
   <div class="modal">
@@ -3272,8 +3283,18 @@ const KB_STATUS_ORDER=['pending','in-progress','waiting','on-hold','done','cance
 var _taskDrag={who:null,id:null};
 var _kbDropHint=null;
 function taskDropHintHide(){if(_kbDropHint)_kbDropHint.style.display='none';}
-function taskDragStart(e,who,id){_taskDrag={who:who,id:id};try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id);}catch(_){}var c=e.currentTarget;if(c&&c.classList)c.classList.add('kb-dragging');}
-function taskDragEnd(e){taskDropHintHide();var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-dragging');document.querySelectorAll('.kb-col.kb-over').forEach(function(x){x.classList.remove('kb-over');});_taskDrag={who:null,id:null};}
+/* Step 124: the card in the hand is drawn by carry in assets/ui-motion.js. On the board of an event
+   the name above it comes along. */
+function taskDragStart(e,who,id){
+  _taskDrag={who:who,id:id};
+  try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id);}catch(_){}
+  var c=e.currentTarget;
+  if(window.MarcomMotion)MarcomMotion.carry(c.closest('.ews-ownwrap')||c,id,e,BOARD_GLIDE);
+  if(c&&c.classList)c.classList.add('kb-dragging');
+}
+function taskDragEnd(e){if(window.MarcomMotion)MarcomMotion.letGo();taskDropHintHide();var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-dragging');document.querySelectorAll('.kb-col.kb-over').forEach(function(x){x.classList.remove('kb-over');});_taskDrag={who:null,id:null};}
+/* Also when it enters, or a card let go just as the pointer reached another part of the column would be
+   refused. */
 function taskColOver(e){
   e.preventDefault();try{e.dataTransfer.dropEffect='move';}catch(_){}
   var c=e.currentTarget;if(c&&c.classList)c.classList.add('kb-over');
@@ -3284,15 +3305,48 @@ function taskColOver(e){
     _kbDropHint.setAttribute('role','status');_kbDropHint.setAttribute('aria-live','polite');
     document.body.appendChild(_kbDropHint);
   }
-  var hint=_kbDropHint,text='Move to '+name.textContent;
+  var hint=_kbDropHint,text='Move to '+name.textContent,held=window.MarcomMotion&&MarcomMotion.carried();
   if(hint.textContent!==text)hint.textContent=text;
   if(hint.style.display!=='block')hint.style.display='block';
+  /* It hangs on the card in the hand; without one (a finger, less motion) it follows the pointer. */
+  if(held&&hint.parentNode!==held)held.appendChild(hint);
+  if(held)return;
   hint.style.left=Math.max(8,Math.min(e.clientX+14,window.innerWidth-hint.offsetWidth-8))+'px';
   hint.style.top=Math.max(8,Math.min(e.clientY+18,window.innerHeight-hint.offsetHeight-8))+'px';
 }
 function taskColLeave(e){var c=e.currentTarget;if(c&&c.classList&&!c.contains(e.relatedTarget)){c.classList.remove('kb-over');taskDropHintHide();}}
-function taskColDrop(e,who,status){e.preventDefault();taskDropHintHide();var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-over');var d=_taskDrag;if(!d.id||d.who!==who)return;var t=(tasksOf(who)).find(function(x){return x.id===d.id;});if(t&&(t.status||'pending')===status)return;setTaskStatus(who,d.id,status);}
+function taskColDrop(e,who,status){e.preventDefault();taskDropHintHide();var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-over');var d=_taskDrag;if(!d.id||d.who!==who)return;var t=(tasksOf(who)).find(function(x){return x.id===d.id;});if(t&&(t.status||'pending')===status)return;taskDropped(who,d.id,status);}
+/* It waits where it was let go until the board is drawn again; on Done with the moment of a tick. */
+function taskDropped(who,id,status){
+  if(window.MarcomMotion){
+    MarcomMotion.letGo(true);
+    if(status==='done'){
+      tcMoment(id,true);
+      if(MarcomMotion.carried())MarcomMotion.finish(MarcomMotion.carried().querySelector('.task-head'),0);
+    }
+  }
+  setTaskStatus(who,id,status);
+}
 function taskCardClick(e,who,id){ if(e.target&&e.target.closest&&e.target.closest('button,select,a,input,label,.tcard-sel'))return; openEdit(who,id); }
+/* Step 124: the status list as a sheet, for a card swiped to the left on a phone: an iPhone opens the
+   list of a button only under the finger itself. */
+var _statusSel=null;
+function openStatusModal(card){
+  _statusSel=card.querySelector('.tc-quick-sel');
+  document.getElementById('status-for').textContent=card.querySelector('.task-topic').textContent;
+  document.getElementById('status-list').innerHTML=Object.keys(SC).map(function(s){
+    var c=scColors(s),on=s===_statusSel.value;
+    return '<button type="button" class="status-row'+(on?' on':'')+'" aria-pressed="'+on+'" onclick="pickStatus(\''+s+'\')"><span class="kb-col-ic" style="background:'+c[0]+';color:'+c[1]+'"><i class="ti '+SC[s].i+'"></i></span>'+SC[s].l+(on?'<i class="ti ti-check"></i>':'')+'</button>';
+  }).join('');
+  document.getElementById('status-modal').classList.add('open');
+}
+function closeStatusModal(){document.getElementById('status-modal').classList.remove('open');}
+function pickStatus(s){
+  closeStatusModal();
+  if(_statusSel.value===s)return;
+  _statusSel.value=s;
+  _statusSel.dispatchEvent(new Event('change'));
+}
 window.__tcOpen={};
 window.tcToggleDetails=function(btn,key){
   var card=btn.closest?btn.closest('.task-card'):null;
@@ -3482,7 +3536,7 @@ function kanbanHTML(tasks,who,filter,made){
     var body=cards.map(function(t){var h=boardCardHTML(t,who);
       if(made)made.push({id:t.id,html:h});
       return h;}).join(''); /* empty: the header's 0 says it (step 64) */
-    return '<div class="kb-col'+(folded?' kb-col-folded':'')+'" data-status="'+S+'" ondragover="taskColOver(event)" ondragleave="taskColLeave(event)" ondrop="taskColDrop(event,\''+who+'\',\''+S+'\')">'+head+'<div class="kb-col-body"'+(shelf?' id="'+bodyId+'"':'')+'>'+body+'</div></div>';
+    return '<div class="kb-col'+(folded?' kb-col-folded':'')+'" data-status="'+S+'" ondragover="taskColOver(event)" ondragleave="taskColLeave(event)" ondrop="taskColDrop(event,\''+who+'\',\''+S+'\')" ondragenter="taskColOver(event)">'+head+'<div class="kb-col-body"'+(shelf?' id="'+bodyId+'"':'')+'>'+body+'</div></div>';
   }).join('')+'</div>';
 }
 /* A card as it stands on a board now: one that waits also keeps its height. */
@@ -3636,7 +3690,7 @@ function taskShowNew(who){
 var __boardArgs={}, __boardTimer={};
 function boardBusy(list){
   try{
-    if(list.querySelector('.task-card.kb-dragging'))return true;
+    if(list.querySelector('.task-card.kb-dragging,.task-card.m-swipe'))return true;
     var ae=document.activeElement;
     if(ae&&list.contains(ae)){
       var tag=(ae.tagName||'').toLowerCase();
@@ -9852,6 +9906,9 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var box=document.getElementById(w+'-sub-events'); if(!box)return;
     var ae=document.activeElement;
     if(ae&&box.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return; /* don't wipe a form mid-typing */
+    /* Nor take away the place of a card in the hand. */
+    clearTimeout(ST[w].wait);
+    if(box.querySelector('.kb-dragging,.m-swipe')){ST[w].wait=setTimeout(function(){evwsRefresh(w);},150);return;}
     if(window.MarcomMotion&&ST[w].open&&ST[w].tab==='tasks')MarcomMotion.glide(box,function(){renderPanel(w);},EWS_GLIDE);
     else renderPanel(w);
     tcMomentGoOn(box);
@@ -10409,7 +10466,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
         var o=t.__own||w;
         return '<div class="ews-ownwrap"><span class="ews-owner-chip oc-'+o+'"><i class="ti ti-user"></i> '+esc(nmW(o))+'</span>'+boardCardHTML(t,o)+'</div>';
       }).join(''):'';
-      return '<div class="kb-col" data-status="'+S+'" ondragover="taskColOver(event)" ondragleave="taskColLeave(event)" ondrop="evwsColDrop(event,\''+S+'\')">'+head+'<div class="kb-col-body">'+body+'</div></div>';
+      return '<div class="kb-col" data-status="'+S+'" ondragover="taskColOver(event)" ondragleave="taskColLeave(event)" ondrop="evwsColDrop(event,\''+S+'\')" ondragenter="taskColOver(event)">'+head+'<div class="kb-col-body">'+body+'</div></div>';
     }).join('')+'</div>';
   }
   window.evwsColDrop=function(e,status){
@@ -10420,7 +10477,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     if(!d||!d.id||!d.who)return;
     var t=(tasksOf(d.who)||[]).find(function(x){return x.id===d.id;});
     if(t&&(t.status||'pending')===status)return;
-    setTaskStatus(d.who,d.id,status);
+    taskDropped(d.who,d.id,status);
   };
   function wsHTML(w,ev){
     var tab=ST[w].tab,body='';
@@ -14918,6 +14975,14 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/task-draft.js"></script>
 <script src="assets/sheet-sync.js"></script>
 <script src="assets/widget-summary.js"></script>
+<script>
+/* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
+MarcomMotion.swipe(document,{
+  items:'.kb-col .task-card[data-id]:not(.tc-done,.tc-canceled)',
+  right:{text:'Done',icon:'ti-check',run:function(card){card.querySelector('.task-check').click();}},
+  left:{text:'Status',icon:'ti-list',run:openStatusModal}
+});
+</script>
 <link rel="stylesheet" href="assets/workspace-ui.css">
 <link rel="stylesheet" href="assets/request-centre.css">
 </body>

@@ -4220,7 +4220,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
     screens at rest look the same, but for the dark dialogs. Not tested: Safari
     on the iPhone.
 
-- [ ] **124. Lift and carry; swipe on iPhone**
+- [x] **124. Lift and carry; swipe on iPhone**
   - Files: `index.html` (the drag functions, lines 3140 to 3160),
     `assets/ui-motion.js`, `assets/workspace-ui.css`, new
     `tests/ui-step124.test.mjs`.
@@ -4230,6 +4230,34 @@ no sideways scroll from 320px up; all earlier tests stay green.
     swipe is a shortcut and never the only way. (Decision 3)
   - Test: drag to a long column, drop outside, scrolling up and down is never
     taken for a swipe, a swipe that is let go too early returns.
+  - Done (25 Dec, by Claude): with the mouse the card itself is carried, solid, a
+    little larger and with a deep shadow; it hangs from the pointer and leans into
+    the movement. Its own place stays, pale. The column under it is outlined in
+    its own colour, and "Move to Waiting" hangs on the card. Let go on another
+    column it travels on from the hand; let go anywhere else it springs back. On
+    Done it gets the moment of a tick there and then. A long press with a finger
+    keeps the phone's or tablet's own way of dragging.
+    On the phone a card pushed to the right uncovers "Done" on green, to the left
+    "Status" on deep blue; the icon grows when it is far enough. To the right it
+    is the card's own tick, with its moment and Undo. To the left a sheet opens
+    with the six statuses. It is a sheet of our own because an iPhone opens the
+    list of a button only under the finger itself. Up, down and slanted movements
+    stay with the page, the outer edges of the screen stay with the phone (a page
+    back), finished cards are not swiped, and a second finger ends it.
+    An old fault mended: a drop was now and then refused when the pointer had just
+    reached another part of the column (12 of 18 tries at the worst moments, on
+    the version before too). Now 0 of 18.
+    A board, also that of an event, is not drawn again under a card that is
+    carried or swiped; it waits until the card is put down.
+    Smooth: 60 pictures a second on a processor slowed four times, also while
+    swiping; scrolling as fast as before.
+    1,014 tests pass; 107 mistakes made on purpose are all caught; 48 checks of
+    carrying, 62 of swiping with real touches and 9 in a column of 2,890 pixels
+    are right in a real browser; no contrast faults; 30 screens at rest look the
+    same. Not tested: Safari on the iPhone and on the Mac.
+  - Found, not changed: ticking a card (and so the swipe to the right) does not
+    pass its status on to the Request Centre; the status list, the dialog and a
+    drag do. It was so before this plan. Boss decides (step 129).
 
 ### Make it beautiful
 

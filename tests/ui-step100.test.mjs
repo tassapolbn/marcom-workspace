@@ -26,7 +26,7 @@ function board(){
     SC:Object.fromEntries(['pending','in-progress','waiting','on-hold','done','canceled'].map(s=>[s,{l:s,i:'ti-circle'}])),
     scColors:()=>[],tcLingerFrom:()=>null,tcLingerRec:()=>null,isAutoArchived:()=>false,
     kbFilterPass:()=>true,dueSortValue:()=>0,taskCardHTML:t=>'<article class="task-card" data-id="'+t.id+'"></article>',
-    tasksOf:who=>who==='boss'?tasks:[],setTaskStatus:(...args)=>changes.push(args)
+    window:{},tasksOf:who=>who==='boss'?tasks:[],setTaskStatus:(...args)=>changes.push(args)
   });
   vm.runInContext(source('const KB_STATUS_ORDER=','function taskCardClick(')+
     source('function kanbanHTML(','/* The board is rebuilt'),context);

@@ -2371,3 +2371,44 @@ html.dark .modal-overlay>.modal>.modal-header{-webkit-backdrop-filter:none;backd
     .modal-overlay:not(#uxp-modal).m-pull>.modal{transition:none;}
   }
 }
+
+/* Step 124: lift and carry; swipe on the phone.
+   The movement is in assets/ui-motion.js (carry). */
+/* The card in the hand lies above everything on the page (it is a popover), and casts a deep shadow
+   until it is put down. Its own place stays, pale. */
+.m-carry{right:auto;bottom:auto;border:0;background:none;color:inherit;overflow:visible;}
+.m-carry .task-card{transition:box-shadow var(--m-small) var(--m-enter);animation:m-lift var(--m-small) var(--m-enter);}
+.m-carry:not(.m-put) .task-card{box-shadow:0 26px 48px -16px rgba(0,23,40,.46),0 8px 18px -8px rgba(0,23,40,.24);}
+html.dark .m-carry:not(.m-put) .task-card{box-shadow:0 26px 48px -12px #000,0 0 0 1px rgba(255,255,255,.16);}
+@keyframes m-lift{from{box-shadow:0 1px 2px rgba(0,23,40,.1);}}
+.m-held{opacity:.28;}
+.m-held.kb-dragging,.m-held .kb-dragging{transform:none;box-shadow:none;}
+.m-held .kb-dragging{opacity:1;}
+/* Where it would go hangs on its upper edge. */
+.m-carry>#kb-drop-hint{position:absolute;left:14px!important;top:-21px!important;height:auto;white-space:nowrap;}
+.m-carry>.ews-ownwrap~#kb-drop-hint{top:-29px!important;} /* above the name too */
+/* The column under it lights up in its own colour, a little wider than its cards. */
+.kb-col{position:relative;}
+.kb-col::before{
+  content:"";position:absolute;inset:-7px;z-index:-1;pointer-events:none;border-radius:20px;opacity:0;
+  background:color-mix(in srgb,var(--c) 9%,transparent);box-shadow:inset 0 0 0 2px var(--c);
+  transition:opacity var(--m-small) var(--m-enter);
+}
+.kb-col.kb-over::before{opacity:1;}
+.kb-col.kb-over{background:transparent!important;box-shadow:none!important;}
+/* A swipe on the phone: up, down and the zoom stay with the browser, sideways the card follows the
+   finger. What it uncovers lies under it. */
+@media(max-width:600px){.kb-col .task-card{touch-action:pan-y pinch-zoom;}}
+.m-under{position:absolute;z-index:-1;border-radius:var(--hs-radius-tile);background:#077a58;color:#fff;font-size:15px;font-weight:700;pointer-events:none;}
+.m-under.m-left{background:#0b4f7d;}
+.m-under>span{position:absolute;left:20px;top:var(--m-at);display:flex;align-items:center;gap:8px;transform:translateY(-50%);}
+.m-under.m-left>span{left:auto;right:20px;flex-direction:row-reverse;}
+.m-under .ti{font-size:20px;transition:transform var(--m-small) var(--m-spring);}
+.m-under.m-far .ti{transform:scale(1.4);} /* far enough: let go now */
+/* The status list as a sheet. */
+#status-for{color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#status-list{margin:8px -10px 0;}
+.status-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 10px;border:0;border-radius:var(--hs-radius-tile);background:none;color:var(--text);font-family:inherit;font-size:15.5px;font-weight:600;text-align:left;cursor:pointer;}
+.status-row:active,.status-row.on{background:var(--hs-btn-hover);}
+.status-row .kb-col-ic{width:34px;height:34px;border-radius:var(--hs-ctl-radius);font-size:18px;}
+.status-row>.ti-check{margin-left:auto;font-size:19px;color:var(--navy-ink);}
