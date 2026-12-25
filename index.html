@@ -1092,6 +1092,11 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
           </select>
         </div>
       </div>
+      <div class="form-row" id="m-wait-group" hidden>
+        <div class="form-group"><label class="form-label" for="m-wait">Waiting for whom? <span class="form-hint">optional</span></label><input type="text" class="form-input" id="m-wait" list="wait-names" maxlength="60" autocomplete="off" placeholder="e.g. Khun Somchai, the printer" /><datalist id="wait-names"></datalist></div>
+        <div class="form-group"><label class="form-label" for="m-wait-since">Waiting since</label><input type="date" class="form-input" id="m-wait-since" /></div>
+        <div class="tc-ask-names" id="m-wait-picks" role="group" aria-label="Names to choose"></div>
+      </div>
       <div class="form-group" id="m-event-group" style="display:none;"><label class="form-label" for="m-event"><i class="ti ti-confetti" style="font-size:11px;"></i> Event</label>
         <select class="form-select" id="m-event" onchange="syncDesignEvent()"><option value="">None (General Task)</option></select>
       </div>
@@ -2401,8 +2406,8 @@ function dzColors(s){const m={'Waiting for Brief':['var(--purple-light)','var(--
    column immediately instead of waiting for a click elsewhere. */
 function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
 function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function setTaskStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=(tasksOf(who)||[]).find(x=>x.id===id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
-function setDesignStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=(tasksOf(who)||[]).find(x=>x.id===id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
+function setTaskStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=(tasksOf(who)||[]).find(x=>x.id===id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
+function setDesignStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},window.MarcomWait&&MarcomWait.begin(who,card,status),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=(tasksOf(who)||[]).find(x=>x.id===id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
 function moveSelectHTML(who,task){
   if(!(window.__cur&&window.__cur.role==='admin'))return '';
   var opts=MEMBER_ORDER.filter(function(w){return w!==who;});
@@ -2832,6 +2837,7 @@ function openAdd(who){
   document.getElementById('m-dz-status').value='Brief Received';
   try{t24Set('m-md-start','');t24Set('m-md-end','');t24Set('m-dz-start','');t24Set('m-dz-end','');}catch(e){}
   try{evtFill(null,who);}catch(e){}
+  if(window.MarcomWait)MarcomWait.fillForm(null);
   renderModalLinks();
   styleModal(who);
   populateEventSelect(who,'');
@@ -2864,6 +2870,7 @@ function openEdit(who,id){
   document.getElementById('m-desc').value=task.description||'';
   document.getElementById('m-due').value=task.dueDate||'';
   document.getElementById('m-status').value=task.status||'pending';
+  if(window.MarcomWait)MarcomWait.fillForm(task);
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';
   document.getElementById('m-priority').value=_pr;
@@ -2950,6 +2957,7 @@ function setTaskType(mode){
   document.getElementById('m-design-section').style.display=(who==='dew'&&isRole)?'block':'none';
   document.getElementById('m-status').closest('.form-group').style.display=(who==='dew'&&isRole)?'none':'';
   document.getElementById('m-assignedby').closest('.form-group').style.display=(who==='dew'&&isRole)?'none':'';
+  if(window.MarcomWait)MarcomWait.formSync();
 }
 function calcWatermarkDate(){
   const u=document.getElementById('m-md-upload').value;
@@ -3009,6 +3017,7 @@ function saveTask(){
     data.dzRevisions=parseInt(document.getElementById('m-dz-revisions').value||'0',10)||0;
     data.dzStart=gv('m-dz-start');data.dzEnd=gv('m-dz-end');
   }
+  if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
   const evSel=document.getElementById('m-event');
   if(evSel){
     data.eventId=evSel.value||'';
@@ -3142,6 +3151,7 @@ function duplicateTask(who,id){
   document.getElementById('m-desc').value=task.description||'';
   document.getElementById('m-due').value=task.dueDate||'';
   document.getElementById('m-status').value=task.status||'pending';
+  if(window.MarcomWait)MarcomWait.fillForm(task,true);
   document.getElementById('m-cat').value=task.category||'';
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';document.getElementById('m-priority').value=_pr;
   document.getElementById('m-assignedby').value=task.assignedBy||'';
@@ -3172,6 +3182,7 @@ function duplicateTask(who,id){
   if(who==='o')_mode=(task.mdCategory||task.mdUpload||task.mdEvent||task.mdFile||task.mdLocation||task.mdTaken||task.mdStart||task.mdEnd||task.mdWatermark||task.mdMailSent)?'role':'standard';
   else if(who==='dew')_mode=(task.dzType||task.dzBrand||task.dzRequestor||task.dzFile||(task.dzRevisions>0)||(task.dzStatus&&task.dzStatus!=='Brief Received'))?'role':'standard';
   if(who==='o'||who==='dew')setTaskType(_mode);
+  tfSync();
   autoGrowDesc();
 }
 
@@ -3255,11 +3266,11 @@ function tcShown(id){
     return card.dataset.id===id&&card.getClientRects().length;
   });
 }
-function tcLinger(who,id,from){
+function tcLinger(who,id,from,h){
   /* A second tick inside the moment (an undo) keeps the card where it is shown.
      The card also keeps its height, so nothing under it moves until it leaves. */
-  var k=who+'_'+id,prev=window.__tcLinger[k],el=tcShown(id)[0];
-  var rec={from:prev?prev.from:from,h:prev?prev.h:(el?Math.round(el.getBoundingClientRect().height):0)};
+  var k=who+'_'+id,prev=window.__tcLinger[k],el=tcShown(id)[0],held=window.MarcomWait&&MarcomWait.heldFrom({id:id,status:'waiting'},who);
+  var rec={from:prev?prev.from:held||from,h:prev?prev.h:h!==undefined?h:(el?Math.round(el.getBoundingClientRect().height):0)};
   window.__tcLinger[k]=rec;
   setTimeout(function(){
     if(window.__tcLinger[k]!==rec)return;
@@ -3284,7 +3295,11 @@ function tcMomentGoOn(box){
     if(card.dataset.id===__tcMoment.id)MarcomMotion.finish(card.querySelector('.task-head'),performance.now()-__tcMoment.at);
   });
 }
-function tcLingerRec(t,who){return (window.__tcLinger&&window.__tcLinger[who+'_'+t.id])||null;}
+/* A card that has just been moved to Waiting with its menu stays too, while it asks for whom (step 132). */
+function tcLingerRec(t,who){
+  var held=window.MarcomWait&&MarcomWait.heldFrom(t,who);
+  return held?{from:held,h:0}:(window.__tcLinger&&window.__tcLinger[who+'_'+t.id])||null;
+}
 function tcLingerFrom(t,who){var L=tcLingerRec(t,who);return L?L.from:'';}
 const KB_STATUS_ORDER=['pending','in-progress','waiting','on-hold','done','canceled'];
 var _taskDrag={who:null,id:null};
@@ -3322,7 +3337,7 @@ function taskColOver(e){
   hint.style.top=Math.max(8,Math.min(e.clientY+18,window.innerHeight-hint.offsetHeight-8))+'px';
 }
 function taskColLeave(e){var c=e.currentTarget;if(c&&c.classList&&!c.contains(e.relatedTarget)){c.classList.remove('kb-over');taskDropHintHide();}}
-function taskColDrop(e,who,status){e.preventDefault();taskDropHintHide();var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-over');var d=_taskDrag;if(!d.id||d.who!==who)return;var t=(tasksOf(who)).find(function(x){return x.id===d.id;});if(t&&(t.status||'pending')===status)return;taskDropped(who,d.id,status);}
+function taskColDrop(e,who,status){e.preventDefault();taskDropHintHide();var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-over');var d=_taskDrag;if(!d.id||d.who!==who)return;var t=(tasksOf(who)).find(function(x){return x.id===d.id;});if(t&&(t.status||'pending')===status){if(window.MarcomWait)MarcomWait.release(d.id);return;}taskDropped(who,d.id,status);}
 /* It waits where it was let go until the board is drawn again; on Done with the moment of a tick. */
 function taskDropped(who,id,status){
   if(window.MarcomMotion){
@@ -3511,7 +3526,7 @@ function taskCardHTML(task,who,from){
     +(detHtml?'':'<div class="tc-body">')
     +'<div class="task-meta">'+newBadge+statusSelectHTML(who,task)+dueLabel+prBadge+evBadge+reqBadge+byBadge
       +(task.category?'<span class="'+catClass+'">'+escHtml(task.category)+'</span>':'')
-    +'</div>'+(detHtml?'':barHTML)+roleHtml
+    +'</div>'+(detHtml?'':barHTML)+(window.MarcomWait?MarcomWait.cardHTML(task,who,from):'')+roleHtml
     +'<i class="ti ti-arrow-up-right tc-open-hint" aria-hidden="true"></i>'
     +(detHtml?barHTML:'')
     +(detHtml?'':'</div>')
@@ -3557,7 +3572,7 @@ function kbSearchPass(task,text){
   var words=String(text||'').toLocaleLowerCase().normalize('NFC').trim().split(/\s+/).filter(Boolean);
   if(!words.length)return true;
   task=task||{};
-  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,task.assignedBy];
+  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,task.assignedBy,task.status==='waiting'&&task.waitFor];
   if(Array.isArray(task.links))task.links.forEach(function(link){if(link)fields.push(link.title);});
   fields=fields.map(function(value){return String(value==null?'':value).toLocaleLowerCase().normalize('NFC');});
   return words.every(function(word){return fields.some(function(field){return field.includes(word);});});
@@ -3799,6 +3814,7 @@ function drawBoard(listId,still){
   var made=[];
   setBoardHTML(list,kanbanHTML(pool,a.who,a.filter,made),still,made);
   tcMomentGoOn(list);
+  if(window.MarcomWait)MarcomWait.drawn(list);
   kbSearchNote(a.who,list.querySelectorAll('.task-card[data-id]').length,a.filter);
 }
 function renderList(tasks,who,listId,emptyId,filter){
@@ -5591,6 +5607,7 @@ setInterval(function(){renderAllMeetings();renderAllUpcoming();},30000);
     document.getElementById('m-more-toggle').setAttribute('aria-expanded', String(open));
     root.tfSummary();
     if(hasDesc && typeof autoGrowDesc === 'function')autoGrowDesc();
+    if(root.MarcomWait)root.MarcomWait.formSync();
   };
   var body = document.getElementById('m-more-body');
   body.addEventListener('input', root.tfSummary);
@@ -6377,7 +6394,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     q=(q||'').trim().toLowerCase();
     var res=[]; if(q.length<2)return res;
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:nm(w)}); });
+      tOf(w).forEach(function(t){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:nm(w)}); });
       eOf(w).forEach(function(e){ if(((e.name||'')+' '+(e.notes||'')+' '+(e.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'event',w:w,id:e.id,ic:'ti-confetti',label:e.name||'Event',sub:'Team event'+(e.date?' · '+fdt(e.date):'')}); });
       nOf(w).forEach(function(n){ if(((n.title||'')+' '+(n.content||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'note',w:w,id:n.id,ic:'ti-notes',label:n.title||'Untitled note',sub:nm(w)}); });
       lkOf(w).forEach(function(l){ if(((l.title||'')+' '+(l.url||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'link',w:w,id:l.id,ic:'ti-link',label:l.title||l.url||'Link',sub:nm(w)}); });
@@ -10105,7 +10122,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     clearTimeout(ST[w].wait);
     if(busy)ST[w].wait=setTimeout(function(){if(evOpenTab()===w)evwsRefresh(w,true);else evStale[w]=true;},150);
     if(!busy||!again)renderPanel(w,busy);
-    if(!busy)tcMomentGoOn(box);
+    if(!busy){tcMomentGoOn(box);if(window.MarcomWait)MarcomWait.drawn(box);}
     updateGtHint(w);
   };
   /* Step 121: the cards of an event's own board travel too, each with the name above it. */
@@ -10640,7 +10657,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var d=(typeof _taskDrag!=='undefined')?_taskDrag:null;
     if(!d||!d.id||!d.who)return;
     var t=(tasksOf(d.who)||[]).find(function(x){return x.id===d.id;});
-    if(t&&(t.status||'pending')===status)return;
+    if(t&&(t.status||'pending')===status){if(window.MarcomWait)MarcomWait.release(d.id);return;}
     taskDropped(d.who,d.id,status);
   };
   function wsBodyHTML(w,ev){
@@ -15184,6 +15201,8 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/task-draft.js"></script>
 <script src="assets/sheet-sync.js"></script>
 <script src="assets/widget-summary.js"></script>
+<script src="assets/work-days.js"></script>
+<script src="assets/waiting.js"></script>
 <script>
 /* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
 MarcomMotion.swipe(document,{

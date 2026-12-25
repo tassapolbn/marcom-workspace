@@ -33,6 +33,7 @@ export function miniDom({ layout = () => null } = {}) {
     get firstElementChild() { return this.children[0] || null; }
     get lastElementChild() { return this.children.at(-1) || null; }
     get nextSibling() { return sibling(this); }
+    get nextElementSibling() { const all = this.parentNode ? this.parentNode.children : []; return all[all.indexOf(this) + 1] || null; }
     get isConnected() { for (let el = this; el; el = el.parentNode) if (el === document.body) return true; return false; }
     getAttribute(name) { return this.map.has(name) ? this.map.get(name) : null; }
     setAttribute(name, value) { this.map.set(name, String(value)); }
@@ -48,7 +49,7 @@ export function miniDom({ layout = () => null } = {}) {
     get options() { return this.querySelectorAll('option'); }
     get selectedIndex() { return this.chosen ?? Math.max(0, this.options.findIndex(option => option.defaultSelected)); }
     set selectedIndex(value) { this.chosen = value; }
-    get dataset() { return new Proxy({}, { get: (_, key) => this.getAttribute('data-' + key) ?? undefined }); }
+    get dataset() { return new Proxy({}, { get: (_, key) => this.getAttribute('data-' + key) ?? undefined, set: (_, key, value) => { this.setAttribute('data-' + key, value); return true; } }); }
     get classList() {
       const el = this, names = () => el.className.split(/\s+/).filter(Boolean), put = list => { el.className = list.join(' '); };
       return {
@@ -87,6 +88,7 @@ export function miniDom({ layout = () => null } = {}) {
       node.parentNode = this;
       return node;
     }
+    after(node) { this.parentNode.insertBefore(node, this.nextSibling); }
     remove() { detach(this); }
     replaceWith(node) { this.parentNode.insertBefore(node, this); detach(this); }
     contains(node) { for (; node; node = node.parentNode) if (node === this) return true; return false; }

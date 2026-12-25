@@ -1,0 +1,87 @@
+/* The boards of Boss and the team with the app's own code, out of index.html: status, tick, drop, card, search,
+   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js), on a small page
+   (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026, ten o'clock. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { loading } from './loading.mjs';
+import { miniDom } from './mini-dom.mjs';
+
+const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+export const html = read('index.html'), css = read('assets/workspace-ui.css');
+export const between = (from, to) => {
+  const a = html.indexOf(from), b = html.indexOf(to, a + 1);
+  assert.ok(a >= 0 && b > a, 'missing between ' + from + ' and ' + to);
+  return html.slice(a, b);
+};
+export const plain = value => JSON.parse(JSON.stringify(value));
+export const people = ['boss', 'dew', 'o', 'junior'], names = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
+const code = [between('const MSHORT=', '\n'), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'),
+  between('function taskAssignees(t){', '/* Own tasks plus shared cards'), between('function taskRef(', '/* Identity for change'), between('function myBoardKey(', 'function refOf('),
+  between('function dbErrIsPerm(', '// SALARY'), between('function editable(', '/* An empty list'), between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS='), between('function evLabelHTML(', '/* The board is rebuilt'),
+  between('var __boardArgs=', 'function isUrl('), between('function oCardExtra(', 'function dewCardExtra('), between('function dewCardExtra(', '\n}') + '\n}',
+  between('function openAdd(', 'function styleModal('), between('function setTaskType(', 'function calcWatermarkDate('), between('function closeModal(){', '/* Is this card in the Google Sheet?'), between('function duplicateTask(', '// TASK RENDERING')];
+/* What the form also calls and what is not looked at here. */
+const quiet = ['t24Set', 'evtFill', 'renderModalLinks', 'styleModal', 'populateEventSelect', 'taskForFill', 'tintDialog', 'autoGrowDesc', 'tfSync', 'syncModalDelete', 'resetRoleDetails', 'setTaskCategory', 'designEventName', 'syncErr'];
+
+/* open: whose tab is open; role: who has signed in; closed: the closed days the database holds (null: none saved). */
+export function boardPage({ open = 'boss', role = 'admin', closed = null, now = '2026-12-17T10:00:00' } = {}) {
+  const clock = { now }, timers = [], heard = [], h = {}, own = Object.fromEntries(people.map(w => [w, []]));
+  class Clock extends Date { constructor(...given) { super(...(given.length ? given : [clock.now])); } static now() { return new Clock().getTime(); } }
+  let at = 0, next = 0, news;
+  /* Every tab has its places; a page that is put away has none. */
+  const dom = miniDom({ layout: el => el.closest('.away') ? null : { left: 0, top: 0, width: 180, height: 120 } }), { document, Element } = dom;
+  Object.assign(Element.prototype, {
+    addEventListener(type, fn) { (this.heard ||= []).push([type, fn]); },
+    dispatchEvent(event) { for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
+    scrollIntoView() { h.seen.push(this.className); } });
+  document.body.innerHTML = people.map(w => '<div class="tab-panel' + (w === open ? ' active' : '') + '" id="panel-' + w + '"><div id="' + w + '-list"></div></div>').join('')
+    + between('<div class="modal-overlay" id="modal"', '<!-- LINK MODAL -->')
+    + '<div id="settings-modal"><div class="modal-body"><div id="lunch-cfg"></div><div id="users-panel"></div></div></div>';
+  /* The database: what is written is put down, and reaches the lists when the test says so (answer). */
+  const ref = list => ({ list, doc: (id = 'new' + ++next) => ({ id,
+    update: change => h.write([list, id, change]), set: data => h.write([list, id, data, 'set']), onSnapshot(fn) { news = fn; fn(settled()); } }) });
+  const settled = () => ({ exists: !!closed, data: () => ({ days: closed }) });
+  const c = vm.createContext({ document, Date: Clock, console: { error(...e) { h.errors.push(e.join(' ')); } }, innerWidth: 1200, innerHeight: 800, performance: { now: () => at },
+    Event: class { constructor(type, more) { Object.assign(this, { type }, more); } }, localStorage: { getItem: () => null, setItem() {} }, requestAnimationFrame: fn => c.setTimeout(fn, 16),
+    matchMedia: () => ({ matches: false }), addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), motionBehavior: () => 'auto',
+    setTimeout(fn, ms) { timers.push({ fn, at: at + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
+    __cur: { role: role === 'admin' ? 'admin' : 'member', workspace: role === 'admin' ? '' : role, email: role + '@example.test' }, MEMBER_ORDER: people, eventTasks: [], eventTasksRef: ref('event_tasks'),
+    db: { collection: ref }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
+    ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: w => names[w], evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
+    isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', safeUrl: url => url, showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
+    listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
+    evRedrawCards(w) { h.draw(w); }, MarcomDialogs: { markDirty() { h.dirty++; }, enter() {} }, ...Object.fromEntries(quiet.map(name => [name, () => {}])) });
+  c.window = c;
+  Object.assign(h, { c, dom, document, clock, own, events: [], errors: [], toasts: [], writes: [], seen: [], dirty: 0, refuse: false,
+    write(change) { if (h.refuse) return Promise.reject(Object.assign(new Error('no'), { code: h.refuse })); h.writes.push(plain(change)); return Promise.resolve(); },
+    put(who, id, status, more) { own[who].push({ id, topic: 'Task ' + id, status, ...more }); return h; },
+    share(id, status, assignees, more) { c.eventTasks.push({ __src: 'event', id, topic: 'Shared ' + id, status, assignees, ...more }); return h; },
+    find: id => [...people.flatMap(w => own[w]), ...c.eventTasks].find(t => t.id === id),
+    draw(who) { for (const w of who ? [who] : people) { c.__boardArgs[w + '-list'] = { tasks: c.tasksOf(w).map(t => ({ ...t })), who: w, emptyId: '', filter: 'all' }; c.drawBoard(w + '-list'); } return h; },
+    /* The database tells everybody of the changes. */
+    answer() { for (const [, id, change] of h.writes.splice(0)) Object.assign(h.find(id) || {}, change); return h.draw(); },
+    closed(days) { closed = days; news(settled()); return h; },
+    card(id, who = open) { const found = document.getElementById(who + '-list').querySelectorAll('.task-card').filter(card => card.dataset.id === id); assert.equal(found.length, 1, id + ' stands there once'); return found[0]; },
+    column: (id, who) => h.card(id, who).closest('.kb-col').dataset.status,
+    text: el => el ? el.textContent.replace(/\s+/g, ' ').trim() : null,
+    /* What an element does when it is pressed; first the page hears of the press, as in a browser. */
+    press(el) {
+      const event = { type: 'click', target: el, preventDefault() {}, stopPropagation() { event.stopped = true; } };
+      heard.filter(([type, , capture]) => type === 'click' && capture).forEach(([, fn]) => fn(event));
+      for (let at = el; at && at.getAttribute && !event.stopped; at = at.parentNode) h.run(at, 'onclick', event);
+      return h.wait(0);
+    },
+    run(el, name, event = { preventDefault() {}, stopPropagation() {} }) { const does = el.getAttribute(name); if (does) vm.runInContext('(function(event){' + does + '})', c).call(el, event); return h; },
+    type(field, value) { document.byMouse = true; field.focus(); field.value = value; h.run(field, 'oninput'); field.dispatchEvent(new c.Event('input', { bubbles: true })); return h; },
+    field: id => document.getElementById(id),
+    pick(id, value) { const el = h.field(id); el.value = value; el.dispatchEvent(new c.Event('change', { bubbles: true })); return h; },
+    drop(who, id, status) { c._taskDrag = { who, id }; c.taskColDrop({ preventDefault() {}, currentTarget: null }, who, status); c._taskDrag = { who: null, id: null }; return h; },
+    wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
+    settle: () => new Promise(done => setImmediate(done)) });
+  document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
+  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js'), c);
+  document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
+  document.body.focus();
+  return h;
+}

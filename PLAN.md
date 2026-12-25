@@ -4648,7 +4648,7 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
 
 **What it is for:** a card in Waiting says who holds it up and for how long.
 
-- [ ] **132. Who, and since when**
+- [x] **132. Who, and since when**
   - Files: `index.html` (`setTaskStatus`, `setDesignStatus`, the form, the swipe
     list, the card, the search, Settings), new `assets/waiting.js` and
     `assets/work-days.js`, `assets/workspace-ui.css`, new
@@ -4666,6 +4666,18 @@ Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่
     answered.
   - Test: every way into and out of Waiting; the count over a weekend, New Year
     and Songkran; shared cards; the numbers on the Overview do not change.
+  - As built: moved with its menu or the swipe list, the card stays where it is
+    while it asks, says the answer for the moment of a tick and then glides to
+    Waiting; let go in Waiting, it asks there. Going on elsewhere closes the
+    question and keeps a name half typed. A third field, `waitWho`, knows a
+    teammate or the Director behind the name (steps 133, 137). The three fields
+    are read only while the card waits, so a tick by mistake and its Undo keep
+    the wait; a card that comes back to Waiting begins a new one. Another name
+    is another wait and counts from today. In the form the name and the first
+    day can be put right. The search finds the name. Boss's closed days stand in
+    Settings, a holiday in one line, with Undo.
+  - Mended on the way: a duplicated card's description was copied but not shown;
+    the fields of the sign-in page had lost their frame in the dark theme.
 - [ ] **133. A polite reminder, and "Waiting for you"**
   - Files: `index.html` (Today, the bell), `assets/waiting.js`, new
     `tests/ui-step133.test.mjs`.
@@ -4769,10 +4781,11 @@ moves by itself.
     linked to the event, with one Undo for the whole plan and one message to the
     Google Sheet. The part of the form that adds a new card (whom it is for, the
     New label, the stamps, the Google Sheet, the message with Show) becomes one
-    function, `addCard`, for the form, the plan and later the posts. A second press makes no doubles. A date on a weekend or closed
-    day moves to the working day before; for a task that comes after the event,
-    to the working day after. A date that has passed already is marked and set
-    to the next working day.
+    function, `addCard`, for the form, the plan and later the posts. A second
+    press makes no doubles. A date on a weekend or closed day moves to the
+    working day before; for a task that comes after the event, to the working day
+    after. A date that has passed already is marked and set to the next working
+    day.
   - Test: an event in 60 days, in 5 days and yesterday; over New Year; 20 cards;
     refused half-way (all or nothing); by Boss and by Eye.
 - [ ] **142. When the event moves, and a plan from a past event**

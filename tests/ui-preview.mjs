@@ -98,6 +98,10 @@ function fixtureBootstrap() {
   /* Two of Boss's tasks linked to coloured events, so their labels are checked too. */
   Object.assign(docs.get('boss_tasks/sample-0'), { eventId: 'open-day' });
   Object.assign(docs.get('boss_tasks/sample-1'), { eventId: 'sports-day', eventName: 'Sports Day' });
+  /* Step 132: cards that wait, and a supplier to wait for. */
+  Object.assign(docs.get('boss_tasks/sample-2'), { waitFor: 'The printer', waitWho: '', waitSince: date(-12) });
+  Object.assign(docs.get('junior_tasks/sample-2'), { waitFor: 'Boss', waitWho: 'boss', waitSince: date(-1) });
+  Object.assign(docs.get('school_events/open-day'), { suppliers: [{ id: 's1', name: 'Khun Somchai, banners', contact: '', phone: '', status: 'Contacted', note: '' }] });
   docs.set('dept_settings/announcements', { items: [{ id: 'preview', title: 'September planning', text: 'Coordinate the next campaign with your team.', body: 'Coordinate the next campaign with your team.', author: 'Boss', createdAt: Date.now() }] });
   /* ?empty=1 is a workspace on its first day: the person who signs in, the names, and nothing else.
      ?slow=<ms> answers every question to the database that much later, like a slow connection.

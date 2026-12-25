@@ -2780,3 +2780,63 @@ html:not(.dark) .member-head .mh-stat .mh-l{color:#465369;}
   #lunch-cfg .lc-days{display:grid;grid-template-columns:repeat(7,1fr);}
   #lunch-cfg .lc-day{min-height:36px;padding:0;}
 }
+
+/* Step 132: who a card waits for, and since when. The question stands in the place of the answer. Quiet for
+   two working days, pale amber from the third; never red. */
+.task-card :is(.tc-wait,.tc-ask){margin-top:10px;border-radius:12px;background:var(--row);}
+.tc-wait-line{
+  display:flex;align-items:flex-start;width:100%;padding:8px 10px 8px 0;border:0;border-radius:12px;background:transparent;
+  color:var(--text);font-family:inherit;font-size:13px;line-height:1.4;text-align:left;cursor:pointer;
+}
+/* The hourglass stands under the tick, its words under the title. */
+.tc-wait-line>i{flex:0 0 var(--tc-name-inset);padding-right:9px;margin-top:1px;font-size:16px;text-align:center;color:var(--muted);}
+.tc-wait-line b{display:block;font-weight:600;overflow-wrap:anywhere;}
+.tc-wait-line small{display:block;font-size:12.5px;color:var(--muted);}
+.task-card .tc-wait-long{background:var(--amber-light);}
+.tc-wait-long :is(b,small,i){color:var(--st-waiting-ink,var(--st-waiting));}
+.task-card .tc-ask{padding:9px 10px 10px;scroll-margin:84px 0 calc(var(--dock-h) + 90px);cursor:default;}
+@media(prefers-reduced-motion:no-preference){.tc-ask{animation:tc-ask-in var(--m-move) var(--m-enter);}}
+@keyframes tc-ask-in{from{opacity:0;transform:translateY(-6px);}}
+.tc-ask-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;font-size:13px;color:var(--text);}
+.tc-ask-head b{font-weight:700;}
+.tc-ask-later{min-height:28px;padding:0;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;cursor:pointer;}
+.tc-ask-names{display:flex;flex-wrap:wrap;gap:6px;}
+.tc-ask-name{
+  min-height:var(--hs-pill-h);max-width:100%;padding:4px 11px;border:1px solid var(--hs-btn-line);border-radius:999px;
+  background:var(--surface);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;cursor:pointer;
+}
+.tc-ask-name[aria-pressed="true"]{border-color:transparent;background:var(--hs-btn-main);color:#fff;}
+html.dark .tc-ask-name[aria-pressed="true"]{background:var(--hs-blue-strong);}
+@media(hover:hover){
+  :is(.tc-wait-line,.tc-ask-name:not([aria-pressed="true"])):hover{background:var(--hs-btn-hover);}
+  .tc-ask-later:hover{color:var(--text);text-decoration:underline;}
+}
+.tc-ask .tc-ask-names{margin-top:6px;}
+.tc-ask-other{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+html body .tc-ask-other .form-input{flex:1 1 110px;width:0;min-width:0;height:36px;padding-inline:11px;font-size:13px;}
+/* The arrow of the list would take the room of the words; typing opens the list. */
+.tc-ask-other .form-input::-webkit-calendar-picker-indicator{display:none!important;}
+.tc-ask-other .btn{flex:0 0 auto;height:36px;}
+#m-wait-group{flex-wrap:wrap;}
+#m-wait-group[hidden]{display:none;}
+#m-wait-picks{flex:1 0 100%;margin:-4px 0 14px;}
+@media(max-width:600px),(pointer:coarse){
+  .tc-wait-line{min-height:44px;padding-block:11px;}
+  .tc-ask-name{min-height:40px;padding-inline:14px;}
+  .tc-ask-later{min-height:40px;margin:-8px 0;padding:0 4px;}
+  html body .tc-ask-other .form-input{height:44px;font-size:16px;}
+  .tc-ask-other .btn{height:44px;}
+}
+
+/* Step 132: the closed days in Settings. */
+#closed-days{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
+#closed-days .cd-hint{margin-bottom:8px;font-size:12px;line-height:1.5;color:var(--muted);}
+.cd-row{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px 4px 2px 12px;border-radius:10px;background:var(--row);font-size:13.5px;font-weight:600;color:var(--text);}
+.cd-row+.cd-row{margin-top:5px;}
+.cd-row small{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--muted);}
+.cd-none{font-size:13px;line-height:1.5;color:var(--st-waiting-ink,var(--st-waiting));}
+#closed-days .form-row{margin-top:12px;}
+#cd-msg{margin-top:6px;font-size:12.5px;color:var(--st-waiting-ink,var(--st-waiting));}
+
+/* Step 132: the sign-in card is white in both themes, so its fields keep the light frame. */
+.auth-gate{--hs-btn-line:#cfd8e3;}
