@@ -101,7 +101,9 @@ function fixtureBootstrap() {
   function docSnapshot(key) {
     return { id: key.split('/').at(-1), ref: new Ref(key, true), exists: docs.has(key), metadata: { fromCache: false, hasPendingWrites: false }, data: () => docs.get(key), get: field => docs.get(key)?.[field] };
   }
-  function broadcast() { queueMicrotask(() => { for (const listener of listeners) { try { listener.fn(listener.ref.snapshot()); } catch (error) { errors.push(error.stack || String(error)); } } }); }
+  /* Like the real database: only the lists and documents that a change belongs to are told, each in its own turn. */
+  function tell(listener) { setTimeout(() => { if (listeners.has(listener)) { try { listener.fn(listener.ref.snapshot()); } catch (error) { errors.push(error.stack || String(error)); } } }, 0); }
+  function broadcast(path) { const list = path.slice(0, path.lastIndexOf('/')); for (const listener of listeners) if (listener.ref.path === (listener.ref.single ? path : list)) tell(listener); }
   let nextId = 0;
   class Ref {
     constructor(value, single = false, filters = []) { this.path = value; this.id = value.split('/').at(-1); this.single = single; this.filters = filters; }
@@ -129,13 +131,12 @@ function fixtureBootstrap() {
     get() { return Promise.resolve(this.snapshot()); }
     onSnapshot(options, next) {
       const fn = typeof options === 'function' ? options : next;
-      const listener = { ref: this, fn }; listeners.add(listener);
-      setTimeout(() => { if (listeners.has(listener)) { try { fn(this.snapshot()); } catch (error) { errors.push(error.stack || String(error)); } } }, 0);
+      const listener = { ref: this, fn }; listeners.add(listener); tell(listener);
       return () => listeners.delete(listener);
     }
-    set(data, options) { docs.set(this.path, options?.merge ? { ...docs.get(this.path), ...data } : data); broadcast(); return Promise.resolve(); }
+    set(data, options) { docs.set(this.path, options?.merge ? { ...docs.get(this.path), ...data } : data); broadcast(this.path); return Promise.resolve(); }
     update(data) { return this.set(data, { merge: true }); }
-    delete() { docs.delete(this.path); broadcast(); return Promise.resolve(); }
+    delete() { docs.delete(this.path); broadcast(this.path); return Promise.resolve(); }
     add(data) { const ref = this.doc(); return ref.set(data).then(() => ref); }
   }
   const database = {

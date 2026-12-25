@@ -31,7 +31,7 @@ test('step 76 calls the first person sub-tab All Tasks for every person',()=>{
 test('an identical snapshot writes nothing; a changed one is drawn once, gliding (step 121 took over the count animation)',()=>{
   const glides=[];let writes=0;
   const list={set innerHTML(value){writes++;}};
-  const c=vm.createContext({window:{MarcomMotion:true},MarcomMotion:{glide(box,change,opts){glides.push([box,opts]);change();}},BOARD_GLIDE:{}});
+  const c=vm.createContext({document:{activeElement:null},window:{MarcomMotion:true},MarcomMotion:{glide(box,change,opts){glides.push([box,opts]);change();}},BOARD_GLIDE:{}});
   vm.runInContext(slice('function setBoardHTML(', 'function drawBoard('),c);
   c.setBoardHTML(list,'changed');c.setBoardHTML(list,'changed');
   assert.equal(writes,1);assert.equal(glides.length,1);

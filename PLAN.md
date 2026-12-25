@@ -4142,13 +4142,38 @@ no sideways scroll from 320px up; all earlier tests stay green.
     code. 952 tests pass; 34 mistakes made on purpose are all caught; no
     contrast faults; 30 screens at rest look the same as before.
 
-- [ ] **122. A finished job gets its moment**
+- [x] **122. A finished job gets its moment**
   - Files: `index.html` (`toggleTaskDone`, line 3103), `assets/ui-motion.js`,
     `assets/workspace-ui.css`, new `tests/ui-step122.test.mjs`.
   - Change: the tick draws itself, a line passes through the title, a few gold
     sparks appear once, then the card glides to Done. The card still waits in
     place while Undo is offered, as Boss approved in plan 7. No sound.
   - Test: tick, Undo, tick twice quickly, a shared task, reduced motion.
+  - Done (25 Dec, by Claude): at the press the circle fills with green, the tick
+    is drawn, ten small gold sparks leave it once and a line passes through the
+    title; all of it is over within a second. The job's row in Today is struck
+    in the same way. The card then waits in place while Undo is offered, and
+    glides to Done after 1.4 seconds, as before. Undo, or the same tick again,
+    ends the moment at once. For people who asked for less motion there is only
+    the tick and the line. No sound.
+    A tap is answered at once: with 51 cards on a processor slowed four times
+    the first sign came after 0.30 seconds on the phone and 0.22 on the
+    computer; now after 0.03 on both. The price: on that slowed computer 42
+    instead of 54 pictures are drawn in the first second.
+    Three things that were not right before: while a card waited, its facts and
+    buttons already changed and jumped; on the board of an event it did not wait
+    at all; and with the keyboard the focus was lost after a tick. Now the card
+    stays as it was until it leaves, waits on every board, and the same key
+    takes the tick back.
+    Also changed: the tick is larger in its circle, and in the dark theme the
+    circle is a deeper green, so that the white tick can be read (4.7 to 1).
+    Not part of it: choosing "Done" in the status list, or dropping a card on
+    Done, makes the card glide without the moment.
+    Also touched: `tests/mini-dom.mjs`, `tests/ui-preview.mjs` (the stand-in
+    database now answers like the real one, only to those concerned) and ten
+    older tests. 967 tests pass; 42 mistakes made on purpose are all caught; 22
+    situations on both sizes leave nothing behind; no contrast faults; 30
+    screens at rest look the same as before. Not tested: Safari on the iPhone.
 
 - [ ] **123. A card opens out of itself**
   - Files: `index.html` (`openEdit`, `openAdd`, `closeModal`, lines 2696 to

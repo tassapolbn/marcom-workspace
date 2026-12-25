@@ -226,7 +226,10 @@ html.dark .lhub-ic{color:#8fb4dc;}
 
 .icon-btn.del:hover{color:var(--danger);background:var(--danger-light);}
 .task-topic{font-size:15px;font-weight:700;letter-spacing:-0.2px;margin-bottom:3px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-overflow:ellipsis;}
-.task-topic.struck{text-decoration:line-through;color:var(--muted);}
+.task-topic.struck{color:var(--muted);}
+/* The line of a finished title is drawn, in the place where the browser would put it, so that it can
+   pass through the title when a job is ticked (step 122). It runs on from one line of text to the next. */
+.tc-line{background:linear-gradient(currentColor,currentColor) 0 56%/100% 1px no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .task-desc{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:7px;white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;text-overflow:ellipsis;max-height:62px;cursor:pointer;}
 .task-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
 .task-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:9px;border-top:1px solid var(--border);}
@@ -3202,6 +3205,7 @@ function toggleTaskDone(who,id){
   const completing=t.status!=='done',fields=taskDoneFields(t,completing);
   const rf=taskRef(t,who); if(!rf)return;
   tcLinger(who,id,t.status||'pending');
+  tcMoment(id,completing);
   rf.doc(id).update(Object.assign({},fields,taskSeenFields(t,who),stampEdit()))
     .catch(function(e){dbSaveFailed(e,completing?'the completed task':'the reopened task');});
   try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,t,Object.assign({},t,fields),rf);}catch(e){console.error('[sheet] step failed',e);}
@@ -3209,6 +3213,7 @@ function toggleTaskDone(who,id){
     const title=t.topic||t.title||'Task',previous={statusBefore:fields.statusBefore};
     uiToast('Done: '+(title.length>40?title.slice(0,40)+'…':title),{undo:function(){
       tcLinger(who,id,'done');
+      tcMoment(id,false);
       rf.doc(id).update(Object.assign(taskDoneFields(previous,false),stampEdit()))
         .catch(function(e){dbSaveFailed(e,'the reopened task');});
       try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,Object.assign({},t,fields),Object.assign({},t,taskDoneFields(previous,false)),rf);}catch(e){console.error('[sheet] step failed',e);}
@@ -3219,14 +3224,43 @@ function toggleTaskDone(who,id){
    ticked, so the next card does not jump under the thumb; then it moves. */
 window.__tcLinger={};
 var TC_LINGER_MS=1400;
+/* The card of this task that can be seen now, on a person's board or on the board of an event. */
+function tcShown(id){
+  return Array.from(document.querySelectorAll('.tab-panel.active .task-card[data-id]')).filter(function(card){
+    return card.dataset.id===id&&card.getClientRects().length;
+  });
+}
 function tcLinger(who,id,from){
   /* A second tick inside the moment (an undo) keeps the card where it is shown.
      The card also keeps its height, so nothing under it moves until it leaves. */
-  var k=who+'_'+id,prev=window.__tcLinger[k],el=null;
-  try{el=document.querySelector('#panel-'+who+' .kb-col .task-card[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');}catch(e){}
+  var k=who+'_'+id,prev=window.__tcLinger[k],el=tcShown(id)[0];
   var rec={from:prev?prev.from:from,h:prev?prev.h:(el?Math.round(el.getBoundingClientRect().height):0)};
   window.__tcLinger[k]=rec;
-  setTimeout(function(){ if(window.__tcLinger[k]===rec){ delete window.__tcLinger[k]; evRedrawCards(who); } },TC_LINGER_MS);
+  setTimeout(function(){
+    if(window.__tcLinger[k]!==rec)return;
+    delete window.__tcLinger[k];
+    evRedrawCards(who);
+    /* It may have waited on the board of an event in somebody else's tab. */
+    var open=document.querySelector('.tab-panel.active');
+    if(open&&open.id!=='panel-'+who&&window.evwsRefresh)evwsRefresh(open.id.replace('panel-',''));
+  },TC_LINGER_MS);
+}
+/* Step 122: the job ticked last, and when. Its card starts at the press, and the card that takes its
+   place when the board is drawn again goes on from there. The looks are step 122 in workspace-ui.css. */
+var __tcMoment=null;
+function tcMoment(id,done){
+  __tcMoment=done?{id:id,at:performance.now()}:null;
+  tcShown(id).forEach(function(card){
+    var head=card.querySelector('.task-head');
+    if(!done)head.classList.remove('m-done');
+    else if(window.MarcomMotion)MarcomMotion.finish(head,0);
+  });
+}
+function tcMomentGoOn(box){
+  if(!__tcMoment||!window.MarcomMotion)return;
+  box.querySelectorAll('.task-card.tc-done[data-id]').forEach(function(card){
+    if(card.dataset.id===__tcMoment.id)MarcomMotion.finish(card.querySelector('.task-head'),performance.now()-__tcMoment.at);
+  });
 }
 function tcLingerRec(t,who){return (window.__tcLinger&&window.__tcLinger[who+'_'+t.id])||null;}
 function tcLingerFrom(t,who){var L=tcLingerRec(t,who);return L?L.from:'';}
@@ -3342,8 +3376,11 @@ function evTagHTML(label,task,who){
   else if(c)st=' style="background:'+evTint(c,0.14)+';--evc-ink:'+evTagInk(c)+';--evc-ink-d:'+evTagInkDark(c)+';"';
   return '<span class="'+cls+'"'+st+'><i class="ti ti-confetti" style="font-size:11px;"></i> '+escHtml(label||(ev&&(ev.name||ev.title))||'Event')+'</span>';
 }
-function taskCardHTML(task,who){
+/* from: a card ticked (or taken back) a moment ago waits in its column; this is the status it had. Its
+   facts and controls stay as they were until it leaves, so nothing in it jumps (step 122). */
+function taskCardHTML(task,who,from){
   const status=task.status||'pending',sc=SC[status],topic=task.topic||task.title||'';
+  const was=from?Object.assign({},task,{status:from}):task;
   const isNew=taskIsNewFor(task,who);
   const newBadge=!isNew?'':(myBoardKey()===who
     ?'<button type="button" class="mb mb-new" aria-label="New task. Press to mark it as seen." title="Mark as seen" onclick="event.stopPropagation();taskMarkSeen(\''+who+'\',\''+task.id+'\')"><i class="ti ti-sparkles" aria-hidden="true"></i> New</button>'
@@ -3353,7 +3390,7 @@ function taskCardHTML(task,who){
   const inSheet=!!(task.sheetRow&&typeof task.sheetRow==='object')||!!(task.sheetRows&&typeof task.sheetRows==='object'&&Object.keys(task.sheetRows).length);
   const du=task.dueDate?daysUntil(task.dueDate):null;
   const finished=status==='done'||status==='canceled';
-  const overdue=!finished&&du!==null&&du<0,soon=isSoon(task);
+  const overdue=was.status!=='done'&&was.status!=='canceled'&&du!==null&&du<0,soon=isSoon(was);
   const catClass=task.category==='Together'?'mb mb-together':(who==='best'?'mb mb-cat-coral':'mb mb-cat');
   let prv=task.priority||'medium';if(prv==='normal')prv='medium';
   const prBadge=prv==='high'?'<span class="mb mb-high"><i class="ti ti-arrow-up" style="font-size:11px;"></i>High</span>':(prv==='low'?'<span class="mb mb-low"><i class="ti ti-flag-3" style="font-size:11px;"></i>Low</span>':'<span class="mb mb-med"><i class="ti ti-flag-3" style="font-size:11px;"></i>Medium</span>');
@@ -3383,7 +3420,7 @@ function taskCardHTML(task,who){
   }
   const linksHtml=(task.links&&task.links.length)?
     '<div class="task-links">'+task.links.filter(l=>l.url).map(l=>`<a class="task-link" draggable="false" href="${escHtml(safeUrl(l.url))}" target="_blank" rel="noopener"><i class="ti ti-link"></i>${escHtml(l.title||l.url)}</a>`).join('')+'</div>':'';
-  const roleHtml=who==='o'?oCardExtra(task):(who==='dew'?dewCardExtra(task):'');
+  const roleHtml=who==='o'?oCardExtra(was):(who==='dew'?dewCardExtra(was):'');
   const descHtml=task.description?'<div class="task-desc">'+escHtml(task.description)+'</div>':'';
   const detHtml=descHtml+linksHtml; /* role controls stay visible on the card */
   const detOpen=!!(window.__tcOpen&&window.__tcOpen[who+'_'+task.id]);
@@ -3405,7 +3442,7 @@ function taskCardHTML(task,who){
   return '<div class="task-card tc-'+status+(isNew?' tc-new':'')+(actsOpen?' acts-open':'')+'" draggable="true" data-id="'+task.id+'" onclick="taskCardClick(event,\''+who+'\',\''+task.id+'\')" ondragstart="taskDragStart(event,\''+who+'\',\''+task.id+'\')" ondragend="taskDragEnd(event)">'
     +'<div class="task-head">'
       +'<button class="task-check '+(status==='done'?'checked':'')+'" onclick="event.stopPropagation();toggleTaskDone(\''+who+'\',\''+task.id+'\')" title="'+doneLbl+'" aria-label="'+doneLbl+'"><i class="ti ti-check"></i></button>'
-      +'<div class="task-topic '+(finished?'struck':'')+'" title="'+escHtml(topic)+'">'+escHtml(topic)+'</div>'
+      +'<div class="task-topic '+(finished?'struck':'')+'" title="'+escHtml(topic)+'">'+(finished?'<span><span class="tc-line">'+escHtml(topic)+'</span></span>':escHtml(topic))+'</div>'
     +'</div>'
     +(detHtml?'':'<div class="tc-body">')
     +'<div class="task-meta">'+newBadge+statusSelectHTML(who,task)+dueLabel+prBadge+evBadge+reqBadge+byBadge
@@ -3438,12 +3475,16 @@ function kanbanHTML(tasks,who,filter,made){
     var bodyId='kb-body-'+who+'-'+S,label=(folded?'Show':'Hide')+' the '+sc.l+' tasks';
     var foldBtn=shelf&&folded!==null?'<button type="button" class="kb-fold-btn" id="kb-fold-'+who+'-'+S+'" aria-expanded="'+(!folded)+'" aria-controls="'+bodyId+'" aria-label="'+label+'" title="'+label+'" onclick="event.stopPropagation();kbFoldToggle(\''+who+'\',\''+S+'\')"><i class="ti ti-chevron-down" aria-hidden="true"></i></button>':'';
     var head='<div class="kb-col-head"><span class="kb-col-ic" style="background-color:'+col[0]+';color:'+col[1]+';"><i class="ti '+sc.i+'"></i></span><span class="kb-col-name">'+sc.l+'</span><span class="kb-col-count">'+cards.length+'</span>'+foldBtn+'</div>';
-    var body=cards.map(function(t){var h=taskCardHTML(t,who),L=tcLingerRec(t,who);
-      if(L&&L.h)h=h.replace('<div class="task-card ','<div style="min-height:'+L.h+'px" class="task-card ');
+    var body=cards.map(function(t){var h=boardCardHTML(t,who);
       if(made)made.push({id:t.id,html:h});
       return h;}).join(''); /* empty: the header's 0 says it (step 64) */
     return '<div class="kb-col'+(folded?' kb-col-folded':'')+'" data-status="'+S+'" ondragover="taskColOver(event)" ondragleave="taskColLeave(event)" ondrop="taskColDrop(event,\''+who+'\',\''+S+'\')">'+head+'<div class="kb-col-body"'+(shelf?' id="'+bodyId+'"':'')+'>'+body+'</div></div>';
   }).join('')+'</div>';
+}
+/* A card as it stands on a board now: one that waits also keeps its height. */
+function boardCardHTML(task,who){
+  var wait=tcLingerRec(task,who),html=taskCardHTML(task,who,wait&&wait.from);
+  return wait&&wait.h?html.replace('<div class="task-card ','<div style="min-height:'+wait.h+'px" class="task-card '):html;
 }
 /* Step 111: board searches live only in memory, separately for each tab. */
 var __kbSearchText=Object.create(null),__kbSearchTimer=Object.create(null);
@@ -3660,12 +3701,15 @@ function setBoardHTML(list,html,still,made){
   /* Keep existing controls and animation state when a snapshot changes nothing. */
   if(list.__boardHTML===html)return;
   function draw(){
-    var patched=false;
+    var patched=false,tick=document.activeElement,held=tick&&tick.closest&&tick.closest('.task-check')&&list.contains(tick)?tick.closest('.task-card'):null;
+    var column=held&&boardStatusOf(held);
     if(made)try{patched=boardPatch(list,html,made);}catch(e){console.error('[board] drawn again in full',e);}
     if(!patched)list.innerHTML=html;
     list.__boardHTML=html;
     if(made)list.querySelectorAll('.task-card[data-id]').forEach(function(card,i){
       if(card.__html===undefined){card.__html=made[i].html;card.__class=card.className;}
+      /* Step 122: a card ticked with the keyboard keeps it while it waits, so the same key takes it back. */
+      if(held&&!held.isConnected&&card.dataset.id===held.dataset.id&&boardStatusOf(card)===column)card.querySelector('.task-check').focus({preventScroll:true});
     });
   }
   if(still||!window.MarcomMotion)draw();else MarcomMotion.glide(list,draw,BOARD_GLIDE);
@@ -3686,6 +3730,7 @@ function drawBoard(listId,still){
   if(!pool.length&&empty&&!kbSearchGet(a.who)){setBoardHTML(list,'');empty.style.display='';kbSearchNote(a.who,null);return;}
   var made=[];
   setBoardHTML(list,kanbanHTML(pool,a.who,a.filter,made),still,made);
+  tcMomentGoOn(list);
   kbSearchNote(a.who,list.querySelectorAll('.task-card[data-id]').length);
 }
 function renderList(tasks,who,listId,emptyId,filter){
@@ -9805,6 +9850,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     if(ae&&box.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return; /* don't wipe a form mid-typing */
     if(window.MarcomMotion&&ST[w].open&&ST[w].tab==='tasks')MarcomMotion.glide(box,function(){renderPanel(w);},EWS_GLIDE);
     else renderPanel(w);
+    tcMomentGoOn(box);
     updateGtHint(w);
   };
   /* Step 121: the cards of an event's own board travel too, each with the name above it. */
@@ -10351,13 +10397,13 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   function sharedKanbanHTML(tasks,w){
     return '<div class="kanban-board">'+KB_STATUS_ORDER.map(function(S){
       var sc=SC[S],col=scColors(S);
-      var cards=tasks.filter(function(t){return (t.status||'pending')===S;}).filter(function(t){try{return !isAutoArchived(t);}catch(e){return true;}});
+      var cards=tasks.filter(function(t){return (tcLingerFrom(t,t.__own||w)||t.status||'pending')===S;}).filter(function(t){try{return !isAutoArchived(t);}catch(e){return true;}});
       if(S==='canceled'&&!cards.length)return '';
       cards.sort(function(a,b){try{return dueSortValue(a)-dueSortValue(b);}catch(e){return 0;}});
       var head='<div class="kb-col-head"><span class="kb-col-ic" style="background-color:'+col[0]+';color:'+col[1]+';"><i class="ti '+sc.i+'"></i></span><span class="kb-col-name">'+sc.l+'</span><span class="kb-col-count">'+cards.length+'</span></div>';
       var body=cards.length?cards.map(function(t){
         var o=t.__own||w;
-        return '<div class="ews-ownwrap"><span class="ews-owner-chip oc-'+o+'"><i class="ti ti-user"></i> '+esc(nmW(o))+'</span>'+taskCardHTML(t,o)+'</div>';
+        return '<div class="ews-ownwrap"><span class="ews-owner-chip oc-'+o+'"><i class="ti ti-user"></i> '+esc(nmW(o))+'</span>'+boardCardHTML(t,o)+'</div>';
       }).join(''):'';
       return '<div class="kb-col" data-status="'+S+'" ondragover="taskColOver(event)" ondragleave="taskColLeave(event)" ondrop="evwsColDrop(event,\''+S+'\')">'+head+'<div class="kb-col-body">'+body+'</div></div>';
     }).join('')+'</div>';
@@ -12771,11 +12817,12 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
       +(finished?'<button type="button" class="myday-chip ok" onclick="uxpGoto(\'#'+w+'-list\')"><b>'+finished+'</b> done today</button>':'')
       +((w==='dew'||w==='o')&&myNew?'<button type="button" class="myday-chip info" onclick="uxpGoto(\'#panel-'+w+' .st-rc\')"><b>'+myNew+'</b> new request'+(myNew>1?'s':'')+'</button>':'');
     var overdueRows='',todayRows='';
+    function rowTitle(x){var name=esc(x.topic||x.title||'Task');return x.status==='done'?'<span class="tc-line">'+name+'</span>':name;}
     overdue.slice(0,2).forEach(function(x){
-      overdueRows+='<button type="button" class="myday-row '+(x.status==='done'?'done':'bad')+'" onclick="openEdit(\''+w+'\',\''+x.id+'\')"><i class="ti '+(x.status==='done'?'ti-circle-check':'ti-alert-triangle')+'"></i><span class="md-title">'+esc(x.topic||x.title||'Task')+'</span><span class="md-sub">'+(x.status==='done'?'done':'was due '+esc(fdt(x.dueDate)))+'</span></button>';
+      overdueRows+='<button type="button" class="myday-row '+(x.status==='done'?'done':'bad')+'" onclick="openEdit(\''+w+'\',\''+x.id+'\')"><i class="ti '+(x.status==='done'?'ti-circle-check':'ti-alert-triangle')+'"></i><span class="md-title">'+rowTitle(x)+'</span><span class="md-sub">'+(x.status==='done'?'done':'was due '+esc(fdt(x.dueDate)))+'</span></button>';
     });
     dueToday.slice(0,2).forEach(function(x){
-      todayRows+='<button type="button" class="myday-row '+(x.status==='done'?'done':'warn')+'" onclick="openEdit(\''+w+'\',\''+x.id+'\')"><i class="ti '+(x.status==='done'?'ti-circle-check':'ti-clock')+'"></i><span class="md-title">'+esc(x.topic||x.title||'Task')+'</span><span class="md-sub">'+(x.status==='done'?'done':'due today')+'</span></button>';
+      todayRows+='<button type="button" class="myday-row '+(x.status==='done'?'done':'warn')+'" onclick="openEdit(\''+w+'\',\''+x.id+'\')"><i class="ti '+(x.status==='done'?'ti-circle-check':'ti-clock')+'"></i><span class="md-title">'+rowTitle(x)+'</span><span class="md-sub">'+(x.status==='done'?'done':'due today')+'</span></button>';
     });
     var rows=(overdue.length||dueToday.length)?'<div class="myday-columns">'
       +'<div class="myday-column myday-overdue"><div class="myday-label">Overdue</div>'+(overdueRows||'<div class="myday-empty">Nothing overdue</div>')+'</div>'

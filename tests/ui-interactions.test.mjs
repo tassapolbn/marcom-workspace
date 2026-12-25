@@ -89,7 +89,7 @@ function board() {
   };
   const context = vm.createContext({
     document, window: {},
-    loadedOf: () => state.loaded,
+    loadedOf: () => state.loaded, tcMomentGoOn() {},
     skeletonHTML: () => '<div>Loading</div>',
     kanbanHTML: (tasks, who, filter) => JSON.stringify({ tasks, who, filter }),
     setTimeout: (fn, delay) => state.timers.push({ fn, delay }),

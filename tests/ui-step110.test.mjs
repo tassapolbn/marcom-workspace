@@ -18,7 +18,7 @@ function board(saved){
     setItem(key,value){assert.equal(key,'bb_kb_fold');stored=value;}};
   const context=vm.createContext({localStorage:storage,
     SC:Object.fromEntries(statuses.map(s=>[s,{l:s==='done'?'Done':s==='canceled'?'Canceled':s,i:'ti-circle'}])),
-    scColors:()=>[],tcLingerFrom:()=>'',tcLingerRec:()=>null,isAutoArchived:t=>!!t.archived,
+    scColors:()=>[],tcMomentGoOn(){},tcLingerFrom:()=>'',tcLingerRec:()=>null,isAutoArchived:t=>!!t.archived,
     isSoon:t=>!!t.soon,dueSortValue:()=>0,
     taskCardHTML:t=>'<article class="task-card" data-id="'+t.id+'"><button>Open</button></article>'});
   vm.runInContext(source('const KB_STATUS_ORDER=','function taskCardClick(')

@@ -35,7 +35,7 @@ function harness(cur=admin,task={id:'t1',topic:'Brief',status:'pending',dueDate:
     firebase:{firestore:{FieldValue:{serverTimestamp:()=> 'timestamp',delete:()=> 'delete'}}},
     dbSaveFailed:(...args)=>errors.push(args),modalState:{who:'dew'},modalLinks:[],
     eventsOf:()=>[],closeModal(){},uiToast(){},uiConfirm:()=>Promise.resolve(true),
-    tcLinger(){},todayStr:()=> '2026-11-16',evtPeopleGet:()=>c.people||[],
+    tcLinger(){},tcMoment(){},todayStr:()=> '2026-11-16',evtPeopleGet:()=>c.people||[],
     setTimeout(){},taskForFill(){},resetRoleDetails(){},evtFill(){},setTaskCategory(){},
     t24Set(){},renderModalLinks(){},styleModal(){},tintDialog(){},populateEventSelect(){},designEventName:()=>'',
     setTaskType(){},tfSync(){},autoGrowDesc(){},statusToDz:()=> 'Brief Received',

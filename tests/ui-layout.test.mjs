@@ -1529,7 +1529,7 @@ test('one greeting: My day on your own tab is "Today"',()=>{
 test('an empty status column is its header and its 0, with a drop area only while a card is dragged over it',()=>{
   const html=kanban=>kanban;
   assert.doesNotMatch(source,/No tasks<\/div>/);
-  assert.match(source,/var body=cards\.map\(function\(t\)\{var h=taskCardHTML\(t,who\),L=tcLingerRec\(t,who\);/);
+  assert.match(source,/var body=cards\.map\(function\(t\)\{var h=boardCardHTML\(t,who\);/);
   assert.doesNotMatch(slice('function kanbanHTML(','function renderList('),/kb-empty|>No tasks</);
   assert.match(step64,/\.kb-col-body:empty\{min-height:0;padding:0!important;\}/);
   assert.match(step64,/\.kb-col\.kb-over>\.kb-col-body:empty\{min-height:56px;\}/);
@@ -1635,10 +1635,10 @@ test('a round focus ring in the search field; one calendar style on every tab',(
 
 test('a task ticked done stays in its column for a moment, at its height, then moves',()=>{
   const timers=[];let redraws=[];
-  const card={getBoundingClientRect:()=>({height:168})};
+  /* Only a card that can be seen gives its height; the same task may also stand on a board out of view. */
+  const place=(id,shown)=>({dataset:{id},getClientRects:()=>shown?[1]:[],getBoundingClientRect:()=>({height:168})});
   const c=vm.createContext({window:{},setTimeout:(fn,ms)=>timers.push({fn,ms}),evRedrawCards:w=>redraws.push(w),
-    document:{querySelector:sel=>/#panel-boss \.kb-col \.task-card\[data-id="t1"\]/.test(sel)?card:null}});
-  c.window.CSS=c.CSS={escape:s=>s};
+    document:{querySelectorAll:sel=>{assert.equal(sel,'.tab-panel.active .task-card[data-id]');return [place('t2',true),place('t1',false),place('t1',true)];},querySelector:()=>null}});
   vm.runInContext(slice('window.__tcLinger={};','function kbFilterPass(').replace(/window\.tcToggleActs[\s\S]*$/,'')+'\nthis.tcLinger=tcLinger;this.tcLingerFrom=tcLingerFrom;this.tcLingerRec=tcLingerRec;',c);
   const t={id:'t1',status:'done'};
   c.tcLinger('boss','t1','pending');
@@ -1651,7 +1651,7 @@ test('a task ticked done stays in its column for a moment, at its height, then m
   timers[0].fn();assert.deepEqual(redraws,[],'the first timer no longer owns it');
   timers[1].fn();assert.deepEqual(redraws,['boss'],'then the board redraws');
   assert.equal(c.tcLingerFrom(t,'boss'),'','and the card goes to its column');
-  assert.match(source,/  tcLinger\(who,id,t\.status\|\|'pending'\);\n  rf\.doc\(id\)\.update/,'the tick starts it');
+  assert.match(source,/  tcLinger\(who,id,t\.status\|\|'pending'\);\n  tcMoment\(id,completing\);\n  rf\.doc\(id\)\.update/,'the tick starts it');
   const kb=slice('function kanbanHTML(','function renderList(');
   assert.match(kb,/tasks\.filter\(function\(t\)\{return \(tcLingerFrom\(t,who\)\|\|t\.status\|\|'pending'\)===S;\}\)/);
   assert.match(kb,/filter\(function\(t\)\{return !!tcLingerFrom\(t,who\)\|\|\(kbFilterPass\(t,filter\)&&kbSearchPass\(t,search\)\);\}\)/,'a filter does not drop it mid-moment');
@@ -1672,16 +1672,16 @@ test('the app opens on navy: the font and icon style sheets no longer hold back 
 
 /* Step 67: completion remembers the status and leaves Today rows in place. */
 function doneFixture(task){
-  const writes=[],toasts=[],lingers=[];
+  const writes=[],toasts=[],lingers=[],moments=[];
   const c=vm.createContext({tasksOf:()=>[task],taskRef:()=>({doc:()=>({update:fields=>{writes.push({...fields});return Promise.resolve();}})}),
     window:{},todayStr:()=> '2026-10-26',stampEdit:()=>({edited:true}),dbSaveFailed:()=>{},
-    tcLinger:(...args)=>lingers.push(args),uiToast:(msg,opts)=>toasts.push({msg,...opts})});
+    tcLinger:(...args)=>lingers.push(args),tcMoment:(...args)=>moments.push(args),uiToast:(msg,opts)=>toasts.push({msg,...opts})});
   vm.runInContext(slice('function myBoardKey(', 'function refOf(')+slice('function taskDoneFields(','/* Step 65: a task ticked done')+'\n'+slice('function setTaskStatus(','\n'),c);
-  return {c,writes,toasts,lingers};
+  return {c,writes,toasts,lingers,moments};
 }
 test('completion saves the earlier status and Undo restores it before or after the snapshot arrives',()=>{
   const task={id:'a',status:'waiting',topic:'x'.repeat(41)};
-  const {c,writes,toasts,lingers}=doneFixture(task);
+  const {c,writes,toasts,lingers,moments}=doneFixture(task);
   c.toggleTaskDone('dew','a');
   assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'waiting',doneOn:'2026-10-26',edited:true});
   assert.equal(toasts[0].msg,'Done: '+'x'.repeat(40)+'…');
@@ -1692,11 +1692,13 @@ test('completion saves the earlier status and Undo restores it before or after t
   toasts[0].undo();
   assert.deepEqual(writes[2],writes[1]);
   assert.equal(lingers.length,3,'Undo also preserves the lingering card');
+  assert.deepEqual(moments,[['a',true],['a',false],['a',false]],'a finished job gets its moment, Undo ends it (step 122)');
 });
 test('un-ticking restores a valid earlier status or pending without a toast',()=>{
   for(const statusBefore of ['pending','in-progress','waiting','on-hold',undefined,'canceled','done']){
-    const {c,writes,toasts}=doneFixture({id:'a',status:'done',statusBefore});
+    const {c,writes,toasts,moments}=doneFixture({id:'a',status:'done',statusBefore});
     c.toggleTaskDone('dew','a');
+    assert.deepEqual(moments,[['a',false]],'reopening is quiet');
     assert.deepEqual(writes[0],{status:['pending','in-progress','waiting','on-hold'].includes(statusBefore)?statusBefore:'pending',done:false,doneOn:null,edited:true});
     assert.equal(toasts.length,0);
   }
@@ -1719,7 +1721,7 @@ test('Today keeps completed rows in their original groups and positions with ope
   const before=myDay('dew',{tasks});
   Object.assign(tasks[0],{status:'done',doneOn:'2026-10-26'});
   const after=myDay('dew',{tasks});
-  assert.match(after,/class="myday-row done"[^>]*><i class="ti ti-circle-check"><\/i><span class="md-title">First late<\/span><span class="md-sub">done/);
+  assert.match(after,/class="myday-row done"[^>]*><i class="ti ti-circle-check"><\/i><span class="md-title"><span class="tc-line">First late<\/span><\/span><span class="md-sub">done/);
   assert.match(after,/<b>2<\/b> overdue/);
   assert.match(after,/class="myday-chip ok"[^>]*><b>1<\/b> done today/);
   assert.equal((before.match(/class="myday-row /g)||[]).length,(after.match(/class="myday-row /g)||[]).length);
@@ -1741,7 +1743,8 @@ test('Today keeps completed rows in their original groups and positions with ope
 });
 test('finished Today styles strike the title and green chips meet contrast in both themes',()=>{
   const css=stepBlock(67);
-  assert.match(css,/\.myday-row\.done \.md-title\{text-decoration:line-through;/);
+  assert.match(source,/\.tc-line\{background:linear-gradient\(currentColor,currentColor\) 0 56%\/100% 1px no-repeat;/,'the line is drawn since step 122');
+  assert.doesNotMatch(css26,/\.myday-row\.done[^{}]*\{[^}]*text-decoration/,'and only once');
   for(const [selector,ink,bg] of [['.myday-chip.ok','#166534','#dcfce7'],['html.dark .myday-chip.ok','#86efac','#143523']]){
     assert.ok(css.includes(selector+'{background:'+bg));
     assert.ok(css.includes('color:'+ink));

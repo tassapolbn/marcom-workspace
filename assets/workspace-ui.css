@@ -1514,12 +1514,10 @@ html.dark .cal-day.today{color:#fff;}
 
 /* Step 67: a finished task keeps its Today row */
 .myday-row.done{color:var(--muted);}
-.myday-row.done .md-title{text-decoration:line-through;}
 .myday-row.done i{color:#166534;}
 .myday-chip.ok{background:#dcfce7;border-color:transparent;color:#166534;}
 .myday-chip.ok b{color:inherit;}
 html.dark .myday-row.done{color:var(--muted);}
-html.dark .myday-row.done .md-title{text-decoration:line-through;}
 html.dark .myday-row.done i{color:#86efac;}
 html.dark .myday-chip.ok{background:#143523;color:#86efac;}
 html.dark .myday-chip.ok b{color:inherit;}
@@ -2288,3 +2286,27 @@ b.m-roll{display:inline-block;}
 .m-roll>span{display:inline-block;animation:m-roll-in var(--m-large) var(--m-spring);}
 @keyframes m-roll-out{to{opacity:0;transform:translateY(calc(var(--m-up)*-100%));}}
 @keyframes m-roll-in{from{opacity:0;transform:translateY(calc(var(--m-up)*100%));}}
+
+/* Step 122: a finished job gets its moment. The circle fills, the tick is drawn, a few gold sparks
+   leave it once and a line passes through the title. Then the card waits for Undo, as before.
+   --m-since is how long ago it was ticked: a card drawn again goes on where the old one was. */
+/* The tick itself: large enough for its circle, and white on a green that is deep enough in the dark too. */
+.task-check .ti{font-size:17px;-webkit-text-stroke:.7px currentColor;}
+html.dark .task-check.checked,html.dark .task-check.checked:hover{background:#0b8360;border-color:#0b8360;}
+.m-done .task-check{--m-green:var(--green);--m-gold:#f0b323;--m-gold2:#d99a0f;position:relative;isolation:isolate;color:#fff;}
+html.dark .m-done .task-check{--m-green:#0b8360;--m-gold:#ffd166;--m-gold2:#f0b323;}
+.m-done .task-check::before,.m-done .task-check::after{content:"";position:absolute;border-radius:50%;}
+.m-done .task-check::before{z-index:-1;inset:-2px;background:var(--m-green);animation:m-done-fill var(--m-large) var(--m-spring) calc(0ms - var(--m-since)) both;}
+.m-done .task-check::after{z-index:-2;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;transform:scale(var(--m-sparks,1));
+  box-shadow:0 -27px 0 0 var(--m-gold),11px -16px 0 -1px var(--m-gold),25px -8px 0 0 var(--m-gold2),18px 6px 0 -1px var(--m-gold),17px 22px 0 0 var(--m-gold),-1px 21px 0 -1px var(--m-gold),-15px 22px 0 0 var(--m-gold2),-18px 7px 0 -1px var(--m-gold),-26px -9px 0 0 var(--m-gold),-11px -16px 0 -1px var(--m-gold);
+  animation:m-done-fly var(--m-fill) var(--m-enter) calc(var(--m-press) - var(--m-since)) both,m-done-fade var(--m-fill) var(--m-leave) calc(var(--m-press) - var(--m-since)) both;}
+.m-done .task-check .ti{animation:m-done-tick var(--m-move) linear calc(var(--m-press) - var(--m-since)) both;}
+.m-done .tc-line{animation:m-done-line var(--m-fill) var(--m-enter) max(0ms,calc(var(--m-small) - var(--m-since))) both;}
+/* Its row in Today is struck in the same way. That row is only there while the card waits. */
+@media(prefers-reduced-motion:no-preference){.myday-row.done .tc-line{animation:m-done-line var(--m-fill) var(--m-enter) var(--m-small) both;}}
+@media(max-width:640px){.task-check .ti{font-size:25px;-webkit-text-stroke-width:.9px;}.m-done .task-check{--m-sparks:1.37;}}
+@keyframes m-done-fill{from{transform:scale(0);}}
+@keyframes m-done-tick{from{clip-path:inset(0 88% 0 0);}to{clip-path:inset(0 12% 0 0);}}
+@keyframes m-done-line{from{background-size:0 1px;color:var(--text);}}
+@keyframes m-done-fade{from{opacity:0;}5%{opacity:1;}to{opacity:0;}}
+@keyframes m-done-fly{from{transform:scale(.3);}}

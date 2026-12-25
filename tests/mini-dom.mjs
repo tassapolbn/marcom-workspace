@@ -8,6 +8,7 @@ const empty = { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 };
 
 export function miniDom({ layout = () => null } = {}) {
   const later = [];
+  let focused = null;
   class Text {
     constructor(data) { this.data = data; this.parentNode = null; }
     get textContent() { return this.data; }
@@ -23,7 +24,8 @@ export function miniDom({ layout = () => null } = {}) {
   class Element {
     constructor(tag) {
       this.localName = tag; this.tagName = tag.toUpperCase(); this.map = new Map(); this.childNodes = []; this.parentNode = null;
-      this.animations = []; this.style = {}; this.offset = { x: 0, y: 0 }; this.ownerDocument = document;
+      this.animations = []; this.offset = { x: 0, y: 0 }; this.ownerDocument = document;
+      this.style = { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } };
       if (tag === 'template') this.content = new Element('fragment');
     }
     get children() { return this.childNodes.filter(node => node instanceof Element); }
@@ -89,8 +91,13 @@ export function miniDom({ layout = () => null } = {}) {
     isEqualNode(node) { return this.outerHTML === node.outerHTML; }
     matches(selector) {
       return selector.split(',').some(one => {
-        const steps = one.trim().split('>'), last = steps.pop();
-        if (steps.length && !(this.parentNode?.matches && this.parentNode.matches(steps.join('>')))) return false;
+        const steps = one.trim().split(/\s*(>)\s*|\s+/), last = steps.pop();
+        if (steps.length) { /* a > b: straight inside; a b: anywhere inside */
+          const straight = steps.pop() === '>', outer = steps.map(step => step ?? ' ').join('');
+          let up = this.parentNode;
+          while (!straight && up instanceof Element && !up.matches(outer)) up = up.parentNode;
+          if (!(up instanceof Element && up.matches(outer))) return false;
+        }
         const m = last.match(/^(\*|[a-z]*)((?:\.[\w-]+)*)((?:\[[\w-]+(?:="[^"]*")?\])*)$/);
         if (!m) throw Error('selector not known here: ' + selector);
         return (!m[1] || m[1] === '*' || m[1] === this.localName) && m[2].split('.').filter(Boolean).every(name => this.classList.contains(name))
@@ -106,6 +113,7 @@ export function miniDom({ layout = () => null } = {}) {
       const left = r.left + this.offset.x, top = r.top + this.offset.y;
       return { left, top, width: r.width, height: r.height, right: left + r.width, bottom: top + r.height };
     }
+    focus(options) { focused = this; this.lastFocus = options; }
     getClientRects() { const r = this.getBoundingClientRect(); return r.width || r.height ? [r] : []; }
     animate(frames, options) {
       const el = this, animation = { el, frames: JSON.parse(JSON.stringify(frames)), options: { ...options }, state: 'running',
@@ -116,10 +124,14 @@ export function miniDom({ layout = () => null } = {}) {
     }
   }
   const document = {
-    visibilityState: 'visible', activeElement: null,
+    visibilityState: 'visible',
+    /* As in a browser: what leaves the page takes the focus with it. */
+    get activeElement() { return focused && focused.isConnected === false ? document.body : focused; },
+    set activeElement(el) { focused = el; },
     createElement: tag => new Element(tag),
     getElementById: id => find(document.body, id),
     querySelector: selector => document.body.querySelector(selector),
+    querySelectorAll: selector => document.body.querySelectorAll(selector),
   };
   const find = (el, id) => el.id === id ? el : el.children.reduce((found, child) => found || find(child, id), null);
   document.body = new Element('body');

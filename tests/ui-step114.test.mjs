@@ -78,7 +78,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
     taskRef(){assert.fail('revealing must never mark a task seen');},
     window:{__cur:own?{workspace:'dew'}:{role:'admin'},matchMedia:()=>({matches:reduced})},
     SC:Object.fromEntries(statuses.map(s=>[s,{l:s,i:'ti-circle'}])),scColors:()=>[],
-    tcLingerFrom:t=>t.linger||'',tcLingerRec:()=>null,isSoon:()=>false,loadedOf:()=>true,
+    tcMomentGoOn(){},tcLingerFrom:t=>t.linger||'',tcLingerRec:()=>null,isSoon:()=>false,loadedOf:()=>true,
     filterOf:w=>filters[w],setFilterVar(w,f){filters[w]=f;filterCalls.push([w,f]);},
     renderMember(w){c.renderList(c.tasksOf(w),w,w+'-list',null,filters[w]);}});
   function node(tagName='DIV'){

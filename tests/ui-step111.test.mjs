@@ -17,7 +17,7 @@ function board(){
   const c=vm.createContext({
     localStorage:{getItem:()=>JSON.stringify(saved),setItem(){assert.fail('search must not save fold choices');}},
     SC:Object.fromEntries(statuses.map(s=>[s,{l:s,i:'ti-circle'}])),scColors:()=>[],
-    tcLingerFrom:t=>t.linger||'',tcLingerRec:t=>t.linger?{h:80}:null,
+    tcMomentGoOn(){},tcLingerFrom:t=>t.linger||'',tcLingerRec:t=>t.linger?{h:80}:null,
     isAutoArchived:t=>!!t.archived,isSoon:t=>!!t.soon,dueSortValue:()=>0,
     taskCardHTML:t=>'<div class="task-card tc-'+t.status+'" data-id="'+t.id+'"></div>'
   });

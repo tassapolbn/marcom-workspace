@@ -9,7 +9,7 @@ import { miniDom } from './mini-dom.mjs';
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const html = read('index.html'), css = read('assets/workspace-ui.css'), motion = read('assets/ui-motion.js');
 const between = (from, to) => { const a = html.indexOf(from), b = html.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return html.slice(a, b); };
-const block = css.slice(css.indexOf('/* Step 121:'));
+const block = css.slice(css.indexOf('/* Step 121:'), css.indexOf('/* Step 122:'));
 const statuses = ['pending', 'in-progress', 'waiting', 'on-hold', 'done', 'canceled'];
 const HEAD = 40, CARD = 100, COL = 200;
 
@@ -43,7 +43,7 @@ function page({ phone = false, top = 100, reduced = false, cover = '', tab = 'ta
     scrollBy({ top, behavior }) { scrolled.push([top, behavior]); at.top -= top; at.side -= top; },
     SC: Object.fromEntries(statuses.map(s => [s, { l: s, i: 'ti-circle' }])), scColors: () => ['#fff', '#000'],
     tcLingerFrom: t => t.linger || '', tcLingerRec: t => t.linger ? { h: 88 } : null, isAutoArchived: () => false, isSoon: () => false,
-    dueSortValue: t => t.due, loadedOf: () => true, skeletonHTML: () => '<p>Loading</p>', kbSearchSync() {}, kbSearchNote() {},
+    dueSortValue: t => t.due, loadedOf: () => true, skeletonHTML: () => '<p>Loading</p>', kbSearchSync() {}, kbSearchNote() {}, tcMomentGoOn() {},
     taskCardHTML: t => '<div class="task-card tc-' + t.status + '" draggable="true" data-id="' + t.id + '"><b>' + t.name.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b><select>'
       + statuses.map(s => '<option' + (s === t.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>' });
   c.window = c;

@@ -1,4 +1,4 @@
-/* Shared folding and gliding motion, rolling counts and keyboard-friendly dropdown behavior. */
+/* Shared folding and gliding motion, rolling counts, a finished job's moment and keyboard-friendly dropdown behavior. */
 (function(root){
   'use strict';
   var running = new WeakMap();
@@ -235,6 +235,21 @@
     if(/^\d+$/.test(was) && /^\d+$/.test(value) && !still(el))roll(el, was);
   }
 
+  /* Step 122: a finished job gets its moment. The motion is step 122 in workspace-ui.css; this only
+     starts it, once, and clears it away before the card leaves. since: how long ago it was ticked, so
+     that a card drawn again in the meantime goes on where the old one was. */
+  var moment = 1000;
+  function finish(el, since){
+    since = Math.round(since);
+    if(since >= moment || el.classList.contains('m-done') || still(el))return;
+    el.style.setProperty('--m-since', since+'ms');
+    el.classList.add('m-done');
+    root.setTimeout(function(){
+      el.classList.remove('m-done');
+      el.style.removeProperty('--m-since');
+    }, moment-since);
+  }
+
   function menu(trigger, panel, opts){
     opts = opts || {};
     var doc = panel.ownerDocument;
@@ -282,5 +297,5 @@
     }
     return {open:open, close:close, toggle:function(){if(isOpen())close();else open();}, isOpen:isOpen};
   }
-  root.MarcomMotion = {reduced:reduced, toggle:toggle, glide:glide, count:count, menu:menu};
+  root.MarcomMotion = {reduced:reduced, toggle:toggle, glide:glide, count:count, finish:finish, menu:menu};
 })(window);
