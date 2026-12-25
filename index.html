@@ -1795,7 +1795,8 @@ function sickOf(w){return w==='boss'?sickLeave:(DATA[w]?DATA[w].sick:[]);}
 function sickRefOf(w){return w==='boss'?sickRef:(DATA[w]?DATA[w].sickRef:null);}
 function lieuOf(w){return w==='boss'?lieuRecords:(DATA[w]?DATA[w].lieu:[]);}
 function lieuRefOf(w){return w==='boss'?lieuRef:(DATA[w]?DATA[w].lieuRef:null);}
-function memberName(w){const n=(memberNames[w]||'').trim();return n||MEMBERS[w].def||'';}
+/* Somebody who has left the team still stands on old cards (asked, approved, ticked): that name is made of the key. */
+function memberName(w){const n=(memberNames[w]||'').trim();return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
 function tabLabel(w){const n=memberName(w);if(n)return n;return w==='junior'?'Junior':(MEMBERS[w].def||w);}
 function renderMember(who){
   if(who==='boss')return renderBoss();

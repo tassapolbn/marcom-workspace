@@ -17,6 +17,8 @@ export const between = (from, to) => {
 };
 export const plain = value => JSON.parse(JSON.stringify(value));
 export const people = ['boss', 'dew', 'o', 'junior'], names = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
+/* Stricter than the app: here a person whom nobody knows is a mistake in the code. */
+export const nameOf = w => { assert.ok(names[w], 'memberName was asked for ' + w); return names[w]; };
 const code = [between('const MONTHS=', 'function getPayday('), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'), between('function safeUrl(', '\n}') + '\n}',
   between('function taskAssignees(t){', '/* Own tasks plus shared cards'), between('function taskRef(', '/* Identity for change'), between('function myBoardKey(', 'function refOf('),
   between('function dbErrIsPerm(', '// SALARY'), between('function editable(', '/* An empty list'), between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS='), between('function evLabelHTML(', '/* The board is rebuilt'),
@@ -66,7 +68,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     __cur: { role: role === 'admin' ? 'admin' : 'member', workspace: role === 'admin' ? '' : role, email: role + '@example.test' }, MEMBER_ORDER: people, eventTasks: [], eventTasksRef: ref('event_tasks'),
     /* What is written in a transaction goes out at its end. */
     db: { collection: ref, async runTransaction(fn) { const out = [], result = await fn({ get: doc => doc.get(), update: (doc, change) => { out.push(() => doc.update(change)); } }); for (const go of out) await go(); return result; } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
-    ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: w => names[w], evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
+    ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: nameOf, evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
     isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
     evRedrawCards(w) { h.draw(w); }, MarcomDialogs: { markDirty() { h.dirty++; }, clearDirty() { h.dirty = 0; }, enter(box, el) { el.focus(); }, requestClose(id, title, close) { if (h.dirty) h.asked.push(title); else close(); } }, ...Object.fromEntries(quiet.map(name => [name, () => {}])) });

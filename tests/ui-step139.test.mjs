@@ -11,9 +11,10 @@ import { miniDom } from './mini-dom.mjs';
 import { boardActions, renderTeamBoard, sendBoardAction } from './team-board-fixture.mjs';
 
 const link = 'https://drive.example/draft', { questionOf } = boardActions;
+const lines = n => Array.from({ length: n }, (_, i) => ({ did: i % 2 ? 'changes' : 'asked', by: i % 2 ? 'director' : 'dew', on: '2026-12-10', round: 1, of: 'director' }));
 /* A card on Dew's board that asks the Director, for the second time. */
 const asking = (more = {}, approval = {}) => ({ __id: 'a', topic: 'Open Day brochure', status: 'waiting', waitWho: 'director', waitFor: 'The Director', waitSince: '2026-12-10', dueDate: '2026-12-20', ...more,
-  approval: { state: 'asked', of: 'director', by: 'dew', on: '2026-12-10', round: 2, link, say: 'The cover only', last: {}, log: [{ did: 'asked' }, { did: 'changes' }, { did: 'asked' }], ...approval } });
+  approval: { state: 'asked', of: 'director', by: 'dew', on: '2026-12-10', round: 2, link, say: 'The cover only', last: {}, log: lines(3), ...approval } });
 const without = (thing, ...names) => { const rest = { ...thing }; names.forEach(name => delete rest[name]); return rest; };
 
 /* ---- The server ---- */
@@ -45,7 +46,7 @@ test('only the question that was on the screen can be answered', async () => {
   const cards = { 'never asked': { __id: 'a', topic: 'Poster', status: 'waiting', waitWho: 'director' }, 'asks Boss': asking({ waitWho: 'boss' }, { of: 'boss' }), 'taken back': asking({ status: 'in-progress' }, { state: '' }),
     'went on without an answer': asking({ status: 'in-progress' }), 'waits for somebody else now': asking({ waitWho: '' }), 'asks Boss, and stands at the Director': asking({}, { of: 'boss' }), 'answered': asking({ status: 'in-progress' }, { state: 'approved' }),
     'approved, and waits for the Director again for something else': asking({}, { state: 'approved' }), 'taken back, and still waits': asking({}, { state: '' }),
-    'a later round': asking({}, { round: 3 }), 'taken back and asked again': asking({}, { log: [{}, {}, {}, {}, {}] }) };
+    'a later round': asking({}, { round: 3 }), 'taken back and asked again': asking({}, { log: lines(5) }) };
   for (const [what, card] of Object.entries(cards)) for (const action of ['approve', 'changes']) {
     const reply = await send({ action, note: 'Larger' }, { card });
     assert.equal(reply.statusCode, 409, what); assert.match(reply.body.error, /does not ask for this approval any more\. Please refresh the board\./, what); assert.deepEqual(reply.written, {}, what);
@@ -129,7 +130,7 @@ test('an answer that is on its way takes the place of the buttons; it is no open
 });
 
 test('an answer that came too late is an open request like any other', async () => {
-  const again = asking({}, { log: [{}, {}, {}, {}, {}] }), late = answerOf(asking(), { sentence: 'Approved' }), body = await draw({ dew_tasks: [again] }, [late]);
+  const again = asking({}, { log: lines(5) }), late = answerOf(asking(), { sentence: 'Approved' }), body = await draw({ dew_tasks: [again] }, [late]);
   assert.match(rowsOf(body)[0], /data-answer="approve"/); assert.match(body, /1 request sent/); assert.match(body, /data-count="1">1<\/div><div class="l">Open requests/);
   assert.equal(dataOf(body)[0].requests.length, 1); assert.equal(dataOf(body)[0].approval.sent, null);
   assert.match(await draw({ dew_tasks: [again] }, [without(late, 'createdAtIso')]), /1 request sent/, 'without its day too');
@@ -261,7 +262,7 @@ test('an answer on its way to the card is not shown as a request; an ordinary re
 });
 
 test('an answer that came too late changes nothing and stays a request, so that its words are read', async () => {
-  const late = { 'taken back': [{ status: 'in-progress' }, { state: '' }], 'asked again': [{}, { log: [{}, {}, {}, {}, {}] }], 'a later round': [{}, { round: 3 }], 'finished': [{ status: 'done' }], 'asks Boss now': [{ waitWho: 'boss' }, { of: 'boss' }] };
+  const late = { 'taken back': [{ status: 'in-progress' }, { state: '' }], 'asked again': [{}, { log: lines(5) }], 'a later round': [{}, { round: 3 }], 'finished': [{ status: 'done' }], 'asks Boss now': [{ waitWho: 'boss' }, { of: 'boss' }] };
   for (const [what, [more, approval]] of Object.entries(late)) {
     const h = app('dew', { n1: noteFor(changes) }), { __id, ...card } = asking(more, approval); h.put('dew', 'a', card.status, card).draw(); await settle(h.hearNotes());
     assert.equal(h.writes.length, 0, what); assert.deepEqual(h.said(), [], what); assert.deepEqual(h.errors, [], what);

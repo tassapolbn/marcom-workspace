@@ -112,9 +112,9 @@
     });
   }
   function lateFor(card){
-    var a = card.approval || {}, of = theOne(a.of);
-    return isOpen(card) ? memberName(a.by) + ' has already asked for approval.' : a.state === 'approved' ? of + ' has approved it already.'
-      : a.state === 'changes' ? of + ' has asked for changes already.' : 'the card does not ask for approval any more.';
+    var a = card.approval || {};
+    return isOpen(card) ? memberName(a.by) + ' has already asked for approval.' : a.state === 'approved' ? theOne(a.of) + ' has approved it already.'
+      : a.state === 'changes' ? theOne(a.of) + ' has asked for changes already.' : 'the card does not ask for approval any more.';
   }
   /* Everything as it was, as long as nobody has gone on from there. */
   function undo(who, id, done){

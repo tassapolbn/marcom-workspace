@@ -4857,6 +4857,14 @@ moves by itself.
     computer and phone, with the answer coming in while it was open and while it
     was closed. A board on which nothing asks looks as before, but for one line
     at its foot.
+  - Checked again on the real database engine (the Firestore emulator, with the
+    rules of this repository), with all four people and the Director at work at
+    the same time: every saving of rounds 1 and 2 is allowed, and one of two
+    people always wins. One fault came to light there and is mended: an answer
+    given at the very moment the question was taken back rightly changed nothing,
+    but did not say so. The test pages are now stricter about names than the app,
+    so that this kind of fault is found by the tests (1,341 now). From here on
+    every step is tried on that engine as well.
 
 ## Plan 21: Event plan with real dates
 

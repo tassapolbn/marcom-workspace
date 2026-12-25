@@ -2,7 +2,8 @@
    small page (board-page.mjs). Today is Thursday 17 December 2026. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { boardPage, html, plain } from './board-page.mjs';
+import vm from 'node:vm';
+import { between, boardPage, html, plain } from './board-page.mjs';
 
 const today = '2026-12-17', link = 'https://drive.example/draft';
 /* A page of whoever has signed in, with their tab open. The Google Sheet and the request are listened to. */
@@ -103,7 +104,7 @@ test('the rounds are counted by their answers, and every move is kept', async ()
   await move(h, 'back', 'dew', 'a'); await move(h, 'ask', 'dew', 'a', 'director'); assert.equal(h.find('a').approval.round, 2, 'a question without an answer is no round');
   assert.deepEqual(log(h), ['asked dew 1', 'changes boss 1', 'asked dew 2', 'back dew 2', 'asked dew 2']);
   assert.equal(h.find('a').approval.log[1].note, 'Larger logo', 'the words of every round');
-  h.find('a').approval.log = Array.from({ length: 40 }, (_, i) => ({ did: 'asked', by: 'dew', on: today, round: i })); await move(h, 'back', 'dew', 'a');
+  h.find('a').approval.log = Array.from({ length: 40 }, (_, i) => ({ did: 'asked', by: 'dew', on: today, round: i, of: 'boss' })); await move(h, 'back', 'dew', 'a');
   assert.equal(h.find('a').approval.log.length, 40, 'but not without end'); assert.equal(h.find('a').approval.log.at(-1).did, 'back');
 });
 
@@ -281,6 +282,14 @@ test('a copy of a card that asks is the card before the question; made a shared 
   const o = await asking({}, 'o'); o.c.duplicateTask('o', 'a'); assert.equal(o.field('m-status').value, 'in-progress');
   const shared = edit(await asking()); shared.field('m-evt-on').checked = true; shared.c.evtPeopleGet = () => ['dew', 'o']; shared.c.saveTask(); const [list, , merged] = shared.writes[0];
   assert.equal(list, 'event_tasks'); assert.equal(merged.approval.state, 'asked'); assert.deepEqual([merged.status, merged.waitWho], ['waiting', 'boss']);
+});
+
+test('somebody who has left the team still stands on an old card, and the board is drawn', async () => {
+  const c = vm.createContext({}); vm.runInContext(between('const MEMBERS={', 'let teamRef=') + between('function memberName(', '\nfunction tabLabel('), c);
+  assert.deepEqual(['boss', 'dew', 'junior', 'best', '', undefined].map(c.memberName), ['Boss', 'Dew', 'Eye', 'Best', '', '']);
+  const h = as(await asking(), 'boss'); await move(h, 'approve', 'dew', 'a'); h.c.memberName = c.memberName;
+  const old = plain(h.find('a').approval); old.by = 'best'; old.log[0].by = 'best'; h.change('a', { approval: old }).draw();
+  assert.match(h.text(h.card('a')), /Approved by Boss, .*Best asked Boss, round 1.*Boss approved, round 1/); assert.deepEqual(h.errors, []);
 });
 
 test('the rules are loaded with the page, after the tool they build on', () => {
