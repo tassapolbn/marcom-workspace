@@ -25,7 +25,7 @@ export function miniDom({ layout = () => null } = {}) {
     constructor(tag) {
       this.localName = tag; this.tagName = tag.toUpperCase(); this.map = new Map(); this.childNodes = []; this.parentNode = null;
       this.animations = []; this.offset = { x: 0, y: 0 }; this.ownerDocument = document;
-      this.style = { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } };
+      this.style = { setProperty(name, value) { this[name] = value; }, getPropertyValue(name) { return this[name] ?? ''; }, removeProperty(name) { delete this[name]; } };
       if (tag === 'template') this.content = new Element('fragment');
     }
     get children() { return this.childNodes.filter(node => node instanceof Element); }
@@ -36,9 +36,11 @@ export function miniDom({ layout = () => null } = {}) {
     getAttribute(name) { return this.map.has(name) ? this.map.get(name) : null; }
     setAttribute(name, value) { this.map.set(name, String(value)); }
     removeAttribute(name) { this.map.delete(name); }
+    hasAttribute(name) { return this.map.has(name); }
     get className() { return this.getAttribute('class') || ''; }
     set className(value) { this.setAttribute('class', value); }
     get id() { return this.getAttribute('id') || ''; }
+    set id(value) { this.setAttribute('id', value); }
     get draggable() { return this.held ?? this.getAttribute('draggable') === 'true'; }
     set draggable(value) { this.held = value; }
     get defaultSelected() { return this.map.has('selected'); }
@@ -90,18 +92,27 @@ export function miniDom({ layout = () => null } = {}) {
     cloneNode() { const copy = new Element('template'); copy.innerHTML = this.outerHTML; return copy.content.firstElementChild; }
     isEqualNode(node) { return this.outerHTML === node.outerHTML; }
     matches(selector) {
-      return selector.split(',').some(one => {
+      /* What stands in brackets is put aside first, so that a comma or a space in it does not count. */
+      const aside = [], short = selector.replace(/\[(?:"(?:\\.|[^"\\])*"|[^\]"])*\]|:not\([^()]*\)/g, part => '\0' + (aside.push(part) - 1) + '\0');
+      return short.split(',').some(one => {
         const steps = one.trim().split(/\s*(>)\s*|\s+/), last = steps.pop();
+        const back = text => text.replace(/\0(\d+)\0/g, (_, i) => aside[i]);
         if (steps.length) { /* a > b: straight inside; a b: anywhere inside */
-          const straight = steps.pop() === '>', outer = steps.map(step => step ?? ' ').join('');
+          const straight = steps.pop() === '>', outer = back(steps.map(step => step ?? ' ').join(''));
           let up = this.parentNode;
           while (!straight && up instanceof Element && !up.matches(outer)) up = up.parentNode;
           if (!(up instanceof Element && up.matches(outer))) return false;
         }
-        const m = last.match(/^(\*|[a-z]*)((?:\.[\w-]+)*)((?:\[[\w-]+(?:="[^"]*")?\])*)$/);
+        const m = last.match(/^(\*|[a-z]*)((?:[.#][\w-]+)*)((?:\0\d+\0)*)$/);
         if (!m) throw Error('selector not known here: ' + selector);
-        return (!m[1] || m[1] === '*' || m[1] === this.localName) && m[2].split('.').filter(Boolean).every(name => this.classList.contains(name))
-          && [...m[3].matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, name, value]) => this.map.has(name) && (value === undefined || this.map.get(name) === value));
+        return (!m[1] || m[1] === '*' || m[1] === this.localName)
+          && (m[2].match(/[.#][\w-]+/g) || []).every(name => name[0] === '#' ? this.id === name.slice(1) : this.classList.contains(name.slice(1)))
+          && [...m[3].matchAll(/\0(\d+)\0/g)].every(([, i]) => {
+            if (aside[i][0] === ':') return !this.matches(aside[i].slice(5, -1));
+            const [, name, value] = aside[i].match(/^\[([\w-]+)(?:="((?:\\.|[^"\\])*)")?\]$/) || [];
+            if (!name) throw Error('selector not known here: ' + selector);
+            return this.map.has(name) && (value === undefined || this.map.get(name) === value.replace(/\\(.)/g, '$1'));
+          });
       });
     }
     closest(selector) { for (let el = this; el instanceof Element; el = el.parentNode) if (el.matches(selector)) return el; return null; }
@@ -114,6 +125,7 @@ export function miniDom({ layout = () => null } = {}) {
       return { left, top, width: r.width, height: r.height, right: left + r.width, bottom: top + r.height };
     }
     focus(options) { focused = this; this.lastFocus = options; }
+    blur() { if (focused === this) focused = document.body; }
     getClientRects() { const r = this.getBoundingClientRect(); return r.width || r.height ? [r] : []; }
     animate(frames, options) {
       const el = this, animation = { el, frames: JSON.parse(JSON.stringify(frames)), options: { ...options }, state: 'running',

@@ -46,7 +46,7 @@ test('step 76 mobile polish keeps labels and Widgets visible, with quiet list li
   assert.match(css,/\.sub-nav \.sub-tab\{[^{]*?height:40px;/);
   assert.match(css,/body::after\{content:'';position:fixed;z-index:389/);
   assert.match(css,/\.ov-ann-list\{display:flex;flex-direction:column;gap:6px/);
-  assert.match(slice('function openAdd(', 'function openEdit('),/getElementById\('m-topic'\)\.focus\(\{preventScroll:true\}\)/);
+  assert.match(slice('function openAdd(', 'function openEdit('),/const first=document\.getElementById\('m-topic'\);\s*first\.focus\(\{preventScroll:true\}\)/);
 });
 test('opening cover still reads the saved theme before any blocking stylesheet',()=>{
   const head=html.slice(0,html.indexOf('<body>'));

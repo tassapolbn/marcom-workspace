@@ -1,4 +1,4 @@
-/* Shared folding and gliding motion, rolling counts, a finished job's moment and keyboard-friendly dropdown behavior. */
+/* Shared folding and gliding motion, rolling counts, a finished job's moment, dialogs that open out of a card, and keyboard-friendly dropdown behavior. */
 (function(root){
   'use strict';
   var running = new WeakMap();
@@ -250,6 +250,52 @@
     }, moment-since);
   }
 
+  /* Step 123: a dialog comes out of what was pressed and goes back into it. It starts cut to the size
+     of that card, row or button and opens from there; back is the way home. The page below is not
+     touched: the dialog fades in over the card, and out over it again.
+     from: where it may come out of; the first of them that can be seen is taken. */
+  var out = {duration:320, easing:timing.easing}; /* --m-large, --m-enter */
+  var home = {duration:240, easing:timing.easing, fill:'forwards'}; /* --m-move, --m-enter */
+  var grown = new WeakMap();
+  function onScreen(el){
+    if(!el || !el.isConnected || still(el) || el.closest('.modal-overlay:not(.open),.cmdk-overlay:not(.open)'))return null;
+    var r = el.getBoundingClientRect();
+    return r.width && r.bottom > 0 && r.top < root.innerHeight && r.right > 0 && r.left < root.innerWidth ? r : null;
+  }
+  function grow(box, from, back){
+    var before = grown.get(box), looks = root.getComputedStyle(box), rest = {transform:'none', clipPath:'inset(-48px round 16px)'};
+    var now = before && before.playState === 'running' ? {transform:looks.transform, clipPath:looks.clipPath} : null, r = null;
+    if(before)before.cancel();
+    grown.delete(box);
+    from = from.find(function(el){return (r = onScreen(el));});
+    if(!r)return false;
+    /* Its own place, whatever movement it is in. */
+    var over = box.parentNode.getBoundingClientRect(), left = over.left+box.offsetLeft, top = over.top+box.offsetTop;
+    var w = box.offsetWidth, h = box.offsetHeight, origin = looks.transformOrigin.split(' ').map(parseFloat);
+    /* Never larger than itself: out of a long row it opens at its full width. */
+    var size = Math.min(1, Math.max(.2, r.width/w)), slack = r.width-w*size;
+    var x = r.left+(slack > 0 ? Math.min(slack, Math.max(0, left+w*(1-size)/2-r.left)) : slack/2);
+    var small = {
+      transform:shift(x-left-origin[0]*(1-size), r.top-top-origin[1]*(1-size), size),
+      clipPath:'inset(0 0 '+Math.max(0, h-r.height/size)+'px round '+Math.min(r.height/2, parseFloat(root.getComputedStyle(from).borderTopLeftRadius) || 0)/size+'px)'
+    };
+    grown.set(box, box.animate(back ? [now || rest, small] : [now || small, rest], back ? home : out));
+    return true;
+  }
+  /* On a phone it is a sheet that comes up from the bottom. It starts to move only now, when a field
+     may have the cursor already: an iPhone looks at that moment where the field is, and would push the
+     page after a field that is still below the screen. Leaving is in the style sheet (step 123); back
+     only turns a sheet round that is still on its way up. */
+  function rise(box, back){
+    var before = grown.get(box), on = before && before.playState === 'running';
+    if(on && (before.playbackRate < 0) !== !!back)before.reverse();
+    if(on || back)return;
+    if(before)before.cancel();
+    grown.delete(box);
+    if(still(box) || root.getComputedStyle(box).transform !== 'none')return; /* opened again while it was leaving: the style sheet brings it back */
+    grown.set(box, box.animate([{transform:'translateY(100%)'}, {transform:'none'}], {duration:out.duration, easing:out.easing, fill:'backwards'}));
+  }
+
   function menu(trigger, panel, opts){
     opts = opts || {};
     var doc = panel.ownerDocument;
@@ -297,5 +343,5 @@
     }
     return {open:open, close:close, toggle:function(){if(isOpen())close();else open();}, isOpen:isOpen};
   }
-  root.MarcomMotion = {reduced:reduced, toggle:toggle, glide:glide, count:count, finish:finish, menu:menu};
+  root.MarcomMotion = {reduced:reduced, toggle:toggle, glide:glide, count:count, finish:finish, grow:grow, rise:rise, menu:menu};
 })(window);

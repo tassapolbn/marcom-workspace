@@ -438,7 +438,7 @@ body.uxp-sb-entering .tab-panel .two-col>.side-col>*:not(.uxp-sb-head):not(.uxp-
   html.dark .tab-panel .two-col>.side-col{background:#0d1422;}
   body.uxp-drawer-open .tab-panel.active .two-col>.side-col{transform:none;visibility:visible;transition:transform var(--m-move) var(--m-enter),visibility 0s;}
   body.uxp-drawer-open .uxp-drawer-backdrop{opacity:1;visibility:visible;transition:opacity var(--m-small) var(--m-enter);}
-  html.uxp-drawer-lock,html.uxp-drawer-lock body{overflow:hidden;}
+  html.uxp-drawer-lock{overflow:hidden;} /* not the body too: see step 123 */
   .uxp-drawer-head{
     display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;margin:0 -14px 12px;padding:14px;
     background:inherit;border-bottom:1px solid var(--border);
@@ -1340,7 +1340,7 @@ html.dark .ev-ink-d{color:var(--evc-ink-d)!important;}
 @media(prefers-reduced-motion:reduce){.task-card.tc-found{animation:none;outline-color:var(--focus-ink);}}
 /* On iPhone and iPad the page behind an open sheet stays still. */
 .modal-overlay,.modal-overlay .modal{overscroll-behavior:contain;}
-@media(max-width:980px){html:has(.modal-overlay.open),html:has(.modal-overlay.open) body{overflow:hidden;}}
+@media(max-width:980px){html:has(.modal-overlay.open){overflow:hidden;}} /* not the body too: that would take the page's heading out of its place */
 /* "For" sits at the top of Add Task, for an admin adding a task. */
 .m-for[hidden]{display:none;}
 
@@ -2310,3 +2310,64 @@ html.dark .m-done .task-check{--m-green:#0b8360;--m-gold:#ffd166;--m-gold2:#f0b3
 @keyframes m-done-line{from{background-size:0 1px;color:var(--text);}}
 @keyframes m-done-fade{from{opacity:0;}5%{opacity:1;}to{opacity:0;}}
 @keyframes m-done-fly{from{transform:scale(.3);}}
+
+/* Step 123: a card opens out of itself. The growing is in assets/ui-motion.js (grow), the rest in
+   assets/ui-dialogs.js. The page dims and the dialog moves, each on its own: so the dialog is solid
+   while it moves, and its words do not mix with the words of the page. The question on top of a
+   dialog (#uxp-modal) stays as it was. */
+.modal-overlay:not(#uxp-modal){--m-scrim:rgba(0,23,40,.5);--m-blur:blur(6px) saturate(1.1);background:var(--m-scrim);-webkit-backdrop-filter:var(--m-blur);backdrop-filter:var(--m-blur);}
+html.dark .modal-overlay:not(#uxp-modal){--m-scrim:rgba(2,5,10,.72);--m-blur:blur(10px);}
+/* In the dark theme too: before, it was a pane of glass that showed what lies behind it. */
+html.dark .modal-overlay>.modal{background:#0f141c;-webkit-backdrop-filter:none;backdrop-filter:none;}
+html.dark .modal-overlay>.modal>.modal-header{-webkit-backdrop-filter:none;backdrop-filter:none;}
+/* The dialog itself holds the keyboard's place when it opens; that needs no ring. */
+.modal-overlay>.modal:focus,.modal-overlay>.modal:focus-visible{outline:none;box-shadow:var(--hs-shadow-float);}
+@supports(transition-behavior:allow-discrete){
+  .modal-overlay:not(#uxp-modal){
+    opacity:1;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;
+    transition:background-color var(--m-small) var(--m-leave),backdrop-filter var(--m-small) var(--m-leave),display var(--m-small) allow-discrete;
+  }
+  .modal-overlay:not(#uxp-modal).open{background:var(--m-scrim);-webkit-backdrop-filter:var(--m-blur);backdrop-filter:var(--m-blur);transition-duration:var(--m-large);transition-timing-function:var(--m-enter);}
+  .modal-overlay:not(#uxp-modal)>.modal{opacity:0;transition:transform var(--m-small) var(--m-leave),opacity var(--m-small) var(--m-leave);}
+  .modal-overlay:not(#uxp-modal).open>.modal{opacity:1;transition:transform var(--m-large) var(--m-enter),opacity var(--m-press) var(--m-enter);}
+  /* What came out of a card goes back into it, and takes a little longer for that. */
+  .modal-overlay.m-home:not(#uxp-modal):not(.open),.modal-overlay.m-home:not(#uxp-modal):not(.open)>.modal{transition-duration:var(--m-move);}
+  @starting-style{
+    .modal-overlay:not(#uxp-modal).open{opacity:1;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;}
+    .modal-overlay:not(#uxp-modal).open>.modal{opacity:0;}
+  }
+}
+/* On a phone a dialog is a sheet from the bottom. --m-keys is the height the keyboard covers and
+   --m-top how far the page was pushed up for it. */
+@media(max-width:600px){
+  .modal-overlay:not(#uxp-modal){--m-blur:none!important;align-items:flex-end;padding:calc(env(safe-area-inset-top,0px) + var(--m-top,0px) + 20px) 0 var(--m-keys,0px);}
+  .modal-overlay:not(#uxp-modal)>.modal{
+    width:100%;max-width:none;max-height:100%;border-width:1px 0 0;border-radius:24px 24px 0 0;
+  }
+  /* The handle, and room for the line at the bottom of an iPhone. */
+  .modal-overlay:not(#uxp-modal)>.modal>.modal-header{touch-action:none;}
+  .modal-overlay:not(#uxp-modal)>.modal>.modal-header::before{content:"";position:absolute;left:50%;top:7px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#c3ccd8;}
+  html.dark .modal-overlay:not(#uxp-modal)>.modal>.modal-header::before{background:#4a5568;}
+  .modal-overlay:not(#uxp-modal)>.modal>:last-child{border-bottom:max(0px,calc(env(safe-area-inset-bottom,0px) - var(--m-keys,0px))) solid transparent;}
+  /* Behind the keyboard the sheet goes on, so the page does not show there while the keyboard comes and goes. */
+  .modal-overlay:not(#uxp-modal).open::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--m-keys,0px);background:#fff;}
+  html.dark .modal-overlay:not(#uxp-modal).open::after{background:#101621;}
+  #uxp-modal{padding-bottom:calc(12px + var(--m-keys,0px));}
+  /* Then there is little room: the buttons of a task stand in one row, the outer two as their icons,
+     and the field in use keeps its label in view. */
+  .modal-overlay>.modal :is(input,select,textarea){scroll-margin-top:26px;}
+  #modal.m-keys>.modal{scroll-padding-bottom:70px;}
+  #modal.m-keys .modal-footer{display:flex;padding:8px 16px;}
+  #modal.m-keys :is(.modal-delete,#modal-save-cal){flex:0 0 44px!important;padding:0;gap:0;font-size:0;}
+  #modal.m-keys :is(.modal-delete,#modal-save-cal) i{font-size:18px;}
+  @supports(transition-behavior:allow-discrete){
+    .modal-overlay:not(#uxp-modal){transition-duration:var(--m-move);transition-timing-function:var(--m-enter);}
+    .modal-overlay:not(#uxp-modal).open{transition-duration:var(--m-large);}
+    /* Coming up is in ui-motion.js (rise). */
+    .modal-overlay:not(#uxp-modal)>.modal{opacity:1;transform:translateY(100%);transition:transform var(--m-move) var(--m-enter);}
+    .modal-overlay:not(#uxp-modal).open>.modal{transform:none;transition:transform var(--m-large) var(--m-enter);}
+    @starting-style{.modal-overlay:not(#uxp-modal).open>.modal{opacity:1;transform:none;}}
+    /* Under the finger it follows at once. */
+    .modal-overlay:not(#uxp-modal).m-pull>.modal{transition:none;}
+  }
+}

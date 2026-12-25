@@ -1234,7 +1234,7 @@ test('a toast can offer one action ("Show") that runs once and closes it',()=>{
     setAttribute(k,v){this.attrs[k]=v;}});
   const body=mk('body'),timers=[];
   const c=vm.createContext({document:{body,createElement:mk,getElementById:id=>body.children.find(x=>x.id===id)||null},
-    setTimeout:f=>timers.push(f),console});
+    setTimeout:f=>timers.push(f),console,window:{}});
   vm.runInContext(slice('function uiToast(msg,opts){','function deleteWithUndo('),c);
   let shown=0;
   c.uiToast('Added for Dew · due 2 Nov',{actionLabel:'Show',action:()=>shown++});
@@ -1300,7 +1300,8 @@ test('the shown card is marked for a moment; on iPhone and iPad the page holds s
   assert.match(step60,/\.task-card\.tc-found\{outline:3px solid transparent;outline-offset:2px;animation:tc-found 2\.4s ease-in forwards;\}/);
   assert.match(step60,/@media\(prefers-reduced-motion:reduce\)\{\.task-card\.tc-found\{animation:none;outline-color:var\(--focus-ink\);\}\}/);
   assert.match(step60,/\.modal-overlay,\.modal-overlay \.modal\{overscroll-behavior:contain;\}/);
-  assert.match(media(step60,'max-width:980px'),/html:has\(\.modal-overlay\.open\),html:has\(\.modal-overlay\.open\) body\{overflow:hidden;\}/);
+  /* Only the page, not its body as well: that took the heading out of its place (step 123). */
+  assert.match(media(step60,'max-width:980px'),/html:has\(\.modal-overlay\.open\)\{overflow:hidden;\}/);
   assert.match(step60,/\.m-for\[hidden\]\{display:none;\}/);
 });
 

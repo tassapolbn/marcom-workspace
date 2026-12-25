@@ -2298,7 +2298,8 @@ function showTask(who,id,opts){
       if(opts.open)openEdit(who,id);
       return;
     }
-    try{card.scrollIntoView({behavior:motionBehavior(),block:'center'});}catch(e){card.scrollIntoView();}
+    /* at once when it opens: the dialog grows out of the card, so the card must be in its place */
+    try{card.scrollIntoView({behavior:opts.open?'instant':motionBehavior(),block:'center'});}catch(e){card.scrollIntoView();}
     card.classList.remove('tc-found');void card.offsetWidth;card.classList.add('tc-found');
     setTimeout(function(){card.classList.remove('tc-found');},2400);
     if(opts.open)openEdit(who,id);
@@ -2690,6 +2691,7 @@ function uiToast(msg,opts){
     t.appendChild(b);
   }
   host.appendChild(t);
+  if(window.MarcomDialogs&&MarcomDialogs.placeToasts)MarcomDialogs.placeToasts();
   setTimeout(function(){ t.classList.add('out'); setTimeout(kill,320); }, opts.duration||5000);
 }
 function deleteWithUndo(colRef,id,item,label,afterUndo){
@@ -2820,7 +2822,9 @@ function openAdd(who){
   autoGrowDesc();
   tfSync();
   if(window.MarcomDraft)MarcomDraft.offer(who);
-  document.getElementById('m-topic').focus({preventScroll:true});
+  const first=document.getElementById('m-topic');
+  first.focus({preventScroll:true});
+  if(document.activeElement!==first&&window.MarcomDialogs)MarcomDialogs.enter(document.getElementById('modal'),first); /* refused: see there */
 }
 function openEdit(who,id){
   taskMarkSeen(who,id);
@@ -13456,7 +13460,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         +'<div class="modal-header"><div class="modal-title" id="evt-mig-t"><i class="ti ti-database-import"></i> Move event tasks to the shared board</div>'
         +'<button class="modal-close" aria-label="Close" onclick="evtMigClose()"><i class="ti ti-x"></i></button></div>'
         +'<div class="modal-body" id="evt-mig-body"></div>'
-        +'<div class="uxp-modal-foot" id="evt-mig-foot"></div></div>';
+        +'<div class="modal-footer" id="evt-mig-foot"></div></div>';
       document.body.appendChild(m);
     }
     document.getElementById('evt-mig-body').innerHTML=html;

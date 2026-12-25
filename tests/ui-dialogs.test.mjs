@@ -13,17 +13,21 @@ function element(classes = []) {
       contains: name => names.has(name),
       add: name => names.add(name),
       remove: name => names.delete(name),
+      toggle: (name, on) => on ? names.add(name) : names.delete(name),
     },
-    addEventListener: (type, callback, capture) => { listeners[type] = { callback, capture }; },
-    removeEventListener: type => { delete listeners[type]; },
+    /* As in a browser: any number of listeners for an event, and one of them can stop the others. */
+    addEventListener: (type, callback, capture) => { (listeners[type] ||= []).push({ callback, capture }); },
+    removeEventListener: (type, callback) => { listeners[type] = (listeners[type] || []).filter(one => one.callback !== callback); },
     dispatch(type, extra = {}) {
-      const event = { target: this, ...extra, prevented: false, stopped: false,
+      const event = { type, target: this, ...extra, prevented: false, stopped: false,
         preventDefault() { this.prevented = true; },
         stopImmediatePropagation() { this.stopped = true; } };
-      listeners[type]?.callback(event);
+      for (const one of [...listeners[type] || []]) if (!event.stopped) one.callback(event);
       return event;
     },
     listeners,
+    /* What step 123 asks of a dialog (its own tests are in ui-step123.test.mjs). */
+    style: { setProperty() {}, getPropertyValue: () => '' }, hasAttribute: () => true, contains: () => false, focus() {}, getAttribute: () => null,
   };
 }
 
@@ -39,6 +43,8 @@ function setup({ observer = true } = {}) {
   let answer;
   document.documentElement = element();
   document.getElementById = id => overlays[id] || null;
+  document.querySelectorAll = () => [];
+  window.requestAnimationFrame = () => 0;
   window.setTimeout = (callback, delay) => { assert.equal(delay, 450); timers.set(++nextTimer, callback); return nextTimer; };
   window.clearTimeout = id => timers.delete(id);
   Object.assign(window, {
@@ -78,8 +84,8 @@ test('untouched backdrop clicks pass through capture listeners', () => {
   const click = h.click(h.overlay());
   assert.equal(click.prevented, false);
   assert.equal(click.stopped, false);
-  for (const type of ['mousedown', 'click']) assert.equal(h.window.listeners[type].capture, true);
-  for (const type of ['input', 'change']) assert.equal(h.document.listeners[type].capture, true);
+  for (const type of ['mousedown', 'click']) assert.equal(h.window.listeners[type][0].capture, true);
+  for (const type of ['input', 'change']) assert.equal(h.document.listeners[type][0].capture, true);
 });
 
 test('dirty backdrop clicks stop, shake, and toast only once per opening', () => {

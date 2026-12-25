@@ -4175,7 +4175,7 @@ no sideways scroll from 320px up; all earlier tests stay green.
     situations on both sizes leave nothing behind; no contrast faults; 30
     screens at rest look the same as before. Not tested: Safari on the iPhone.
 
-- [ ] **123. A card opens out of itself**
+- [x] **123. A card opens out of itself**
   - Files: `index.html` (`openEdit`, `openAdd`, `closeModal`, lines 2696 to
     2853), `assets/ui-dialogs.js`, `assets/workspace-ui.css`, new
     `tests/ui-step123.test.mjs`.
@@ -4188,6 +4188,37 @@ no sideways scroll from 320px up; all earlier tests stay green.
     nowhere. Mend it here.
   - Test: open from a board, Today, the Overview and search; the keyboard open
     on iPhone size; Escape, focus and drafts.
+  - Done (25 Dec, by Claude): on the computer and the tablet a dialog grows out
+    of what was pressed (a card, a row of Today, Add Task, a note) and goes back
+    into it, also when the card was drawn again in the meantime; a card found
+    with the search opens out of the card on the board. On the phone it is a
+    sheet from the bottom with a small handle, its buttons always in view. It is
+    closed by pulling it down, far enough or fast enough; pushing it up again
+    keeps it open. This is so for every dialog of the app, not only for a card;
+    the small question on top ("Discard?") stays as it was.
+    A pull never loses typing: a new task keeps its draft and says so, anything
+    else that was changed asks first.
+    The cursor: when a dialog was opened again just after it had closed, the
+    browser refused the cursor 10 times in 160 tries at the worst moments. Now it
+    is offered again until it is taken: none lost in 160.
+    With the phone's keyboard open the sheet ends above it. The task's buttons
+    then stand in one row (Delete and Save + Calendar as icons), which leaves 143
+    to 213 pixels for the fields instead of 81 to 151.
+    The keyboard's Tab key now stays inside the open dialog, and after closing
+    the focus is back on what opened it.
+    Four things that were not right before: a message lay on the sheet's Save
+    button; dark dialogs were see-through; on a tablet the page's heading jumped
+    away when the widgets opened; and the dialog for the one-time move of event
+    tasks cut off its button on the phone.
+    Speed, on a processor slowed four times: on the phone the first picture comes
+    as soon as before (card 0.07 seconds, new task 0.06) and none comes late. On
+    the computer it comes 0.01 to 0.02 seconds later than before.
+    Not part of it: the detail window of the Team Board page, which has its own.
+    Also touched: `assets/ui-motion.js`, `tests/mini-dom.mjs` and three older
+    tests. 987 tests pass; 107 mistakes made on purpose are all caught; 27
+    situations of pulling are right in a real browser; no contrast faults; 30
+    screens at rest look the same, but for the dark dialogs. Not tested: Safari
+    on the iPhone.
 
 - [ ] **124. Lift and carry; swipe on iPhone**
   - Files: `index.html` (the drag functions, lines 3140 to 3160),
