@@ -4439,7 +4439,9 @@ no sideways scroll from 320px up; all earlier tests stay green.
     again in 0.10 (0.23); the app opens in 2.5 seconds (2.6); a card's dialog as
     fast as before. The Overview is 1.48 screens long on a computer (2.23 before),
     1.88 on a tablet (2.60) and 3.32 on a phone (4.07).
-  - Not tested: Safari on a real iPhone or Mac. Going live waits for Boss.
+  - Not tested: Safari on a real iPhone or Mac.
+  - **Live since 25 Dec 2026** (pull request 18), as Boss asked. Every file of
+    the live site was compared with the tested version: all the same.
 
 ## Tools that would help the team
 
@@ -4541,12 +4543,34 @@ lost:
   https://firebase.google.com/pricing
   https://docs.netlify.com/build/functions/scheduled-functions/
 
-# Plans 17 to 26 (25 Dec 2026): the ten tools, waiting for Boss's approval
+# Plans 17 to 26 (25 Dec 2026): the ten tools, nine of them approved by Boss
 
 Boss asked for these ten tools on 24 December and wanted the redesign first. The
-redesign (plan 16) is built and waits for Boss's word to go live. What follows
-are plans only: **no code is written before Boss approves**. A private page lets
-Boss try every tool with sample tasks and answer the questions at the end.
+redesign (plan 16) is live. A private page let Boss try every tool with sample
+tasks and answer the questions at the end.
+
+## Boss's answers (25 Dec 2026)
+
+- **Built:** plans 18 to 26. **Not now:** plan 17, the One-line task; "+" and the
+  N key open the full form, as today. (The Workload planner was "not now" at
+  first; as it shares the new tab with the posts and the equipment, Boss added
+  it: "if the planner will be in the same page then add it in just skip the one
+  line".)
+- **Going live:** the tools are built now and go live later, when Boss says so.
+- **Closed days** (18, 21, 23, 26): the list below is right.
+- **Who approves** (20): Boss in the app, the Director on the Team Board.
+- **A date on a weekend or closed day** (21): moves to the working day before.
+- **Weekly report** (22): only Boss can make it.
+- **Where the planner lives** (23, 24, 25): one new tab, "Planner", with
+  Workload, Posts and Equipment; on iPhone a sixth place in the dock.
+- **Channels** (24): Facebook, Instagram, Website and Newsletter.
+- **The list of equipment** (25): everyone in the team can change it.
+- **Alerts** (26): at any hour. The morning summary stays.
+
+What this changes in the steps below: 130 and 131 are set aside, and the one
+function that adds a card (`addCard`) is built in step 141, where it is needed
+first. LINE is no channel. Every member may change the list of equipment (153).
+There are no quiet hours (160). That leaves 31 steps, 132 to 162.
 
 ## How the ten fit together
 
@@ -4564,17 +4588,16 @@ Boss try every tool with sample tasks and answer the questions at the end.
 
 | Round | Plans | Steps |
 | --- | --- | --- |
-| 1. On the card | 17 One-line task, 18 Waiting for whom, 19 Checklist | 130 to 136 |
+| 1. On the card | 18 Waiting for whom, 19 Checklist | 132 to 136 |
 | 2. Less chasing | 20 Approval, 21 Event plan with real dates | 137 to 143 |
 | 3. Seeing the week | 22 Weekly report, 23 Workload planner | 144 to 148 |
 | 4. Planning ahead | 24 Content calendar, 25 Equipment booking | 149 to 156 |
 | 5. In the pocket | 26 Phone app with notifications | 157 to 162 |
 
 - **Time.** The steps of plan 16 took a little over an hour each on average (12
-  steps, by their commit times). These are 33 steps, so about 33 hours of
-  Claude's work: about 7, 7, 5, 8 and 6 for the rounds, without pauses.
-- **Before round 1:** the redesign goes live first, so that every round can be
-  its own pull request.
+  steps, by their commit times). These are 31 steps, so about 31 hours of
+  Claude's work: about 5, 7, 5, 8 and 6 for the rounds, without pauses.
+- **Every round is its own pull request.**
 - **Who builds:** Claude, while Codex's usage is out; after that Codex again, as
   `CLAUDE.md` says.
 
@@ -4588,7 +4611,7 @@ Boss try every tool with sample tasks and answer the questions at the end.
 - The columns of the Google Sheet stay as they are.
 - One commit for each step, with all tests passing.
 
-## Plan 17: One-line task
+## Plan 17: One-line task (not now, Boss 25 Dec 2026)
 
 **What it is for:** a card in one sentence, for example "Posters for Sports Day,
 Dew, Friday, high" or "ถ่ายรูปไหว้ครู O พรุ่งนี้ ด่วน".
@@ -4744,7 +4767,9 @@ moves by itself.
   - Change: on an event, "Make the plan" shows every card with its real date and
     person, each to be changed or left out. One press makes them all in one go,
     linked to the event, with one Undo for the whole plan and one message to the
-    Google Sheet. A second press makes no doubles. A date on a weekend or closed
+    Google Sheet. The part of the form that adds a new card (whom it is for, the
+    New label, the stamps, the Google Sheet, the message with Show) becomes one
+    function, `addCard`, for the form, the plan and later the posts. A second press makes no doubles. A date on a weekend or closed
     day moves to the working day before; for a task that comes after the event,
     to the working day after. A date that has passed already is marked and set
     to the next working day.
@@ -4822,7 +4847,7 @@ right.
 
 **What it is for:** every post and newsletter in one month view, from idea to
 posted. The app plans posts and keeps the words ready; the posting itself stays
-in Meta Business Suite and LINE.
+in Meta Business Suite and the tools of the website and the newsletter.
 
 **Smaller than first thought:** a post is a card with a few fields more, so it
 needs no new storage and no change of the rules, and approval, checklist,
@@ -4832,8 +4857,8 @@ waiting, workload, report and alerts work for posts from the first day.
   - Files: `index.html` (the form, `tasksOf`, `unownedWork`), new
     `assets/posts.js`, `netlify/functions/team-board.js`,
     `assets/workspace-ui.css`, new `tests/ui-step149.test.mjs`.
-  - Change: a card can be a post: channels, day and time, words in English and
-    Thai, artwork, and its stage: Idea, Draft, Ready, Scheduled, Posted. Stage
+  - Change: a card can be a post: channels (Facebook, Instagram, Website,
+    Newsletter), day and time, words in English and Thai, artwork, and its stage: Idea, Draft, Ready, Scheduled, Posted. Stage
     and status move together; Posted is done. An idea lives in the calendar
     only: it is not on a board, not on the Overview or the Team Board, and not
     in the Google Sheet. From Draft on it is a card like any other.
@@ -4871,11 +4896,12 @@ when, and a warning when two bookings clash.
   - Files: `firestore.rules`, `tests/rules.test.mjs`, new `assets/equipment.js`,
     `index.html`, `assets/workspace-ui.css`, new `tests/ui-step153.test.mjs`.
   - Change: Planner, "Equipment": the items (name, kind, where it is kept, out
-    of use), kept by Boss and O; under each its bookings for the week. Everyone
-    in the team can book, and change or cancel their own bookings; Boss all.
-    Two new collections, `equipment` and `equipment_bookings`: the only change
-    of the rules among the ten. Boss publishes it with a short guide; until then
-    the page says so and the rest of the app is not touched.
+    of use), which every member can add and change; under each its bookings for
+    the week. Everyone in the team can book, and change or cancel their own
+    bookings; Boss all. Two new collections, `equipment` and
+    `equipment_bookings`: the only change of the rules among the ten. Boss
+    publishes it with a short guide; until then the page says so and the rest of
+    the app is not touched.
   - Test: the rules in the emulator, allowed and refused, for each role.
 - [ ] **154. Clashes, and booking from a card**
   - Files: `assets/equipment.js`, `index.html` (O's photo card), new
@@ -4953,14 +4979,14 @@ What was checked for this plan:
     that no longer answer. A press on an alert opens its card.
   - Test: not signed in; a card for someone else; two phones; a phone that is
     gone; never to the person who did it.
-- [ ] **160. Everything worth an alert, and quiet hours**
+- [ ] **160. Everything worth an alert**
   - Files: `netlify/functions/alert.js`, `board-action.js`, `submit-request.js`,
     `index.html`, new `tests/ui-step160.test.mjs`.
   - Change: approval asked, approved, changes wanted, a Director request, a new
     request from the school, "waiting for you". Each person can switch each kind
-    on or off. Outside the hours nothing rings; it waits for the morning.
-    Several at once become one. The app's icon shows how many things wait.
-  - Test: each kind; the edge of the hours; weekends and closed days; ten cards
+    on or off. Alerts come at any hour, as Boss chose. Several at once become
+    one. The app's icon shows how many things wait.
+  - Test: each kind; switched off by one person and on for another; ten cards
     from an event plan give one alert.
 - [ ] **161. The morning summary**
   - Files: new `netlify/functions/morning.js`, `netlify.toml`, new
@@ -4971,10 +4997,10 @@ What was checked for this plan:
 - [ ] **162. Check of round 5 and of all ten together:** as step 136, with a real
   iPhone.
 
-## Decisions needed from Boss (plans 17 to 26)
+## The decisions Boss was asked for (plans 17 to 26)
 
-The recommended answer comes first. Boss can answer on the private page, or with
-"approve all as recommended".
+The recommended answer came first. What Boss chose stands at the top, under
+"Boss's answers".
 
 1. **Which tools:** approve all ten, or name the ones to build now.
 2. **"+" and the N key (17):** open the one line, with "Full form" one press
