@@ -156,7 +156,7 @@
     evRedrawCards(q.who);
   }
   function answer(name){
-    var q = asked, card = q && cardOn(q.who, q.id), ref = card && taskRef(card, q.who);
+    var q = asked, card = q && cardOn(q.who, q.id, true), ref = card && taskRef(card, q.who); /* also when somebody else has been given it since */
     name = tidy(name);
     if(!ref || !name)return;
     if(byKeys())back = {id:q.id, at:Date.now()};
@@ -354,7 +354,7 @@
   /* ---- In the form, while the status there says Waiting ---- */
   function edited(){
     var s = modalState;
-    return s.editId && cardOn(s.who, s.editId) || {};
+    return s.editId && cardOn(s.who, s.editId, true) || {};
   }
   function fillForm(card, copy){
     var waits = card && card.status === 'waiting', name = waits ? nameOn(card) : '';

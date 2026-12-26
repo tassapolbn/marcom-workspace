@@ -57,7 +57,27 @@ test('a date that was emptied by hand gets the new one in the same message, unle
 
 test('a row that was deleted by hand does not come back, and no word is said', async t => {
   const { f, h, move, row } = await sheet(t, [['a', 'boss', { dueDate: '2027-02-01', assignees: ['boss'] }], ['b', 'dew', { dueDate: '2027-02-01', assignees: ['dew'] }]], () => later), used = f.sheets.Boss.getLastRow();
-  f.sheets.Boss.rows.splice(row(0, 'boss') - 1, 1); await move(); assert.equal(f.sheets.Boss.getLastRow(), used - 1); assert.equal(f.cell('Dew', row(1, 'dew'), 4).v.getTime(), day('2027-02-08').getTime()); assert.deepEqual([h.toasts, h.errors], [[], []]);
+  f.sheets.Boss.rows.splice(row(0, 'boss') - 1, 1); await move(); assert.equal(f.sheets.Boss.getLastRow(), used - 1); assert.equal(f.cell('Dew', row(1, 'dew'), 4).v.getTime(), day('2027-02-08').getTime()); assert.deepEqual([h.toasts, h.errors, steps(h)], [[], [], [['sync', true, 2], ['sync', false, 1]]]);
+});
+
+test('the row of a deleted one is not taken for that of another card, though both have the same title', async t => {
+  for (const old of [false, true]) {
+    const { f, h, moved, move, row } = await sheet(t, [['a', 'boss', { topic: 'Poster', dueDate: '2027-02-01', assignees: ['boss'] }], ['b', 'boss', { topic: 'Poster', dueDate: '2027-02-01', assignees: ['boss'] }]], () => later), at = row(0, 'boss'), other = f.cell('Boss', row(1, 'boss'), 4);
+    if (old) h.answer = body => body.action === 'sync' ? { ok: false, error: 'unknown action' } : f.post(body);
+    f.sheets.Boss.rows.splice(at - 1, 1); await move([moved[0]]);
+    assert.deepEqual([other.v, h.toasts, h.errors, h.asked], [day('2027-02-01'), [], [], []], old ? 'with an older script as well' : 'nothing of it was written');
+  }
+});
+
+test('somebody who does not have the card any more keeps what stands in the old row, also when another one is asked about', async t => {
+  const { f, h, moved, move, row } = await sheet(t, [['a', 'boss', { dueDate: '2027-02-01', assignees: ['boss', 'dew'] }]], () => later), status = f.cell('Dew', row(0, 'dew'), 3);
+  moved[0].before.assignees = moved[0].after.assignees = ['boss']; status.v = 'Completed'; f.cell('Boss', row(0, 'boss'), 4).v = day('2027-02-05'); h.yes = false; await move();
+  assert.deepEqual([h.asked.map(a => a[0]), status.v, f.cell('Dew', row(0, 'dew'), 4).v], [['Boss'], 'Completed', day('2027-02-01')]); assert.deepEqual(h.calls.map(c => c.who || c.cards.map(x => x.who)), [['boss'], 'boss']); assert.deepEqual([h.calls[1].row, h.calls[1].title], [undefined, undefined], 'a row is found by its card alone');
+});
+
+test('the settings of the Sheet come later than the cards: the rows wait for them', async t => {
+  const { f, h, move, row } = await sheet(t, [['a', 'boss', { dueDate: '2027-02-01', assignees: ['boss'] }]], () => later); let ready, set = false; h.w.sheetReady = new Promise(yes => { ready = yes; }); h.w.sheetConfigured = () => set;
+  const done = move(); for (let i = 0; i < 5; i++) await tick(); assert.deepEqual(h.calls, []); set = true; ready(); await done; assert.deepEqual([f.cell('Boss', row(0, 'boss'), 4).v, h.toasts], [day('2027-02-08'), []]);
 });
 
 test('Undo waits for its turn and puts the old dates back', async t => {
@@ -102,20 +122,42 @@ test('a row that could not be written goes by itself', async t => {
 });
 
 /* ---- The Google Calendar ---- */
-/* mine: whose calendars are connected on this page; answer(who, message): what the calendar says. */
+/* mine: whose calendars are connected on this page; answer(who, message): what the calendar says. h.now: the cards as the page
+   shows them when their turn comes; until it hears of the move that is as they were. */
 function calendar(answer = () => ({ ok: true, eventId: 'x' }), mine = ['boss', 'o']) {
-  const h = { calls: [], toasts: [], open: 0, most: 0 };
-  const c = vm.createContext({ line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text),
+  const h = { calls: [], toasts: [], errors: [], open: 0, most: 0, now: {} };
+  const c = vm.createContext({ line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text), console: { error: (...e) => h.errors.push(e.join(' ')) },
+    cardOn: (w, id, any) => any ? h.now[id] : undefined,
     async call(who, message) { h.calls.push([who, plain(message)]); h.most = Math.max(h.most, ++h.open); await tick(); h.open--; return answer(who, message); } });
-  c.window = c; vm.runInContext(between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  function moveEntry(', '  /* Move an existing event to'), c); h.c = c;
-  h.move = (...cards) => c.gcsMoveMany(cards.map(([id, who, before, change]) => ({ id, who, before: { topic: 'Task ' + id, ...before }, after: { topic: 'Task ' + id, ...before, ...change } })));
+  c.window = c; vm.runInContext(between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  var moving=', '  /* Move an existing event to'), c); h.c = c;
+  h.move = (...cards) => c.gcsMoveMany(cards.map(([id, who, before, change]) => { const was = { topic: 'Task ' + id, ...before }; h.now[id] ||= was; return { id, who, before: was, after: { ...was, ...change } }; }));
+  h.sent = () => h.calls.map(([, m]) => [m.taskId, m.date]);
   return h;
 }
 const linked = { gcalEventId: 'e1', gcalOwner: 'o', calendarAddedAt: 'then' };
 test('entries move with their cards, one after the other, and nothing is said when all went well', async () => {
   const h = calendar(); await h.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later], ['b', 'boss', { dueDate: '2027-02-01' }, later], ['c', 'boss', { ...linked, gcalEventId: 'e3', gcalOwner: '', dueDate: '2027-02-05', mdTaken: '2027-02-03', mdStart: '09:00', mdEnd: '11:00', mdLocation: 'Hall' }, { mdTaken: '2027-02-10' }], ['d', 'boss', { ...linked, dueDate: '2027-02-05', mdTaken: '2026-12-01' }, later]);
-  assert.deepEqual(h.calls.map(([who, m]) => [who, m.action, m.taskId, m.eventId, m.date, m.startTime, m.endTime, m.location, m.title]), [['o', 'update', 'a', 'e1', '2027-02-08', '', '', '', 'Task a'], ['boss', 'update', 'c', 'e3', '2027-02-10', '09:00', '11:00', 'Hall', 'Task c']], 'one that is in no calendar, and one of a shoot that has been, stay');
+  assert.deepEqual(h.calls, [['o', { action: 'update', taskId: 'a', eventId: 'e1', date: '2027-02-08', startTime: '', endTime: '' }], ['boss', { action: 'update', taskId: 'c', eventId: 'e3', date: '2027-02-10', startTime: '09:00', endTime: '11:00' }]], 'one that is in no calendar, and one of a shoot that has been, stay; a title or a place written there by hand is not sent for');
   assert.deepEqual([h.toasts, h.most], [[], 1]);
+});
+
+test('Undo pressed while the calendar is still slow: its entries end on their old day, whatever the page has heard by then', async () => {
+  for (const hears of [false, true]) {
+    let first; const h = calendar((who, m) => m.taskId === 'a' && !first ? new Promise(yes => { first = () => yes({ ok: true }); }) : { ok: true }), a = { ...linked, dueDate: '2027-02-01' }, back = { dueDate: '2027-02-01' };
+    const moved = h.move(['a', 'boss', a, later], ['b', 'boss', a, later]); await tick(); if (hears) for (const id of ['a', 'b']) h.now[id] = { ...h.now[id], ...later };
+    const undone = h.move(['a', 'boss', { ...a, ...later }, back], ['b', 'boss', { ...a, ...later }, back]); for (let i = 0; i < 5; i++) await tick(); assert.equal(h.calls.length, 1, 'one after the other');
+    await tick(); first(); await moved; if (hears) for (const id of ['a', 'b']) h.now[id] = { ...h.now[id], ...back }; await undone; assert.deepEqual(h.sent().slice(-2), [['a', '2027-02-01'], ['b', '2027-02-01']], String(hears)); assert.deepEqual([h.calls.length, h.most, h.toasts], [4, 1, []]);
+  }
+});
+
+test('a card that is given a third day, or deleted, while it waits for its turn: the calendar gets what is true then', async () => {
+  let first; const h = calendar((who, m) => m.taskId === 'a' ? new Promise(yes => { first = () => yes({ ok: true }); }) : { ok: true }), card = { ...linked, dueDate: '2027-02-01' }, done = h.move(...['a', 'b', 'c', 'd', 'e'].map(id => [id, 'boss', card, later])); for (let i = 0; i < 3; i++) await tick();
+  h.now.b = { ...h.now.b, dueDate: '2027-03-03' }; delete h.now.c; h.now.d = { ...h.now.d, ...later, mdStart: '14:00' }; h.now.e = { ...h.now.e, dueDate: '' }; first(); await done;
+  assert.deepEqual(h.calls.map(([, m]) => [m.taskId, m.date, m.startTime]), [['a', '2027-02-08', ''], ['b', '2027-03-03', ''], ['d', '2027-02-08', '14:00'], ['e', '2027-02-08', '']]); assert.deepEqual(h.toasts, []);
+});
+
+test('when something breaks on the way, the next ones go all the same', async () => {
+  const h = calendar(() => { throw new Error('broken'); }), card = { ...linked, dueDate: '2027-02-01' }; await h.move(['a', 'boss', card, later]); assert.equal(h.errors.length, 1); await h.move(['b', 'boss', card, later]); assert.deepEqual(h.sent(), [['a', '2027-02-08'], ['b', '2027-02-08']]);
 });
 
 test('entries that stayed on the old day are said once', async () => {

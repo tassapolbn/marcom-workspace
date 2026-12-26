@@ -4959,6 +4959,24 @@ moves by itself.
     also stands in an old list of one person, with the same name and date, is the
     same event, so its cards count there; and a row that somebody deletes by hand
     in the Google Sheet in the very second of an Undo may come back as Canceled.
+  - Reviewed by Codex a third time (26 Dec 2026): ten points. Mended: a card that
+    somebody has deleted while its form was open is said, and the next press makes a
+    new one of what was typed; when it was taken back and made again, the checklist
+    goes along too; a name typed for a card that somebody else has been given since
+    is saved; the cards wait for the settings of the Google Sheet when these come
+    later; when a card is made again for somebody else, the row of the first person
+    is finished; three hints stay true after a date was set by hand.
+  - Left as they are, with the reasons: (1) the form of a card writes all of its
+    fields, so it can put back what somebody else has changed while it was open.
+    That is so for every card and older than this step; see "Small steps to offer
+    Boss" at the end. (2) "Delete", and Undo, at the moment when a card was made
+    again take the one that is there: that is what was asked for, and it can be
+    undone. (3) A question for approval sent at that moment goes to the card that
+    was made again: it is the same task. (4) An event that also stands in an old
+    list of one person is an event of its own on that person's page; nothing is
+    written to those lists any more. (5) A card that nobody has yet gets no row in
+    the Google Sheet when its first person comes. That is the rule for every card,
+    and the button on the card adds the row.
 - [ ] **142. When the event moves, and a plan from a past event**
   - Files: `index.html` (`saveEvent`, the event's page), new
     `assets/event-cards.js`, `assets/event-plan.js`, `assets/ui-dialogs.js`,
@@ -4973,7 +4991,8 @@ moves by itself.
   - As built: the question comes as soon as the event is saved with another day,
     and shows every open card with its new and its old date, each with a tick. A
     card that stands where its plan has put it goes where the plan puts it now;
-    one that was moved by hand keeps its distance to the event. The working-day
+    one that was moved by hand keeps its distance to the event. For that a card
+    keeps the day of its plan and the date that came out of it. The working-day
     rule is that of the plan, but a card that stood on a weekend may stand on one
     again. The day of a shoot and of an upload move along, unless they have been.
     A day that has passed becomes the next working day, but no card gets later than
@@ -4987,13 +5006,26 @@ moves by itself.
   - The rows in the Google Sheet go in two messages for up to 30 rows: first a look
     whether they still have the old dates, then the new ones. A row that somebody
     has changed by hand is asked about, as with any other edit. The entries in the
-    Google Calendar follow one by one; what stays on the old day is said once.
+    Google Calendar follow one by one, an Undo behind the move, and only their day
+    changes; what stays on the old day is said once.
   - "Save as a template" stands on the page of an event that is over. It takes the
     year out of the name, says a day as weeks when that leads to the same date, and
     finds the checklist again by its steps. A template of the same name that has no
     tasks yet is filled. Undo takes away only what was put there.
   - The form of an event writes only what was changed in it. A refused save is said,
     and "Open again" brings back what was typed over the event as it is now.
+  - Reviewed by Codex (26 Dec 2026): 15 points, 14 of them taken up. Most are for two
+    people at work at the same moment: a card is moved, or moved back, only when it is
+    still the same card of the same event on the same days; a card that comes in while
+    the question is loading stays; an Undo waits for the calendar; a template is made
+    from the event as it is at the press, and its Undo leaves what a colleague has
+    changed; an older message never wipes out what is being typed. A row in the Google
+    Sheet is found by its card alone, never by its number and title.
+  - Left as they are, with the reasons: when Boss and Eye save a template under the
+    same name within the same second and one of them opens a task of it before the
+    answer is there, that task has to be opened again; both templates are kept. And
+    the description of an entry in the Google Calendar keeps the old dates, because
+    the calendar's own script cannot change it. That is so for every change of a date.
 - [ ] **143. Check of round 3:** as step 136.
 
 ## Plan 22: Weekly report
@@ -5312,6 +5344,15 @@ rows go on landing in the right tab, and Settings says so.
 
 When: right after the event plan (round 3), before the weekly report, because the
 report, the planner and the posts all show names.
+
+## Small steps to offer Boss (not approved, nothing is built)
+
+- **The form of a card writes only what was changed in it**, as the form of an event
+  does since step 142. Today it writes every field, so when two people have the same
+  card open, the one who saves last puts back what the other one has changed.
+- **A saved draft remembers a date too.** Today a draft of a new card is kept only
+  when words were typed; one in which only a date was set is lost.
+- **"Reminded on ..." on a card that waits**, so that nobody is reminded twice.
 
 ## The decisions Boss was asked for (plans 17 to 26)
 

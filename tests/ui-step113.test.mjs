@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {boardPage} from './board-page.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -105,8 +106,14 @@ test('mark seen saves remaining recipients and the real editor stamp, without op
   h.c.__cur=admin;h.c.taskMarkSeen('dew','t1');assert.equal(h.writes.length,1);
   h.c.__cur=dew;h.c.taskMarkSeen('dew','missing');assert.equal(h.writes.length,1);
   delete h.task.newFor;h.c.taskMarkSeen('dew','t1');assert.equal(h.writes.length,1);
-  h.task.newFor=['dew'];h.c.taskRef=()=>({doc:()=>({update:()=>Promise.reject('offline')})});
+  h.task.newFor=['dew'];h.c.taskRef=()=>({doc:()=>({update:()=>Promise.reject('offline'),get:()=>Promise.reject('offline')})});
   h.c.taskMarkSeen('dew','t1');await settle();assert.deepEqual(h.errors,[['offline','the new label']]);
+});
+
+test('a card that is deleted at the very moment it is opened says nothing of its label, one that is there does',async()=>{
+  const h=boardPage({open:'dew',role:'dew'}).share('a','pending',['dew'],{newFor:['dew']}),said=async()=>{h.toasts.length=0;h.c.taskMarkSeen('dew','a');await h.settle();return h.toasts.map(t=>t.text.slice(0,29));};
+  h.refuse='permission-denied';assert.deepEqual(await said(),['Could not save the new label:']);
+  h.ahead.a=null;assert.deepEqual(await said(),[]);assert.deepEqual(h.writes,[]);
 });
 
 for(const [cur,who,shared,people,expected] of [

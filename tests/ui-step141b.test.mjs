@@ -275,6 +275,40 @@ test('Undo takes its place before a remake while the first check is still in fli
   assert.deepEqual([h.errors,h.toasts],[[],[]]);
 });
 
+test('a card that is deleted and made again for somebody else during the first messages: the row of the first one is finished',async function(t){
+  var f=fixture(t), release, waiting=new Promise(function(resolve){release=resolve;});
+  var h=page(async function(body,n){
+    if(n===1)await waiting;
+    return f.post(body);
+  });
+  var sent=h.w.sheetSyncMany([h.card('plan','boss',{__src:'event',assignees:['boss','dew']})]);
+  await tick();
+  // The page has made it again: one of the two is another one now.
+  var again=h.w.sheetSyncMany([h.card('plan','boss',{__src:'event',assignees:['dew','junior'],topic:'New title'})]);
+  await tick();
+  release();
+  await Promise.all([sent,again]);
+  assert.deepEqual([f.cell('Boss',5,2).v,f.cell('Boss',5,3).v],['Task plan','Canceled']);
+  assert.deepEqual([f.cell('Dew',6,2).v,f.cell('Dew',6,5).v],['New title','Ready to do!']);
+  assert.deepEqual([f.cell('Eye',7,2).v,f.cell('Eye',7,3).v],['New title','Not started']);
+  assert.deepEqual(['Boss','Dew','Eye'].map(function(tab){return f.sheets[tab].inserts.length;}),[1,1,1]);
+  assert.deepEqual([h.errors,h.toasts],[[],[]]);
+});
+
+test('the settings of the Sheet come later than the plan: its cards, and their Undo, wait for them',async function(t){
+  var f=fixture(t), h=page(f.post), ready, set=false;
+  h.w.sheetReady=new Promise(function(resolve){ready=resolve;});
+  h.w.sheetConfigured=function(){return set;};
+  var sent=h.w.sheetSyncMany([h.card('plan')]);
+  for(var i=0;i<5;i++)await tick();
+  assert.equal(h.calls.length,0);
+  set=true;ready();
+  await sent;
+  assert.equal(f.cell('Boss',5,3).v,'Not started');
+  await h.undo(sent,['plan']);
+  assert.equal(f.cell('Boss',5,3).v,'Canceled');
+});
+
 test('a pending link save finishes before Undo or the next save of the same card',async function(t){
   var f=fixture(t), h=page(f.post), release, started, saved=[];
   var saving=new Promise(function(resolve){started=resolve;});

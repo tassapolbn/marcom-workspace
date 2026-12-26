@@ -200,7 +200,7 @@ test('source wires only the four new-card paths and places the module after phot
   assert.match(source,/<script src="assets\/task-draft.js"><\/script>\s*<script src="assets\/sheet-sync.js"><\/script>/);
   const phoStart=source.indexOf('<script id="pho-script">');
   assert.equal(source.slice(source.indexOf('</script>',phoStart)+9,source.indexOf(marker)).trim(),'');
-  const save=source.slice(source.indexOf('function saveTask(){'),source.indexOf('  window.__calAfterSave=false;',source.indexOf('function saveTask(){')));
+  const save=source.slice(source.indexOf('function saveTask(){'),source.indexOf('\n  window.__calAfterSave=false;',source.indexOf('function saveTask(){')));
   assert.doesNotMatch(save,/sheetSyncNew\(/);assert.equal((save.match(/addCard\(/g)||[]).length,1);
   for(const [from,to,call] of [
     ['function addCard(','function saveTask(){',"sheetSyncNew(who,made.id,shared?Object.assign({__src:'event'},data):data,ref)"],

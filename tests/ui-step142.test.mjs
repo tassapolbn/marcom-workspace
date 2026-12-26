@@ -181,14 +181,33 @@ test('a card that is late and would be late again stays late; one that gets a da
 });
 
 test('a card where its plan has put it goes where the plan puts it now, one that was moved by hand keeps its distance', async () => {
-  const tasks = [t('k1', { day: -14 })], card = (dueDate, more) => cardAt(dueDate, { planTask: 'k1', assignedDate: '2026-12-17', ...more });
   /* Two weeks before 16 January is Saturday 2 January; the school is closed until then, so the plan has put it on 22 December. */
-  assert.deepEqual(await goes('2027-01-16', '2027-01-30', card('2026-12-22'), { tasks }), ['Fri 15 Jan', 'was Tue 22 Dec'], 'two weeks before the new day');
-  assert.deepEqual(await goes('2027-01-16', '2027-01-30', card('2026-12-22')), ['Tue 5 Jan', 'was Tue 22 Dec'], 'its task is not in the template any more: 25 days before');
-  assert.deepEqual(await goes('2027-01-16', '2027-01-30', card('2027-01-12'), { tasks }), ['Tue 26 Jan', 'was Tue 12 Jan'], 'moved by hand');
-  assert.deepEqual(await goes('2027-01-16', '2027-01-30', card('2026-12-22', { planTask: 'k9' }), { tasks }), ['Tue 5 Jan', 'was Tue 22 Dec'], 'another task');
+  const card = (dueDate, more) => cardAt(dueDate, { planTask: 'k1', planDay: -14, planDue: '2026-12-22', ...more });
+  assert.deepEqual(await goes('2027-01-16', '2027-01-30', card('2026-12-22')), ['Fri 15 Jan', 'was Tue 22 Dec'], 'two weeks before the new day, whatever has become of its template');
+  assert.deepEqual(await goes('2027-01-16', '2027-01-30', card('2026-12-22', { planDay: undefined, planDue: undefined }), { tasks: [t('k1', { day: -14 })] }), ['Tue 5 Jan', 'was Tue 22 Dec'], 'it has got its day by hand: 25 days before');
+  assert.deepEqual(await goes('2027-01-16', '2027-01-30', card('2027-01-12')), ['Tue 26 Jan', 'was Tue 12 Jan'], 'moved by hand');
   /* Made on 14 December for a day that had passed then: the next working day after that one. */
-  assert.deepEqual(await goes('2026-12-22', '2027-01-22', card('2026-12-15', { assignedDate: '2026-12-14' }), { tasks }), ['Fri 8 Jan', 'was Tue 15 Dec']);
+  assert.deepEqual(await goes('2026-12-22', '2027-01-22', card('2026-12-15', { planDue: '2026-12-15' })), ['Fri 8 Jan', 'was Tue 15 Dec']);
+});
+
+test('a card of a plan stays one: back on the old day of the event it is back on its old day; one that was moved by hand leaves it', async () => {
+  const card = { planTask: 'k1', planDay: -14, planDue: '2027-02-01' }, h = page({ cards: [cardAt('2027-02-01', card), cardAt('2027-02-03', { ...card, id: 'b' })] });
+  /* Two weeks before 22 December has passed, so it comes as near as it can; the one of three days later as well. */
+  await move(h, '2026-12-22'); await go(h); assert.deepEqual(given(h), { a: { dueDate: '2026-12-18', planDue: '2026-12-18' }, b: { dueDate: '2026-12-18', planDue: '' } }); hear(h);
+  await move(h, '2027-02-15'); await go(h); assert.deepEqual(given(h), { a: { dueDate: '2027-02-01', planDue: '2027-02-01' }, b: { dueDate: '2027-02-11' } }, 'the plan still knows its day; by hand it is four days before the event now'); const { undo } = last(h); hear(h);
+  undo(); await h.settle(); await h.settle(); assert.deepEqual(given(h), { a: { dueDate: '2026-12-18', planDue: '2026-12-18' }, b: { dueDate: '2026-12-18' } }, 'Undo puts back both');
+});
+
+test('a card of a plan that keeps its day while its shoot moves along keeps what its plan says of it', async () => {
+  /* Sixty days before the nearer day has passed, so the card stays where it is, on the day of its plan or on one given by hand. */
+  const card = (id, planDue) => cardAt('2026-12-17', { id, planTask: id, planDay: -60, planDue, mdTaken: '2027-02-10' }), h = page({ cards: [card('a', '2026-12-17'), card('b', '2026-12-16')] });
+  await move(h, '2027-02-08'); await go(h); assert.deepEqual(written(h).map(([, id, data]) => [id, Object.keys(data).sort()]), ['a', 'b'].map(id => [id, ['lastEditedAt', 'lastEditedBy', 'mdTaken', 'sortOrder']])); assert.deepEqual(given(h), { a: { mdTaken: '2027-02-03' }, b: { mdTaken: '2027-02-03' } });
+});
+
+test('an event that comes nearer makes no card later, one that is put off may', async () => {
+  /* Today is a Saturday, and so is the day before Sunday 20 December: the plan would have the card today, when that Friday was. */
+  const card = cardAt('2026-12-18', { planDay: -1, planDue: '2026-12-18' }), today = { now: '2026-12-19T10:00:00' };
+  assert.equal(await goes('2026-12-21', '2026-12-20', card, today), null); assert.deepEqual(await goes('2026-12-19', '2026-12-20', card, today), ['Sat 19 Dec', 'was Fri 18 Dec']);
 });
 
 test('a shoot, an upload and the day the watermark goes move along, but not one that has been', async () => {
@@ -248,6 +267,12 @@ test('the press gives all cards their new days in one go, says so, and tells the
   assert.deepEqual(h.follow, [['sheet', ['', 'a', '2027-02-01', '2027-02-08', 'event', 'event_tasks'], ['', 'b', '2027-02-02', '2027-02-09', 'event', 'event_tasks'], ['', 'c', '2027-02-03', '2027-02-10', 'event', 'event_tasks'], ['o', 'o1', '2027-02-08', '2027-02-15', 'own', 'o_tasks']].map(x => Array.isArray(x) && x[4] === 'event' ? ['boss', ...x.slice(1)] : x), ['calendar', 'a', 'b', 'c', 'o1']]);
 });
 
+test('the Google Sheet and the calendar hear what the database has of a card, also what this page has not heard of yet', async () => {
+  const h = page({ cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-01' }] }), told = [], link = { boss: { tab: 'Boss', row: 5, title: 'Poster' } }; h.ahead.a = { sheetRows: link, gcalEventId: 'g1', topic: 'Poster' };
+  for (const to of ['sheetMoveMany', 'gcsMoveMany']) h.c[to] = list => told.push(...plain(list).map(x => [x.before, x.after])); await move(h, '2027-02-22'); await go(h); assert.equal(told.length, 2);
+  for (const [before, after] of told) assert.deepEqual([before, after].map(x => [x.dueDate, x.sheetRows, x.gcalEventId, x.topic, x.__src]), ['2027-02-01', '2027-02-08'].map(day => [day, link, 'g1', 'Poster', 'event']));
+});
+
 test('the cards wait for the event: they move once it is saved, and stay when it is refused', async () => {
   let done, refuse; const h = page(three()), ref = h.c.eventsRef, slow = new Promise((yes, no) => { done = yes; refuse = no; });
   h.c.eventsRef = { ...ref, doc: id => ({ ...ref.doc(id), update: () => slow }) }; await move(h, '2027-02-22'); await go(h); assert.deepEqual([written(h), button(h), h.field('cards-body').inert, isOpen(h)], [[], 'Moving...', true, true]);
@@ -268,7 +293,34 @@ test('a card that was finished, deleted or given another day in the meantime sta
   const gone = page(three()); await move(gone, '2027-02-22'); gone.ahead = { a: null }; await go(gone); assert.equal(last(gone).text, '2 cards moved along with Sports Day. 1 stays where it is: somebody has changed it in the meantime.');
   const all = page(three()); await move(all, '2027-02-22'); all.ahead = { a: null, b: null, c: { status: 'canceled' } }; await go(all); assert.deepEqual([written(all), all.follow, last(all).text, last(all).undo], [[], [], 'No card was moved: somebody has changed them in the meantime.', undefined]);
   const shoot = page({ cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-01', mdTaken: '2027-02-15' }] }); await move(shoot, '2027-02-22'); shoot.ahead = { a: { mdTaken: '2027-02-16' } }; await go(shoot); assert.equal(last(shoot).text, 'No card was moved: somebody has changed it in the meantime.');
-  const words = page(three()); await move(words, '2027-02-22'); words.ahead = { a: { topic: 'Another title', status: 'waiting' } }; await go(words); assert.equal(written(words).length, 3, 'other words or another open status change nothing');
+  const words = page(three()); await move(words, '2027-02-22'); words.ahead = { a: { topic: 'Another title', status: 'waiting', assignees: ['o'], notes: 'x' } }; await go(words); assert.equal(written(words).length, 3, 'other words, people or another open status change nothing');
+});
+
+test('a card that belongs to another event by now, was made again, or has got a shoot since, stays; so it does at Undo', async () => {
+  const card = { id: 'a', eventId: 'ev', eventLabel: 'Sports Day', planRun: 'r1', dueDate: '2027-02-01', mdTaken: '', mdUpload: '2027-02-16', mdWatermark: '2027-03-02' }, changes = [{ eventId: 'fair' }, { eventLabel: 'Fair' }, { planRun: 'r2' }, { mdTaken: '2027-02-15' }, { mdUpload: '2027-02-17' }, { mdWatermark: '' }];
+  for (const change of changes) {
+    const what = JSON.stringify(change), h = page({ cards: [card, { ...card, id: 'b' }] }); await move(h, '2027-02-22'); h.ahead = { a: change }; await go(h); assert.deepEqual(Object.keys(given(h)), ['b'], what); assert.equal(last(h).text, '1 card moved along with Sports Day. 1 stays where it is: somebody has changed it in the meantime.');
+    const back = page({ cards: [card, { ...card, id: 'b' }] }); await move(back, '2027-02-22'); await go(back); const { undo } = last(back); hear(back); back.ahead = { a: change }; undo(); await back.settle(); await back.settle(); assert.deepEqual(Object.keys(given(back)), ['b'], 'Undo, ' + what); assert.equal(last(back).text, '1 stays where it is: somebody has changed it in the meantime.');
+  }
+  const bare = page({ cards: [{ id: 'a', eventName: 'Sports Day', dueDate: '2027-02-01' }] }); await move(bare, '2027-02-22'); bare.ahead = { a: { eventId: '', eventLabel: 'Sports Day', mdTaken: '', planRun: '' } }; await go(bare); assert.deepEqual(due(bare), { a: '2027-02-08' }, 'nothing and an empty field are the same');
+});
+
+test('the message about the connection comes for as long as anything is on its way', async () => {
+  const h = page(three()), { db } = h.c, real = db.runTransaction; let done; db.runTransaction = fn => new Promise(yes => { done = () => yes(real(fn)); }); await move(h, '2027-02-22'); await go(h); assert.equal(button(h), 'Moving...'); h.wait(7999); assert.equal(h.toasts.length, 0); h.wait(1);
+  assert.deepEqual(h.toasts.map(x => x.text), ['Still waiting for the connection.'], 'the event is saved by now'); done(); await h.settle(); await h.settle(); assert.deepEqual([written(h).length, last(h).text], [3, '3 cards moved along with Sports Day']); h.wait(9000); assert.equal(h.toasts.length, 2);
+  const no = page(three()); await move(no, '2027-02-22'); hear(no); no.refuse = 'unavailable'; await go(no); no.wait(9000); assert.equal(no.toasts.length, 1, 'refused: only that is said'); assert.match(last(no).text, /^Could not save the new dates/);
+});
+
+test('"Open again" and "Move them" do not wipe out what is being typed in the same dialog by now', async () => {
+  const h = page({ events: [FEB, ev('ev2', 'Fair', '2027-03-01')] }); h.refuse = 'unavailable'; await save(fill(form(h), { notes: 'Bring water' })); const { action } = last(h); h.refuse = false; form(h, 'ev2'); fill(h, { notes: 'Tents' }); h.dirty = 1; action();
+  assert.deepEqual([h.asked, val(h, 'ev-name'), val(h, 'ev-notes')], [['Discard your changes?'], 'Fair', 'Tents']); h.dirty = 0; h.closes[0](); await h.settle(); assert.deepEqual([val(h, 'ev-name'), val(h, 'ev-notes'), h.dirty], ['Sports Day', 'Bring water', 1]); await save(h); assert.deepEqual(h.writes, [['school_events', 'ev', { notes: 'Bring water' }]]);
+  const m = page({ events: [FEB, { ...HALL, id: 'hall' }], cards: [...three().cards, { id: 'x', eventId: 'hall', status: 'done' }] }); await move(m, '2027-02-22'); leave(m); const them = last(m).action; m.c.MarcomCards.keep('boss', 'hall'); m.type(m.field('cards-name'), 'Open House, small'); m.dirty = 1; m.toasts.length = 0; them();
+  assert.deepEqual([m.asked, title(m), val(m, 'cards-name')], [['Discard your changes?'], 'Save as a template', 'Open House, small']); m.closes[0](); assert.deepEqual([isOpen(m), title(m), m.toasts], [true, 'Move its 3 open cards too?', []]); them(); assert.deepEqual([m.asked.length, title(m)], [1, 'Move its 3 open cards too?'], 'pressed twice');
+});
+
+test('when another event is moved while the question is open, that one is asked, and the first can be brought back', async () => {
+  const h = page({ events: [FEB, ev('ev2', 'Fair', '2027-03-01')], cards: [...three().cards, { id: 'x', eventId: 'ev2', dueDate: '2027-02-24' }] }); await move(h, '2027-02-22'); await move(h, '2027-03-08', {}, 'ev2');
+  assert.deepEqual([title(h), last(h).text, last(h).actionLabel], ['Move its open card too?', 'Its open cards stay where they are.', 'Move them']); last(h).action(); assert.equal(title(h), 'Move its 3 open cards too?');
 });
 
 test('somebody else moves the event while its form is open here: each card counts from the day it stands for', async () => {
@@ -325,10 +377,18 @@ test('until the lists are here it waits, then it asks; when there is nothing to 
   const h = page(three()), here = h.c.answers['dew tasks']; delete h.c.answers['dew tasks']; await move(h, '2027-02-22'); assert.deepEqual([isOpen(h), title(h), h.field('cards-body').hidden, h.field('cards-go').disabled, h.field('cards-wait').querySelectorAll('.gh-box').length], [true, 'Move its open cards too?', true, true, 1]);
   h.c.answers['dew tasks'] = here; const say = () => { h.hear('marcom-answer').forEach(fn => fn()); h.wait(300); }; say(); assert.deepEqual([title(h), h.field('cards-body').hidden, h.field('cards-wait').innerHTML], ['Move its 3 open cards too?', false, '']);
   h.find('b').status = 'done'; say(); assert.deepEqual([title(h), names(h)], ['Move its 2 open cards too?', ['Shared a', 'Shared c']]); h.find('a').status = h.find('c').status = 'done'; say(); assert.deepEqual([isOpen(h), h.toasts.length], [false, 0]);
-  for (const list of ['sop', 'ready-made lists', 'closed days', 'shared', ...people.map(w => w + ' tasks')]) {
+  for (const list of ['closed days', 'shared', ...people.map(w => w + ' tasks')]) {
     const no = page({ ...three(), answers: { [list]: false } }); await move(no, '2027-02-22'); assert.match(h.text(no.field('cards-wait')), /could not be loaded/, list); assert.deepEqual([no.field('cards-go').disabled, no.field('cards-body').hidden], [true, true]);
     const slow = page(three()); delete slow.c.answers[list]; await move(slow, '2027-02-22'); assert.equal(slow.field('cards-wait').querySelectorAll('.gh-box').length, 1, list);
   }
+  for (const list of ['sop', 'ready-made lists']) { const no = page({ ...three(), answers: { [list]: false } }); await move(no, '2027-02-22'); assert.equal(title(no), 'Move its 3 open cards too?', 'no need of ' + list); }
+  const keeps = over([{ topic: 'A' }]); delete keeps.c.answers['ready-made lists']; keep(keeps); assert.deepEqual([isOpen(keeps), keeps.field('cards-wait').querySelectorAll('.gh-box').length, keeps.field('cards-go').disabled], [true, 1, true], 'a template needs them');
+});
+
+test('a card that comes in while the question is still loading stands where it is', async () => {
+  const h = page(three()), say = () => { h.hear('marcom-answer').forEach(fn => fn()); h.wait(300); }; delete h.c.answers['closed days']; await move(h, '2027-02-22'); assert.equal(h.field('cards-body').hidden, true);
+  h.share('n', 'pending', [], { eventId: 'ev', dueDate: '2027-02-22' }); h.find('b').dueDate = '2027-02-09'; h.c.answers['closed days'] = true; say(); assert.deepEqual(names(h), ['Shared a', 'Shared c'], 'made for the new day, or moved by hand already'); await go(h); assert.deepEqual(due(h), { a: '2027-02-08', c: '2027-02-10' });
+  const all = page(three()); delete all.c.answers['o tasks']; await move(all, '2027-02-22'); all.put('o', 'late', 'pending', { eventId: 'ev', dueDate: '2027-02-05' }); all.c.answers['o tasks'] = true; all.hear('marcom-answer').forEach(fn => fn()); all.wait(300); assert.equal(names(all).length, 4, 'while a whole board is still missing its cards are no new ones');
 });
 
 test('the keyboard stays on its card while others come and go', async () => {
@@ -400,9 +460,22 @@ test('a day is said as weeks when these lead to the same date', () => {
   assert.equal(said('2026-11-16', '2026-11-02'), '2 weeks before'); assert.equal(said('2026-11-16', '2026-11-03'), '13 days before'); assert.equal(said('2026-11-21', '2026-11-13'), '1 week before', 'the Friday before that Saturday'); assert.equal(said('2026-11-16', '2026-11-30'), '2 weeks after');
   assert.equal(said('2026-11-21', '2026-11-30'), '1 week after', 'a week after is a Saturday, which goes on to Monday 30 November'); assert.equal(said('2026-11-21', '2026-11-27'), '6 days after');
   assert.equal(said('2026-11-20', '2025-11-20'), '365 days before'); assert.equal(said('2026-11-20', '2025-11-19'), 'No day', 'more than a year before is no day of a plan'); assert.equal(said('2026-11-21', '2027-12-01'), 'No day');
-  /* From a plan: what its template says, as long as the card is where the plan has put it. */
-  const tasks = [t('k1', { day: -8, list: 'v' }), t('k2', { list: 'v' })], plan = (dueDate, planTask) => { const h = keep(over([{ topic: 'A', dueDate, planTask, assignedDate: '2026-10-01', checks: checks('Another step') }], { tasks })); return [dates(h)[0], marks(h)[0][1]]; };
-  assert.deepEqual(plan('2026-11-13', 'k1'), ['8 days before', 'Photo and video']); assert.deepEqual(plan('2026-11-10', 'k1'), ['11 days before', 'Photo and video']); assert.deepEqual(plan('', 'k2'), ['No day', 'Photo and video']); assert.deepEqual(plan('2026-11-13', 'k9'), ['1 week before', undefined], 'a task that is not in the templates any more');
+  /* From a plan: the day that its plan has for it, as long as the card is where the plan has put it. */
+  const plan = (dueDate, more) => said('2026-11-21', dueDate, { planTask: 'k1', planDay: -8, planDue: '2026-11-13', ...more });
+  assert.equal(plan('2026-11-13'), '8 days before'); assert.equal(plan('2026-11-10'), '11 days before', 'moved by hand'); assert.equal(plan('2026-11-13', { planDue: '' }), '1 week before', 'it has left its plan'); assert.equal(plan('', { planDue: undefined }), 'No day'); assert.equal(plan('2026-11-21', { planDay: 0, planDue: '2026-11-21' }), 'On the day');
+});
+
+test('a card brings the list whose steps it has now, and when these were changed the one it came with', () => {
+  const list = (steps, more) => marks(keep(over([{ topic: 'A', planTask: 'k1', checks: steps && checks(...steps), ...more }], { tasks: [t('k1', { list: 'd' })] })))[0][1];
+  assert.equal(list(['Shoot', 'Edit']), 'Photo and video', 'it came with the other one'); assert.equal(list(STEPS), 'Design'); assert.equal(list(['Shoot', 'Edit', 'More']), 'Design'); assert.equal(list(['Edit', 'Shoot'], { planTask: 'k9' }), undefined, 'in another order they are not that list'); assert.equal(list(['Shoot', 'Edit'], { planTask: '' }), 'Photo and video');
+  assert.equal(list(null), undefined, 'one without steps has no list any more'); const gone = { s0: { text: 'Shoot', place: 1 }, s1: null, s2: { text: 'Edit', place: 2 } }; assert.equal(marks(keep(over([{ topic: 'A', checks: gone }])))[0][1], 'Photo and video', 'a step that was taken away does not count');
+});
+
+test('the day of the event is put right while its template is being made: its cards count from the new one, also at the very press', async () => {
+  const setup = [{ topic: 'A', dueDate: '2026-11-21' }], h = keep(over(setup)); assert.deepEqual(dates(h), ['On the day']); h.events[0] = { ...h.events[0], date: '2026-11-28', name: 'Open House' }; h.hear('marcom-answer').forEach(fn => fn()); h.wait(300);
+  assert.deepEqual([dates(h), h.text(h.field('cards-for'))], [['1 week before'], 'Open HouseSat 28 Nov']); await kept(h); hear(h); assert.deepEqual(bare(terms(h)[1].events[1].tasks), [{ day: -7, title: 'A' }]);
+  const press = keep(over(setup)); pick(press, 't2'); press.events[0] = { ...press.events[0], date: '2026-11-28' }; await kept(press, ''); hear(press); assert.deepEqual(bare(terms(press)[1].events[1].tasks), [{ day: -7, title: 'A' }]);
+  const gone = keep(over(setup)); gone.events.length = 0; await kept(gone); hear(gone); assert.deepEqual(bare(terms(gone)[1].events[1].tasks), [{ day: 0, title: 'A' }], 'the event was deleted: what stood there is kept');
 });
 
 test('a term has to be chosen, unless there is only one or one has this template already', async () => {
@@ -434,6 +507,24 @@ test('Undo takes away what was put there and nothing else, also before it is sav
   const h = keep(over([{ topic: 'A' }, { topic: 'B' }])); await kept(h); hear(h); const { undo } = last(h); undo(); await h.settle(); await h.settle(); hear(h); assert.deepEqual(terms(h), plain(termsOf())); undo(); await h.settle(); assert.deepEqual(h.writes, [], 'once');
   const more = keep(over([{ topic: 'A' }])); await kept(more); hear(more); const made = terms(more); made[1].events[1].tasks.push(t('own')); more.doc(MAIN, { terms: made, rev: 9 }, 'set'); last(more).undo(); await more.settle(); await more.settle(); hear(more); assert.deepEqual(terms(more)[1].events[1].tasks.map(k => k.id), ['own'], 'what somebody has added since stays, and so its template');
   const quick = keep(over([{ topic: 'A' }])); pick(quick, 't2'); quick.press(quick.field('cards-go')); assert.equal(template(quick, 'Open House').length, 1, 'it is shown at once'); last(quick).undo(); assert.equal(template(quick, 'Open House').length, 0); await quick.settle(); await quick.settle(); await quick.settle(); hear(quick); assert.deepEqual(terms(quick), plain(termsOf()));
+  const off = keep(over([{ topic: 'A' }])); pick(off, 't2'); off.refuse = 'unavailable'; off.press(off.field('cards-go')); last(off).undo(); await off.settle(); await off.settle(); assert.match(last(off).text, /^Could not save the templates/); off.refuse = false; const { action } = last(off); off.toasts.length = 0; action(); await off.settle(); await off.settle(); await off.settle(); hear(off);
+  assert.deepEqual([off.toasts, terms(off)], [[], plain(termsOf())], 'refused after Undo and tried again, both are made again without a word');
+});
+
+test('Undo leaves what a colleague has changed in the template since, and says so', async () => {
+  const back = async (change, { heard = true, name = 'Open House 2026', term = 't2' } = {}) => {
+    const h = keep(over([{ topic: 'A', dueDate: '2026-11-21', assignees: ['dew'] }, { topic: 'B' }], { events: [{ ...HALL, name }] })); await kept(h, term); hear(h); const { undo } = last(h), now = terms(h), at = now.flatMap(x => x.events).find(e => e.tasks.some(k => k.title === 'B')); change(at, now);
+    if (heard) h.doc(MAIN, { terms: now, rev: 9 }, 'set'); else { h.docs[MAIN] = { terms: now, rev: 9 }; let more = true; const { db } = h.c, real = db.runTransaction; db.runTransaction = async fn => { await real(fn); h.docs[MAIN] = plain(h.writes.at(-1)[2]); if (more) { more = false; h.c.__sopMoveTerm('t1', 1); } }; /* the next change is made here already, and the page has not heard the news yet */ }
+    h.toasts.length = 0; undo(); await h.settle(); await h.settle(); hear(h); const left = terms(h).flatMap(x => x.events).find(e => e.id === at.id); return [left && [left.name, left.tasks.map(k => k.title)], h.toasts.map(x => x.text)];
+  };
+  const SAID = ['Somebody has worked on this template in the meantime, so what they did stays.'];
+  for (const heard of [true, false]) {
+    for (const [change, title = 'A'] of [[k => { k.title = 'Big A'; }, 'Big A'], [k => { k.day = -3; }], [k => { k.who = ['dew', 'o']; }], [k => { k.priority = 'high'; }], [k => { k.list = 'd'; }]]) assert.deepEqual(await back(e => change(e.tasks[0]), { heard }), [['Open House', [title]], SAID], String(change) + heard);
+    assert.deepEqual(await back(e => { e.name = 'Open Day'; }, { heard }), [['Open Day', []], SAID]); assert.deepEqual(await back(e => { e.tasks.push(t('own')); }, { heard }), [['Open House', ['Task own']], SAID]);
+  }
+  assert.deepEqual(await back(e => { e.tasks = e.tasks.map(({ id, title, ...more }) => ({ ...more, title, id })).reverse(); }), [undefined, []], 'another order is no change'); assert.deepEqual(await back(() => {}), [undefined, []]);
+  assert.deepEqual(await back(() => {}, { name: 'Fair', term: '' }), [['Fair', []], []], 'one that was filled was there before'); assert.deepEqual(await back(e => { e.tasks[1].title = 'Big B'; }, { name: 'Fair', term: '' }), [['Fair', ['Big B']], SAID]);
+  const h = keep(over([{ topic: 'A' }])); await kept(h); hear(h); const { undo } = last(h), now = terms(h); now[1].events[1].name = 'Open Day'; h.docs[MAIN] = { terms: now, rev: 9 }; h.refuse = 'unavailable'; h.toasts.length = 0; undo(); await h.settle(); await h.settle(); assert.equal(h.toasts.length, 1); assert.match(last(h).text, /^Could not save the templates/); h.refuse = false; last(h).action(); await h.settle(); await h.settle(); assert.equal(last(h).text, SAID[0], 'after "Try again" as well');
 });
 
 test('the template stands there once while the database and the page each have it', async () => {

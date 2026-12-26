@@ -3,11 +3,11 @@
 (function(root){
   'use strict';
   var plan = root.MarcomPlan, many = plan.many;
-  var PHOTO = ['mdTaken', 'mdUpload'], LISTS = ['sop', 'ready-made lists', 'closed days', 'shared'];
+  var PHOTO = ['mdTaken', 'mdUpload'], DATES = ['dueDate'].concat(PHOTO, 'mdWatermark'), LISTS = ['closed days', 'shared'];
   /* ask: the question that is open. w (whose tab it is), ev (the event as it was), off (the cards that lost their tick), rows (what
      stands there now, and so is what a press saves). To move them: now (the event with its new day), ref (where it is kept),
-     saved (its own save), refused, busy, before (how it stood when its form was opened), had (the dates of its cards when the
-     question came up), others (cards that only somebody else can move). For a template: keep, and its term. */
+     saved (its own save), done (once it is), refused, busy, before (how it stood when its form was opened), had (the dates of its
+     cards when the question came up), others (cards that only somebody else can move). For a template: keep, and its term. */
   var ask = null, later = 0, before;
 
   function el(id){return document.getElementById(id);}
@@ -23,31 +23,24 @@
   function on(row){return !ask.off[row.id];}
   /* By their day, those without one at the end. */
   function byDay(list, day){return list.sort(function(a, b){return (day(a) === null) - (day(b) === null) || (day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : 0);});}
-  /* The task of a template that a card came out of. */
-  function taskOf(card){
-    var task;
-    if(card.planTask)plan.templates().forEach(function(t){task = task || t.tasks.find(function(k){return k.id === card.planTask;});});
-    return task;
-  }
-  /* The same, as long as the card is due where its plan has put it. */
-  function planned(card, ev){
-    var task = taskOf(card);
-    return task && plan.dueOf(task, ev, card.assignedDate).due === (card.dueDate || '') ? task : null;
-  }
+  /* The day that its plan has for a card, as long as it is due where the plan has put it. */
+  function planned(card){return card.planDue && card.planDue === card.dueDate ? {day:card.planDay} : null;}
 
   /* ---- The event has another day ---- */
   /* What changes on a card. One that is where its plan has put it goes where the plan puts it now. Any other one keeps its distance
-     to the event, also to a weekend when it was on one before. Where that day has passed, it comes as near as it can, but never
-     later than it was; what is late already stays as it is, and so does a shoot or an upload that has been. */
+     to the event, also to a weekend when it was on one before. Where that day has passed, it comes as near as it can. No card
+     gets later because its event comes nearer; what is late already stays as it is, and so does a shoot or an upload that has
+     been. */
   function newDates(card, ev, to){
     var now = todayStr(), set = {}, passed = {};
     function next(name, task){
       var day = card[name], due = plan.dueOf(task || {day:apart(ev.date, day), free:MarcomDays.off(day)}, {date:to});
-      if(due.due === day || due.passed && due.due > day)return;
+      if(due.due === day || due.due > day && (due.passed || to < ev.date))return;
       set[name] = due.due;
       passed[name] = due.passed;
     }
-    if(isDay(card.dueDate))next('dueDate', planned(card, ev));
+    if(isDay(card.dueDate))next('dueDate', planned(card));
+    if(set.dueDate && card.planDue)set.planDue = planned(card) ? set.dueDate : ''; /* one that was moved by hand has left its plan */
     PHOTO.forEach(function(name){if(isDay(card[name]) && card[name] >= now)next(name);});
     if(set.mdUpload && isDay(card.mdWatermark))set.mdWatermark = MarcomDays.add(card.mdWatermark, apart(card.mdUpload, set.mdUpload));
     return {set:set, passed:passed};
@@ -55,7 +48,7 @@
   /* The dates of each card, to see whether somebody has changed them since. */
   function datesOf(cards){
     var all = {};
-    cards.forEach(function(card){all[card.id] = [card.dueDate, card.mdTaken, card.mdUpload, card.mdWatermark].join();});
+    cards.forEach(function(card){all[card.id] = DATES.map(function(name){return card[name];}).join();});
     return all;
   }
   /* The form of an event is opened. */
@@ -72,15 +65,14 @@
       /* Somebody else may have moved the event while its form was open here. A card that has stayed where it was since then
          still counts from the day that the form has shown. */
       var from = a.before.had[card.id] === at[card.id] ? a.before : a.ev;
-      var to = plan.over(card) || a.had[card.id] !== at[card.id] ? {set:{}} : newDates(card, from, a.now.date), first = ['dueDate'].concat(PHOTO).find(function(name){return to.set[name];}), has = {}, passed;
+      var to = plan.over(card) || a.had[card.id] !== at[card.id] ? {set:{}} : newDates(card, from, a.now.date), first = DATES.find(function(name){return to.set[name];}), passed;
       if(!first)return rows;
       if(!mayMove(card)){
         a.others.push(card.__own);
         return rows;
       }
-      Object.keys(to.set).forEach(function(name){has[name] = card[name];});
       passed = to.passed[first];
-      rows.push({id:card.id, card:card, set:to.set, has:has, day:to.set[first], date:plan.dayName(to.set[first]), passed:passed,
+      rows.push({id:card.id, card:card, set:to.set, day:to.set[first], date:plan.dayName(to.set[first]), passed:passed,
         note:'was ' + plan.dayName(card[first]) + (passed ? ' \u00b7 ' + plan.dayName(passed) + ' has passed' : ''),
         task:{who:peopleOf(card), priority:card.priority}, photo:(to.set.mdTaken ? mark('ti-camera', 'Shoot ' + plan.dayName(to.set.mdTaken)) : '') + (to.set.mdUpload ? mark('ti-cloud-up', 'Upload ' + plan.dayName(to.set.mdUpload)) : '')});
       return rows;
@@ -95,30 +87,34 @@
   function moved(w, ev, now, ref, saved){
     var a = {w:w, ev:ev, now:now, ref:ref, saved:saved, off:{}, before:before};
     if(!isDay(ev.date) || !isDay(now.date) || now.date < todayStr())return;
+    if(tasksAnswered())a.had = datesOf(evwsCards(w, ev.id, ev));
     saved.catch(function(){
       a.refused = true; /* the form says so */
       if(ask === a)away();
     });
-    show(a);
+    again(a);
   }
 
   /* ---- An event that is over becomes a template ---- */
   /* "Sports Day 2026" is "Sports Day" in every year. */
   function noYear(name){return plan.tidy(String(name || '').replace(/[\s(\[\/-]*\b(19|20|25)\d\d(\s*[\/-]\s*(\d\d){1,2})?\b[)\]]*/g, ' ')) || plan.tidy(name);}
-  /* The day as somebody would say it: that of its template, or full weeks when these lead to the same date. */
+  /* The day as somebody would say it: that of its plan, or full weeks when these lead to the same date. */
   function dayOf(card, ev){
-    var task = planned(card, ev), n, week;
-    if(task)return Number.isInteger(task.day) ? task.day : null;
+    var n, week;
+    if(planned(card))return card.planDay;
     if(!isDay(card.dueDate))return null;
     n = apart(ev.date, card.dueDate);
     week = [Math.floor(n / 7) * 7, Math.ceil(n / 7) * 7].find(function(day){return plan.dueOf({day:day}, ev, '0').due === card.dueDate;}); /* '0': as if no day had passed yet */
     return Math.abs(n) > 365 ? null : week === undefined ? n : week;
   }
-  /* The ready-made list a card has: that of its template, or the one with the same steps. */
+  /* The ready-made list a card has: the one with the same steps, or, when these were changed, the one it came with. */
   function listOf(card){
-    var task = taskOf(card), checks = card.checks || {}, steps = Object.keys(checks).map(function(id){return checks[id];}).sort(function(a, b){return a.place - b.place;}).map(function(s){return s.text;});
-    var same = steps.length && root.MarcomLists && MarcomLists.all().find(function(l){return l.steps.join('\n') === steps.join('\n');});
-    return task && task.list || (same ? same.id : '');
+    var words = root.MarcomChecks ? MarcomChecks.words(card) : '', list, task;
+    if(!words)return '';
+    list = root.MarcomLists && MarcomLists.all().find(function(l){return l.steps.join('\n') === words;});
+    if(list)return list.id;
+    if(card.planTask)plan.templates().forEach(function(t){task = task || t.tasks.find(function(k){return k.id === card.planTask;});});
+    return task && task.list || '';
   }
   function tasks(a){
     return byDay(evwsCards(a.w, a.ev.id).filter(function(card){return card.status !== 'canceled';}).map(function(card){
@@ -170,7 +166,8 @@
   function draw(){
     var a = ask, list = el('cards-list'), wait, rows, n, held;
     if(!a)return;
-    wait = whenHere(LISTS.concat(MEMBER_ORDER.map(function(w){return w + ' tasks';})), 'cards', '');
+    if(a.keep)a.ev = evSorted(a.w).find(function(x){return x.id === a.ev.id;}) || a.ev; /* its day may just have been put right */
+    wait = whenHere(LISTS.concat(a.keep ? ['sop', 'ready-made lists'] : [], MEMBER_ORDER.map(function(w){return w + ' tasks';})), 'cards', '');
     if(!a.busy)a.rows = wait ? [] : a.keep ? tasks(a) : moves(a);
     rows = a.rows;
     if(!wait && !rows.length && !a.keep){
@@ -220,11 +217,20 @@
     ask.term = id;
     draw();
   }
-  function again(a){if(!a.refused)show(a);}
-  function leave(){
+  /* It comes up again out of an older message. What stands there now is left first, in the way of its own Cancel button. */
+  function again(a){
+    if(a.refused)return;
+    if(ask)leave(function(){show(a);});
+    else show(a);
+  }
+  function leave(then){
     var a = ask;
-    if(a.keep)return MarcomDialogs.requestClose('cards-modal', 'Discard your changes?', away);
-    away();
+    function go(){
+      away();
+      if(then)then();
+    }
+    if(a.keep)return MarcomDialogs.requestClose('cards-modal', 'Discard your changes?', go);
+    go();
     if(!a.busy)uiToast('Its open cards stay where they are.', {duration:9000, action:function(){again(a);}, actionLabel:'Move them'});
   }
   function need(id, text){
@@ -233,8 +239,12 @@
   }
 
   /* ---- The press ---- */
-  /* New dates for cards that still have those they are meant to have (has), all in one go. Answers with the cards that were
-     changed, each as it was and as it is now. first: what has to be right before anything is written. */
+  /* The same card of the same event, on the same days. */
+  function same(a, b){
+    return ['eventId', 'planRun'].concat(DATES).every(function(name){return (a[name] || '') === (b[name] || '');}) && MarcomEventBoard.labelOf(a) === MarcomEventBoard.labelOf(b);
+  }
+  /* New dates for cards that are still what they were (seen), all in one go. Answers with the cards that were changed, each as
+     it was and as it is now. first: what has to be right before anything is written. */
   function write(cards, first, again){
     var done;
     return db.runTransaction(function(turn){
@@ -244,9 +254,9 @@
         done = [];
         docs.forEach(function(doc, i){
           var c = cards[i], was = doc.exists ? doc.data() : {}; /* one that has gone has no dates either */
-          if(plan.over(was) || Object.keys(c.has).some(function(name){return was[name] !== c.has[name];}))return;
+          if(plan.over(was) || !same(was, c.seen))return;
           turn.update(c.ref.doc(c.id), Object.assign({}, c.set, stampEdit()));
-          done.push({id:c.id, ref:c.ref, who:c.who, has:c.has, set:c.set, before:Object.assign({}, was, {__src:c.src}), after:Object.assign({}, was, {__src:c.src}, c.set)});
+          done.push({id:c.id, ref:c.ref, who:c.who, set:c.set, before:Object.assign({}, was, {__src:c.seen.__src}), after:Object.assign({}, was, {__src:c.seen.__src}, c.set)});
         });
       });
     }).then(function(){
@@ -263,15 +273,15 @@
   function move(a){
     var wait, remove = firebase.firestore.FieldValue.delete(), name = a.now.name || 'the event', cards = a.rows.filter(on).map(function(r){
       /* A place that was given by hand goes with the old day, as in the form of a card. */
-      return {id:r.id, ref:taskRef(r.card, r.card.__own), who:r.card.__own, src:r.card.__src, has:r.has, set:Object.assign({sortOrder:remove}, r.set)};
+      return {id:r.id, ref:taskRef(r.card, r.card.__own), who:r.card.__own, seen:r.card, set:Object.assign({sortOrder:remove}, r.set)};
     });
     if(a.busy || !cards.length)return;
     a.busy = true;
     draw();
     /* Without a connection the event itself is not saved yet, and nobody can say how long that takes. */
-    wait = root.setTimeout(function(){uiToast('Still waiting for the connection. The cards move as soon as the event is saved.', {duration:9000});}, 8000);
+    wait = root.setTimeout(function(){uiToast('Still waiting for the connection.' + (a.done ? '' : ' The cards move as soon as the event is saved.'), {duration:9000});}, 8000);
     a.saved.then(function(){
-      root.clearTimeout(wait);
+      a.done = true;
       return write(cards, function(turn){
         return turn.get(a.ref.doc(a.ev.id)).then(function(doc){
           if(!doc.exists || doc.data().date !== a.now.date)throw {moved:true, gone:!doc.exists};
@@ -279,6 +289,7 @@
       });
     }).then(function(done){
       var rest = cards.length - done.length;
+      root.clearTimeout(wait);
       if(ask === a)away();
       if(!done.length)return uiToast('No card was moved: somebody has changed ' + (rest === 1 ? 'it' : 'them') + ' in the meantime.', {duration:9000});
       uiToast(many(done.length, 'card') + ' moved along with ' + name + (rest ? '. ' + stayed(rest) : ''), {duration:10000, undo:function(){back(done);}});
@@ -294,19 +305,21 @@
       dbSaveFailed(e, 'the new dates', ask === a ? undefined : function(){again(a);});
     });
   }
-  /* Undo: only what still has the dates it got. */
+  /* Undo: only what is still as it was moved. */
   function back(done){
     write(done.map(function(c){
-      var has = {}, set = {sortOrder:'sortOrder' in c.before ? c.before.sortOrder : firebase.firestore.FieldValue.delete()};
-      Object.keys(c.has).forEach(function(name){has[name] = c.set[name];set[name] = c.has[name];});
-      return {id:c.id, ref:c.ref, who:c.who, src:c.before.__src, has:has, set:set};
+      var set = {};
+      Object.keys(c.set).forEach(function(name){set[name] = name in c.before ? c.before[name] : firebase.firestore.FieldValue.delete();});
+      return {id:c.id, ref:c.ref, who:c.who, seen:c.after, set:set};
     }), function(){return Promise.resolve();}).then(function(list){
       if(list.length < done.length)uiToast(stayed(done.length - list.length), {duration:8000});
     }, function(e){dbSaveFailed(e, 'the change', function(){back(done);}, 'Try again');});
   }
   function go(){
-    var a = ask, name = plan.tidy(el('cards-name').value), list = a.rows.filter(on);
+    var a = ask, name = plan.tidy(el('cards-name').value), list;
     if(!a.keep)return move(a);
+    draw(); /* with what has come in a moment ago */
+    list = a.rows.filter(on);
     if(!name)return need('cards-name', 'Please give the template a name.');
     if(!a.term)return need('cards-term', 'Please choose a term.');
     if(!list.length || !editable(['sop'], 'The templates'))return;

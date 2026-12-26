@@ -193,7 +193,7 @@
     rows = (tpl ? tpl.tasks : []).map(function(task){
       var said = plan.said[task.id] || {}, who = peopleOf(task), card = there(task), row = dueOf(task, ev);
       if(card)return {id:task.id, card:card, due:card.dueDate || '', who:taskAssignees(card), task:{title:bare(card, [ev, tpl].map(function(x){return x && x.name;})), priority:card.priority}};
-      if('due' in said)row = {due:said.due};
+      if('due' in said)row = {due:said.due, hand:true};
       return Object.assign(row, {id:task.id, task:task, on:'on' in said ? said.on : !past || task.day > 0, who:said.who || (who.length ? who : [plan.w])});
     });
     /* By their days, those without one at the end. Once they stand there, none of them changes its place. */
@@ -226,13 +226,13 @@
     return html + group('Coming events', evs.filter(function(ev){return !evOver(ev);}), date) + group('Past events', evs.filter(evOver).reverse(), date);
   }
   function hintOf(ev, tpl, rows){
-    var open = rows.filter(function(r){return !r.card;}), none = open.filter(function(r){return !hasDay(r.task);}).length;
+    var open = rows.filter(function(r){return !r.card;}), none = open.filter(function(r){return !hasDay(r.task) && !r.due;}).length;
     if(plan.event && !ev)return 'This event is not there any more.' + (plan.by === 'tpl' ? ' Please choose another one.' : '');
     if(!tpl)return plan.by === 'tpl' ? 'This template is not there any more.' : templates().length ? 'Choose a template, and its tasks stand here with their dates.' : 'No template has any tasks yet. They are added on the Templates page.';
     if(!open.length)return 'All of these cards are there already.';
-    if(!ev)return 'Choose the event, and every card gets its date. Without one the cards go to the Event Board and have no dates.';
-    if(evDays(ev) === null)return 'This event has no date yet, so the cards have none either.';
-    if(evOver(ev))return 'This event is over, so only what comes after it is ticked.';
+    if(!ev)return 'Choose the event, and every card gets its date. Without one the cards go to the Event Board as they stand here.';
+    if(evDays(ev) === null)return 'This event has no date yet, so the plan cannot say when its cards are due.';
+    if(evOver(ev))return 'This event is over, so at first only what comes after it is ticked.';
     return !none ? '' : (none === open.length ? 'The template does not say yet when its tasks are due.' : many(none, 'task') + (none === 1 ? ' does' : ' do') + ' not say yet when ' + (none === 1 ? 'it is' : 'they are') + ' due.')
       + ' Press a task to give it a date here, or say it once in the template, for every year.';
   }
@@ -277,7 +277,7 @@
     MarcomUI.setHTML(el('plan-hint'), hintOf(ev, tpl, rows)); /* read out only when it is another one */
     can = rows.filter(function(r){return !r.card;});
     on = can.filter(function(r){return r.on;}).length;
-    el('plan-days').hidden = !ev || evDays(ev) === null || !can.some(function(r){return !hasDay(r.task);});
+    el('plan-days').hidden = !ev || evDays(ev) === null || !can.some(function(r){return !hasDay(r.task) && !r.due;});
     el('plan-every').hidden = !can.length;
     el('plan-all').checked = on > 0 && on === can.length;
     el('plan-all').indeterminate = on > 0 && on < can.length;
@@ -369,11 +369,13 @@
   }
 
   /* What the form would put on it, with the id it has in every plan of this event. A shared card for one or for several people:
-     that is how the cards of a template have always been. */
+     that is how the cards of a template have always been. planDue: the date that the plan has given it, and planDay: how far
+     from the event that is meant to be. As long as it is due then, it moves along by its plan (event-cards.js). */
   function cardOf(r, ev, tpl){
     var name = tidy((ev || tpl).name), steps = r.task.list && root.MarcomChecks ? MarcomChecks.ofList(r.task.list) : {}, data;
     data = {topic:(name && name + ': ') + tidy(r.task.title), description:'', dueDate:r.due, status:'pending', category:'', priority:rank(r.task), assignedBy:'', assignedDate:todayStr(),
       attachment:'', notes:'', done:false, links:[], eventId:ev ? ev.id : '', eventName:ev ? ev.name || '' : '', eventLabel:name, assignees:r.who, planTask:r.id, planRun:plan.run};
+    if(r.due && !r.hand)Object.assign(data, {planDay:r.task.day, planDue:r.due});
     if(Object.keys(steps).length)data.checks = steps;
     return {id:('p_' + (ev ? ev.id : '0') + '_' + r.id).replace(/[^\w-]/g, ''), data:data};
   }

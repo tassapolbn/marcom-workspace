@@ -141,9 +141,14 @@ test('what is missing is said in one line, with the way to the template', () => 
   const h = make(page({ tasks: [t('a', day), t('b')] })), shown = []; assert.ok(!h.field('plan-days').hidden); h.c.__sopShow = id => shown.push(id); h.press(h.field('plan-days')); assert.deepEqual([shown, isOpen(h)], [['e1'], false]);
   assert.ok(make(page({ tasks: [t('a', day)] })).field('plan-days').hidden); assert.match(hint(make(page(), { event: '', tpl: 'e3' })), /^Choose the event, and every card gets its date\./);
 });
+test('what is said stays true when a card has been given its date by hand', () => {
+  const hand = (h, ...ids) => { ids.forEach(id => due(h, id, '2027-02-01')); return h; }, two = [t('a', { day: -28 }), t('b'), t('c')];
+  const h = make(page({ tasks: two })); assert.match(hint(h), /^2 tasks do not say yet/); hand(h, 'b'); assert.match(hint(h), /^1 task does not say yet/); hand(h, 'c'); assert.deepEqual([hint(h), h.field('plan-days').hidden], ['', true]); due(h, 'c', ''); assert.match(hint(h), /^1 task does not say yet/); due(h, 'c', '2027-02-01'); due(h, 'a', ''); assert.deepEqual([hint(h), h.field('plan-days').hidden], ['', true], 'its template does say when');
+  const open = hand(make(page({ tasks: two, events: [ev('ev', 'Sports Day', '')] })), 'a'); assert.equal(hint(open), 'This event has no date yet, so the plan cannot say when its cards are due.'); const none = hand(make(page({ tasks: two, events: [] }), { event: '', tpl: 'e1' }), 'a'); assert.equal(hint(none), 'Choose the event, and every card gets its date. Without one the cards go to the Event Board as they stand here.');
+});
 test('of an event that is over only what comes after it is ticked', () => {
   const h = make(page({ tasks: [t('a', { day: -7 }), t('b', { day: 0 }), t('c', { day: 3 }), t('d')], events: [ev('ev', 'Sports Day', '2026-12-16')] }));
-  assert.deepEqual([names(h), ticks(h)], [['Task a', 'Task b', 'Task c', 'Task d'], [false, false, true, false]]); assert.equal(hint(h), 'This event is over, so only what comes after it is ticked.'); assert.equal(h.text(h.field('plan-for')), 'Sports DayWed 16 Dec \u00b7 Done'); tick(h, 'a', true); assert.equal(button(h), 'Add 2 cards');
+  assert.deepEqual([names(h), ticks(h)], [['Task a', 'Task b', 'Task c', 'Task d'], [false, false, true, false]]); assert.equal(hint(h), 'This event is over, so at first only what comes after it is ticked.'); assert.equal(h.text(h.field('plan-for')), 'Sports DayWed 16 Dec \u00b7 Done'); tick(h, 'a', true); assert.equal(button(h), 'Add 2 cards');
 });
 test('what people type is always shown as plain text, and an id breaks nothing', () => {
   const odd = 'a\'b&lt;c', x = make(page({ terms: [{ id: 't1', name: 'Term 1', events: [{ id: odd, name: 'Sports Day', tasks: [t(odd)] }] }] })); assert.equal(x.field('plan-pick').value, odd); x.press(x.field('pl-line-' + odd)); assert.ok(lines(x)[0].classList.contains('pl-open')); tick(x, odd, false); due(x, odd, '2027-01-04'); assert.deepEqual([ticks(x), dates(x)], [[false], ['Mon 4 Jan']]);
@@ -156,10 +161,14 @@ test('what people type is always shown as plain text, and an id breaks nothing',
 test('one press makes all cards in one go, each with everything a card has', async () => {
   const h = make(page({ tasks: [t('a', { title: ' Poster  and flyer ', day: -28, who: ['junior', 'dew'], priority: 'high', list: 'design' }), t('b', { title: 'Tent' }), t('c', { title: 'Left out' })] })); tick(h, 'c', false); person(h, 'b', 'boss', false); await add(h);
   assert.deepEqual(h.writes.map(w => [w[0], w[1], w[3]]), [['event_tasks', 'p_ev_a', 'set'], ['event_tasks', 'p_ev_b', 'set']]); const [a, b] = h.writes.map(w => w[2]), run = a.planRun; delete a.checks; delete a.planRun; assert.ok(run && b.planRun === run, 'the same mark on all cards of one plan');
-  assert.deepEqual(a, { topic: 'Sports Day: Poster and flyer', description: '', dueDate: '2027-01-18', status: 'pending', category: '', priority: 'high', assignedBy: '', assignedDate: '2026-12-17', attachment: '', notes: '', done: false, links: [], eventId: 'ev', eventName: 'Sports Day', eventLabel: 'Sports Day', assignees: ['dew', 'junior'], planTask: 'a',
+  assert.deepEqual(a, { topic: 'Sports Day: Poster and flyer', description: '', dueDate: '2027-01-18', status: 'pending', category: '', priority: 'high', assignedBy: '', assignedDate: '2026-12-17', attachment: '', notes: '', done: false, links: [], eventId: 'ev', eventName: 'Sports Day', eventLabel: 'Sports Day', assignees: ['dew', 'junior'], planTask: 'a', planDay: -28, planDue: '2027-01-18',
     owner: 'dew', newFor: ['dew', 'junior'], createdAt: 'now', createdBy: 'admin@example.test', lastEditedAt: 'now', lastEditedBy: 'admin@example.test' });
-  assert.deepEqual([b.topic, b.dueDate, b.priority, b.assignees, b.owner, b.newFor, 'checks' in b], ['Sports Day: Tent', '', 'medium', [], '', [], false]);
+  assert.deepEqual([b.topic, b.dueDate, b.priority, b.assignees, b.owner, b.newFor, 'checks' in b, 'planDue' in b], ['Sports Day: Tent', '', 'medium', [], '', [], false, false]);
   assert.ok(!isOpen(h)); assert.deepEqual([last(h).text, last(h).duration, !!last(h).undo], ['2 cards added to Sports Day', 10000, true]); assert.deepEqual(h.sheet, [['add', [{ who: 'boss', id: 'p_ev_a', topic: 'Sports Day: Poster and flyer', src: 'event' }, { who: 'boss', id: 'p_ev_b', topic: 'Sports Day: Tent', src: 'event' }]]]); assert.deepEqual(h.errors, []);
+});
+test('a card keeps how far from the event its plan has put it, and on which day that came out; one that got its date by hand does not', async () => {
+  const h = make(page({ tasks: [t('a', { day: -1 }), t('b', { day: 0 }), t('c', { day: -90 }), t('d', { day: 3 }), t('e')] })); due(h, 'd', '2027-02-18'); due(h, 'e', '2027-02-01'); await add(h);
+  assert.deepEqual(Object.fromEntries(written(h).map(([, id, x]) => [id.slice(5), [x.dueDate, x.planDay, x.planDue]])), { a: ['2027-02-12', -1, '2027-02-12'], b: ['2027-02-15', 0, '2027-02-15'], c: ['2026-12-18', -90, '2026-12-18'], d: ['2027-02-18', undefined, undefined], e: ['2027-02-01', undefined, undefined] });
 });
 test('each card gets the steps of its own list, in their order, as they are written now', async () => {
   const h = make(page({ tasks: [t('a', { list: 'design' }), t('b', { list: 'mine' }), t('c', { list: 'gone' }), t('d', { list: 'design' })], docs: { [LISTS]: { lists: { design: { name: 'Design', place: 1, steps: ['Brief', 'Draft', 'Thai proof', 'Print'] }, mine: { name: 'Mine', place: 9, steps: ['First of all', ' then  this ', 'the end'] } } } } })); await add(h);
@@ -388,6 +397,29 @@ test('a card of a plan that was taken back and made again while it was open: tha
   const h = make(page()), { c } = h; await add(h); hear(h); c.openEdit('boss', 'p_ev_a'); h.field('m-evt-on').checked = true; h.field('m-notes').value = 'typed'; c.eventTasks[0] = { ...c.eventTasks[0], planRun: 'other', notes: 'new' }; c.__calAfterSave = true; h.toasts.length = 0;
   c.saveTask(); assert.deepEqual([h.writes, h.toasts.map(x => x.text), h.field('modal').classList.contains('open'), h.field('m-notes').value, c.__calAfterSave], [[], ['This card has been taken back and made again since you opened it. Save once more to put what stands here onto it.'], true, 'typed', false]);
   c.saveTask(); assert.deepEqual(h.writes.map(w => [w[1], w[2].notes]), [['p_ev_a', 'typed']]); assert.ok(!h.field('modal').classList.contains('open')); c.openEdit('boss', 'p_ev_a'); h.field('m-evt-on').checked = true; c.saveTask(); assert.equal(h.writes.length, 2, 'opened anew it is saved at once');
+});
+const STEPS = { [LISTS]: { lists: { design: { name: 'Design', place: 1, steps: ['Brief', 'Draft', 'Print'] } } } };
+test('what was done to the checklist goes onto the card that was made again, in the place of its own steps', async () => {
+  const h = make(page({ tasks: [t('a', { list: 'design' })], docs: STEPS })), { c } = h; await add(h); hear(h); const card = c.eventTasks[0], old = Object.keys(card.checks); c.openEdit('boss', 'p_ev_a'); h.field('m-evt-on').checked = true;
+  const fields = () => h.field('ck-rows').querySelectorAll('.ck-text'); h.type(fields()[1], 'Second draft'); h.press(h.field('ck-rows').querySelectorAll('.ck-tick')[0]);
+  c.eventTasks[0] = { ...card, planRun: 'other', checks: { n1: { text: 'Brief', place: 1, done: false }, n2: { text: 'Draft', place: 2, done: false }, n3: { text: 'Print', place: 3, done: false } } }; c.saveTask(); assert.deepEqual(h.writes, []); c.saveTask();
+  const now = { ...c.eventTasks[0], checks: { ...c.eventTasks[0].checks } }; for (const [name, value] of Object.entries(h.writes[0][2])) if (name.startsWith('checks.')) { const [, id, ...rest] = name.split('.'); assert.equal(rest.length, 0, 'whole steps'); if (value) now.checks[id] = value; else delete now.checks[id]; }
+  assert.deepEqual(Object.keys(now.checks).sort(), [...old].sort(), 'its own three are gone'); assert.equal(c.MarcomChecks.words(now), 'Brief\nSecond draft\nPrint'); assert.deepEqual(old.map(id => now.checks[id].done), [true, false, false]);
+});
+test('a card that was deleted while it was open: that is said, and the next press makes a new one of what stands there', async () => {
+  for (const own of [false, true]) {
+    const h = page(), { c } = h, checks = { s1: { text: 'Brief', place: 1, done: true, by: 'dew', on: '2026-12-16' }, s2: { text: 'Draft', place: 2, done: false } }, more = { topic: 'Poster', notes: 'old', planTask: 'a', planRun: 'r', planDue: '2027-02-01', checks }; if (own) h.put('boss', 's', 'pending', more); else h.share('s', 'pending', ['dew'], more);
+    c.evtPeopleGet = () => ['dew']; c.openEdit('boss', 's'); assert.equal(h.text(h.field('modal-title')), own ? 'Edit Task' : 'Edit Event Task'); h.field('m-evt-on').checked = !own; h.field('m-notes').value = 'typed'; h.type(h.field('ck-rows').querySelectorAll('.ck-text')[1], 'Second draft'); h.own.boss.length = c.eventTasks.length = 0; c.__calAfterSave = true;
+    let synced = 0; c.syncModalDelete = () => { synced++; }; c.saveTask(); assert.deepEqual([h.writes, h.toasts.map(x => x.text), h.field('modal').classList.contains('open'), h.text(h.field('modal-title')), h.field('m-notes').value, c.modalState.editId, c.__calAfterSave, synced],
+      [[], ['This card is not there any more: somebody has deleted or moved it since you opened it. Save once more to make a new one of what stands here.'], true, 'Add Task', 'typed', null, false, 1]);
+    c.saveTask(); assert.equal(h.writes.length, 1); const [list, id, data, how] = h.writes[0]; assert.deepEqual([list, how, data.topic, data.notes, data.createdBy, 'planTask' in data, 'planRun' in data], [own ? 'boss_tasks' : 'event_tasks', 'set', 'Poster', 'typed', 'admin@example.test', false, false]); assert.ok(id !== 's' && data.createdAt, 'without its time nobody would see it');
+    assert.deepEqual(data.checks, { s1: { text: 'Brief', place: 1, done: true, by: 'dew', on: '2026-12-16' }, s2: { text: 'Second draft', place: 2, done: false } }); assert.ok(!h.field('modal').classList.contains('open'));
+  }
+});
+test('a name that was typed for a card that somebody else has been given in the meantime is not lost', () => {
+  const h = page({ cards: [{ id: 's', assignees: ['dew'], status: 'waiting' }] }), { c } = h; c.MarcomWait.ask('dew', 's'); c.MarcomWait.typed('Khun Nok'); c.eventTasks[0].assignees = ['o']; c.MarcomWait.save({ querySelector: () => ({ focus() {} }) });
+  assert.deepEqual(h.writes.map(w => [w[0], w[1], w[2].waitFor]), [['event_tasks', 's', 'Khun Nok']]);
+  const form = page({ cards: [{ id: 's', assignees: ['dew'], status: 'waiting' }] }); form.c.openEdit('dew', 's'); form.field('m-evt-on').checked = true; form.c.eventTasks[0].assignees = ['o']; form.pick('m-priority', 'high'); assert.equal(form.field('m-wait-since').value || '', '', 'nobody has said since when: no day is made up for it');
 });
 test('in the form a card that nobody has yet stays so; a new one, and one of an own board, name the person', () => {
   const h = page(), { c } = h; Object.assign(c, { knownEvents: () => [], esc: c.escHtml, order: () => people, nm: c.memberName, stampText: () => '', evtToggle() {} }); vm.runInContext(between('window.evtFill=function(', 'window.evtPeopleSync='), c);

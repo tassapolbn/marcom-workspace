@@ -309,6 +309,12 @@
     });
     draw();
   }
+  /* The form is saved onto another card than the one it was opened with: one that was made again, or a new one (null). That one
+     gets the steps as they stand here, instead of its own. */
+  function onto(card){
+    before = {};
+    stepsOf(card).forEach(function(s){before[s.id] = s;});
+  }
   /* A draft of a new card: see assets/task-draft.js. */
   function inForm(){return steps.filter(function(s){return tidy(s.text);}).map(function(s){return Object.assign({}, s);});}
   function putBack(list){
@@ -494,5 +500,5 @@
 
   root.MarcomChecks = {cardHTML:cardHTML, words:words, fold:fold, tick:tick, finish:finish, add:add, leave:leave, paste:paste,
     lines:linesOf, offer:offer, choose:choose, useList:useList, ofList:ofList,
-    fillForm:fillForm, inForm:inForm, putBack:putBack, fromForm:fromForm, begin:begin, more:more, typed:typed, key:key, pasteRows:pasteRows, drop:drop, mark:mark, nudge:nudge, grab:grab};
+    fillForm:fillForm, onto:onto, inForm:inForm, putBack:putBack, fromForm:fromForm, begin:begin, more:more, typed:typed, key:key, pasteRows:pasteRows, drop:drop, mark:mark, nudge:nudge, grab:grab};
 })(window);

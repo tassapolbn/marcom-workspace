@@ -32,6 +32,7 @@ export function page(answer=added,db=new Map()){
   w.window=w;
   vm.runInContext(helper,w);
   vm.runInContext(script,w);
+  w.sheetReady=Promise.resolve();
   w.sheetConfigured=function(){return true;};
   w.sheetCall=async function(payload){
     var body=plain(payload);
