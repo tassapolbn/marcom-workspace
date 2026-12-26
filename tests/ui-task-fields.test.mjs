@@ -125,7 +125,7 @@ function saveFixture() {
     set(data) { h.saved = data; return Promise.resolve(); },
   }) };
   Object.assign(c, {
-    tasksOf: () => [h.old], refOf: () => ref, taskRef: () => ref,
+    tasksOf: () => [h.old], eventTasks: [], refOf: () => ref, taskRef: () => ref,
     modalLinks: [], isEventTask: () => false, stampEdit: () => ({}), closeModal() {},
     rcMirrorStatus: (...args) => h.mirrors.push(args),
     firebase: { firestore: { FieldValue: { serverTimestamp: () => 'now' } } }, meEmail: () => 'test@example.com',
@@ -134,7 +134,7 @@ function saveFixture() {
   field('m-dz-requestor').value = 'Requester';
   field('m-assignedby').value = 'Old requester';
   field('m-status').value = 'done';
-  vm.runInContext(extract('function myBoardKey(', 'function refOf(')+extract('function saveTask(){', 'function deleteTask('), c);
+  vm.runInContext(extract('function cardOn(', '/* Own tasks plus shared cards')+extract('function myBoardKey(', 'function refOf(')+extract('function newCard(', 'function deleteTask('), c);
   vm.runInContext(extract('function setDesignStatus(', '\n'), c);
   return h;
 }

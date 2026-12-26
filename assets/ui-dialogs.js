@@ -190,7 +190,8 @@
     else if(root.MarcomMotion)root.MarcomMotion.rise(box, true);
     if(!active || active === document.body || overlay.contains(active)){
       if(active && active.blur)active.blur(); /* the keyboard of a phone leaves with the sheet */
-      if(from.focus && from.focus !== document.body && !/^(INPUT|SELECT|TEXTAREA)$/.test(from.focus.tagName))focusOn(from.focus);
+      if(from.focus && from.focus !== document.body && !/^(INPUT|SELECT|TEXTAREA)$/.test(from.focus.tagName))
+        focusOn(from.focus.isConnected ? from.focus : placesOf(overlay).find(function(el){return el && el.isConnected;})); /* the page may have been drawn again */
     }
     fitKeyboard();
   }
@@ -258,7 +259,7 @@
   /* A pull never loses what was typed: a new task keeps its draft, anything else asks first. */
   function putAway(overlay){
     var x = overlay.querySelector('.modal-close'), draft = root.MarcomDraft;
-    if(overlay.id === 'modal' && isDirty(overlay) && !task().editId && !root.__sopBatch && draft){
+    if(overlay.id === 'modal' && isDirty(overlay) && !task().editId && draft){
       draft.flush();
       if(draft.read(task().who)){
         closeModal();
@@ -266,7 +267,7 @@
         return;
       }
     }
-    if(/^(modal|event-modal|list-modal|ep-modal|ask-modal|change-modal)$/.test(overlay.id) || !isDirty(overlay))x.click(); /* these ask themselves */
+    if(/^(modal|event-modal|list-modal|ep-modal|plan-modal|ask-modal|change-modal)$/.test(overlay.id) || !isDirty(overlay))x.click(); /* these ask themselves */
     else requestClose(overlay.id, 'Discard your changes?', function(){x.click();});
   }
 

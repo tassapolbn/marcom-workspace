@@ -155,30 +155,17 @@ test('timer and pagehide flush pending drafts, including after a plain close', (
   assert.equal(h.timers.size, 0);
 });
 
-test('editing, SOP batches, closed dialogs, and outside inputs do not schedule drafts', () => {
-  for (const mode of ['edit', 'sop', 'closed', 'outside']) {
+test('editing, closed dialogs, and outside inputs do not schedule drafts', () => {
+  for (const mode of ['edit', 'closed', 'outside']) {
     const h = setup();
     h.fields['m-topic'].value = 'Do not save';
     if (mode === 'edit') h.state().editId = 'task-1';
-    if (mode === 'sop') h.window.__sopBatch = {};
     if (mode === 'closed') h.modal.classList.remove('open');
     h.document.dispatch('input', mode === 'outside' ? element('input') : h.fields['m-topic']);
     assert.equal(h.timers.size, 0);
     h.api.flush();
     assert.equal(h.storage.size, 0);
   }
-});
-
-test('SOP save and discard hooks preserve an existing regular draft', () => {
-  const h = setup();
-  h.put(h.draft());
-  h.fields['m-topic'].value = 'Pending';
-  h.input();
-  h.window.__sopBatch = {};
-  h.api.clear('boss');
-  h.api.flush();
-  assert.equal(h.timers.size, 0);
-  assert.equal(h.api.read('boss').fields['m-topic'], 'Saved title');
 });
 
 test('member drafts are separate and a pending save cannot read a replacement dialog', () => {
@@ -263,7 +250,7 @@ test('offer renders one dated banner, supports both buttons, and expires old dra
   assert.equal(h.body.firstChild, originalFirst);
 });
 
-test('offer hides previous banners and skips editing, SOP batches, and missing drafts', () => {
+test('offer hides previous banners and skips editing and missing drafts', () => {
   const h = setup();
   h.put(h.draft());
   const originalFirst = h.body.firstChild;
@@ -272,10 +259,6 @@ test('offer hides previous banners and skips editing, SOP batches, and missing d
   h.api.offer('boss');
   assert.equal(h.body.firstChild, originalFirst);
   h.state().editId = null;
-  h.window.__sopBatch = {};
-  h.api.offer('boss');
-  assert.equal(h.body.firstChild, originalFirst);
-  delete h.window.__sopBatch;
   h.api.offer('dew');
   assert.equal(h.body.firstChild, originalFirst);
   h.api.offer('boss');

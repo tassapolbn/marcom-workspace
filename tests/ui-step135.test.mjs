@@ -186,11 +186,6 @@ test('"Add Task" opens the form with the steps in it, as if they had always been
   assert.equal(h.field('m-evt-label').value, 'Sports Day'); h.c.saveTask(); const [where, , data] = h.writes[0]; assert.equal(where, 'event_tasks'); assert.deepEqual(Object.values(data.checks).map(s => s.text), DESIGN); assert.ok(!('list' in data)); h.writes.length = 0;
   h.press(button(h, 'Add Task', 1)); assert.equal(h.field('m-topic').value, 'Sports Day: Tent'); assert.equal(rows(h).length, 0, 'a template without a list is as before'); h.c.saveTask(); assert.ok(!('checks' in h.writes[0][2])); assert.deepEqual(h.errors, []);
 });
-test('"Add All Tasks" opens one form after the other, each with its own list', () => {
-  const h = template([{ id: 'k1', title: 'Poster', list: 'design' }, { id: 'k2', title: 'Tent' }, { id: 'k3', title: 'Photos', list: 'photo' }]); h.press(h.field('sop-boss-right').querySelectorAll('button').find(b => h.text(b) === 'Add All Tasks')); const seen = [];
-  for (let i = 0; i < 3; i++) { seen.push([h.field('modal-title').textContent, h.field('m-topic').value, texts(h)]); h.c.__sopOpenNext(); }
-  assert.deepEqual(plain(seen), [['Add Task (1 of 3)', 'Sports Day: Poster', DESIGN], ['Add Task (2 of 3)', 'Sports Day: Tent', []], ['Add Task (3 of 3)', 'Sports Day: Photos', PHOTO]]); assert.equal(h.c.__sopBatch, null);
-});
 test('a list that is deleted is gone from the templates too, without a word in the way', async () => {
   const h = template([{ id: 'k1', title: 'Poster', list: 'design' }, { id: 'k2', title: 'Flyer', list: 'design' }, { id: 'k3', title: 'Photos', list: 'photo' }], three()); pick(h, 'Design'); h.press(h.field('list-del')); assert.match(question(h), / 2 template tasks bring it along and will come without a checklist\.$/); await say(h, true); h.answer();
   assert.deepEqual(lines(h), ['Poster', 'Flyer', 'Photos Photo and video']); h.toasts.length = 0; h.press(button(h, 'Add Task')); assert.equal(rows(h).length, 0); assert.deepEqual([h.toasts.length, h.errors.length], [0, 0]);

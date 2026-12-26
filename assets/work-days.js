@@ -13,6 +13,11 @@
   function text(ms){return new Date(ms).toISOString().slice(0, 10);}
   function add(day, n){return text(time(day) + n * DAY);}
   function off(day){return new Date(time(day)).getUTCDay() % 6 === 0 || !!closed[day];}
+  /* The day itself when the school is open, else the nearest one that is: before it (-1) or after it (1). */
+  function move(day, way){
+    while(off(day))day = add(day, way);
+    return day;
+  }
   /* The working days after the first day, the last one included: a wait that began today has lasted none.
      Not further back than three years, so a year typed wrongly does not hold the page up. */
   function between(from, to){
@@ -104,5 +109,5 @@
     });
   });
 
-  root.MarcomDays = {off:off, add:add, between:between, set:set, list:list, addDays:addDays, remove:remove};
+  root.MarcomDays = {off:off, add:add, move:move, between:between, set:set, list:list, addDays:addDays, remove:remove};
 })(window);

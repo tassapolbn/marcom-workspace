@@ -16,7 +16,7 @@ const helpers = extract('function eventRefById(', 'function createTaskForEvent('
 const hub = extract('function evDays(', 'function drawEvents(');
 const dates = extract('const MSHORT=', '\n') + '\n' + extract('function fmtDate(d){', 'function fmtDue(') + extract('function daysUntil(', '\nfunction todayStr(') + '\n' + extract('function todayStr(', '\n') + '\n';
 const countdown = extract('  function renderCountdown(){', '  /* ---------- recent activity');
-const workspace = extract('  function wsHeadHTML(', '  function wsTabsHTML(');
+const workspace = extract('  function planBtn(', '  function wsTabsHTML(');
 const escapeHTML = value => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const decode = value => value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 

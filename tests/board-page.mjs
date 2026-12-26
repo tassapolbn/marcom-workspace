@@ -75,8 +75,14 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     matchMedia: query => ({ matches: phone && /coarse/.test(query) }), addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), motionBehavior: () => 'auto',
     setTimeout(fn, ms) { timers.push({ fn, at: at + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
     __cur: { role: role === 'admin' ? 'admin' : 'member', workspace: role === 'admin' ? '' : role, email: role + '@example.test' }, MEMBER_ORDER: people, eventTasks: [], eventTasksRef: ref('event_tasks'),
-    /* What is written in a transaction goes out at its end. */
-    db: { collection: ref, async runTransaction(fn) { const out = [], result = await fn({ get: doc => doc.get(), update: (doc, change) => { out.push(() => doc.update(change)); }, set: (doc, data, how) => { out.push(() => doc.set(data, how)); } }); for (const go of out) await go(); return result; } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
+    /* What is written in a transaction goes out at its end, all of it or none: h.refuse refuses all that is written,
+       h.refused(id, data) one of the writes of a transaction. */
+    db: { collection: ref, async runTransaction(fn) {
+      const out = [], result = await fn({ get: doc => doc.get(), update: (doc, change) => { out.push([doc, change, () => doc.update(change)]); }, set: (doc, data, how) => { out.push([doc, data, () => doc.set(data, how)]); }, delete: doc => { out.push([doc, null, () => doc.delete()]); } });
+      if (h.refused && out.some(([doc, data]) => h.refused(doc.id, data))) throw Object.assign(new Error('no'), { code: 'permission-denied' });
+      for (const [, , go] of out) await go();
+      return result;
+    } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
     ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: nameOf, evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
     isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },

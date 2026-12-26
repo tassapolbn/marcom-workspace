@@ -30,7 +30,7 @@
   function hasText(value){return typeof value === 'string' && value.trim() !== '';}
   function save(state){
     if(typeof modalState === 'undefined' || modalState !== state ||
-       !state || state.editId || root.__sopBatch)return;
+       !state || state.editId)return;
     var body = document.getElementById('modal-body');
     if(!body)return;
     var fields = {};
@@ -63,7 +63,7 @@
     var modal = document.getElementById('modal');
     if(!modal || !modal.classList.contains('open') || !event.target ||
        !modal.contains(event.target) || typeof modalState === 'undefined' ||
-       !modalState || modalState.editId || root.__sopBatch)return;
+       !modalState || modalState.editId)return;
     cancel();
     pending = modalState;
     timer = root.setTimeout(flush, 400);
@@ -78,13 +78,12 @@
   }
   function clear(who){
     cancel();
-    /* SOP saves share the new-task hook but must leave regular drafts alone. */
-    if(!root.__sopBatch)remove(who);
+    remove(who);
     hideOffer();
   }
   function restore(draft){
     if(!draft || typeof modalState === 'undefined' || !modalState ||
-       modalState.editId || root.__sopBatch || draft.who !== modalState.who)return;
+       modalState.editId || draft.who !== modalState.who)return;
     cancel();
     if(draft.taskType && typeof setTaskType === 'function')setTaskType(draft.taskType);
     Object.keys(draft.fields || {}).forEach(function(id){
@@ -110,7 +109,7 @@
   }
   function offer(who){
     hideOffer();
-    if(typeof modalState === 'undefined' || !modalState || modalState.editId || root.__sopBatch)return;
+    if(typeof modalState === 'undefined' || !modalState || modalState.editId)return;
     var draft = read(who);
     if(!draft)return;
     if(Date.now() - draft.savedAt >= 7 * 24 * 60 * 60 * 1000){remove(who);return;}

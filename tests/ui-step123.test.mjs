@@ -209,6 +209,11 @@ test('the keyboard goes along into the dialog and back to what opened it', () =>
   h.press('card'); h.shut('modal'); assert.ok(h.document.activeElement === h.document.body, 'a card has no place for the keyboard');
 });
 
+test('it goes back to the same button when the page was drawn again in the meantime', () => {
+  const h = page().press('note'), old = h.el('note'), drawn = old.cloneNode(); drawn.id = 'drawn'; old.replaceWith(drawn); h.shut('note-modal'); assert.equal(h.at(), 'drawn');
+  const gone = page().press('note'); gone.el('note').remove(); gone.shut('note-modal'); assert.ok(gone.document.activeElement === gone.document.body, 'and to nothing when there is none any more');
+});
+
 test('it does not go back to a field, nor away from where somebody put it since', () => {
   const h = page(); h.el('panel-boss').innerHTML += '<input id="search">'; h.el('search').focus(); h.key('n'); h.show('note-modal'); h.shut('note-modal');
   assert.ok(h.document.activeElement === h.document.body, 'on a phone a field would open the keyboard again');
@@ -279,7 +284,6 @@ test('a pull never loses what was typed: a new task keeps its draft, anything el
   const empty = page({ phone: true }).press('add'); pull(empty); assert.deepEqual([empty.open(), empty.toasts.length, empty.asked.length], ['-', 0, 0], 'nothing typed, nothing said');
   const only = page({ phone: true }).press('add'); only.send('change', only.el('m-priority')); pull(only); assert.deepEqual([only.open(), only.asked, only.toasts.length], ['modal', ['Discard this task?'], 0], 'no draft is kept of a priority alone, so it asks');
   const older = h => { h.store.set('marcom_task_draft_v1_boss', fresh.store.get('marcom_task_draft_v1_boss')); return h; }; /* a draft from before must not be taken for what was typed now */
-  const sop = older(page({ phone: true })); sop.c.__sopBatch = true; sop.press('add').type('m-topic', 'x'); pull(sop); assert.deepEqual([sop.open(), sop.asked.length], ['modal', 1]);
   const card = older(page({ phone: true })).press('card').type('m-topic', 'Changed'); pull(card); assert.deepEqual([card.open(), card.asked, kept(card)], ['modal', ['Discard your changes?'], 'A poster']);
   card.reply(false); await tick(); assert.equal(card.open(), 'modal'); pull(card); assert.equal(card.asked.length, 2); card.reply(true); await tick(); assert.equal(card.open(), '-');
   for (const [press, id, field, title] of [['note', 'note-modal', 'nm-content', 'Discard your changes?'], ['event', 'event-modal', 'ev-name', 'Discard this event?'], ['list', 'list-modal', 'list-name', 'Discard your changes?']]) {

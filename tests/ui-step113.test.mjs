@@ -44,14 +44,14 @@ function harness(cur=admin,task={id:'t1',topic:'Brief',status:'pending',dueDate:
     MEMBER_ORDER:['boss','dew','o','junior'],evTagHTML:()=>''
   });
   c.window=c;c.__cur=cur;
-  vm.runInContext(source('function meEmail(','/* Step 113: unseen recipients')+helpers
+  vm.runInContext(source('function cardOn(','/* Own tasks plus shared cards')+source('function meEmail(','/* Step 113: unseen recipients')+helpers
     +source('const SC=','function moveSelectHTML(')
     +source('function moveSelectHTML(','function moveCardTo(')
     +source('function moveCardTo(','function openLinksHub(')
     +source('function taskDoneFields(','/* Step 65:')
     +source('function syncModalDelete(','var modalDeletePending=')
     +source('function openEdit(','function styleModal(')
-    +source('function saveTask(){','/* Is this card in the Google Sheet?')
+    +source('function newCard(','/* Is this card in the Google Sheet?')
     +source('function duplicateTask(','// TASK RENDERING')
     +source('function taskCardClick(','window.__tcOpen=')
     +source('function taskCardHTML(','function kanbanHTML('),c);

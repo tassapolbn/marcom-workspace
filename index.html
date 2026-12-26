@@ -892,7 +892,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         <button class="sub-tab act-boss st-events" onclick="switchSub('boss','events',this)"><i class="ti ti-confetti"></i> Events</button>
         <button class="sub-tab act-boss" onclick="switchSub('boss','links',this)"><i class="ti ti-link"></i> Links</button>
         <button class="sub-tab act-boss" onclick="switchSub('boss','notes',this)"><i class="ti ti-notes"></i> Notes</button>
-        <button class="sub-tab act-boss" onclick="switchSub('boss','sop',this)"><i class="ti ti-clipboard-check"></i> Templates</button>
+        <button class="sub-tab act-boss st-sop" onclick="switchSub('boss','sop',this)"><i class="ti ti-clipboard-check"></i> Templates</button>
       </div>
       <!-- Events sub-panel (event-first workspace) -->
       <div class="sub-panel" id="boss-sub-events" style="display:none;"></div>
@@ -1369,6 +1369,31 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   </div>
 </div>
 
+<!-- THE PLAN OF AN EVENT (step 141) -->
+<div class="modal-overlay" id="plan-modal" onclick="if(event.target===this)MarcomPlan.leave()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Make the plan</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomPlan.leave()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="plan-wait"></div>
+      <div id="plan-body">
+        <div id="plan-for"></div>
+        <div class="form-group"><label class="form-label" for="plan-pick" id="plan-pick-name">Template</label><select class="form-select" id="plan-pick" aria-describedby="plan-hint" onchange="MarcomPlan.pick(this.value)"></select></div>
+        <p id="plan-hint" role="status"></p>
+        <button type="button" class="tc-ask-name" id="plan-days" onclick="MarcomPlan.toTemplate()"><i class="ti ti-clipboard-check" aria-hidden="true"></i> Open the template</button>
+        <label id="plan-every"><input type="checkbox" id="plan-all" onchange="MarcomPlan.tickAll(this.checked)"><span id="plan-count"></span></label>
+        <div id="plan-list"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="MarcomPlan.leave()">Cancel</button>
+      <button type="button" class="btn btn-navy" id="plan-add" onclick="MarcomPlan.add()"></button>
+    </div>
+  </div>
+</div>
+
 <!-- LIEU MODAL -->
 <div class="modal-overlay" id="lieu-modal" onclick="if(event.target===this)closeLieu()">
   <div class="modal">
@@ -1702,6 +1727,11 @@ function tasksOf(w){
     return da<db_?-1:(da>db_?1:0);
   });
 }
+/* A card where its buttons stand. A shared one that nobody has yet is on no tab, only on the page of its event. */
+function cardOn(who,id){
+  function it(t){return t.id===id;}
+  return (tasksOf(who)||[]).find(it)||eventTasks.find(it);
+}
 /* Own tasks plus shared cards counted under this member only once, for the
    Team Overview roll-ups (totals, deadlines, heatmap, activity). */
 function ovTasksOf(w){
@@ -1714,9 +1744,7 @@ function ovTasksOf(w){
    collection it came from. __src is set by the listeners below. */
 function taskRef(taskOrId,who){
   var t=taskOrId;
-  if(typeof taskOrId==='string'){
-    t=(tasksOf(who)||[]).find(function(x){return x.id===taskOrId;});
-  }
+  if(typeof taskOrId==='string')t=cardOn(who,taskOrId);
   if(t&&t.__src==='event')return eventTasksRef||(db?db.collection('event_tasks'):null);
   return refOf(who);
 }
@@ -1887,7 +1915,7 @@ function memberPanelHTML(w){
   +      '<button class="sub-tab st-events" onclick="switchSub(\''+w+'\',\'events\',this)"><i class="ti ti-confetti"></i> Events</button>'
   +      '<button class="sub-tab" onclick="switchSub(\''+w+'\',\'links\',this)"><i class="ti ti-link"></i> Links</button>'
   +      '<button class="sub-tab" onclick="switchSub(\''+w+'\',\'notes\',this)"><i class="ti ti-notes"></i> Notes</button>'
-  +      (w==='junior'?'<button class="sub-tab" onclick="switchSub(\''+w+'\',\'sop\',this)"><i class="ti ti-clipboard-check"></i> Templates</button>':'')
+  +      (w==='junior'?'<button class="sub-tab st-sop" onclick="switchSub(\''+w+'\',\'sop\',this)"><i class="ti ti-clipboard-check"></i> Templates</button>':'')
   +    '</div>'
   +    '<div class="sub-panel" id="'+w+'-sub-events" style="display:none;"></div>'
   +    '<div class="sub-panel" id="'+w+'-sub-tasks">'
@@ -2523,8 +2551,8 @@ function dzColors(s){const m={'Waiting for Brief':['var(--purple-light)','var(--
    column immediately instead of waiting for a click elsewhere. */
 function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
 function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function setTaskStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=(tasksOf(who)||[]).find(x=>x.id===id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
-function setDesignStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},window.MarcomWait&&MarcomWait.begin(who,card,status));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=(tasksOf(who)||[]).find(x=>x.id===id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
+function setTaskStatus(who,id,val){const card=cardOn(who,id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=cardOn(who,id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
+function setDesignStatus(who,id,val){const card=cardOn(who,id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},window.MarcomWait&&MarcomWait.begin(who,card,status));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=cardOn(who,id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
 function moveSelectHTML(who,task){
   if(!(window.__cur&&window.__cur.role==='admin'))return '';
   var opts=MEMBER_ORDER.filter(function(w){return w!==who;});
@@ -2537,7 +2565,7 @@ function moveCardTo(fromWho,taskId,target){
   if(!target)return;
   if(!(window.__cur&&window.__cur.role==='admin'))return;
   if(target===fromWho)return;
-  var t=(tasksOf(fromWho)).find(function(x){return x.id===taskId;});
+  var t=cardOn(fromWho,taskId);
   if(!t)return;
   if(isEventTask(t)){
     /* Shared event task: reassignment is a field update, so nothing is lost. */
@@ -2941,7 +2969,6 @@ function openAdd(who){
   syncModalDelete();
   resetRoleDetails();
   document.getElementById('m-dz-brand').setAttribute('data-auto','');
-  if(!window.__sopBatchOpening)window.__sopBatch=null;
   modalLinks=[];
   document.getElementById('modal-title').textContent='Add Task';
   ['m-topic','m-desc','m-due','m-assignedby','m-assigned','m-attach','m-notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
@@ -2975,13 +3002,12 @@ function openAdd(who){
 function openEdit(who,id){
   taskMarkSeen(who,id);
   if(window.MarcomDraft)MarcomDraft.hideOffer();
-  const task=(tasksOf(who)).find(t=>t.id===id)||(eventTasks||[]).find(t=>t.id===id);
+  const task=cardOn(who,id);
   if(!task)return;
   modalState={who,editId:id};
   syncModalDelete();
   taskForFill(who);
   resetRoleDetails();
-  if(!window.__sopBatchOpening)window.__sopBatch=null;
   modalLinks=JSON.parse(JSON.stringify(task.links||[]));
   document.getElementById('modal-title').textContent=isEventTask(task)?'Edit Event Task':'Edit Task';
   try{evtFill(task,who);}catch(e){}
@@ -3103,11 +3129,40 @@ function calAfterSave(ref,id,data,who){
   var task=Object.assign({},data,{id:id});
   if(window.calOfferForTask)calOfferForTask(who,id,task,{ask:false});
 }
-function closeModal(){document.getElementById('modal').classList.remove('open');if(!window.__sopSaving&&window.__sopBatch)window.__sopBatch=null;}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+/* Step 141: a new card is the same whoever makes it: the form, the plan of an event, later a post. A shared one is for
+   data.assignees, any other for the one whose board it goes to. */
+function newCard(data,who,shared){
+  if(shared)data.owner=(data.assignees||[])[0]||'';
+  data.newFor=newForOthers(shared?data.assignees:[who]);
+  data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
+  data.createdBy=meEmail();
+  return Object.assign(data,stampEdit());
+}
+/* Saves it, puts it into the Google Sheet, and says for whom it was added, with a way to see it (step 60). */
+function addCard(data,who,shared){
+  const ref=shared?(eventTasksRef||db.collection('event_tasks')):refOf(who);
+  /* The id is generated locally, so the calendar step can run at once
+     instead of waiting for the server. No silent failures. */
+  const made=ref.doc();
+  made.set(newCard(data,who,shared)).catch(function(e){
+    console.error('[task] save failed',e);
+    dbSaveFailed(e,'the task');
+  });
+  try{if(window.sheetSyncNew)sheetSyncNew(who,made.id,shared?Object.assign({__src:'event'},data):data,ref);}catch(e){console.error('[sheet] step failed',e);}
+  try{
+    const people=shared?data.assignees||[]:[who],due=data.dueDate?(' \u00b7 due '+fmtDate(data.dueDate)):'';
+    uiToast((people.length?'Added for '+people.map(memberName).join(', '):'Added to the Event Board')+due,{actionLabel:'Show',action:function(){
+      if(people.length)showTask(people[0],made.id);
+      else{switchTab('overview');const b=document.getElementById('evb-card');if(b)try{b.scrollIntoView({behavior:motionBehavior(),block:'start'});}catch(e){}}
+    }});
+  }catch(e){}
+  return {ref:ref,id:made.id};
+}
 function saveTask(){
   const topic=document.getElementById('m-topic').value.trim();
   if(!topic){document.getElementById('m-topic').focus();return;}
-  const _prev=modalState.editId?((tasksOf(modalState.who)).find(t=>t.id===modalState.editId)||(eventTasks||[]).find(t=>t.id===modalState.editId)):null;
+  const _prev=modalState.editId?cardOn(modalState.who,modalState.editId):null;
   const designRole=modalState.who==='dew'&&modalState.taskType==='role';
   const stage=document.getElementById('m-dz-status').value;
   const paused=stage==='__on-hold'||stage==='__canceled';
@@ -3169,9 +3224,8 @@ function saveTask(){
   }
   if(modalState.editId){
     if(evtOn||wasEvent)data.newFor=taskReassignedNewFor(old,wasEvent?taskAssignees(old):[modalState.who],evtOn?data.assignees:[modalState.who]);
-    Object.assign(data,taskSeenFields(Object.assign({},old,data),modalState.who));
-  }else data.newFor=newForOthers(evtOn?data.assignees:[modalState.who]);
-  Object.assign(data,stampEdit());
+    Object.assign(data,taskSeenFields(Object.assign({},old,data),modalState.who),stampEdit());
+  }
   const ref=evtOn?(eventTasksRef||db.collection('event_tasks')):refOf(modalState.who);
   if(modalState.editId&&wasEvent===evtOn){
     if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();
@@ -3201,32 +3255,10 @@ function saveTask(){
       .catch(function(e){console.error(e);try{uiToast('Could not change the task type: '+((e&&e.message)||''));}catch(_){}});
   }
   else{
-    data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
     if(window.MarcomDraft)MarcomDraft.clear(modalState.who);
-    data.createdBy=meEmail();
-    if(evtOn&&!data.owner)data.owner='';
-    /* The id is generated locally, so the calendar step can run at once
-       instead of waiting for the server. No silent failures. */
-    const newRef=ref.doc();
-    const wantCal=!!window.__calAfterSave, whoNow=modalState.who;
-    newRef.set(data).catch(function(e){
-      console.error('[task] save failed',e);
-      dbSaveFailed(e,'the task');
-    });
-    try{if(window.sheetSyncNew)sheetSyncNew(whoNow,newRef.id,evtOn?Object.assign({__src:'event'},data):data,ref);}catch(e){console.error('[sheet] step failed',e);}
-    /* Step 60: say what was added and for whom, with a way to see it. */
-    try{
-      var _ppl2=evtOn?(data.assignees||[]):[whoNow];
-      var _due=data.dueDate?(' \u00b7 due '+fmtDate(data.dueDate)):'';
-      var _msg=(evtOn&&!_ppl2.length)?('Added to the Event Board'+_due):('Added for '+_ppl2.map(memberName).join(', ')+_due);
-      var _nid=newRef.id;
-      uiToast(_msg,{actionLabel:'Show',action:function(){
-        if(_ppl2.length)showTask(_ppl2[0],_nid);
-        else{switchTab('overview');var b=document.getElementById('evb-card');if(b)try{b.scrollIntoView({behavior:motionBehavior(),block:'start'});}catch(e){}}
-      }});
-    }catch(e){}
-    if(wantCal){
-      try{ calAfterSave(ref,newRef.id,data,whoNow); }
+    const made=addCard(data,modalState.who,evtOn);
+    if(window.__calAfterSave){
+      try{ calAfterSave(made.ref,made.id,data,modalState.who); }
       catch(e){ console.error('[calendar] step failed',e); try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){} }
     }
   }
@@ -3235,8 +3267,7 @@ function saveTask(){
     catch(e){console.error('[calendar] step failed',e);try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){}}
   }
   window.__calAfterSave=false;
-  window.__sopSaving=true;closeModal();window.__sopSaving=false;
-  if(window.__sopBatch&&window.__sopOpenNext)window.__sopOpenNext();
+  closeModal();
 }
 /* Is this card in the Google Sheet? Understands the per-person rows (sheetRows)
    and the older single row (sheetRow). */
@@ -3246,7 +3277,7 @@ function hasSheetLink(t){
   return !!(t.sheetRows&&typeof t.sheetRows==='object'&&Object.keys(t.sheetRows).length);
 }
 function deleteTask(who,id){
-  var t=(tasksOf(who)||[]).find(function(x){return x.id===id;})||(eventTasks||[]).find(function(x){return x.id===id;});
+  var t=cardOn(who,id);
   if(!t)return Promise.resolve(false);
   var _shared=isEventTask(t);
   var _msg=_shared
@@ -3267,7 +3298,7 @@ function deleteTask(who,id){
   });
 }
 function duplicateTask(who,id){
-  let task=(tasksOf(who)).find(t=>t.id===id);if(!task)return;
+  let task=cardOn(who,id);if(!task)return;
   if(window.MarcomApproval)task=MarcomApproval.unasked(task);
   openAdd(who);
   document.getElementById('modal-title').textContent='Duplicate Task';
@@ -3361,7 +3392,7 @@ function taskDoneFields(t,done){
   return {status:['pending','in-progress','waiting','on-hold'].includes(t.statusBefore)?t.statusBefore:'pending',done:false,doneOn:null};
 }
 function toggleTaskDone(who,id){
-  const t=(tasksOf(who)).find(x=>x.id===id);
+  const t=cardOn(who,id);
   if(!t)return;
   const completing=t.status!=='done',fields=taskDoneFields(t,completing);
   const rf=taskRef(t,who); if(!rf)return;
@@ -5155,6 +5186,9 @@ function evByTime(a,b){
   return x<y?-1:x>y?1:0;
 }
 function evSorted(who){return [...eventsOf(who)].sort(evByTime);}
+/* A shared card belongs to the event picked for it. Only without one, or when that one has been deleted, it goes by the
+   name it carries: two Open Days in one year stay apart (step 141). */
+function evKnown(){return new Set(schoolEvents.concat(teamEvents()).map(e=>e.id));}
 /* How much of each event's work is finished: the tasks its own page shows, each once. What is cancelled
    is no work any more, so it counts only as linked. All events in one go. */
 function evWork(evs){
@@ -5172,10 +5206,10 @@ function evWork(evs){
     if(t.status==='done')work.done++;
   }
   MEMBER_ORDER.forEach(w=>(ownTasksOf(w)||[]).forEach(t=>add(t.eventId,t)));
-  /* A shared card also belongs to the event whose name it carries. */
+  const known=evKnown();
   eventTasks.forEach(function(t){
     const label=plain(window.MarcomEventBoard?MarcomEventBoard.labelOf(t):(t.eventLabel||t.eventName));
-    new Set([t.eventId].concat(label&&named[label]||[])).forEach(id=>add(id,t));
+    (known.has(t.eventId)?[t.eventId]:label&&named[label]||[]).forEach(id=>add(id,t));
   });
   return out;
 }
@@ -8164,6 +8198,133 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       return first;
     }catch(e){console.error('[sheet] step failed',e);}
   };
+  async function sheetPlanRows(list,cancel){
+    if(!list||!list.length||!window.sheetConfigured()||!window.MarcomSheet)return;
+    var entries=[], failed=0, tabs=[], reasons=[], older=false, lastCard;
+    var accepted=cancel?['updated','unchanged']:['added','updated','unchanged','linked'];
+    var incomplete={error:'the script returned incomplete card results'};
+    function fail(item,res){
+      var tab=MarcomSheet.TABS[item.who], reason=window.sheetReason(res,tab);
+      if(reason==='ambiguous')reason='several rows have the same title';
+      failed++;
+      if(tabs.indexOf(tab)<0)tabs.push(tab);
+      if(reasons.indexOf(reason)<0)reasons.push(reason);
+    }
+    async function call(payload){
+      try{return await window.sheetCall(payload);}
+      catch(e){return {ok:false,error:'network'};}
+    }
+    function keep(entry,res){
+      var item=entry.item, task=entry.card.task;
+      if(!Number.isInteger(res.row)||res.row<1){fail(item,incomplete);return;}
+      if(cancel)return;
+      if(!task.sheetRows)task.sheetRows={};
+      task.sheetRows[item.who]={tab:res.tab||MarcomSheet.TABS[item.who],row:res.row,title:item.values.task};
+    }
+    async function writeOne(entry,action){
+      var item=entry.item;
+      var payload=action==='append'?
+        {action:'append',who:item.who,cardId:item.cardId,values:MarcomSheet.forAppend(item.values)}:
+        Object.assign({action:'update',tabOnly:true},item);
+      var res=await call(payload);
+      if(res&&res.ok)keep(entry,res);
+      else fail(item,res);
+    }
+    async function sync(batch,check){
+      var items=batch.map(function(entry){return entry.item;});
+      var reply=older?null:await call({action:'sync',check:check,cards:items});
+      if(older||(reply&&reply.error==='unknown action')){
+        older=true;
+        for(var i=0;i<batch.length;i++){
+          if(!cancel){await writeOne(batch[i],'append');continue;}
+          // A shared card can span two portions. Cancel all its rows just once.
+          var card=batch[i].card;
+          if(card===lastCard||!MarcomSheet.linksOf(card.task).length)continue;
+          lastCard=card;
+          try{await window.sheetSyncCancel(card.who,card.id,card.task);}
+          catch(e){console.error('[sheet] step failed',e);}
+        }
+        return;
+      }
+      var results=reply&&Array.isArray(reply.results)?reply.results:[];
+      if(!reply||!reply.ok||results.some(function(r){return !r;})||!sheetCompleteResults(items,results)){
+        items.forEach(function(item){fail(item,reply&&reply.ok?incomplete:reply);});
+        return;
+      }
+      var write=[];
+      for(var j=0;j<batch.length;j++){
+        var entry=batch[j], item=entry.item;
+        var res=results.find(function(r){return sheetSameEntry(item,r);});
+        // A missing row has nothing to cancel. Never send it for insertion.
+        if(cancel&&res.result==='added')continue;
+        if(!cancel&&check&&(res.result==='linked'||res.result==='ambiguous')){
+          // A title alone might belong to last year's plan.
+          await writeOne(entry,'append');
+        }else if(accepted.indexOf(res.result)<0){
+          fail(item,{error:res.error||res.result});
+        }else if(!check)keep(entry,res);
+        else{
+          // A tagged row may still say Canceled after Undo.
+          if(res.result!=='added'){
+            entry.item=Object.assign({},item,{force:Object.keys(item.values)});
+            // Only update can clear old values. Target the tag on this tab alone.
+            if(Object.values(item.values).includes('')){
+              await writeOne(entry,'update');
+              continue;
+            }
+          }
+          write.push(entry);
+        }
+      }
+      if(write.length)await sync(write,false);
+    }
+    list.forEach(function(card){
+      MarcomSheet.membersFor(card.task,card.who).forEach(function(member){
+        // A lost reply can hide a tagged row. Check every member without a title match.
+        var item={cardId:card.id,who:member};
+        if(cancel){
+          item.values={status:MarcomSheet.cancelWord(member)};
+          item.force=['status'];
+        }else item.values=MarcomSheet.rowFor(card.task,card.who,member).values;
+        entries.push({card:card,item:item});
+      });
+    });
+    for(var i=0;i<entries.length;i+=30)await sync(entries.slice(i,i+30),true);
+    if(failed){
+      var count=failed+(failed===1?' row':' rows'), verb=failed===1?' was':' were', sheet='the Google Sheet ('+tabs.join(', ')+')';
+      var message=cancel?'The plan was taken back, but '+count+' in '+sheet+verb+' not marked Canceled':
+        'The cards were saved, but '+count+verb+' not added to '+sheet;
+      uiToast(message+': '+reasons.join('; ')+'.',{duration:9000});
+    }
+  }
+  // Keep each plan's writes and link saves ahead of its Undo and any remake.
+  var sheetPlanQueue=Promise.resolve();
+  window.sheetSyncMany=function(cards){
+    var list=[];
+    sheetPlanQueue=sheetPlanQueue.then(async function(){
+      list=(cards||[]).map(function(card){
+        return {who:card.who,id:card.id,task:Object.assign({},card.task)};
+      });
+      await sheetPlanRows(list,false);
+      // Undo may already have deleted the card. Keep its rows for cancellation.
+      await Promise.all(list.map(async function(card,index){
+        if(!card.task.sheetRows)return;
+        try{await sheetSaveLinks(cards[index].task,card.id,cards[index].ref,MarcomSheet.linksOf(card.task));}
+        catch(e){if(!e||e.code!=='not-found')console.error('[sheet] could not save row links',e);}
+      }));
+    }).catch(function(e){console.error('[sheet] step failed',e);});
+    return sheetPlanQueue.then(function(){return list;});
+  };
+  window.sheetCancelMany=function(sent,ids){
+    // Reserve this turn now, even if the earlier sync has not returned its list.
+    var ready=Promise.resolve(sent).catch(function(e){console.error('[sheet] step failed',e);return [];});
+    sheetPlanQueue=sheetPlanQueue.then(async function(){
+      var list=await ready;
+      if(ids)list=list.filter(function(card){return ids.indexOf(card.id)!==-1;});
+      await sheetPlanRows(list,true);
+    }).catch(function(e){console.error('[sheet] step failed',e);});
+    return sheetPlanQueue;
+  };
   var sheetConflictQueue=Promise.resolve();
   window.sheetAskConflicts=function(tab,row,conflicts){
     var notice=sheetConflictQueue.then(function(){
@@ -8193,7 +8354,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   }
   window.sheetCardButton=async function(who,id){
     try{
-      var card=(tasksOf(who)||[]).find(t=>t.id===id); if(!card)return;
+      var card=cardOn(who,id); if(!card)return;
       var colRef=taskRef(card,who);
       function toast(message){uiToast(message,{duration:6000});}
       if(!window.sheetConfigured()){toast('The Google Sheet link is off.');return;}
@@ -9225,7 +9386,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       +'<div><div class="sop-rh-name">'+esc(ev.name)+'</div><div class="sop-rh-sub">'+tasks.length+' template task'+(tasks.length===1?'':'s')+'</div></div>'
       +'<div class="sop-rh-actions">'
         +(ed?'<button class="btn btn-ghost btn-sm" onclick="window.__sopAddTask(\''+ev.id+'\')"><i class="ti ti-plus"></i> Template task</button>':'')
-        +(tasks.length?'<button class="btn btn-navy btn-sm" onclick="window.__sopAddAll(\''+who+'\',\''+sel.termId+'\',\''+ev.id+'\')"><i class="ti ti-stack-2"></i> Add All Tasks</button>':'')
+        +(tasks.length&&window.MarcomPlan&&MarcomPlan.may()?'<button class="btn btn-navy btn-sm" onclick="MarcomPlan.make(\''+who+'\',\'\','+esc(JSON.stringify(ev.id))+')"><i class="ti ti-timeline"></i> Make the plan</button>':'')
       +'</div></div>';
     if(!tasks.length){
       html+='<div class="sop-right-empty"><i class="ti ti-list-check"></i><p>No template tasks yet.'+(ed?' Add one to get started.':'')+'</p></div>';
@@ -9366,9 +9527,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     var team=window.MarcomPlan?MarcomPlan.peopleOf(k):[];
     /* For one other person the form is that person's: without sharing, the card would go to that board. */
     var to=team.length===1&&(window.__cur||{}).role==='admin'?team[0]:who;
-    window.__sopBatchOpening=true;
     try{ openAdd(to); }catch(e){}
-    window.__sopBatchOpening=false;
     var tf=document.getElementById('m-topic'); if(tf)tf.value=title;
     var pf=document.getElementById('m-priority'); if(pf&&/^(high|low)$/.test(k.priority))pf.value=k.priority;
     if(k.list&&window.MarcomChecks)MarcomChecks.useList(k.list,true);
@@ -9382,18 +9541,14 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       try{evtToggle();}catch(e){}
     }
   }
-  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(!k||window.MarcomLists&&MarcomLists.wait(k.list))return; window.__sopBatch=null; openForm(who,e.name+': '+k.title,e.name||'',k); };
-  window.__sopOpenNext=function(){
-    var b=window.__sopBatch;
-    if(!b||b.idx>=b.items.length){ window.__sopBatch=null; return; }
-    var item=b.items[b.idx]; b.idx++;
-    openForm(b.who,b.eventName+': '+item.title,b.eventName,item);
-    var mt=document.getElementById('modal-title'); if(mt)mt.textContent='Add Task ('+b.idx+' of '+b.items.length+')';
-  };
-  window.__sopAddAll=function(who,tid,eid){
-    var e=findEvent(tid,eid)||findEventById(eid); if(!e||!(e.tasks||[]).length)return;
-    window.__sopBatch={who:who,items:copy(e.tasks),idx:0,eventName:e.name||''};
-    window.__sopOpenNext();
+  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(!k||window.MarcomLists&&MarcomLists.wait(k.list))return; openForm(who,e.name+': '+k.title,e.name||'',k); };
+  /* For the plan of an event (assets/event-plan.js): the templates, and the way to one of them. */
+  window.__sopTerms=function(){ return data().terms; };
+  window.__sopShow=function(eid){
+    var w=myBoardKey(), t=data().terms.find(function(x){return byId(x.events,eid);}), tab=document.querySelector('#panel-'+w+' .st-sop');
+    if(!t||!tab)return;
+    switchTab(w); switchSub(w,'sop',tab); search[w]=''; document.getElementById('sop-'+w+'-search').value='';
+    window.__sopSelect(t.id,eid);
   };
 
   /* ---- data + boot ---- */
@@ -10342,12 +10497,16 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
           var c=Object.assign({},t);c.__own=m;out.push(c);
         });
       });
+      function label(t){return window.MarcomEventBoard?MarcomEventBoard.labelOf(t):(t.eventLabel||t.eventName||'');}
+      var known=evKnown();
       (eventTasks||[]).forEach(function(t){
-        var label=window.MarcomEventBoard?MarcomEventBoard.labelOf(t):(t.eventLabel||t.eventName||'');
-        if(t.eventId!==id&&!(event&&norm(event.name)&&norm(label)===norm(event.name)))return;
+        if(t.eventId!==id&&(known.has(t.eventId)||!(event&&norm(event.name)&&norm(label(t))===norm(event.name))))return;
         if(seen[t.id])return;seen[t.id]=1;
         var c=Object.assign({},t);c.__own=(typeof taskCanonicalWs==='function'&&taskCanonicalWs(t))||w;out.push(c);
       });
+      /* The name of the event stands in front of the cards of a plan. Here, on its own page, they do without, also when the
+         event has another name by now. */
+      if(window.MarcomPlan)out.forEach(function(c){c.topic=MarcomPlan.bare(c,[label(c),event&&event.name]);});
       return out;
     }catch(e){return [];}
   }
@@ -10558,6 +10717,14 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   }
 
   /* ---------- event workspace ---------- */
+  /* Step 141: for those who look after the templates. */
+  function planBtn(w,ev){
+    return window.MarcomPlan&&MarcomPlan.may()?'<button type="button" class="btn btn-ghost btn-sm" onclick="MarcomPlan.make(\''+w+'\','+escHtml(JSON.stringify(ev.id))+')"><i class="ti ti-timeline" aria-hidden="true"></i> Make the plan</button>':'';
+  }
+  /* The cards of a plan are saved: its run-up is shown, unless the board of the event is open, or something half written. */
+  window.evwsPlanned=function(w,id){
+    if(ST[w].open===id&&ST[w].tab!=='tasks'&&!inUse(document.getElementById(w+'-sub-events')))evwsTab(w,'timeline');
+  };
   function wsHeadHTML(w,ev){
     var days=evDays(ev);
     var clr=(ev.color&&/^#[0-9a-fA-F]{6}$/.test(ev.color))?ev.color:'';
@@ -10570,6 +10737,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
       +'</div></div>'
       +'<div class="ews-head-actions">'
       +'<button class="btn '+accBtn(w)+' btn-sm" onclick="evwsAddTask(\''+w+'\',\''+ev.id+'\')"><i class="ti ti-plus"></i> Add Task</button>'
+      +planBtn(w,ev)
       +'<button class="btn btn-ghost btn-sm" onclick="openEventModal(\''+ev.id+'\',\''+w+'\')"><i class="ti ti-edit"></i> Edit Event</button>'
       +'<button type="button" class="btn btn-ghost btn-sm ews-del" onclick="quickDeleteEvent('+escHtml(JSON.stringify(ev.id))+','+escHtml(JSON.stringify(w))+').then(function(deleted){if(deleted)evwsBack('+escHtml(JSON.stringify(w))+');})"><i class="ti ti-trash"></i> Delete</button>'
       +'</div></div>';
@@ -10609,7 +10777,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   /* The run-up: every task on its day, and the event itself after the tasks of its own day. */
   function wsTimelineHTML(w,ev){
     var ts=tasksFor(w,ev.id),day=evDays(ev);
-    if(!ts.length)return '<div class="ews-card"><div class="ews-empty"><i class="ti ti-timeline"></i>No tasks on this event’s timeline yet.<br>Add tasks with due dates to build the run-up plan.</div></div>';
+    if(!ts.length)return '<div class="ews-card"><div class="ews-empty"><i class="ti ti-timeline"></i>No tasks on this event’s timeline yet.<br>Add tasks with due dates to build the run-up plan.'+planBtn(w,ev)+'</div></div>';
     var rows=ts.map(function(t){
       var d=evDays({date:t.dueDate}),s=SC[t.status]?t.status:'pending',over=s==='done'||s==='canceled',late=!over&&d!==null&&d<0;
       var own=t.__own||w,people=t.__src==='event'?taskAssignees(t):[own],name=t.topic||t.title||'Untitled';
@@ -10629,7 +10797,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var h='<div style="display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:11px;flex-wrap:wrap;">'
       +'<div class="ews-card-h" style="margin:0;"><i class="ti ti-clipboard-list"></i> Event Task Board</div>'
       +'<button class="btn '+accBtn(w)+' btn-sm" onclick="evwsAddTask(\''+w+'\',\''+ev.id+'\')"><i class="ti ti-plus"></i> Add Task</button></div>';
-    if(!ts.length)return h+'<div class="ews-card"><div class="ews-empty"><i class="ti ti-clipboard-list"></i>No tasks linked to this event yet.<br>New tasks added here are automatically linked.</div></div>';
+    if(!ts.length)return h+'<div class="ews-card"><div class="ews-empty"><i class="ti ti-clipboard-list"></i>No tasks linked to this event yet.<br>New tasks added here are automatically linked.'+planBtn(w,ev)+'</div></div>';
     try{h+=sharedKanbanHTML(ts,w);}catch(e){h+='<div class="ews-empty">Could not render board.</div>';}
     return h;
   }
@@ -10912,7 +11080,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-over');
     var d=(typeof _taskDrag!=='undefined')?_taskDrag:null;
     if(!d||!d.id||!d.who)return;
-    var t=(tasksOf(d.who)||[]).find(function(x){return x.id===d.id;});
+    var t=cardOn(d.who,d.id);
     if(t&&(t.status||'pending')===status){if(window.MarcomWait)MarcomWait.release(d.id);return;}
     taskDropped(d.who,d.id,status);
   };
@@ -10928,10 +11096,12 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     if(!hold&&at&&box.contains(at)&&FIELD.test(at.tagName))at.blur();
     var ev=ST[w].open?evById(w,ST[w].open):null;
     if(!ev){ST[w].open=null;MarcomUI.setHTML(box,gridHTML(w));return;}
-    MarcomUI.setHTML(box,'<div class="ews" data-page="'+esc(ev.id)+' '+ST[w].tab+'"><div class="ews-top"></div><div class="ews-body"></div></div>');
-    var page=box.firstElementChild;
-    MarcomUI.setHTML(page.firstElementChild,wsHeadHTML(w,ev)+wsTabsHTML(w,ev));
-    if(!hold)MarcomUI.setHTML(page.lastElementChild,wsBodyHTML(w,ev),ST[w].tab==='tasks'&&EWS_GLIDE);
+    MarcomUI.keepFocus(box,function(){
+      MarcomUI.setHTML(box,'<div class="ews" data-page="'+esc(ev.id)+' '+ST[w].tab+'"><div class="ews-top"></div><div class="ews-body"></div></div>');
+      var page=box.firstElementChild;
+      MarcomUI.setHTML(page.firstElementChild,wsHeadHTML(w,ev)+wsTabsHTML(w,ev));
+      if(!hold)MarcomUI.setHTML(page.lastElementChild,wsBodyHTML(w,ev),ST[w].tab==='tasks'&&EWS_GLIDE);
+    });
   }
 
   /* ---------- one-time migration: junior's old events join the shared store ---------- */
@@ -14118,7 +14288,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
 /* ===== Linking an existing task to Google Calendar (consent-first) ===== */
 (function(){
   if(window.__uxpCal2)return; window.__uxpCal2=true;
-  function taskOf(who,id){ try{return (tasksOf(who)||[]).find(function(t){return t.id===id;});}catch(e){return null;} }
+  function taskOf(who,id){ try{return cardOn(who,id);}catch(e){return null;} }
   function payload(t,who){
     if(!t)return null;
     if(window.taskCalendarPayload)return taskCalendarPayload(t,who);

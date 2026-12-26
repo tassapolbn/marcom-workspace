@@ -28,10 +28,6 @@
   function full(){uiToast('A card holds ' + MOST + ' steps at most.');}
 
   /* ---- On the card ---- */
-  function cardOf(who, id){
-    function it(t){return t.id === id;}
-    return (tasksOf(who) || []).find(it) || (eventTasks || []).find(it);
-  }
   function stepHTML(step, press){
     var name = MEMBER_ORDER.indexOf(step.by) >= 0 ? memberName(step.by) : step.by;
     var who = [name, !step.on ? '' : step.on === todayStr() ? 'today' : fmtNear(step.on).replace(/ /g, '\u00a0')].filter(Boolean).join(', ');
@@ -103,7 +99,7 @@
     var key = who + '_' + id, box = head.closest('.tc-checks'), old = box.querySelector('.tc-checks-list'), open = shown[key] = !shown[key];
     if(open){
       if(old)old.remove();
-      head.after(made(listHTML(stepsOf(cardOf(who, id)), '\'' + who + '\',\'' + id + '\'')));
+      head.after(made(listHTML(stepsOf(cardOn(who, id)), '\'' + who + '\',\'' + id + '\'')));
       box.closest('.task-card').__painted = true;
     }
     head.setAttribute('aria-expanded', String(open));
@@ -111,14 +107,14 @@
     else box.classList.toggle('open', open);
   }
   function tick(button, who, id, item){
-    var card = cardOf(who, id), step = card && (card.checks || {})[item], ref = step && taskRef(card, who), was, now;
+    var card = cardOn(who, id), step = card && (card.checks || {})[item], ref = step && taskRef(card, who), was, now;
     if(!ref)return;
     was = {done:!!step.done, by:step.by || '', on:step.on || ''};
     now = byMe(!was.done);
     keep(card, item, Object.assign({}, step, now));
     paint(button, card, who);
     ref.doc(id).update(Object.assign(parts(item, now), taskSeenFields(card, who), stampEdit())).catch(function(e){
-      card = cardOf(who, id) || card;
+      card = cardOn(who, id) || card;
       keep(card, item, Object.assign({}, (card.checks || {})[item], was));
       paint(button, card, who);
       dbSaveFailed(e, 'the tick');
@@ -130,7 +126,7 @@
     toggleTaskDone(who, id);
   }
   function put(form, who, id, texts){
-    var card = cardOf(who, id), ref = card && taskRef(card, who), steps = stepsOf(card), place = steps.length ? steps[steps.length - 1].place : 0, change = {}, added = [];
+    var card = cardOn(who, id), ref = card && taskRef(card, who), steps = stepsOf(card), place = steps.length ? steps[steps.length - 1].place : 0, change = {}, added = [];
     if(!ref)return;
     if(steps.length + texts.length > MOST)full();
     texts.slice(0, Math.max(0, MOST - steps.length)).forEach(function(text){
@@ -142,7 +138,7 @@
     paint(form, card, who);
     ref.doc(id).update(Object.assign(change, taskSeenFields(card, who), stampEdit())).catch(function(e){
       var at = form.isConnected ? form : tcShown(id).map(function(el){return el.querySelector('.tc-step-add');}).find(Boolean), field = at && at.querySelector('input');
-      card = cardOf(who, id) || card;
+      card = cardOn(who, id) || card;
       added.forEach(function(key){keep(card, key);});
       if(at)paint(at, card, who);
       if(field && !field.value)field.value = texts.join(', '); /* what was typed is not lost */
@@ -255,6 +251,12 @@
       draw();
       touched();
     }});
+  }
+  /* The steps of a ready-made list, as a new card keeps them (step 141). */
+  function ofList(id){
+    var list = root.MarcomLists && root.MarcomLists.get(id), all = {};
+    if(list)list.steps.forEach(function(text, i){all[newStep().id] = {text:tidy(text), place:i + 1, done:false};});
+    return all;
   }
   /* The new rows come in one after the other. */
   function arrive(list){
@@ -491,6 +493,6 @@
   }
 
   root.MarcomChecks = {cardHTML:cardHTML, words:words, fold:fold, tick:tick, finish:finish, add:add, leave:leave, paste:paste,
-    lines:linesOf, offer:offer, choose:choose, useList:useList,
+    lines:linesOf, offer:offer, choose:choose, useList:useList, ofList:ofList,
     fillForm:fillForm, inForm:inForm, putBack:putBack, fromForm:fromForm, begin:begin, more:more, typed:typed, key:key, pasteRows:pasteRows, drop:drop, mark:mark, nudge:nudge, grab:grab};
 })(window);

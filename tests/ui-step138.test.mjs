@@ -153,7 +153,7 @@ test('closing a question with words in it asks first; a slow answer never closes
   h.dirty = 0; h.press(labelled(field(h, 'change-modal'), 'Cancel')); assert.ok(!isOpen(h, 'change-modal')); h.press(labelled(line(h), 'Ask for changes')); h.run(field(h, 'change-modal'), 'onclick', { target: field(h, 'change-modal') }); assert.ok(!isOpen(h, 'change-modal'), 'beside it');
   h.press(labelled(line(h), 'Ask for changes')); h.type(field(h, 'change-note'), 'For a'); h.press(labelled(field(h, 'change-modal'), 'Send')); h.press(labelled(line(h, 'b'), 'Ask for changes')); h.type(field(h, 'change-note'), 'For b'); await h.settle();
   assert.ok(isOpen(h, 'change-modal')); assert.equal(field(h, 'change-note').value, 'For b'); assert.equal(h.writes[0][1], 'a');
-  assert.match(read('assets/ui-dialogs.js'), /\/\^\(modal\|event-modal\|list-modal\|ep-modal\|ask-modal\|change-modal\)\$\//, 'pulled down on a phone they ask as well');
+  assert.match(read('assets/ui-dialogs.js'), /\/\^\(modal\|event-modal\|list-modal\|ep-modal\|plan-modal\|ask-modal\|change-modal\)\$\//, 'pulled down on a phone they ask as well');
 });
 
 test('the question for whom a card waits offers the approval, and gives way to it', () => {
@@ -216,9 +216,9 @@ test('on the Overview it stands under the announcements while there is something
 
 test('it follows every board, once for several answers, and the page below glides to its place', () => {
   const h = board(), ov = overview(h), glides = []; h.c.MarcomMotion = { glide(box, change, options) { glides.push([box.id, options.items, options.key({ dataset: { key: 'dew/a' } }), options.around]); change(); } };
-  const heard = h.hear('marcom-answer'), waits = h.c.MarcomWait.waits; let looked = 0; h.c.MarcomWait.waits = who => { looked++; return waits(who); }; assert.equal(heard.length, 1); heard[0](); heard[0](); heard[0](); assert.ok(ov.el.hidden); h.wait(299); assert.ok(ov.el.hidden, 'several boards answer one after the other'); h.wait(1); assert.equal(rows(ov.el).length, 3); assert.equal(ov.drawn.length, 1); assert.equal(looked, 1, 'once for all of them');
+  const heard = () => h.hear('marcom-answer').forEach(go => go()), waits = h.c.MarcomWait.waits; let looked = 0; h.c.MarcomWait.waits = who => { looked++; return waits(who); }; heard(); heard(); heard(); assert.ok(ov.el.hidden); h.wait(299); assert.ok(ov.el.hidden, 'several boards answer one after the other'); h.wait(1); assert.equal(rows(ov.el).length, 3); assert.equal(ov.drawn.length, 1); assert.equal(looked, 1, 'once for all of them');
   assert.deepEqual(glides, [['ov-approve-list', '.ap-row', 'dew/a', '.ov-first,.ov-soon,.ov-grid,.ov-more']]); const shell = between("var SHELL=''", '  /* ---------- layout:'); for (const name of ['ov-first', 'ov-soon', 'ov-grid', 'ov-more']) assert.match(shell, new RegExp('class="' + name + '[ "]'), name);
-  h.find('o1').status = 'done'; heard[0](); h.wait(300); assert.equal(rows(ov.el).length, 2);
+  h.find('o1').status = 'done'; heard(); h.wait(300); assert.equal(rows(ov.el).length, 2);
 });
 
 /* ---- The bell ---- */

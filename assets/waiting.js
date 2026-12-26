@@ -133,7 +133,7 @@
     evRedrawCards(who);
   }
   function ask(who, id){
-    var card = tasksOf(who).find(function(t){return t.id === id;});
+    var card = cardOn(who, id);
     if(card && card.status === 'waiting')open(who, card, '');
   }
   /* What is saved with a new status. A card on the screen that comes into Waiting also asks. */
@@ -156,7 +156,7 @@
     evRedrawCards(q.who);
   }
   function answer(name){
-    var q = asked, card = q && tasksOf(q.who).find(function(t){return t.id === q.id;}), ref = card && taskRef(card, q.who);
+    var q = asked, card = q && cardOn(q.who, q.id), ref = card && taskRef(card, q.who);
     name = tidy(name);
     if(!ref || !name)return;
     if(byKeys())back = {id:q.id, at:Date.now()};
@@ -276,7 +276,7 @@
   }
   /* A name in Thai letters is written to in Thai; anybody else in the language that was used last. */
   function remind(who, id){
-    var card = tasksOf(who).find(function(t){return t.id === id;}), name = card && inLine(card), lang = 'en', shares = !!navigator.share && touch.matches;
+    var card = cardOn(who, id), name = card && inLine(card), lang = 'en', shares = !!navigator.share && touch.matches;
     if(!name)return;
     try{lang = localStorage.getItem('mc_remind_lang') || lang;}catch(e){}
     letter = {job:tidy(card.topic || card.title), en:words(card), th:words(card, true)};
@@ -354,7 +354,7 @@
   /* ---- In the form, while the status there says Waiting ---- */
   function edited(){
     var s = modalState;
-    return s.editId && tasksOf(s.who).find(function(t){return t.id === s.editId;}) || {};
+    return s.editId && cardOn(s.who, s.editId) || {};
   }
   function fillForm(card, copy){
     var waits = card && card.status === 'waiting', name = waits ? nameOn(card) : '';

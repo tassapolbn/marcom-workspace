@@ -3097,3 +3097,48 @@ html body #list-steps{min-height:170px;max-height:46vh;font-size:14px;line-heigh
   .ep-day>.form-input{flex-basis:64px;}
   #ep-people .evt-chip{min-height:40px;}
 }
+
+/* Step 141: the plan of an event, a row for each card: on the left it is ticked or left out, on the right stands its day,
+   and a press on the row opens its fields. The event is there in its own colour. */
+#plan-modal .modal{max-width:640px;}
+:is(#plan-body,#plan-days,#plan-every)[hidden]{display:none;}
+.pl-for{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin-bottom:16px;padding:12px 16px;border-radius:12px;background:var(--ev);font-size:13px;font-weight:600;}
+.pl-for b{font-size:15.5px;font-weight:700;overflow-wrap:anywhere;}
+#plan-body>.form-group{margin-bottom:10px;}
+#plan-body[inert]{opacity:.65;}
+#plan-hint{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--muted);}
+#plan-hint:empty{display:none;}
+#plan-every{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:var(--text);cursor:pointer;}
+#plan-days+#plan-every{margin-top:6px;}
+:is(.pl-tick input,#plan-all){flex:none;width:20px;height:20px;margin:0;cursor:pointer;}
+.pl-row{display:grid;grid-template-columns:auto minmax(0,1fr);border-bottom:1px solid var(--border);}
+.pl-row:last-child{border-bottom:0;}
+.pl-tick{display:flex;width:44px;margin-left:-12px;padding:12px 12px 0;box-sizing:border-box;cursor:pointer;}
+.pl-there .pl-tick{color:var(--st-done);font-size:17px;cursor:default;}
+.pl-line{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-content:center;gap:3px 10px;width:100%;min-height:44px;padding:11px 0;border:0;background:none;font:inherit;text-align:left;color:var(--text);}
+button.pl-line{cursor:pointer;}
+.pl-name{font-size:14px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;}
+.pl-date{grid-column:2;justify-self:end;font-size:13.5px;font-weight:700;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.pl-caret{align-self:center;font-size:16px;color:var(--muted);transition:transform var(--m-move) var(--m-enter);}
+.pl-open .pl-caret{transform:rotate(180deg);}
+.pl-line .sop-marks{grid-column:1;margin:0;}
+.pl-note{grid-column:2;justify-self:end;font-size:12px;line-height:1.5;color:var(--muted);}
+.pl-passed{font-weight:700;color:var(--st-waiting-ink,var(--st-waiting));}
+:is(.pl-off,.pl-there) :is(.pl-name,.pl-date){font-weight:500;color:var(--muted);}
+.pl-row:not(.pl-open) .pl-more{display:none;}
+.pl-more{grid-column:2;display:grid;grid-template-columns:170px minmax(0,1fr);gap:0 18px;padding:2px 0 4px;}
+.pl-more .form-group{margin-bottom:12px;}
+#plan-modal .modal-footer>.btn-navy{flex:1;justify-content:center;}
+#plan-modal .modal-footer>.btn-ghost{flex:0 0 auto;}
+.ews-empty>.btn{margin-top:12px;}
+@media(hover:hover){button.pl-line:hover .pl-name{color:var(--accent-ink);}}
+@media(max-width:600px),(pointer:coarse){
+  html body #plan-modal :is(.form-input,.form-select){font-size:16px;}
+  #plan-modal .evt-chip{min-height:40px;}
+  #plan-days{min-height:40px;}
+}
+@media(max-width:600px){
+  .pl-note{grid-column:1/-1;justify-self:start;}
+  .pl-more{grid-template-columns:minmax(0,1fr);}
+}
+@media(prefers-reduced-motion:reduce){.pl-caret{transition:none;}}
