@@ -424,6 +424,25 @@ test('left open over night, what is right now is shown before anything is moved'
   const same_ = page({ cards }); await move(same_, '2027-02-22'); same_.clock.now = NIGHT; same_.hear('marcom-answer').forEach(fn => fn()); same_.wait(300); same_.toasts.length = 0; await go(same_); assert.deepEqual([Object.keys(given(same_)), shoot(same_)], [['a', 's'], undefined], 'what came in since has shown it already');
 });
 
+test('a new day that begins while the cards are read, or when the database starts once more: nothing is moved, and the dates are shown once more', async () => {
+  const cards = [{ id: 'a', eventId: 'ev', dueDate: '2027-02-01' }, { id: 's', eventId: 'ev', dueDate: '2027-02-02', mdTaken: '2026-12-17' }], NIGHT = '2026-12-18T00:00:05', SAID = 'A new day has begun, so no card was moved yet. Please look at the dates once more.';
+  const reads = h => { const there = h.there; h.there = (list, id) => { h.clock.now = NIGHT; return there(list, id); }; }, twice = h => { const run = h.c.db.runTransaction; let first = true; h.c.db.runTransaction = async go => { if (first) { first = false; await go({ get: doc => doc.get(), update() {} }); h.clock.now = NIGHT; } return run(go); }; };
+  for (const late of [reads, twice]) for (const closed of [false, true]) {
+    const h = page({ cards }); await move(h, '2027-02-22'); h.toasts.length = 0; h.follow.length = 0; late(h); h.press(h.field('cards-go')); if (closed) leave(h); await h.settle(); await h.settle();
+    assert.deepEqual([written(h), h.toasts.map(x => x.text), h.follow, isOpen(h), button(h)], [[], [SAID], [], true, 'Move 2 cards'], late.name + closed); assert.doesNotMatch(marks(h).join(), /Shoot/, 'it has been'); await go(h); assert.deepEqual([Object.keys(given(h)), given(h).s.mdTaken, last(h).text], [['a', 's'], undefined, '2 cards moved along with Sports Day']);
+  }
+  /* What is taken back is as it was, on whatever day. */
+  const back = page({ cards }); await move(back, '2027-02-22'); await go(back); const undo = last(back).undo; hear(back); reads(back); undo(); await back.settle(); await back.settle(); assert.deepEqual(due(back), { a: '2027-02-01', s: '2027-02-02' });
+});
+
+test('"Open again" looks whether the event is there when the question about the other one has been answered, not before', async () => {
+  for (const [code, there, then, id] of [['unavailable', true, false, null], ['unavailable', true, true, 'ev'], ['not-found', false, true, 'ev'], ['not-found', false, false, null]]) {
+    const h = page({ events: [FEB, ev('ev2', 'Fair', '2027-03-15')] }), was = h.events[0]; form(h); fill(h, { name: 'Sports Week', notes: 'Bring water' }); h.refuse = code; await save(h); h.refuse = false; if (!there) h.events.shift(); form(h, 'ev2'); fill(h, { notes: 'Tents' }); h.dirty = 1; last(h).action(); assert.equal(h.asked.length, 1);
+    /* Somebody else deletes it, or takes it back, while the question is open. */
+    h.events = h.events.filter(e => e.id !== 'ev'); if (then) h.events.push({ ...was, notes: 'From Dew', time: '09:00' }); h.closes.at(-1)(); assert.deepEqual([vm.runInContext('eventEditId', h.c), val(h, 'ev-name'), val(h, 'ev-notes'), val(h, 'ev-date'), val(h, 'ev-time')], [id, 'Sports Week', 'Bring water', '2027-02-15', then ? '09:00' : ''], code + there + then);
+  }
+});
+
 test('the keyboard stays on its card while others come and go', async () => {
   const h = page(three()); await move(h, '2027-02-22'); const say = () => { h.hear('marcom-answer').forEach(fn => fn()); h.wait(300); }; box(h, 'b').focus(); h.find('a').status = 'done'; say(); same(h.document.activeElement, box(h, 'b')); h.find('b').status = 'done'; say(); same(h.document.activeElement, h.field('cards-all'), 'its card has gone: the tick for all of them');
   h.field('cards-leave').focus(); h.find('a').status = 'pending'; say(); same(h.document.activeElement, h.field('cards-leave')); assert.deepEqual(names(h), ['Shared a', 'Shared c']);

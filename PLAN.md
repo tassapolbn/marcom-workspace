@@ -4976,6 +4976,15 @@ moves by itself.
     When the answer of the Google Sheet got lost and the card was made again for
     somebody else, the row of the first person is looked for and finished. Without an
     event the hint promises a date only for the tasks that have a day.
+  - Reviewed by Codex a fifth time (26 Dec 2026): six points, all taken up. When an
+    answer of the Google Sheet gets lost, the rows are looked for once more, and what
+    somebody has written in them since stays. The Google Sheet and the Google Calendar
+    hear of a new card only once it is saved, also after "Try again", and the entry in
+    the calendar goes to the card in the list where it stands. A change that is refused
+    comes with "Open again", which puts only what was typed over the card as it is by
+    then. When a card goes to another list while its plan is still on its way to the
+    Google Sheet, it takes its rows along. The hint about dates counts only what the
+    template says.
   - Left as they are, with the reasons: (1) the form of a card writes all of its
     fields, so it can put back what somebody else has changed while it was open.
     That is so for every card and older than this step; see "Small steps to offer
@@ -5040,6 +5049,14 @@ moves by itself.
     new id (from the Event Board to the board of one person, or back) takes its rows in
     the Google Sheet along, and a move that finds no row says so instead of keeping
     quiet. "Saved as a template" with its Undo comes only once it is saved.
+  - Reviewed by Codex a third time (26 Dec 2026): six points, all taken up. A card keeps
+    the id it was made with, and its rows in the Google Sheet answer to that one for
+    good; so it cannot take the row of another card with the same title, and "Refresh
+    all" does not offer to cancel a row that is still in use. Two questions at one time
+    come one after the other, and none of them gets lost. "Open again" looks whether the
+    event is there at the moment when its form opens. When a new day begins while the
+    cards are being moved, nothing is moved and the new dates are shown. A card that is
+    shared with nobody gives up the row of its former owner.
   - Left as they are, with the reasons: when Boss and Eye save a template under the
     same name within the same second and one of them opens a task of it before the
     answer is there, that task has to be opened again; both templates are kept. And
@@ -5372,6 +5389,11 @@ report, the planner and the posts all show names.
 - **A saved draft remembers a date too.** Today a draft of a new card is kept only
   when words were typed; one in which only a date was set is lost.
 - **"Reminded on ..." on a card that waits**, so that nobody is reminded twice.
+- **"Refresh all" leaves out rows that say Canceled already.** Today it lists the row
+  of a deleted card, or of a person who was taken off a card, each time again, also
+  when its status is the cancel word by now. Nothing goes wrong with it, but the list
+  gets longer than it has to be. The Google Sheet's own script would have to be pasted
+  again for that, or the app leaves them out by itself.
 
 ## The decisions Boss was asked for (plans 17 to 26)
 

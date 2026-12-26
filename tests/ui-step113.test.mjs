@@ -165,6 +165,9 @@ test('type changes mark only newly reached boards and save to the destination co
 test('moves write the new destination, shared reassignment does not re-flag an existing recipient',async()=>{
   const h=harness(admin,{id:'t1',newFor:['junior']});h.c.moveCardTo('boss','t1','dew');await settle();
   assert.deepEqual(h.writes[0].data.newFor,['dew']);
+  /* The rows of the Google Sheet answer to the id with which it was made (step 143), however often it moves. */
+  assert.equal(h.writes[0].data.firstId,'t1');
+  const twice=harness(admin,{id:'t1',firstId:'t0'});twice.c.moveCardTo('boss','t1','dew');await settle();assert.equal(twice.writes[0].data.firstId,'t0');
   for(const [assignees,newFor,expected] of [[['boss'],[],['dew']],[['boss','dew'],[],[]],[['boss','dew'],['dew'],['dew']]]){
     const shared=harness(admin,{id:'t1',__src:'event',assignees,newFor});
     shared.c.moveCardTo('boss','t1','dew');await settle();

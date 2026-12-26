@@ -21,7 +21,7 @@ function page(options) {
     if (name === 'class' && old !== value && this.ownerDocument === document) { if (!seen.length) queueMicrotask(() => { const all = seen.splice(0); watchers.forEach(fn => fn(all)); }); seen.push({ target: this, oldValue: old }); }
   };
   document.addEventListener = (type, fn) => document.body.addEventListener(type, fn);
-  Object.defineProperty(proto, 'type', { get() { return this.localName === 'input' ? this.getAttribute('type') || 'text' : this.localName; } });
+  Object.defineProperty(proto, 'type', { get() { return this.localName === 'input' ? this.getAttribute('type') || 'text' : this.localName; }, set(value) { this.setAttribute('type', value); } });
   vm.runInContext(read('assets/ui-dialogs.js') + read('assets/task-draft.js'), c);
   h.google = []; const tell = (what, ...said) => h.google.push([what, ...plain(said), h.writes.length]);
   Object.assign(c, { sheetSyncNew: (who, id, card, ref) => tell('row', who, id, card.topic, card.__src || 'own', ref.list), sheetSyncEdit: (who, id, was, card, ref) => tell('change', who, id, [was.topic, card.topic], card.__src || 'own', ref.list),
@@ -53,7 +53,7 @@ for (const own of [true, false]) test('what was typed over ' + (own ? 'a card of
   const h = page(), { c } = h; card(h, own); c.openEdit('boss', 's'); await h.settle(); type(h, own); h.refuse = 'unavailable'; await go(h);
   assert.deepEqual([isOpen(h), last(h).text, last(h).actionLabel, last(h).duration, h.google], [false, 'Could not save your changes: no', 'Open again', 12000, []]);
   /* Somebody else has changed other parts of it since. */
-  h.refuse = false; h.change('s', { description: 'New brief', priority: 'high', 'checks.s1.done': true, 'checks.s3': { text: 'By Dew', place: 3, done: false } }); await again(h);
+  h.refuse = false; h.change('s', { description: 'New brief', priority: 'high', 'checks.s1.done': true, 'checks.s3': { text: 'By Dew', place: 3, done: false } }); let shown; c.tfSync = () => { shown = [val(h, 'm-notes'), val(h, 'm-status'), val(h, 'm-due')]; }; await again(h); assert.deepEqual(shown, ['typed', 'waiting', '2027-02-01'], 'and the fields that belong to it are shown');
   assert.deepEqual([title(h), val(h, 'm-notes'), val(h, 'm-due'), val(h, 'm-status'), val(h, 'm-wait'), plain(c.modalLinks), plain(c.evtPeopleGet())], [own ? 'Edit Task' : 'Edit Event Task', 'typed', '2027-02-01', 'waiting', 'Printer', [{ title: 'Folder', url: 'https://example.test/a' }], own ? ['boss'] : ['boss', 'dew']]);
   assert.deepEqual([val(h, 'm-desc'), val(h, 'm-priority'), val(h, 'm-topic')], ['New brief', 'high', 'Poster'], 'what the others have changed is there, too');
   assert.ok(c.MarcomDialogs.isDirty(h.field('modal')), 'it is typed, so it is asked about before it goes'); assert.deepEqual(steps(h), [['Draft', false], ['Print', false], ['Pay', false]]);
@@ -75,16 +75,21 @@ test('nothing else was changed: then the form shows the card as it is now', asyn
 
 for (const code of ['not-found', 'permission-denied']) test('a card that somebody has deleted (' + code + '): what was typed over it can be made a new one, with all its steps', async () => {
   for (const own of [true, false]) {
-    const h = page(), { c } = h; c.openAdd('dew'); assert.equal(val(h, 'm-for'), ''); h.field('m-for').innerHTML = '<option value="dew">Dew</option><option value="boss">Boss</option>'; h.field('m-for').value = 'dew'; c.closeModal(); await h.settle();
-    c.taskForFill = () => { h.field('m-for').value = c.modalState.who; }; const older = { ...h.saved };
+    /* A new card of the same person was begun before, and the "For" line still says what it said then. */
+    const h = page(), { c } = h; h.field('m-for').innerHTML = '<option value="dew">Dew</option><option value="boss">Boss</option>'; h.field('m-for').value = 'dew'; c.openAdd('boss'); await h.settle(); h.type(h.field('m-topic'), 'Half a job'); h.wait(400); c.closeModal(); await h.settle();
+    c.taskForFill = () => { h.field('m-for').value = c.modalState.who; }; const older = { ...h.saved }; assert.match(Object.values(older).join(), /Half a job/);
     card(h, own); c.openEdit('boss', 's'); h.field('m-for').value = 'dew'; await h.settle(); type(h, own); h.own.boss.length = c.eventTasks.length = 0;
     /* The list has heard of it only after the press. */
     card(h, own); h.refuse = code; c.saveTask(); h.own.boss.length = c.eventTasks.length = 0; await h.settle(); h.refuse = false;
     assert.deepEqual([last(h).text, last(h).actionLabel, last(h).duration, h.google], [GONE, 'Open again', 12000, []]); await again(h);
     assert.deepEqual([title(h), h.field('modal-delete').hidden, val(h, 'm-topic'), val(h, 'm-notes'), val(h, 'm-for'), steps(h).map(s => s[0])], ['Add Task', true, 'Poster', 'typed', 'boss', ['Draft', 'Print', 'Pay']], 'for the same person');
-    await go(h); assert.equal(h.writes.length, 1); const [list, id, data, how] = h.writes[0]; assert.notEqual(id, 's'); assert.deepEqual([list, how, data.notes, Object.values(data.checks).map(s => [s.text, s.done, s.place]), data.createdBy], [own ? 'boss_tasks' : 'event_tasks', 'set', 'typed', [['Draft', false, 1], ['Print', false, 2], ['Pay', false, 3]], 'admin@example.test']);
+    assert.equal(h.document.querySelectorAll('.task-draft-banner').length, 0, 'and it is not offered here'); h.type(h.field('m-notes'), 'typed'); h.wait(400); assert.deepEqual(h.saved, older, 'nor while it is typed in'); await go(h); assert.equal(h.writes.length, 1); const [list, id, data, how] = h.writes[0]; assert.notEqual(id, 's'); assert.deepEqual([list, how, data.notes, Object.values(data.checks).map(s => [s.text, s.done, s.place]), data.createdBy], [own ? 'boss_tasks' : 'event_tasks', 'set', 'typed', [['Draft', false, 1], ['Print', false, 2], ['Pay', false, 3]], 'admin@example.test']);
     assert.deepEqual(h.saved, older, 'the draft of another new card is not touched'); assert.deepEqual(h.google.map(x => x[0]), ['row']);
   }
+});
+
+test('the database knows of it before the page does: then too it is said that somebody has deleted it', async () => {
+  const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.refuse = 'not-found'; await go(h); assert.deepEqual([last(h).text, last(h).actionLabel], [GONE, 'Open again']); h.refuse = false; h.own.boss.length = 0; await again(h); assert.deepEqual([title(h), val(h, 'm-topic'), val(h, 'm-notes')], ['Add Task', 'Poster', 'typed']);
 });
 
 test('it is there again before the button is pressed: then it is an edit like any other', async () => {

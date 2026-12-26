@@ -8360,7 +8360,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     // Without an answer nobody knows what was written: such a row is looked for once more before it counts as lost.
     function missed(entry,res){
       if(!unheard||older||res&&!res.ok&&res.error!=='network')return fail(entry.item,res&&res.ok?incomplete:res);
-      if(!cancel)delete entry.item.force; // else the look would not say what stands there
+      delete entry.item.force; // else the look would not say what stands there
       unheard.push(entry);
     }
     // The row is there, so only the answer to our own writing got lost. What somebody has changed in it since stays. One that
@@ -8464,9 +8464,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       return cancel?'The plan was taken back, but '+rows+' in '+sheet+were+' not marked Canceled':
         'The cards were saved, but '+rows+were+' not added to '+sheet;
     });
-    if(!cancel)await Promise.all(list.map(async function(card){
-      if(card.task.sheetRows)await keepLinks(card,MarcomSheet.linksOf(card.task));
-    }));
+    if(!cancel)await Promise.all(list.map(function(card){return keepLinks(card,MarcomSheet.linksOf(card.task));}));
 
     // Read together, then finish any changes in this turn, ahead of a queued Undo. What this page has made again comes next anyway:
     // here it only matters who does not have it any more.

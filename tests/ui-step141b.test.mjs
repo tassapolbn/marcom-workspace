@@ -110,6 +110,32 @@ test('an answer that got lost: the rows are looked for once more, and what someb
   }
 });
 
+test('the same when its row went by itself, because its title stands in the sheet already',async function(t){
+  var f=fixture(t), db=new Map(), lost=0, h=page(async function(body){
+    var res=await f.post(body);
+    if(body.action!=='append'||lost++)return res;
+    f.cell('Boss',res.row,3).v='In progress'; /* by hand, in that very moment */
+    return {ok:false,error:'network'};
+  },db);
+  f.sheets.Boss.rows.push({cells:[{v:'',f:''},{v:'Task plan',f:''}],metadata:[]});f.sheets.Boss.maxRows++;
+  await h.w.sheetSyncMany([h.card('plan','boss',{__src:'event',assignees:['boss']})]);
+  var row=db.get('event_tasks/plan').sheetRows.boss.row;
+  assert.equal(f.cell('Boss',row,3).v,'In progress');
+  assert.deepEqual(h.calls.map(function(c){return [c.action,c.check];}),[['sync',true],['append',undefined],['sync',true]]);
+  assert.deepEqual(f.sheets.Boss.rows.map(function(r,i){return r.metadata.length?i+1:0;}).filter(Boolean),[row],'the one that was typed by hand stays as it is');
+  assert.deepEqual([h.toasts,h.errors],[[],[]]);
+});
+
+test('an answer that says no is an answer: nothing is looked for again',async function(){
+  for(var error of ['unauthorised','busy']){
+    var h=page(function(){return {ok:false,error:error};},new Map());
+    await h.w.sheetSyncMany([h.card('plan','boss',{__src:'event',assignees:['boss','dew']})]);
+    assert.equal(h.calls.length,1,error);
+    assert.equal(h.toasts.length,1,error);
+    assert.match(h.toasts[0][0],/^The cards were saved, but 2 rows were not added to the Google Sheet/);
+  }
+});
+
 test('the same with an older script: it cannot look for that row, and it leaves the rows of the others alone',async function(t){
   var f=fixture(t), db=new Map(), h=page(lossy({post:function(body){return body.action==='sync'?{ok:false,error:'unknown action'}:f.post(body);}},function(body){return body.action==='append'&&body.who==='boss';}),db);
   var sent=h.w.sheetSyncMany([h.card('plan','boss',{__src:'event',assignees:['boss','dew']})]);
