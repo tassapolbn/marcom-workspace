@@ -61,7 +61,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     + between('<div class="modal-overlay" id="modal"', '<!-- LINK MODAL -->') + between('<div class="modal-overlay" id="remind-modal"', '<!-- LIEU MODAL -->')
     + '<div id="settings-modal"><div class="modal-body"><div id="lunch-cfg"></div><div id="users-panel"></div></div></div>';
   /* The database: what is written is put down, and reaches the lists when the test says so (answer). */
-  const ref = list => ({ list, add: data => h.write([list, 'new' + ++next, data, 'add']), doc: (id = 'new' + ++next) => ({ id, get: () => h.there(list, id), delete: () => h.write([list, id, null, 'delete']),
+  const ref = list => ({ list, add: data => { const id = 'new' + ++next; return h.write([list, id, data, 'add']).then(() => ({ id })); }, doc: (id = 'new' + ++next) => ({ id, get: () => h.there(list, id), delete: () => h.write([list, id, null, 'delete']),
     update: change => h.write([list, id, change]), set: (data, how) => h.write([list, id, data, how && how.merge ? 'merge' : 'set']), onSnapshot(fn) { (told[list + '/' + id] ||= []).push(fn); tell(list + '/' + id, [fn]); } }) });
   const tell = (path, who = told[path] || []) => who.forEach(fn => fn({ exists: !!docs[path], data: () => structuredClone(docs[path]) }));
   /* What one change makes of a card or a document: a.b.c changes that part only, and what is deleted there is gone. */

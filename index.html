@@ -3296,9 +3296,10 @@ function saveTask(){
        signed-in user, so stamp it now (an admin may share another member's task). */
     if(evtOn)merged.createdBy=meEmail();
     else if(!merged.createdBy)merged.createdBy=meEmail();
-    const thatWho=modalState.who,thatId=modalState.editId;
+    const thatWho=modalState.who,thatId=modalState.editId,cal=window.__calAfterSave;
     ref.add(merged).then(function(newDoc){
       try{if(window.sheetSyncEdit)sheetSyncEdit(thatWho,newDoc.id,old,merged,ref);}catch(e){console.error('[sheet] step failed',e);}
+      try{if(cal)calAfterSave(ref,newDoc.id,evtOn?Object.assign({__src:'event'},merged):merged,thatWho);}catch(e){console.error('[calendar] step failed',e);}
       return srcRef.doc(thatId).delete();
     })
       .then(function(){try{uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');}catch(e){}})
@@ -3308,7 +3309,8 @@ function saveTask(){
     if(window.MarcomDraft&&!modalState.gone)MarcomDraft.clear(modalState.who);
     const made=addCard(data,modalState.who,evtOn);
     if(window.__calAfterSave){
-      try{ calAfterSave(made.ref,made.id,data,modalState.who); }
+      /* As a shared one: the calendar keeps its link on the card, and has to find it. */
+      try{ calAfterSave(made.ref,made.id,evtOn?Object.assign({__src:'event'},data):data,modalState.who); }
       catch(e){ console.error('[calendar] step failed',e); try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){} }
     }
   }
