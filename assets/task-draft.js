@@ -28,9 +28,11 @@
     }) : [];
   }
   function hasText(value){return typeof value === 'string' && value.trim() !== '';}
+  /* A new card from the start. The form of one that was deleted while it was open (gone: saveTask) keeps no draft, like
+     that of any other card: each person has one place, and an older draft of a new card may be in it. */
+  function fresh(state){return !!state && !state.editId && !state.gone;}
   function save(state){
-    if(typeof modalState === 'undefined' || modalState !== state ||
-       !state || state.editId)return;
+    if(typeof modalState === 'undefined' || modalState !== state || !fresh(state))return;
     var body = document.getElementById('modal-body');
     if(!body)return;
     var fields = {};
@@ -63,7 +65,7 @@
     var modal = document.getElementById('modal');
     if(!modal || !modal.classList.contains('open') || !event.target ||
        !modal.contains(event.target) || typeof modalState === 'undefined' ||
-       !modalState || modalState.editId)return;
+       !fresh(modalState))return;
     cancel();
     pending = modalState;
     timer = root.setTimeout(flush, 400);

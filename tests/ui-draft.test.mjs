@@ -361,7 +361,15 @@ test('dialog Discard clears only a dirty new task, before closing; untouched clo
   answer(true);
   await pending;
   assert.ok(h.api.read('boss'));
-  h.state().editId = null;
+  Object.assign(h.state(), { editId: null, gone: true });
+  h.fields['m-topic'].value = 'Of a card that was deleted while it was open';
+  h.input();
+  pending = h.window.requestCloseModal();
+  answer(true);
+  await pending;
+  h.api.flush();
+  assert.equal(h.api.read('boss').fields['m-topic'], h.draft().fields['m-topic'], 'the older draft is not its own');
+  h.state().gone = false;
   h.fields['m-topic'].value = 'Pending';
   h.input();
   pending = h.window.requestCloseModal();

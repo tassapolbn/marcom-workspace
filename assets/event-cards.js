@@ -5,9 +5,10 @@
   var plan = root.MarcomPlan, many = plan.many;
   var PHOTO = ['mdTaken', 'mdUpload'], DATES = ['dueDate'].concat(PHOTO, 'mdWatermark'), LISTS = ['closed days', 'shared'];
   /* ask: the question that is open. w (whose tab it is), ev (the event as it was), off (the cards that lost their tick), rows (what
-     stands there now, and so is what a press saves). To move them: now (the event with its new day), ref (where it is kept),
-     saved (its own save), done (once it is), refused, busy, before (how it stood when its form was opened), had (the dates of its
-     cards when the question came up), others (cards that only somebody else can move). For a template: keep, and its term. */
+     stands there now, and so is what a press saves), day (on which day that was worked out). To move them: now (the event with its
+     new day), ref (where it is kept), saved (its own save), done (once it is), refused, busy, before (how it stood when its form was
+     opened), had (its cards when the question came up), others (cards that only somebody else can move). For a template: keep, and
+     its term. */
   var ask = null, later = 0, before;
 
   function el(id){return document.getElementById(id);}
@@ -45,14 +46,16 @@
     if(set.mdUpload && isDay(card.mdWatermark))set.mdWatermark = MarcomDays.add(card.mdWatermark, apart(card.mdUpload, set.mdUpload));
     return {set:set, passed:passed};
   }
-  /* The dates of each card, to see whether somebody has changed them since. */
+  /* The dates of each card, to see whether somebody has changed them since, or has made it again with its plan. */
   function datesOf(cards){
     var all = {};
-    cards.forEach(function(card){all[card.id] = DATES.map(function(name){return card[name];}).join();});
+    cards.forEach(function(card){all[card.id] = ['planRun'].concat(DATES).map(function(name){return card[name];}).join();});
     return all;
   }
   /* The form of an event is opened. */
   function opened(w, ev){before = isDay(ev.date) ? {date:ev.date, had:datesOf(evwsCards(w, ev.id))} : {had:{}};}
+  /* The cards when the question comes up: as soon as the boards are here, though it may still wait for something else. */
+  function keepDates(a){if(!a.had && tasksAnswered())a.had = datesOf(evwsCards(a.w, a.ev.id, a.ev));}
   /* A member can write on the shared cards and on the own board, Boss on all of them. */
   function mayMove(card){return card.__src === 'event' || myBoardKey() === 'boss' || card.__own === myBoardKey();}
   function moves(a){
@@ -87,7 +90,7 @@
   function moved(w, ev, now, ref, saved){
     var a = {w:w, ev:ev, now:now, ref:ref, saved:saved, off:{}, before:before};
     if(!isDay(ev.date) || !isDay(now.date) || now.date < todayStr())return;
-    if(tasksAnswered())a.had = datesOf(evwsCards(w, ev.id, ev));
+    keepDates(a);
     saved.catch(function(){
       a.refused = true; /* the form says so */
       if(ask === a)away();
@@ -166,9 +169,13 @@
   function draw(){
     var a = ask, list = el('cards-list'), wait, rows, n, held;
     if(!a)return;
+    if(!a.keep)keepDates(a);
     if(a.keep)a.ev = evSorted(a.w).find(function(x){return x.id === a.ev.id;}) || a.ev; /* its day may just have been put right */
     wait = whenHere(LISTS.concat(a.keep ? ['sop', 'ready-made lists'] : [], MEMBER_ORDER.map(function(w){return w + ' tasks';})), 'cards', '');
-    if(!a.busy)a.rows = wait ? [] : a.keep ? tasks(a) : moves(a);
+    if(!a.busy){
+      a.rows = wait ? [] : a.keep ? tasks(a) : moves(a);
+      a.day = todayStr();
+    }
     rows = a.rows;
     if(!wait && !rows.length && !a.keep){
       /* Nothing to ask, or not any more. */
@@ -217,21 +224,23 @@
     ask.term = id;
     draw();
   }
-  /* It comes up again out of an older message. What stands there now is left first, in the way of its own Cancel button. */
+  function stayPut(a){uiToast('Its open cards stay where they are.', {duration:9000, action:function(){again(a);}, actionLabel:'Move them'});}
+  /* It comes up, maybe again out of an older message. What stands there now is left first, in the way of its own Cancel button;
+     when that stays, this one can still be had. */
   function again(a){
     if(a.refused)return;
-    if(ask)leave(function(){show(a);});
+    if(ask)leave(function(){show(a);}, function(){stayPut(a);});
     else show(a);
   }
-  function leave(then){
+  function leave(then, stay){
     var a = ask;
     function go(){
       away();
       if(then)then();
     }
-    if(a.keep)return MarcomDialogs.requestClose('cards-modal', 'Discard your changes?', go);
+    if(a.keep)return MarcomDialogs.requestClose('cards-modal', 'Discard your changes?', go, stay);
     go();
-    if(!a.busy)uiToast('Its open cards stay where they are.', {duration:9000, action:function(){again(a);}, actionLabel:'Move them'});
+    if(!a.busy)stayPut(a);
   }
   function need(id, text){
     el(id).focus();
@@ -270,6 +279,15 @@
     });
   }
   function stayed(n){return n === 1 ? '1 stays where it is: somebody has changed it in the meantime.' : n + ' stay where they are: somebody has changed them in the meantime.';}
+  /* Left open until the next day, other dates may be right by now. They are shown before anything is moved. */
+  function overnight(a){
+    if(a.day === todayStr())return false;
+    a.busy = false;
+    if(ask === a)draw();
+    else again(a);
+    uiToast('A new day has begun, so no card was moved yet. Please look at the dates once more.', {duration:9000});
+    return true;
+  }
   function move(a){
     var wait, remove = firebase.firestore.FieldValue.delete(), name = a.now.name || 'the event', cards = a.rows.filter(on).map(function(r){
       /* A place that was given by hand goes with the old day, as in the form of a card. */
@@ -282,15 +300,17 @@
     wait = root.setTimeout(function(){uiToast('Still waiting for the connection.' + (a.done ? '' : ' The cards move as soon as the event is saved.'), {duration:9000});}, 8000);
     a.saved.then(function(){
       a.done = true;
-      return write(cards, function(turn){
+      return overnight(a) ? null : write(cards, function(turn){
         return turn.get(a.ref.doc(a.ev.id)).then(function(doc){
           if(!doc.exists || doc.data().date !== a.now.date)throw {moved:true, gone:!doc.exists};
         });
       });
     }).then(function(done){
-      var rest = cards.length - done.length;
+      var rest;
       root.clearTimeout(wait);
+      if(!done)return;
       if(ask === a)away();
+      rest = cards.length - done.length;
       if(!done.length)return uiToast('No card was moved: somebody has changed ' + (rest === 1 ? 'it' : 'them') + ' in the meantime.', {duration:9000});
       uiToast(many(done.length, 'card') + ' moved along with ' + name + (rest ? '. ' + stayed(rest) : ''), {duration:10000, undo:function(){back(done);}});
     }, function(e){

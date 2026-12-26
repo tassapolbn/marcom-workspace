@@ -3176,10 +3176,13 @@ function addCard(data,who,shared){
   /* The id is generated locally, so the calendar step can run at once
      instead of waiting for the server. No silent failures. */
   const made=ref.doc();
-  made.set(newCard(data,who,shared)).catch(function(e){
-    console.error('[task] save failed',e);
-    dbSaveFailed(e,'the task');
-  });
+  newCard(data,who,shared);
+  (function save(){
+    made.set(data).catch(function(e){
+      console.error('[task] save failed',e);
+      dbSaveFailed(e,'the task',save,'Try again');
+    });
+  })();
   try{if(window.sheetSyncNew)sheetSyncNew(who,made.id,shared?Object.assign({__src:'event'},data):data,ref);}catch(e){console.error('[sheet] step failed',e);}
   try{
     const people=shared?data.assignees||[]:[who],due=data.dueDate?(' \u00b7 due '+fmtDate(data.dueDate)):'';
@@ -3193,15 +3196,17 @@ function addCard(data,who,shared){
 function saveTask(){
   const topic=document.getElementById('m-topic').value.trim();
   if(!topic){document.getElementById('m-topic').focus();return;}
-  const _prev=modalState.editId?cardOn(modalState.who,modalState.editId,true):null;
-  if(modalState.editId&&(!_prev||_prev.planRun!==modalState.run)){
-    /* It is not the card that was opened here any more: somebody has deleted it, or taken its plan back and made that again.
-       What was typed is not lost: the next press puts it onto a new card, or onto the one that is there now. */
+  const opened=modalState.editId||modalState.gone,_prev=opened?cardOn(modalState.who,opened,true):null;
+  if(modalState.editId?!_prev||_prev.planRun!==modalState.run:_prev){
+    /* It is not the card that was opened here any more: somebody has deleted it (then gone keeps its id), or it is there again,
+       by an Undo or because its plan was made again. What was typed is not lost: the next press puts it onto a new card, or onto
+       the one that is there now. */
     window.__calAfterSave=false;
     if(window.MarcomChecks)MarcomChecks.onto(_prev);
-    if(_prev)modalState.run=_prev.planRun;
-    else{modalState.editId=null;document.getElementById('modal-title').textContent='Add Task';syncModalDelete();}
-    uiToast(_prev?'This card has been taken back and made again since you opened it. Save once more to put what stands here onto it.'
+    Object.assign(modalState,_prev?{editId:opened,gone:null,run:_prev.planRun}:{editId:null,gone:opened});
+    document.getElementById('modal-title').textContent=!_prev?'Add Task':isEventTask(_prev)?'Edit Event Task':'Edit Task';
+    syncModalDelete();
+    uiToast(_prev?'This card was deleted and made again while it was open here. Save once more to put what stands here onto it.'
       :'This card is not there any more: somebody has deleted or moved it since you opened it. Save once more to make a new one of what stands here.',{duration:9000});
     return;
   }
@@ -3284,6 +3289,9 @@ function saveTask(){
     const keep={};Object.keys(old||{}).forEach(function(k){if(k!=='id'&&k!=='__src')keep[k]=old[k];});
     const merged=Object.assign(keep,data);
     if(!evtOn){delete merged.eventLabel;delete merged.owner;delete merged.assignees;}
+    /* It gets a new id, and its rows in the Google Sheet still answer to the old one too. When its plan is made again, that id
+       is not given to another card (place in event-plan.js). */
+    if(merged.planTask&&!merged.planId)merged.planId=modalState.editId;
     /* Creating the shared copy: the security rules require createdBy to be the
        signed-in user, so stamp it now (an admin may share another member's task). */
     if(evtOn)merged.createdBy=meEmail();
@@ -3297,7 +3305,7 @@ function saveTask(){
       .catch(function(e){console.error(e);try{uiToast('Could not change the task type: '+((e&&e.message)||''));}catch(_){}});
   }
   else{
-    if(window.MarcomDraft)MarcomDraft.clear(modalState.who);
+    if(window.MarcomDraft&&!modalState.gone)MarcomDraft.clear(modalState.who);
     const made=addCard(data,modalState.who,evtOn);
     if(window.__calAfterSave){
       try{ calAfterSave(made.ref,made.id,data,modalState.who); }
@@ -5632,11 +5640,12 @@ function saveEvent(){
   closeEventModal();
   if(!ref||!Object.keys(changed).length)return;
   const saved=id?ref.doc(id).update(changed):ref.add(Object.assign({createdAt:firebase.firestore.FieldValue.serverTimestamp()},changed));
-  saved.catch(function(e){
+  saved.catch(function say(e){
     const gone=e&&e.code==='not-found',again=function(){
       const here=!gone&&(eventsOf(who)||[]).some(x=>x.id===id);
-      /* Another event may stand in the form by now. Without the event itself it can be made again. */
-      MarcomDialogs.requestClose('event-modal','Discard your changes?',()=>openEventModal(here?id:null,who,here?changed:now));
+      /* Another event may stand in the form by now; when that one stays, this is said once more. Without the event itself it
+         can be made again. */
+      MarcomDialogs.requestClose('event-modal','Discard your changes?',()=>openEventModal(here?id:null,who,here?changed:now),()=>say(e));
     };
     if(!gone)return dbSaveFailed(e,'the event',again);
     uiToast('Somebody has deleted this event in the meantime, so your changes are not saved.',{duration:12000,action:again,actionLabel:'Open again'});
@@ -8403,6 +8412,9 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       }else if(now){
         // A partial reply can leave a member unlinked. Do not append again for an unchanged card.
         var before=MarcomSheet.membersFor(card.task,card.who), after=MarcomSheet.membersFor(now.task,card.who), next=now===sheetPlanNext.get(card.id);
+        // Its row may be there all the same. For somebody who has the card no more it is looked for, and finished: theirs alone.
+        var unseen=before.filter(function(member){return after.indexOf(member)<0&&!MarcomSheet.linkFor(card.task,member);});
+        if(unseen.length)gone.push({who:card.who,id:card.id,ref:card.ref,task:Object.assign({},card.task,{assignees:unseen,sheetRows:null})});
         if(before.length!==after.length||after.some(function(member){
           return before.indexOf(member)<0||!next&&Object.keys(MarcomSheet.changes(card.task,now.task,member)).length;
         }))await window.sheetSyncEdit(card.who,card.id,card.task,now.task,card.ref);
@@ -8461,7 +8473,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           var res=there&&(reply.results||[]).find(function(x){return x&&x.cardId===r.card.id&&x.who===r.who;});
           if(res&&(res.result==='unchanged'||res.result==='updated')&&!(res.conflicts||[]).length)return true;
           if(!there&&!older)lost.add(MarcomSheet.TABS[r.who],window.sheetReason(reply,MarcomSheet.TABS[r.who]));
-          else if(!res||res.result!=='added')alone.push(r); /* one that was deleted by hand stays away */
+          else alone.push(r);
           return false;
         });
       }
@@ -8472,7 +8484,10 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       for(var j=0;j<alone.length;j++){
         var r=alone[j], row={tab:MarcomSheet.TABS[r.who]}, id=r.card.id;
         var res=await window.sheetCall({action:'update',who:r.who,cardId:id,tabOnly:true,values:r.now,expect:r.was});
-        sheetUpdateError(await sheetResolveUpdate(res,r.who,id,row,r.now),id,row,'',lost.add);
+        /* No row answers to this card: it was deleted by hand, or the card got a new id before its row could learn it. None is
+           added, but it is said, for the old day may stand there still. */
+        if(res&&res.error==='not found')lost.add(row.tab,'not found there');
+        else sheetUpdateError(await sheetResolveUpdate(res,r.who,id,row,r.now),id,row,'',lost.add);
       }
       lost.say(function(count,sheet,were){return 'The cards were moved, but '+count+' in '+sheet+were+' not changed';});
     }).catch(function(e){console.error('[sheet] step failed',e);});
@@ -8642,7 +8657,11 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         }else if(previous.indexOf(member)<0){
           values={status:MarcomSheet.statusWord(after,member)}; force=['status'];
         }else{
-          values=MarcomSheet.changes(before,after,member); if(!Object.keys(values).length)continue;
+          values=MarcomSheet.changes(before,after,member);
+          if(!Object.keys(values).length){
+            if(!before.id||before.id===id||!row.title)continue;
+            values={task:row.title}; // it went onto a board, or off it: its row learns the new id, and nothing else changes there
+          }
           var oldValues=MarcomSheet.rowFor(before,who,member).values;
           Object.keys(values).forEach(function(key){expect[key]=oldValues[key];});
           if((completing||reopening)&&Object.prototype.hasOwnProperty.call(values,'status'))force=['status'];
@@ -9700,7 +9719,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   /* The cards of an event that is over, as a template (assets/event-cards.js, step 142). One of that name in the term that has
      no tasks yet is filled, or else it is a new one. Undo takes away only what is still as it was put there. */
   window.__sopKeep=function(tid,name,tasks){
-    var eid=uid('e'), key=uid('k'), undone, stays;
+    var eid=uid('e'), key=uid('k'), stays;
     tasks=tasks.map(function(k,i){ return MarcomPlan.put({id:key+'_'+i},k); });
     function ours(k){ return k.id.indexOf(key+'_')===0; }
     function holding(terms){ return (inTerm(tid)(terms)||[]).find(function(x){ return (x.tasks||[]).some(ours); }); }
@@ -9713,13 +9732,10 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       if(!e)l.push(e={id:eid,name:name});
       e.tasks=copy(tasks);
     },name,function(){
-      if(undone)return;
       var made=holding(data().terms);
-      if(!made)return; /* its term has gone: that is said by save */
-      window.__sopShow(made.id);
+      if(made)window.__sopShow(made.id); /* else its term has gone: that is said by save */
+    },function(){
       uiToast('Saved as a template: '+name,{duration:10000,undo:function(){
-        if(undone)return;
-        undone=true;
         save(function(terms,saving){
           var l=inTerm(tid)(terms), e=holding(terms), own;
           if(!e)return;
@@ -14610,9 +14626,11 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       /* In a calendar that is not connected here nothing can be looked for. */
       target=!was.gcalOwner?gcsTargetWs(card.who):gcsConfigured(was.gcalOwner)?was.gcalOwner:'';
       moving=moving.then(function(){
-        var now=taskCalendarPayload(cardOn(card.who,card.id,true),card.who);
-        if(!now)return {ok:true}; /* deleted while it waited here */
-        if(now.date&&now.date!==old)o=now; /* given another day while it waited; the old one may only be what this page still shows */
+        return card.ref.doc(card.id).get().catch(function(){return null;}); /* no connection: it stays as it was moved */
+      }).then(function(doc){
+        if(doc&&!doc.exists)return {ok:true}; /* deleted while it waited here */
+        var now=doc&&taskCalendarPayload(doc.data(),card.who);
+        if(now&&now.date)o=now; /* it may have been given another day since, also the old one */
         return target?call(target,{action:'update',taskId:card.id,eventId:was.gcalEventId||'',date:o.date,startTime:o.startTime,endTime:o.endTime}):null;
       }).then(function(res){
         /* One that was taken out of the calendar by hand is on no wrong day. */

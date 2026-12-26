@@ -429,8 +429,8 @@ columns of the Google Sheet stay as they are.
 - Boss moves the cards on every board, anybody else the shared ones and the own
   ones; those on the boards of others are named. The rows in the Google Sheet and
   the entries in the Google Calendar move with their cards. A date that somebody
-  has changed by hand in the Sheet is asked about first. In the calendar only the
-  day changes: a title or a place written there stays, and so does its description,
+  has changed by hand in the Sheet is asked about first, and a row that is not
+  found there any more is said. In the calendar only the day changes: a title or a place written there stays, and so does its description,
   with the old dates in it.
 - **Save as a template** (Boss and Eye), on the page of an event that is over, keeps
   its cards for the next time: each with its day counted from the event, its
@@ -441,7 +441,8 @@ columns of the Google Sheet stay as they are.
   brings back what was typed.
 - The form of a card says so when that card was deleted, or taken back and made
   again, while the form was open. Nothing that was typed is lost: one more press
-  makes a new card of it, or puts it onto the one that is there now.
+  makes a new card of it, or puts it onto the one that is there now. A new card
+  that is refused is said too, and "Try again" saves the same one once more.
 
 **Where it is kept** (no rule of the database had to change)
 
@@ -454,7 +455,7 @@ columns of the Google Sheet stay as they are.
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 | Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |
-| A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. `planDay` (how many days from the event) and `planDue` (the date that came out of it) stay on it too: as long as the card is due on `planDue`, a new day of the event is worked out from its plan and not from the date it has. When that card was given to another event since, the next one has `_2` at the end |
+| A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. `planDay` (how many days from the event) and `planDue` (the date that came out of it) stay on it too: as long as the card is due on `planDue`, a new day of the event is worked out from its plan and not from the date it has. When that card was given to another event since, the next one has `_2` at the end. One that went to the board of one person got a new id; it keeps the old one as `planId`, so that no other card gets that |
 
 ## 10. Google Sheet link (November 2026)
 

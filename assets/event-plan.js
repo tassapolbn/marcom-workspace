@@ -175,11 +175,14 @@
       return names.indexOf(plain(MarcomEventBoard.labelOf(t))) >= 0 && !over(t);
     };
   }
+  function allCards(){
+    return MEMBER_ORDER.reduce(function(all, w){
+      return all.concat((ownTasksOf(w) || []).map(function(t){return Object.assign({}, t, {owner:w});}));
+    }, eventTasks || []);
+  }
   /* The card of a task that is there already: from this plan, or made by hand under the same title, each for one task only. */
   function thereOf(ev, tpl){
-    var names = [ev, tpl].map(function(x){return x ? x.name : '';}), cards = MEMBER_ORDER.reduce(function(all, w){
-      return all.concat((ownTasksOf(w) || []).map(function(t){return Object.assign({}, t, {owner:w});}));
-    }, eventTasks || []).filter(ours(ev, tpl));
+    var names = [ev, tpl].map(function(x){return x ? x.name : '';}), cards = allCards().filter(ours(ev, tpl));
     return function(task){
       var title = plain(task.title), at = cards.findIndex(function(t){return t.planTask === task.id;});
       if(at < 0)at = cards.findIndex(function(t){return !t.planTask && plain(bare(t, names)) === title;});
@@ -230,7 +233,7 @@
     if(plan.event && !ev)return 'This event is not there any more.' + (plan.by === 'tpl' ? ' Please choose another one.' : '');
     if(!tpl)return plan.by === 'tpl' ? 'This template is not there any more.' : templates().length ? 'Choose a template, and its tasks stand here with their dates.' : 'No template has any tasks yet. They are added on the Templates page.';
     if(!open.length)return 'All of these cards are there already.';
-    if(!ev)return 'Choose the event, and every card gets its date. Without one the cards go to the Event Board as they stand here.';
+    if(!ev)return (none === open.length ? 'Without an event' : 'Choose the event, and every ' + (none ? 'task that has a day' : 'card') + ' gets its date. Without one') + ' the cards go to the Event Board as they stand here.';
     if(evDays(ev) === null)return 'This event has no date yet, so the plan cannot say when its cards are due.';
     if(evOver(ev))return 'This event is over, so at first only what comes after it is ticked.';
     return !none ? '' : (none === open.length ? 'The template does not say yet when its tasks are due.' : many(none, 'task') + (none === 1 ? ' does' : ' do') + ' not say yet when ' + (none === 1 ? 'it is' : 'they are') + ' due.')
@@ -353,15 +356,15 @@
     el('plan-modal').classList.remove('open');
     plan = null;
   }
-  /* What was only chosen or looked at needs no question. */
-  function leave(then){
+  /* What was only chosen or looked at needs no question. stay: when it stays open after all. */
+  function leave(then, stay){
     function go(){
       away();
       if(then)then();
     }
     if(plan.busy || !Object.keys(plan.said).some(function(id){return Object.keys(plan.said[id]).length;}))return go();
     MarcomDialogs.markDirty(el('plan-modal')); /* also when it came back with everything in it */
-    MarcomDialogs.requestClose('plan-modal', 'Discard your changes?', go);
+    MarcomDialogs.requestClose('plan-modal', 'Discard your changes?', go, stay);
   }
   function toTemplate(){
     var id = plan.tpl;
@@ -381,9 +384,11 @@
   }
   /* The place of a card of a plan: an id of its own, so that a second press, or the other one of the two at the same moment,
      finds it there (null) and makes no double. When that one was given to another event since, or was the work of last time in
-     a plan without an event, the next one. */
+     a plan without an event, the next one; so too when it went to the board of one person, where it has another id (planId: that
+     from its plan, to which its rows in the Google Sheet still answer). */
   function place(turn, ref, id, mine, n){
     var doc = ref.doc(id + (n > 1 ? '_' + n : ''));
+    if(allCards().some(function(t){return t.planId === doc.id;}))return place(turn, ref, id, mine, n + 1);
     return turn.get(doc).then(function(was){
       return !was.exists ? doc : mine(was.data()) ? null : place(turn, ref, id, mine, n + 1);
     });
@@ -406,13 +411,19 @@
     cards.forEach(function(c){newCard(c.data, p.w, true);});
     p.busy = true;
     draw();
-    function again(){
+    function again(e){
       function back(){
         plan = p;
         show();
       }
-      if(plan)leave(back);
+      if(plan)leave(back, function(){refused(e);}); /* when the other plan stays, this one can still be had */
       else back();
+    }
+    function refused(e){
+      var action = plan === p ? undefined : function(){again(e);};
+      if(!e || !e.moved)return dbSaveFailed(e, 'the plan', action);
+      uiToast(e.gone ? 'Somebody has deleted this event in the meantime, so no card was added.' : 'Somebody has just moved this event to another day, so no card was added yet. Please look at the dates again.',
+        {duration:9000, action:e.gone && p.by === 'event' ? undefined : action, actionLabel:'Open again'});
     }
     db.runTransaction(function(turn){
       return (ev ? turn.get(p.shown.events.doc(ev.id)) : Promise.resolve()).then(function(doc){
@@ -433,9 +444,7 @@
     }, function(e){
       p.busy = false;
       if(plan === p)draw();
-      if(e && e.moved)return uiToast(e.gone ? 'Somebody has deleted this event in the meantime, so no card was added.' : 'Somebody has just moved this event to another day, so no card was added yet. Please look at the dates again.',
-        {duration:9000, action:plan === p || e.gone && p.by === 'event' ? undefined : again, actionLabel:'Open again'});
-      dbSaveFailed(e, 'the plan', plan === p ? undefined : again);
+      refused(e);
     });
   }
   /* A card in one order of its fields, without what the app itself writes on it: its Google Sheet rows, who has seen it. */

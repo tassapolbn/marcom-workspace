@@ -4966,6 +4966,16 @@ moves by itself.
     is saved; the cards wait for the settings of the Google Sheet when these come
     later; when a card is made again for somebody else, the row of the first person
     is finished; three hints stay true after a date was set by hand.
+  - Reviewed by Codex a fourth time (26 Dec 2026): six points, all taken up. The
+    form of a card that was deleted while it was open no longer touches an older
+    draft of a new card; when that card is there again at the next press, what was
+    typed goes onto it and no double is made. A new card that was refused comes with
+    "Try again", which saves the same card with every word and step. A card of a plan
+    that goes to the board of one person keeps the id from its plan, so that this id
+    is not given to another card: its row in the Google Sheet still answers to it.
+    When the answer of the Google Sheet got lost and the card was made again for
+    somebody else, the row of the first person is looked for and finished. Without an
+    event the hint promises a date only for the tasks that have a day.
   - Left as they are, with the reasons: (1) the form of a card writes all of its
     fields, so it can put back what somebody else has changed while it was open.
     That is so for every card and older than this step; see "Small steps to offer
@@ -5021,6 +5031,15 @@ moves by itself.
     from the event as it is at the press, and its Undo leaves what a colleague has
     changed; an older message never wipes out what is being typed. A row in the Google
     Sheet is found by its card alone, never by its number and title.
+  - Reviewed by Codex a second time (26 Dec 2026): seven points, all taken up. When
+    what is being typed stays ("Keep editing"), the older message comes once more, so
+    neither is lost. A card that was made again while the question is open stays, and
+    the cards count as they are once all boards are here. A question left open over
+    night shows the dates that are right on the new day before anything is moved. The
+    Google Calendar gets the day the card has when its turn comes. A card that gets a
+    new id (from the Event Board to the board of one person, or back) takes its rows in
+    the Google Sheet along, and a move that finds no row says so instead of keeping
+    quiet. "Saved as a template" with its Undo comes only once it is saved.
   - Left as they are, with the reasons: when Boss and Eye save a template under the
     same name within the same second and one of them opens a task of it before the
     answer is there, that task has to be opened again; both templates are kept. And

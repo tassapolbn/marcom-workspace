@@ -81,8 +81,12 @@
     }
   }, true);
 
-  function requestClose(id, title, close){
-    if(asking)return;
+  /* stay: when the dialog stays open after all, also because something else is being asked just now. */
+  function requestClose(id, title, close, stay){
+    if(asking){
+      if(stay)stay();
+      return;
+    }
     if(!isDirty(document.getElementById(id))){close();return;}
     asking = true;
     if(typeof uiConfirm === 'function'){
@@ -91,6 +95,7 @@
           okLabel:'Discard', cancelLabel:'Keep editing', danger:true}).then(function(discard){
           asking = false;
           if(discard === true)close();
+          else if(stay)stay();
         }, function(){asking = false;});
       }catch(error){asking = false;}
     }else{
@@ -100,7 +105,7 @@
     }
   }
   root.requestCloseModal = function(){
-    var editing = typeof modalState !== 'undefined' && modalState && modalState.editId;
+    var editing = task().editId || task().gone; /* gone: a form without a draft, see task-draft.js */
     var discardDraft = !editing && isDirty(document.getElementById('modal'));
     return requestClose('modal', editing ? 'Discard your changes?' : 'Discard this task?', function(){
       if(discardDraft && typeof modalState !== 'undefined' && modalState &&
@@ -261,7 +266,7 @@
   /* A pull never loses what was typed: a new task keeps its draft, anything else asks first. */
   function putAway(overlay){
     var x = overlay.querySelector('.modal-close'), draft = root.MarcomDraft;
-    if(overlay.id === 'modal' && isDirty(overlay) && !task().editId && draft){
+    if(overlay.id === 'modal' && isDirty(overlay) && !task().editId && !task().gone && draft){
       draft.flush();
       if(draft.read(task().who)){
         closeModal();

@@ -437,7 +437,7 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
   const edit=between('  if(modalState.editId&&wasEvent===evtOn){','  else if(modalState.editId&&wasEvent!==evtOn){');
   assert.match(edit,/update\(data\)[\s\S]*sheetSyncEdit\(modalState.who,modalState.editId,old,Object.assign\(\{\},old\|\|\{\},data\),ref\)/);
   assert.doesNotMatch(edit,/sheetSyncNew\(/);
-  const move=between('  else if(modalState.editId&&wasEvent!==evtOn){','    if(window.MarcomDraft)MarcomDraft.clear(modalState.who);');
+  const move=between('  else if(modalState.editId&&wasEvent!==evtOn){','    if(window.MarcomDraft&&!modalState.gone)MarcomDraft.clear(modalState.who);');
   assert.match(move,/const thatWho=modalState.who,thatId=modalState.editId;\s*ref.add\(merged\).then\(function\(newDoc\)/);
   assert.match(move,/sheetSyncEdit\(thatWho,newDoc.id,old,merged,ref\)[\s\S]*srcRef.doc\(thatId\).delete\(\)/);
   for(const [from,to] of [['function setTaskStatus(','function setDesignStatus('],['function setDesignStatus(','\n']]){
