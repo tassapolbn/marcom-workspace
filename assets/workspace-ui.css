@@ -2715,7 +2715,7 @@ html.dark .tl{--goal-mix:55%;}
    phones the four small buttons go under them. */
 @media(max-width:720px){
   .sop-term-head,.sop-event{flex-wrap:wrap;}
-  .sop-term-name{flex:1 1 70px;}
+  .sop-term-main{flex:1 1 125px;}
   .sop-event-main{flex:1 1 120px;}
   .sop-event-name{white-space:normal;overflow-wrap:anywhere;}
   .sop-term-actions,.sop-event-actions{margin-left:auto;}

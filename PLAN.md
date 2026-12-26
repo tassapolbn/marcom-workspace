@@ -4599,8 +4599,13 @@ There are no quiet hours (160). That leaves 31 steps, 132 to 162.
   steps, by their commit times). These are 31 steps, so about 31 hours of
   Claude's work: about 5, 3, 4, 5, 8 and 6 for the rounds, without pauses.
 - **Every round is its own pull request.**
-- **Who builds:** Claude, while Codex's usage is out; after that Codex again, as
-  `CLAUDE.md` says.
+- **Who builds (Boss, 26 Dec 2026):** "Codex is back now you can share the work,
+  codex can help to build and you and you both review and sign off. If Codex ran
+  out of usage you continue to build", and "You are still the lead of building but
+  Codex can help with minor and review". So Claude leads and builds the main
+  parts; Codex builds minor parts in its own copy of the project and reviews every
+  step; a step is finished when both have signed it off. While Codex's usage is
+  out, Claude goes on alone.
 
 ### Rules for every step
 
@@ -4888,10 +4893,11 @@ moves by itself.
     apart from the day, which needs a real event (step 141).
   - Saving: each change is put into what the database holds at that moment, not
     over it. The page shows it at once; several quick changes go one after the
-    other; a refused one goes from the page again and "Open again" has every word.
+    other. When one is refused, everything that came after it waits with it and
+    leaves the page, and "Try again" makes all of it once more in the same order.
     Undo puts back only what was deleted, at its place. When somebody has deleted
-    the thing in the meantime, it is said, and the words typed can become a new
-    task.
+    the thing in the meantime, it is said together with the words that were typed,
+    and a task that was open in the dialog comes back with them.
   - Also mended on the way: on a page about 1,000 to 1,100 px wide (a tablet on its
     side, a small computer) the titles of the template tasks broke into single
     letters. The tasks now go under the events before that happens.
@@ -4901,6 +4907,16 @@ moves by itself.
     Eye changed the same task at the same moment 20 times, and both changes
     stayed every time; ten new tasks typed at once are all there. Without a
     connection the app says after 8 to 9 seconds that the change is not saved.
+  - Reviewed by Codex (26 Dec 2026), the first step with two pairs of eyes. In four
+    rounds it named 29 points; 23 of them were real and are mended, most of them
+    for the moment in which two people do something at once or the connection is
+    lost. The others were kept as they are, each with its reason. Codex itself
+    built the keyboard part: terms and events in the list on the left are buttons
+    now, and every small button says what it belongs to. Claude built the rest and
+    checked both. Both have signed it off.
+  - Result after the review: 1,386 tests pass, and each of 202 small faults put in
+    on purpose is found. On the real database engine Boss and Eye made 132 changes
+    at random at the same time; at the end both pages showed exactly what is saved.
 - [ ] **141. Make the plan**
   - Files: `index.html` (the event's page, "Add All Tasks"),
     `assets/event-plan.js`, new `tests/ui-step141.test.mjs`.

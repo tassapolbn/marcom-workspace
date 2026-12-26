@@ -2271,14 +2271,14 @@ function dbErrIsPerm(e){
   return (e&&e.code==='permission-denied')||/insufficient permission|permission-denied|missing or insufficient/i.test(msg);
 }
 /* again: opens the form with what was typed. */
-function dbSaveFailed(e,what,again){
+function dbSaveFailed(e,what,again,label){
   var msg=(e&&e.message)||'unknown error';
   var text=dbErrIsPerm(e)
     ? ('Could not save '+what+': your account does not have permission for this yet. Ask Boss to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again.')
     : ('Could not save '+what+': '+msg);
   try{console.error('[save] '+what+' failed',e);}catch(_){}
   try{syncErr(e);}catch(_){}
-  try{uiToast(text,{duration:12000,action:again,actionLabel:'Open again'});}catch(_){}
+  try{uiToast(text,{duration:12000,action:again,actionLabel:label||'Open again'});}catch(_){}
   return text;
 }
 
@@ -9076,8 +9076,15 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 .sop-term{margin-bottom:3px;}
 .sop-term-head{display:flex;align-items:center;gap:7px;padding:9px;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;color:var(--text);}
 .sop-term-head:hover{background:var(--surface);}
+.sop-term-main,.sop-event-main{display:flex;align-items:center;gap:7px;flex:1;min-width:0;font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;}
+/* Its button covers the whole row, with the small ones above it. */
+.sop-term-head,.sop-event,.sop-term-actions,.sop-event-actions{position:relative;}
+.sop-term-main::after,.sop-event-main::after{content:"";position:absolute;inset:0;}
+@media(max-width:600px),(pointer:coarse){
+.sop-term-head,.sop-event{min-height:40px;}
+}
 .sop-caret{font-size:15px;color:var(--muted);flex:0 0 auto;}
-.sop-term-name{flex:1;}
+.sop-term-name{flex:1;overflow-wrap:anywhere;}
 .sop-term-count{font-size:11px;font-weight:700;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:1px 8px;}
 .sop-term-actions,.sop-event-actions{display:inline-flex;gap:1px;}
 .sop-ib{background:none;border:none;cursor:pointer;color:var(--muted);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0;flex:0 0 auto;}
@@ -9089,7 +9096,6 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 .sop-event{display:flex;align-items:center;gap:5px;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text);border:1px solid transparent;}
 .sop-event:hover{background:var(--surface);}
 .sop-event.active{background:var(--navy-light);border-color:var(--navy);color:var(--navy-ink);font-weight:700;}
-.sop-event-main{display:flex;align-items:center;gap:7px;flex:1;min-width:0;}
 .sop-event-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sop-event-count{font-size:11px;font-weight:700;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:99px;padding:1px 7px;flex:0 0 auto;}
 .sop-event.active .sop-event-count{background:var(--surface);}
@@ -9168,30 +9174,32 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     var q=(search[who]||'').trim(); var ed=canEdit(); var html='';
     data().terms.forEach(function(t){
       var events=(t.events||[]).filter(function(e){return matchEvent(e,q);});
-      var open=q?true:(expanded[t.id]!==false);
-      html+='<div class="sop-term"><div class="sop-term-head" onclick="window.__sopToggleTerm(\''+t.id+'\')">'
-        +'<i class="ti ti-chevron-'+(open?'down':'right')+' sop-caret"></i>'
-        +'<span class="sop-term-name">'+esc(t.name)+'</span>'
-        +'<span class="sop-term-count">'+(t.events||[]).length+'</span>'
-        +(ed?'<span class="sop-term-actions" onclick="event.stopPropagation()">'
-            +'<button class="sop-ib" title="Rename term" onclick="window.__sopRenameTerm(\''+t.id+'\')"><i class="ti ti-pencil"></i></button>'
-            +'<button class="sop-ib" title="Move up" onclick="window.__sopMoveTerm(\''+t.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
-            +'<button class="sop-ib" title="Move down" onclick="window.__sopMoveTerm(\''+t.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
-            +'<button class="sop-ib del" title="Delete term" onclick="window.__sopDelTerm(\''+t.id+'\')"><i class="ti ti-trash"></i></button>'
+      var open=q?true:(expanded[t.id]!==false), termName=esc(t.name);
+      html+='<div class="sop-term"><div class="sop-term-head">'
+        +'<button type="button" class="sop-term-main" aria-expanded="'+open+'" onclick="window.__sopToggleTerm(\''+t.id+'\')">'
+          +'<i class="ti ti-chevron-'+(open?'down':'right')+' sop-caret" aria-hidden="true"></i>'
+          +'<span class="sop-term-name">'+termName+'</span>'
+          +'<span class="sop-term-count">'+(t.events||[]).length+'</span></button>'
+        +(ed?'<span class="sop-term-actions">'
+            +'<button class="sop-ib" title="Rename term" aria-label="Rename term '+termName+'" onclick="window.__sopRenameTerm(\''+t.id+'\')"><i class="ti ti-pencil"></i></button>'
+            +'<button class="sop-ib" title="Move up" aria-label="Move up '+termName+'" onclick="window.__sopMoveTerm(\''+t.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
+            +'<button class="sop-ib" title="Move down" aria-label="Move down '+termName+'" onclick="window.__sopMoveTerm(\''+t.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
+            +'<button class="sop-ib del" title="Delete term" aria-label="Delete term '+termName+'" onclick="window.__sopDelTerm(\''+t.id+'\')"><i class="ti ti-trash"></i></button>'
           +'</span>':'')
       +'</div>';
       if(open){
         html+='<div class="sop-events">';
         if(!events.length){ html+='<div class="sop-empty-mini">'+(q?'No matches':'No events yet')+'</div>'; }
         events.forEach(function(e){
-          var active=(sel.termId===t.id&&sel.eventId===e.id);
+          var active=(sel.termId===t.id&&sel.eventId===e.id), eventName=esc(e.name);
           html+='<div class="sop-event'+(active?' active':'')+'">'
-            +'<span class="sop-event-main" onclick="window.__sopSelect(\''+t.id+'\',\''+e.id+'\')"><span class="sop-event-name">'+esc(e.name)+'</span><span class="sop-event-count">'+(e.tasks||[]).length+'</span></span>'
+            +'<button type="button" class="sop-event-main"'+(active?' aria-current="true"':'')+' onclick="window.__sopSelect(\''+t.id+'\',\''+e.id+'\')">'
+              +'<span class="sop-event-name">'+eventName+'</span><span class="sop-event-count">'+(e.tasks||[]).length+'</span></button>'
             +(ed?'<span class="sop-event-actions">'
-                +'<button class="sop-ib" title="Rename" onclick="window.__sopRenameEvent(\''+t.id+'\',\''+e.id+'\')"><i class="ti ti-pencil"></i></button>'
-                +'<button class="sop-ib" title="Move up" onclick="window.__sopMoveEvent(\''+t.id+'\',\''+e.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
-                +'<button class="sop-ib" title="Move down" onclick="window.__sopMoveEvent(\''+t.id+'\',\''+e.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
-                +'<button class="sop-ib del" title="Delete" onclick="window.__sopDelEvent(\''+t.id+'\',\''+e.id+'\')"><i class="ti ti-trash"></i></button>'
+                +'<button class="sop-ib" title="Rename" aria-label="Rename '+eventName+'" onclick="window.__sopRenameEvent(\''+t.id+'\',\''+e.id+'\')"><i class="ti ti-pencil"></i></button>'
+                +'<button class="sop-ib" title="Move up" aria-label="Move up '+eventName+'" onclick="window.__sopMoveEvent(\''+t.id+'\',\''+e.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
+                +'<button class="sop-ib" title="Move down" aria-label="Move down '+eventName+'" onclick="window.__sopMoveEvent(\''+t.id+'\',\''+e.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
+                +'<button class="sop-ib del" title="Delete" aria-label="Delete '+eventName+'" onclick="window.__sopDelEvent(\''+t.id+'\',\''+e.id+'\')"><i class="ti ti-trash"></i></button>'
               +'</span>':'')
           +'</div>';
         });
@@ -9224,12 +9232,13 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     } else {
       html+='<div class="sop-tasks">';
       shown.forEach(function(k){
-        html+='<div class="sop-task"><span class="sop-task-title">'+esc(k.title)+(window.MarcomPlan?MarcomPlan.marksHTML(k):'')+'</span><span class="sop-task-actions">'
-          +'<button class="btn btn-navy btn-sm" onclick="window.__sopGenTask(\''+who+'\',\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-plus"></i> Add Task</button>'
-          +(ed?'<button class="sop-ib" title="Edit" onclick="window.__sopEditTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-pencil"></i></button>'
-              +'<button class="sop-ib" title="Move up" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
-              +'<button class="sop-ib" title="Move down" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
-              +'<button class="sop-ib del" title="Delete" onclick="window.__sopDelTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-trash"></i></button>':'')
+        var name=esc(k.title);
+        html+='<div class="sop-task"><span class="sop-task-title">'+name+(window.MarcomPlan?MarcomPlan.marksHTML(k):'')+'</span><span class="sop-task-actions">'
+          +'<button class="btn btn-navy btn-sm" aria-label="Add Task '+name+'" onclick="window.__sopGenTask(\''+who+'\',\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-plus"></i> Add Task</button>'
+          +(ed?'<button class="sop-ib" title="Edit" aria-label="Edit '+name+'" onclick="window.__sopEditTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-pencil"></i></button>'
+              +'<button class="sop-ib" title="Move up" aria-label="Move up '+name+'" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
+              +'<button class="sop-ib" title="Move down" aria-label="Move down '+name+'" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
+              +'<button class="sop-ib del" title="Delete" aria-label="Delete '+name+'" onclick="window.__sopDelTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-trash"></i></button>':'')
           +'</span></div>';
       });
       if(q&&!shown.length){ html+='<div class="sop-empty-mini">No matching tasks.</div>'; }
@@ -9259,7 +9268,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   /* ---- Changing them (step 140). Boss and Eye may both be at it, so what is saved is not the page as it stands here, but
      one small change in what the database holds at that moment. A change finds its thing by its id, says false when that
      is not there any more, and does nothing when it is made already: the page shows it at once and makes it again with
-     every answer until it is saved. ---- */
+     every answer until it is saved, and one that was refused can be made again just as it is. ---- */
   var onWay=[], line=Promise.resolve();
   function copy(v){ return JSON.parse(JSON.stringify(v)); }
   function draw(){
@@ -9267,23 +9276,29 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     if(onWay.length){ shown=copy(data()); onWay.forEach(function(x){ x.change(shown.terms); }); }
     ensureDefaultSelection(); renderAll();
   }
-  /* One after the other. again: opens the question once more, with what was typed. keep: it can be opened even when the
-     thing itself is gone. */
-  function save(change,again,keep){
-    var way={change:change};
+  /* One after the other. When one is refused, all that came after it waits with it: a task may hang on its new event, a
+     move on its neighbour. It all leaves the page, and "Try again" makes it in the same order. saving: this is the
+     database, not the page. rev counts what was saved, so that an answer from before is known. words: what was typed;
+     say: a message that goes with it, whenever it is made. */
+  function save(change,words,say){
+    var way={change:change,words:words,say:say};
     onWay.push(way); draw();
+    if(say)say();
     line=line.then(function(){
-      return db.runTransaction(function(turn){
+      return !way.off&&db.runTransaction(function(turn){
         return turn.get(docRef).then(function(doc){
-          var d=doc.exists&&doc.data(), terms=copy(d&&Array.isArray(d.terms)?d.terms:DEFAULT_SOP.terms);
-          if(change(terms)===false)throw {gone:true};
-          turn.set(docRef,{terms:terms},{merge:true});
+          var d=doc.exists&&doc.data()||{}, terms=copy(Array.isArray(d.terms)?d.terms:DEFAULT_SOP.terms);
+          if(change(terms,'saving')===false)throw {gone:true};
+          way.rev=(d.rev||0)+1;
+          turn.set(docRef,{terms:terms,rev:way.rev},{merge:true});
         });
       });
     }).then(function(){ way.saved=true; },function(e){
-      onWay.splice(onWay.indexOf(way),1); draw();
-      if(e&&e.gone)uiToast('Nothing was changed: somebody has deleted it in the meantime.',keep?{action:again,actionLabel:'Open again',duration:12000}:{});
-      else dbSaveFailed(e,'the templates',again);
+      var gone=e&&e.gone, wait=onWay.splice(onWay.indexOf(way),gone?1:onWay.length);
+      wait.forEach(function(x){ x.off=true; });
+      draw();
+      if(gone)return uiToast('Nothing was changed: somebody has deleted it in the meantime.'+(words?' You had written: '+words:''),{duration:words?12000:5000});
+      dbSaveFailed(e,'the templates',function(){ wait.forEach(function(x){ save(x.change,x.words,x.say); }); },'Try again');
     });
   }
   /* Where something stands: among the terms, the events of a term, or the tasks of an event. */
@@ -9305,34 +9320,41 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     });
   }
   function drop(where,id,title,message,said){
-    var was=null, at=0;
+    var l=where(data().terms), was=byId(l,id), at=l.indexOf(was), undone;
     uiConfirm({title:title,message:message,okLabel:'Delete',danger:true}).then(function(ok){
       if(!ok)return;
-      save(function(terms){ var l=where(terms)||[], x=byId(l,id); if(x){ was=x; at=l.indexOf(x); l.splice(at,1); } });
-      uiToast(said,{undo:function(){ if(was)save(add(where,was,at)); }});
+      /* Undo puts back what the database held, which may be newer than what stood on the page. It also calls off a
+         deletion that was refused and waits. */
+      save(function(terms,saving){ var l=where(terms)||[], x=byId(l,id), i=l.indexOf(x); if(!x||undone)return; if(saving){ was=x; at=i; } l.splice(i,1); },'',function(){
+        if(!undone)uiToast(said,{undo:function(){ if(undone)return; undone=true; save(function(terms){ return add(where,was,at)(terms); }); }});
+      });
     });
   }
-  /* typed: a name that could not be saved a moment ago. */
   function askName(title,label,value,then){ uiPrompt({title:title,label:label,value:value}).then(function(n){ n=(n||'').trim(); if(n)then(n); }); }
 
-  window.__sopAddTerm=function(typed){ if(!canEdit())return; askName('New term','Term name',typed||'Term '+(data().terms.length+1),function(n){ save(add(inTerms,{id:uid('t'),name:n,events:[]}),function(){ window.__sopAddTerm(n); }); }); };
-  window.__sopRenameTerm=function(id,typed){ var t=findTerm(id); if(!canEdit()||!t)return; askName('Rename term','Term name',typed||t.name,function(n){ if(n!==t.name)save(edit(inTerms,id,function(x){x.name=n;}),function(){ window.__sopRenameTerm(id,n); }); }); };
+  window.__sopAddTerm=function(){ if(!canEdit())return; askName('New term','Term name','Term '+(data().terms.length+1),function(n){ save(add(inTerms,{id:uid('t'),name:n,events:[]}),n); }); };
+  window.__sopRenameTerm=function(id){ var t=findTerm(id); if(!canEdit()||!t)return; askName('Rename term','Term name',t.name,function(n){ if(n!==t.name)save(edit(inTerms,id,function(x){x.name=n;}),n); }); };
   window.__sopDelTerm=function(id){ var t=findTerm(id); if(canEdit()&&t)drop(inTerms,id,'Delete term','Term "'+t.name+'" and all of its events will be deleted.','Term deleted'); };
   window.__sopMoveTerm=function(id,dir){ move(inTerms,id,dir); };
-  window.__sopAddEvent=function(tid,typed){ if(!canEdit()||!findTerm(tid))return; askName('New event','Event name',typed||'',function(n){ var id=uid('e'); sel={termId:tid,eventId:id}; save(add(inTerm(tid),{id:id,name:n,tasks:[]}),function(){ window.__sopAddEvent(tid,n); }); }); };
-  window.__sopRenameEvent=function(tid,eid,typed){ var e=findEvent(tid,eid); if(!canEdit()||!e)return; askName('Rename event','Event name',typed||e.name,function(n){ if(n!==e.name)save(edit(inTerm(tid),eid,function(x){x.name=n;}),function(){ window.__sopRenameEvent(tid,eid,n); }); }); };
+  window.__sopAddEvent=function(tid){ if(!canEdit()||!findTerm(tid))return; askName('New event','Event name','',function(n){ var id=uid('e'); sel={termId:tid,eventId:id}; save(add(inTerm(tid),{id:id,name:n,tasks:[]}),n); }); };
+  window.__sopRenameEvent=function(tid,eid){ var e=findEvent(tid,eid); if(!canEdit()||!e)return; askName('Rename event','Event name',e.name,function(n){ if(n!==e.name)save(edit(inTerm(tid),eid,function(x){x.name=n;}),n); }); };
   window.__sopDelEvent=function(tid,eid){ var e=findEvent(tid,eid); if(canEdit()&&e)drop(inTerm(tid),eid,'Delete event','Event "'+e.name+'" and its template tasks will be deleted.','Event deleted'); };
   window.__sopMoveEvent=function(tid,eid,dir){ move(inTerm(tid),eid,dir); };
-  /* The dialog is in event-plan.js. Only what was changed in it is saved. When somebody has deleted the task since, what
-     was typed becomes a new one. */
-  function askTask(eid,kid,typed){
+  /* The dialog is in event-plan.js. Only what was changed in it is saved. A task that somebody has deleted since comes
+     back with everything that stands in the dialog. Without its event it has no place: then the dialog stays open. */
+  function askTask(eid,kid){
     var e=findEventById(eid), k=e&&byId(e.tasks,kid);
-    if(typed&&!e)uiToast('Its event has been deleted as well.');
-    if(!canEdit()||!e||kid&&!k&&!typed)return;
+    if(!canEdit()||!e||kid&&!k)return;
     MarcomPlan.open(k?'Edit template task':'New template task',k||{},function(changed,now){
-      var id=k?kid:uid('k');
-      save(k?edit(inEvent(eid),id,function(x){MarcomPlan.put(x,changed);}):add(inEvent(eid),MarcomPlan.put({id:id},now)),function(){ askTask(eid,id,now); },!!k);
-    },typed);
+      var id=kid||uid('k'), here=findEventById(eid);
+      if(!here){ uiToast('Its event is not there any more, so this task cannot be saved.'); return false; }
+      if(k&&!byId(here.tasks,id))uiToast('Somebody has deleted this task in the meantime. It is back, with your changes.');
+      save(function(terms){
+        var l=inEvent(eid)(terms), x=byId(l,id);
+        if(!l)return false;
+        if(!x)l.push(MarcomPlan.put({id:id},now)); else if(k)MarcomPlan.put(x,changed,k);
+      },now.title);
+    });
   }
   window.__sopAddTask=function(eid){ askTask(eid); };
   window.__sopEditTask=function(eid,kid){ askTask(eid,kid); };
@@ -9342,22 +9364,25 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   /* ---- generation (everyone) ---- */
   function openForm(who,title,eventName,k){
     var team=window.MarcomPlan?MarcomPlan.peopleOf(k):[];
+    /* For one other person the form is that person's: without sharing, the card would go to that board. */
+    var to=team.length===1&&(window.__cur||{}).role==='admin'?team[0]:who;
     window.__sopBatchOpening=true;
-    try{ openAdd(who); }catch(e){}
+    try{ openAdd(to); }catch(e){}
     window.__sopBatchOpening=false;
     var tf=document.getElementById('m-topic'); if(tf)tf.value=title;
-    var pf=document.getElementById('m-priority'); if(pf&&k.priority)pf.value=k.priority;
+    var pf=document.getElementById('m-priority'); if(pf&&/^(high|low)$/.test(k.priority))pf.value=k.priority;
     if(k.list&&window.MarcomChecks)MarcomChecks.useList(k.list,true);
     /* SOP tasks belong to the shared Event Board, labelled with their event. */
     if(eventName){
       var cb=document.getElementById('m-evt-on'); if(cb)cb.checked=true;
       var lb=document.getElementById('m-evt-label'); if(lb)lb.value=eventName;
       try{ if(window.evtPeopleSet)evtPeopleSet(team.length?team:(who&&who!=='unassigned')?[who]:[]); }catch(e){}
-      var fr=document.getElementById('m-for'); if(fr&&team.length&&team.join()!==who)fr.value='__shared'; /* not for the one whose tab it is */
+      var fr=document.getElementById('m-for'); if(fr&&team.length>1)fr.value='__shared';
+      if(to!==who)setTaskType('standard');
       try{evtToggle();}catch(e){}
     }
   }
-  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(!k)return; window.__sopBatch=null; openForm(who,e.name+': '+k.title,e.name||'',k); };
+  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(!k||window.MarcomLists&&MarcomLists.wait(k.list))return; window.__sopBatch=null; openForm(who,e.name+': '+k.title,e.name||'',k); };
   window.__sopOpenNext=function(){
     var b=window.__sopBatch;
     if(!b||b.idx>=b.items.length){ window.__sopBatch=null; return; }
@@ -9377,9 +9402,9 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     try{
       docRef=db.collection('sop_templates').doc('main');
       listen('sop',docRef,function(snap){
-        var d=snap.exists&&snap.data();
-        sopData=d&&Array.isArray(d.terms)?d:null;
-        onWay=onWay.filter(function(x){return !x.saved;}); /* the answer has them in it */
+        var d=snap.exists&&snap.data()||{};
+        sopData=Array.isArray(d.terms)?d:null;
+        onWay=onWay.filter(function(x){return !x.saved||x.rev>(d.rev||0);}); /* the others are in the answer */
       },draw);
     }catch(e){ ensureDefaultSelection(); renderAll(); }
   }

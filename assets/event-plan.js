@@ -17,7 +17,10 @@
     return !n ? 'On the day' : (n % 7 ? many(n, 'day') : many(n / 7, 'week')) + (day < 0 ? ' before' : ' after');
   }
   /* In the order of the tabs, and without those who have left the team. */
-  function peopleOf(task){return MEMBER_ORDER.filter(function(w){return (task.who || []).indexOf(w) >= 0;});}
+  function has(task, w){return (task && task.who || []).indexOf(w) >= 0;}
+  function peopleOf(task){return MEMBER_ORDER.filter(function(w){return has(task, w);});}
+  function rank(task){return /^(high|low)$/.test(task.priority) ? task.priority : 'medium';}
+  function tidy(text){return String(text || '').replace(/\s+/g, ' ').trim();}
 
   /* ---- On the Templates page: one quiet line under the title ---- */
   function marksHTML(task){
@@ -31,29 +34,28 @@
     return marks && '<span class="sop-marks">' + marks + '</span>';
   }
 
-  /* ---- The dialog. done(changed, now) gets what was changed, and everything as it stands in the dialog. typed: what could
-     not be saved a moment ago. ---- */
-  function open(title, task, done, typed){
-    var now = Object.assign({}, task, typed), box = el('ep-modal'), n = Math.abs(now.day), weeks = n && n % 7 === 0;
-    var lists = root.MarcomLists ? MarcomLists.all() : [], who = peopleOf(now);
+  /* ---- The dialog. done(changed, now) gets what was changed, and everything as it stands in the dialog; when it says
+     false, the dialog stays open. ---- */
+  function open(title, task, done){
+    var box = el('ep-modal'), n = Math.abs(task.day), weeks = n && n % 7 === 0, lists = root.MarcomLists ? MarcomLists.all() : [], who = peopleOf(task);
     asked = {task:task, done:done, lists:lists.length > 0};
     el('ep-title').textContent = title;
-    el('ep-name').value = now.title || '';
-    el('ep-when').value = !hasDay(now) ? '' : !n ? '0' : (weeks ? 'w' : 'd') + (now.day < 0 ? '-' : '+');
+    el('ep-name').value = task.title || '';
+    el('ep-when').value = !hasDay(task) ? '' : !n ? '0' : (weeks ? 'w' : 'd') + (task.day < 0 ? '-' : '+');
     el('ep-n').value = n ? String(weeks ? n / 7 : n) : '1';
     el('ep-people').innerHTML = MEMBER_ORDER.map(function(w){
       var on = who.indexOf(w) >= 0;
       return '<label class="evt-chip' + (on ? ' on' : '') + '" data-w="' + w + '"><input type="checkbox" value="' + w + '"' + (on ? ' checked' : '') + ' onchange="evtPeopleSync(this)">' + escHtml(memberName(w)) + '</label>';
     }).join('');
-    el('ep-prio').value = now.priority || 'medium';
+    el('ep-prio').value = rank(task);
     el('ep-list-group').hidden = !asked.lists;
     el('ep-list').innerHTML = '<option value="">None</option>' + lists.map(function(l){
-      return '<option value="' + l.id + '"' + (l.id === now.list ? ' selected' : '') + '>' + escHtml(l.name) + '</option>';
+      return '<option value="' + l.id + '"' + (l.id === task.list ? ' selected' : '') + '>' + escHtml(l.name) + '</option>';
     }).join('');
+    asked.list = el('ep-list').value; /* one that has been deleted is not in the menu */
     when();
     box.classList.add('open');
-    if(!now.title)MarcomDialogs.enter(box, el('ep-name'));
-    if(typed)root.setTimeout(function(){MarcomDialogs.markDirty(box);}, 0); /* once it is open */
+    if(!task.title)MarcomDialogs.enter(box, el('ep-name'));
   }
   /* The number belongs to days and weeks only, and "1 weeks" is no English. */
   function when(){
@@ -73,7 +75,7 @@
   }
   function save(){
     var pick = el('ep-when').value, kind = pick.charAt(0), n = Number(el('ep-n').value), was = asked.task, changed = {}, now;
-    now = {title:el('ep-name').value.replace(/\s+/g, ' ').trim(), day:null, priority:el('ep-prio').value,
+    now = {title:tidy(el('ep-name').value), day:null, priority:el('ep-prio').value,
       who:Array.from(el('ep-people').querySelectorAll('input')).filter(function(c){return c.checked;}).map(function(c){return c.value;})};
     if(!now.title)return need('ep-name', 'Please give the task a title.');
     if(pick === '0')now.day = 0;
@@ -83,17 +85,21 @@
     }
     if(asked.lists)now.list = el('ep-list').value;
     Object.keys(now).forEach(function(name){
-      var before = {title:was.title || '', day:hasDay(was) ? was.day : null, priority:was.priority || 'medium', who:was.who || [], list:was.list || ''}[name];
+      var before = {title:tidy(was.title), day:hasDay(was) ? was.day : null, priority:rank(was), who:peopleOf(was), list:asked.list}[name];
       if(String(before) !== String(now[name]))changed[name] = now[name];
     });
-    shut();
-    if(Object.keys(changed).length)asked.done(changed, now);
+    if(!Object.keys(changed).length || asked.done(changed, now) !== false)shut();
   }
-  /* What is said goes on the task; what is not said any more leaves it. */
-  function put(task, said){
+  /* What is said goes on the task; what is not said any more leaves it. was: the task as it stood in the dialog when that
+     was opened. Only those people are changed whose box was pressed: somebody else may have named another one since. */
+  function put(task, said, was){
     Object.keys(said).forEach(function(name){
       var value = said[name];
-      if(value === null || value === '' || value === 'medium' || Array.isArray(value) && !value.length)delete task[name];
+      if(name === 'who')value = MEMBER_ORDER.filter(function(w){
+        var on = has(said, w);
+        return on === has(was, w) ? has(task, w) : on;
+      });
+      if(value === null || value === '' || name === 'priority' && value === 'medium' || Array.isArray(value) && !value.length)delete task[name];
       else task[name] = value;
     });
     return task;

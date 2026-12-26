@@ -405,7 +405,8 @@ columns of the Google Sheet stay as they are.
   does it (one person or several), how urgent it is and which checklist it brings.
   Nothing of it has to be filled in.
 - Boss and Eye can change the templates at the same moment: each change is put
-  into what is saved, never over it.
+  into what is saved, never over it. A change that is refused is said, and "Try
+  again" makes it once more, with all that came after it.
 
 **Where it is kept** (no rule of the database had to change)
 
@@ -417,7 +418,7 @@ columns of the Google Sheet stay as they are.
 | The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
-| Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list` |
+| Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |
 
 ## 10. Google Sheet link (November 2026)
 

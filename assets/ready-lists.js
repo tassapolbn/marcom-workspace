@@ -24,6 +24,12 @@
       .sort(function(a, b){return a.place - b.place || (a.name < b.name ? -1 : 1);});
   }
   function get(id){return all().find(function(l){return l.id === id;});}
+  /* A task that brings a list along has to wait until the lists are here. When they were refused it goes without. */
+  function wait(id){
+    if(!id || LIST in answers)return false;
+    uiToast('The checklists are still loading. Please try again in a moment.');
+    return true;
+  }
   /* The same two who look after the templates: Boss and the junior coordinator (firestore.rules). */
   function mine(){
     var me = root.__cur;
@@ -117,7 +123,7 @@
     });
   }
 
-  root.MarcomLists = {all:all, get:get, barHTML:barHTML, markHTML:markHTML, open:open, close:close, count:count, save:save, remove:remove};
+  root.MarcomLists = {all:all, get:get, wait:wait, barHTML:barHTML, markHTML:markHTML, open:open, close:close, count:count, save:save, remove:remove};
 
   whenAuthed(function(){
     listen(LIST, db.collection('sop_templates').doc('lists'), function(doc){

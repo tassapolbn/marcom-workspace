@@ -47,10 +47,14 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     dispatchEvent(event) { event.target ||= this; for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
     scrollIntoView() { h.seen.push(this.className); }, setSelectionRange(from, to) { this.selectionStart = from; this.selectionEnd = to; } });
   Object.defineProperty(Element.prototype, 'form', { get() { return this.closest('form'); } });
-  /* A menu has the value of the line that is chosen in it; what stands in the page is a field's to begin with. */
-  Object.defineProperty(Element.prototype, 'value', { get() { return this.now ?? (this.localName === 'select' && this.options.length ? this.options[this.selectedIndex].getAttribute('value') : this.getAttribute('value') ?? undefined); }, set(value) { this.now = value; } });
-  const inner = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'); /* a menu with new lines forgets what was chosen */
-  Object.defineProperty(Element.prototype, 'innerHTML', { get: inner.get, set(text) { inner.set.call(this, text); if (this.localName === 'select') this.now = undefined; } });
+  /* A menu has the value of the line that is chosen in it, and none when no line has that value; with new lines it forgets
+     what was chosen. What stands in the page is a field's to begin with. */
+  const valueOf = option => option ? option.getAttribute('value') ?? option.textContent : '';
+  Object.defineProperty(Element.prototype, 'value', {
+    get() { return this.localName === 'select' ? valueOf(this.options[this.selectedIndex]) : this.now ?? this.getAttribute('value') ?? undefined; },
+    set(value) { if (this.localName === 'select') this.selectedIndex = this.options.findIndex(option => valueOf(option) === String(value)); else this.now = value; } });
+  const inner = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  Object.defineProperty(Element.prototype, 'innerHTML', { get: inner.get, set(text) { inner.set.call(this, text); if (this.localName === 'select') this.selectedIndex = undefined; } });
   Object.defineProperty(Element.prototype, 'checked', { get() { return this.ticked ?? this.hasAttribute('checked'); }, set(value) { this.ticked = value; } });
   Object.assign(document, { addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), removeEventListener(type, fn) { const i = heard.findIndex(([t, f]) => t === type && f === fn); if (i >= 0) heard.splice(i, 1); } });
   document.body.innerHTML = people.map(w => '<div class="tab-panel' + (w === open ? ' active' : '') + '" id="panel-' + w + '"><div id="' + w + '-list"></div>' + (templates && /boss|junior/.test(w) ? '<div id="' + w + '-sub-sop"></div>' : '') + '</div>').join('')
