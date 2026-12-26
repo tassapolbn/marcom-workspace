@@ -59,5 +59,5 @@ test('the same when its type is changed in that moment, and once only', async ()
   }
 });
 test('and a type that could not be changed sends nothing to the calendar', async () => {
-  const h = form(); h.put('boss', 's', 'pending', { topic: 'Poster' }); h.c.openEdit('boss', 's'); h.refuse = 'permission-denied'; await h.save(true); assert.deepEqual([h.told, h.writes], [[], []]); assert.match(h.toasts.at(-1).text, /^Could not change the task type/);
+  const h = form(); h.put('boss', 's', 'pending', { topic: 'Poster' }); h.c.openEdit('boss', 's'); h.refuse = 'permission-denied'; await h.save(true); assert.deepEqual([h.told, h.writes], [[], []]); assert.match(h.toasts.at(-1).text, /^Could not save your changes: /);
 });

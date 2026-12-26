@@ -104,7 +104,8 @@
       }finally{asking = false;}
     }
   }
-  root.requestCloseModal = function(){
+  /* then: what comes in its place, stay: as above. */
+  root.requestCloseModal = function(then, stay){
     var editing = task().editId || task().gone; /* gone: a form without a draft, see task-draft.js */
     var discardDraft = !editing && isDirty(document.getElementById('modal'));
     return requestClose('modal', editing ? 'Discard your changes?' : 'Discard this task?', function(){
@@ -112,7 +113,8 @@
          typeof root.MarcomDraft !== 'undefined' && root.MarcomDraft &&
          typeof root.MarcomDraft.clear === 'function')root.MarcomDraft.clear(modalState.who);
       if(typeof closeModal === 'function')closeModal();
-    });
+      if(then)then();
+    }, stay);
   };
   root.requestCloseEventModal = function(){
     var editing = typeof eventEditId !== 'undefined' && eventEditId;

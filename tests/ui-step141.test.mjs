@@ -449,15 +449,15 @@ test('a new card that was refused is not lost: "Try again" saves the same one wi
   h.refuse = false; last(h).action(); await h.settle(); assert.equal(h.writes.length, 1); const [list, id, data, how] = h.writes[0]; assert.deepEqual([list, how, data.topic, data.notes, Object.values(data.checks).map(s => s.text), !!data.createdAt, data.createdBy], ['boss_tasks', 'set', 'Poster', 'typed', ['Brief', 'Print'], true, 'admin@example.test']);
   assert.deepEqual([...new Set(sent.map(w => w[1]))], [id], 'one card, however often'); assert.deepEqual(sent[0][2], sent[2][2]);
 });
-test('a card of a plan that goes to the board of one person keeps the id from its plan, and that id is not given to another card', async () => {
+test('a card of a plan that goes to the board of one person keeps the id it was made with, and that id is not given to another card', async () => {
   const h = await add(make(page({ events: [FEB, ev('fair', 'Fair', '2027-03-01')] }))), { c } = h; hear(h); const [card] = c.eventTasks; assert.equal(card.id, 'p_ev_a'); c.openEdit('boss', 'p_ev_a'); h.field('m-evt-on').checked = false; h.field('m-topic').value = 'Fair poster'; c.saveTask(); await h.settle();
-  const [[list, id, data], gone] = h.writes; assert.deepEqual([list, data.planId, data.planTask, data.topic, gone], ['boss_tasks', 'p_ev_a', 'a', 'Fair poster', ['event_tasks', 'p_ev_a', null, 'delete']]); hear(h);
-  h.put('boss', id, 'pending', { ...data, eventId: 'fair', eventName: 'Fair' }); make(h); assert.equal(button(h), 'Add 1 card'); await add(h); assert.deepEqual(written(h).map(w => [w[1], w[2].eventId, 'planId' in w[2]]), [['p_ev_a_2', 'ev', false]], 'its row in the Google Sheet still answers to the old id');
-  h.writes.length = 0; h.put('dew', 'too', 'pending', { eventId: 'fair', eventName: 'Fair', planTask: 'a', planId: 'p_ev_a_2' }); make(h); await add(h); assert.deepEqual(written(h).map(w => w[1]), ['p_ev_a_3'], 'the second one has gone the same way');
-  /* Back among the shared cards: the old id is still the one from its plan. */
-  h.writes.length = 0; c.openEdit('boss', id); h.field('m-evt-on').checked = true; c.saveTask(); await h.settle(); assert.deepEqual([h.writes[0][0], h.writes[0][2].planId], ['event_tasks', 'p_ev_a']);
-  /* And one that is not from a plan gets none. */
-  const other = page(); other.share('s', 'pending', ['boss']); other.c.openEdit('boss', 's'); other.field('m-evt-on').checked = false; other.c.saveTask(); await other.settle(); assert.deepEqual([other.writes[0][0], 'planId' in other.writes[0][2]], ['boss_tasks', false]);
+  const [[list, id, data], gone] = h.writes; assert.deepEqual([list, data.firstId, data.planTask, data.topic, gone], ['boss_tasks', 'p_ev_a', 'a', 'Fair poster', ['event_tasks', 'p_ev_a', null, 'delete']]); hear(h);
+  h.put('boss', id, 'pending', { ...data, eventId: 'fair', eventName: 'Fair' }); make(h); assert.equal(button(h), 'Add 1 card'); await add(h); assert.deepEqual(written(h).map(w => [w[1], w[2].eventId, 'firstId' in w[2]]), [['p_ev_a_2', 'ev', false]], 'its row in the Google Sheet still answers to the old id');
+  h.writes.length = 0; h.put('dew', 'too', 'pending', { eventId: 'fair', eventName: 'Fair', planTask: 'a', firstId: 'p_ev_a_2' }); make(h); await add(h); assert.deepEqual(written(h).map(w => w[1]), ['p_ev_a_3'], 'the second one has gone the same way');
+  /* Back among the shared cards: it is still the one from its plan. */
+  h.writes.length = 0; c.openEdit('boss', id); h.field('m-evt-on').checked = true; c.saveTask(); await h.settle(); assert.deepEqual([h.writes[0][0], h.writes[0][2].firstId], ['event_tasks', 'p_ev_a']);
+  /* One that is not from a plan keeps its first id as well: its rows in the Google Sheet answer to it. */
+  const other = page(); other.share('s', 'pending', ['boss']); other.c.openEdit('boss', 's'); other.field('m-evt-on').checked = false; other.c.saveTask(); await other.settle(); assert.deepEqual([other.writes[0][0], other.writes[0][2].firstId], ['boss_tasks', 's']);
 });
 test('a name that was typed for a card that somebody else has been given in the meantime is not lost', () => {
   const h = page({ cards: [{ id: 's', assignees: ['dew'], status: 'waiting' }] }), { c } = h; c.MarcomWait.ask('dew', 's'); c.MarcomWait.typed('Khun Nok'); c.eventTasks[0].assignees = ['o']; c.MarcomWait.save({ querySelector: () => ({ focus() {} }) });

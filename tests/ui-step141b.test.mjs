@@ -71,9 +71,9 @@ test('a person who has left a shared card in flight gets a cancelled row, and th
 
 /* What stands in the status column of each tab, for the rows of one card. */
 function states(f,title){
-  return Object.fromEntries([['Boss',3],['Dew',5],['O',4],['Eye',3]].map(function([tab,col]){
+  return Object.fromEntries([['Boss',3,2],['Dew',5,2],['O',4,1],['Eye',3,2]].map(function([tab,col,name]){
     var row=0, last=f.sheets[tab].getLastRow();
-    for(var i=1;i<=last;i++)if(f.cell(tab,i,2).v===title)row=i;
+    for(var i=1;i<=last;i++)if(f.cell(tab,i,name).v===title)row=i;
     return [tab,row?f.cell(tab,row,col).v:''];
   }).filter(function(x){return x[1];}));
 }
@@ -86,20 +86,27 @@ function lossy(f,which){
   };
 }
 
-test('an answer that got lost: the row of somebody who does not have the card any more is finished, and the others stay as they are',async function(t){
-  for(var way of ['made again here','changed']){
+test('an answer that got lost: the rows are looked for once more, and what somebody has written in them since stays',async function(t){
+  for(var way of ['as it was','made again here','changed']){
     var f=fixture(t), db=new Map(), h=page(lossy(f,function(body){return body.action==='sync'&&!body.check;}),db);
     var sent=h.w.sheetSyncMany([h.card('plan','boss',{__src:'event',assignees:['boss','dew']})]), next;
     await tick();
+    if(way==='as it was'){
+      await tick();await tick();
+      f.cell('Boss',5,3).v='In progress';
+      assert.equal((await sent)[0].task.sheetRows.boss.row,5);
+      assert.deepEqual(states(f,'Task plan'),{Boss:'In progress',Dew:'Ready to do!'});
+      assert.deepEqual([batches(h),Object.keys(db.get('event_tasks/plan').sheetRows),h.toasts,h.errors],[[['sync',true,2],['sync',false,2],['sync',true,2]],['boss','dew'],[],[]]);
+      continue;
+    }
     if(way==='changed')db.get('event_tasks/plan').assignees=['junior','dew'];
     else next=h.w.sheetSyncMany([h.card('plan','boss',{__src:'event',assignees:['junior','dew']})]);
     await sent;await next;
     assert.deepEqual(states(f,'Task plan'),{Boss:'Canceled',Dew:'Ready to do!',Eye:'Not started'},way);
-    var told=h.calls.flatMap(function(c){return c.cards||[];}).filter(function(x){return /^cancel/i.test(x.values.status);}).map(function(x){return x.who;});
+    var told=h.calls.flatMap(function(c){return c.cards||[c];}).filter(function(x){return /^cancel/i.test(x.values.status);}).map(function(x){return x.who;});
     assert.deepEqual(Array.from(new Set(told)),['boss'],way+': nobody else is called canceled in between');
     assert.deepEqual([f.sheets.Boss,f.sheets.Dew,f.sheets.Eye].map(function(sheet){return sheet.inserts.length;}),[1,1,1],way+': one row each');
-    assert.deepEqual(h.toasts.map(function(x){return x[0];}),['The cards were saved, but 2 rows were not added to the Google Sheet (Boss, Dew): Google could not be reached.'],way);
-    assert.deepEqual(h.errors,[]);
+    assert.deepEqual([h.toasts,h.errors],[[],[]],way+': they are there, so nobody is told that they are not');
   }
 });
 
@@ -113,27 +120,115 @@ test('the same with an older script: it cannot look for that row, and it leaves 
   assert.deepEqual(h.errors,[]);
 });
 
-test('a card that gets a new id takes its rows along: they answer to it, and nothing else changes in them',async function(t){
+test('a card that gets another id keeps its rows: they answer to the one it was made with, and nothing else changes in them',async function(t){
   var f=fixture(t), db=new Map(), h=page(f.post,db);
-  var [sent]=await h.w.sheetSyncMany([h.card('p_ev_a','boss',{__src:'event',assignees:['boss','dew'],dueDate:'2027-02-01'})]);
-  var before=Object.assign({id:'p_ev_a',__src:'event'},db.get('event_tasks/p_ev_a')), card=h.card('own','boss',Object.assign({},before,{__src:undefined,assignees:undefined,owner:undefined}));
+  await h.w.sheetSyncMany([h.card('p_ev_a','boss',{__src:'event',assignees:['boss','dew'],dueDate:'2027-02-01'})]);
+  var before=Object.assign({id:'p_ev_a',__src:'event'},db.get('event_tasks/p_ev_a')), card=h.card('own','boss',Object.assign({},before,{firstId:'p_ev_a',__src:undefined,assignees:undefined,owner:undefined}));
   f.cell('Boss',5,3).v='In progress'; /* by hand */
   h.calls.length=0;h.updates.length=0;
   await h.w.sheetSyncEdit('boss','own',before,card.task,card.ref);
-  assert.deepEqual(h.calls.map(function(c){return [c.who,c.cardId,c.row,c.title,c.values];}),[['boss','own',5,'Task p_ev_a',{task:'Task p_ev_a'}],['dew','own',6,'Task p_ev_a',{status:'Cancel'}]]);
+  assert.deepEqual(h.calls.map(function(c){return [c.who,c.cardId,c.row,c.title,c.values];}),[['dew','p_ev_a',6,'Task p_ev_a',{status:'Cancel'}]]);
   assert.deepEqual(states(f,'Task p_ev_a'),{Boss:'In progress',Dew:'Cancel'});
-  /* From now on its rows are found by it, wherever they stand. */
+  /* Its rows are found wherever they stand. */
   f.sheets.Boss.rows.splice(4,0,{cells:[{v:'',f:''}],metadata:[]});f.sheets.Boss.maxRows++;h.calls.length=0;
   await h.w.sheetMoveMany([{id:'own',who:'boss',ref:card.ref,before:card.task,after:Object.assign({},card.task,{dueDate:'2027-02-08'})}]);
   assert.deepEqual(f.cell('Boss',6,4).v,new Date('2027-02-08T00:00:00+07:00'));
   assert.deepEqual([h.toasts,h.errors],[[],[]]);
-  /* The same card, one whose old id nobody knows, and one without a title in its link need no such word. */
-  h.calls.length=0;
-  for(var [id,title] of [['own','Task'],[undefined,'Task'],['p_ev_a','']]){
-    var task={topic:'Task',sheetRows:{boss:{tab:'Boss',row:6,title:title}}};
-    await h.w.sheetSyncEdit('boss','own',Object.assign({id:id},task),task,card.ref);
+});
+
+test('everything that is said to the Sheet about a card names the id it was made with, and what comes back is kept under the one it has now',async function(t){
+  var links={boss:{tab:'Boss',row:5,title:'Task now'}}, task={topic:'Task now',status:'pending',firstId:'first'};
+  for(var [what,act] of [
+    ['a new row',function(w,c){return w.sheetSyncNew('boss','now',c.task,c.ref);}],
+    ['a change',function(w,c){return w.sheetSyncEdit('boss','now',Object.assign({},c.task,{sheetRows:links}),Object.assign({__src:'event',assignees:['dew']},c.task,{topic:'New'}),c.ref);}],
+    ['deleted',function(w,c){return w.sheetSyncCancel('boss','now',Object.assign({},c.task,{sheetRows:links}));}],
+    ['there again',function(w,c){return w.sheetSyncRestore('boss','now',Object.assign({},c.task,{sheetRows:links}));}],
+    ['a plan',function(w,c){return w.sheetSyncMany([c]);}],
+    ['moved along',function(w,c){return w.sheetMoveMany([{id:'now',who:'boss',ref:c.ref,before:Object.assign({},c.task,{sheetRows:links}),after:Object.assign({},c.task,{dueDate:'2027-02-08'})}]);}],
+    ['its button',function(w,c){w.cardOn=function(){return Object.assign({},c.task,{sheetRows:{boss:links.boss,dew:{tab:'Dew',row:6,title:'Task now'}}});};w.taskRef=function(){return c.ref;};w.uiConfirm=async function(){return true;};return w.sheetCardButton('boss','now');}]
+  ]){
+    var h=page(function(body){return body.action==='sync'?added(body):{ok:true,tab:'Boss',row:9};},new Map()), card=h.card('now','boss',task);
+    await act(h.w,card);
+    var told=h.calls.flatMap(function(c){return c.cards?c.cards.map(function(x){return x.cardId;}):[c.cardId];});
+    assert.ok(told.length,what);
+    assert.deepEqual(Array.from(new Set(told)),['first'],what);
+    assert.ok(h.updates.every(function(u){return u.id==='now';}),what);
+    assert.deepEqual([h.updates.length>0,h.errors],[['a new row','a change','a plan','its button'].indexOf(what)>=0,[]],what);
   }
-  assert.deepEqual(h.calls,[]);
+});
+
+test('two cards with one title: when the row of the first one is gone, the first one does not take that of the second',async function(t){
+  var f=fixture(t), db=new Map(), h=page(f.post,db), both={__src:'event',assignees:['boss'],topic:'Poster',dueDate:'2027-02-01'};
+  await h.w.sheetSyncMany([h.card('a','boss',both),h.card('b','boss',both)]);
+  var before=Object.assign({id:'a',__src:'event'},db.get('event_tasks/a')), own=h.card('own','boss',Object.assign({},before,{firstId:'a',__src:undefined,assignees:undefined}));
+  f.sheets.Boss.rows.splice(4,1); /* by hand: the second Poster stands now where the first one stood */
+  assert.equal(f.cell('Boss',5,2).v,'Poster');
+  await h.w.sheetSyncEdit('boss','own',before,own.task,own.ref);
+  await h.w.sheetMoveMany([{id:'own',who:'boss',ref:own.ref,before:own.task,after:Object.assign({},own.task,{dueDate:'2027-02-08'})}]);
+  assert.deepEqual(f.cell('Boss',5,4).v,new Date('2027-02-01T00:00:00+07:00'));
+  assert.deepEqual(f.sheets.Boss.rows[4].metadata.map(function(m){return m.value;}).length,1,'and it answers to the second one alone');
+  assert.deepEqual(h.toasts.map(function(x){return x[0];}),['The cards were moved, but 1 row in the Google Sheet (Boss) was not changed: not found there.']);
+});
+
+/* The type of a card is changed while the plan is still on its way to the Sheet: the old one is gone, and another one stands
+   in another list. */
+function changed(db,from,to,more){
+  var card=db.get(from);
+  db.delete(from);
+  db.set(to,Object.assign({},plain(card),{firstId:from.split('/')[1]},more));
+}
+test('a card whose type is changed while its plan is still on its way to the Sheet keeps its rows, and gets to know them',async function(t){
+  for(var [from,to,people,more,seen,links] of [
+    ['event_tasks/p1','boss_tasks/own',['boss','dew'],{assignees:null},{Boss:'Not started',Dew:'Cancel'},['boss','dew']],
+    ['event_tasks/p1','dew_tasks/own',['dew'],{assignees:null,topic:'New',dueDate:'2027-02-08'},{Dew:'Ready to do!'},['dew']],
+    /* twice, so that it is among the shared cards again */
+    ['event_tasks/p1','event_tasks/again',['boss'],{assignees:['o']},{Boss:'Canceled',O:'Not started'},['boss','o']]
+  ]){
+    var f=fixture(t), db=new Map(), h=page(f.post,db);
+    var sent=h.w.sheetSyncMany([h.card('p1','boss',{__src:'event',assignees:people,topic:'Poster',planRun:'run',dueDate:'2027-02-01'}),h.card('p2','boss',{__src:'event',assignees:['junior'],planRun:'run'})]);
+    await tick();
+    changed(db,from,to,more);
+    await sent;
+    assert.deepEqual(states(f,more.topic||'Poster'),seen,to);
+    assert.deepEqual(Object.keys(db.get(to).sheetRows),links,to);
+    if(more.dueDate)assert.deepEqual(f.cell('Dew',6,4).v,new Date('2027-02-08T00:00:00+07:00'));
+    assert.deepEqual(h.looks.map(function(x){return x[0];}).sort(),['boss_tasks','dew_tasks','event_tasks','junior_tasks','o_tasks']);
+    assert.ok(h.looks.every(function(x){return x.slice(1).join()==='planRun,==,run';}));
+    assert.deepEqual([h.toasts,h.errors],[[],[]]);
+  }
+});
+test('only that card is meant: another one of the plan that has gone is finished, and so is one that nobody can take for it',async function(t){
+  var f=fixture(t), db=new Map(), h=page(f.post,db), more={__src:'event',assignees:['boss'],planRun:'run'};
+  var sent=h.w.sheetSyncMany(['p1','p2'].map(function(id){return h.card(id,'boss',more);}));
+  await tick();
+  changed(db,'event_tasks/p1','boss_tasks/own');
+  db.delete('event_tasks/p2');
+  db.set('boss_tasks/older',{topic:'Task p2',planRun:'before',firstId:'p2'}); /* of the plan of last year */
+  db.set('dew_tasks/plain',{topic:'Task p2',planRun:'run'});
+  await sent;
+  assert.deepEqual([states(f,'Task p1'),states(f,'Task p2')],[{Boss:'Not started'},{Boss:'Canceled'}]);
+  assert.deepEqual([db.get('boss_tasks/older').sheetRows,db.get('dew_tasks/plain').sheetRows],[undefined,undefined]);
+});
+test('when nobody can look for it, its row is left alone, and that of the others is not',async function(t){
+  var f=fixture(t), db=new Map(), h=page(f.post,db), more={__src:'event',assignees:['boss'],planRun:'run',dueDate:'2027-02-01'};
+  var sent=h.w.sheetSyncMany(['p1','p2'].map(function(id){return h.card(id,'boss',more);}));
+  await tick();
+  changed(db,'event_tasks/p1','boss_tasks/own');
+  db.get('event_tasks/p2').dueDate='2027-02-08';
+  h.look=function(name){if(name==='o_tasks')throw new Error('no connection');};
+  await sent;
+  assert.deepEqual(states(f,'Task p1'),{Boss:'Not started'});
+  assert.deepEqual(f.cell('Boss',6,4).v,new Date('2027-02-08T00:00:00+07:00'));
+  assert.equal(h.errors.length,1);
+});
+test('Undo in the same moment: the card that stands in another list by now gets its row back',async function(t){
+  var f=fixture(t), db=new Map(), h=page(f.post,db), more={__src:'event',assignees:['boss'],planRun:'run'};
+  var list=await h.w.sheetSyncMany(['p1','p2'].map(function(id){return h.card(id,'boss',more);}));
+  db.set('boss_tasks/own',Object.assign({},plain(db.get('event_tasks/p1')),{firstId:'p1',assignees:null}));
+  await h.undo(list,['p1','p2']);
+  assert.deepEqual([states(f,'Task p1'),states(f,'Task p2')],[{Boss:'Not started'},{Boss:'Canceled'}]);
+  assert.equal(db.get('boss_tasks/own').sheetRows.boss.row,5);
+  assert.deepEqual([h.toasts,h.errors],[[],[]]);
 });
 
 test('an unchanged plan reads every card together after all saves without extra Sheet calls',async function(t){
@@ -421,7 +516,7 @@ test('a rejected cancellation or sheet call does not block later plans',async fu
   var last=h.w.sheetSyncMany([h.card('last')]);
   await Promise.all([first,undo,offline,last]);
   assert.equal(h.maxCalls,1);
-  assert.deepEqual(h.calls.map(function(c){return c.cards[0].cardId;}),['first','first','offline','last','last']);
+  assert.deepEqual(h.calls.map(function(c){return c.cards[0].cardId;}),['first','first','offline','offline','last','last']);
   assert.deepEqual(h.updates.map(function(u){return u.id;}),['first','last']);
   assert.equal(h.errors.length,1);
   assert.ok(h.errors[0].includes(error));
@@ -458,11 +553,11 @@ test('remaking a plan clears old dates and other empty fields on updated and unc
   assert.deepEqual([h.errors,h.toasts],[[],[]]);
 });
 
-test('Undo finds tagged rows after a lost or incomplete write reply, even across portions',async function(t){
-  for(var fault of ['lost','incomplete']){
+test('Undo finds tagged rows after a lost or incomplete write reply, even across portions and when the second look is lost too',async function(t){
+  for(var fault of ['lost','incomplete'])for(var twice of [false,true]){
     var f=fixture(t), h=page(function(body,n){
       var reply=f.post(body);
-      if(n===2){
+      if(n===2||twice&&n===5){
         if(fault==='lost')throw new Error('reply lost');
         reply.results.pop();
       }
@@ -471,15 +566,34 @@ test('Undo finds tagged rows after a lost or incomplete write reply, even across
     var cards=h.cards(29);
     cards.push(h.card('shared','boss',{__src:'event',assignees:['dew','o']}));
     var list=await h.w.sheetSyncMany(cards);
-    assert.equal(list[0].task.sheetRows,undefined);
-    assert.deepEqual(Object.keys(list[29].task.sheetRows),['o']);
-    assert.equal(h.toasts.length,1);
+    assert.deepEqual(batches(h),[['sync',true,30],['sync',false,30],['sync',true,1],['sync',false,1],['sync',true,30]],'one more look, and nothing is written again');
+    assert.equal(list[0].task.sheetRows?.boss.row,twice?undefined:5);
+    assert.deepEqual(Object.keys(list[29].task.sheetRows),twice?['o']:['o','dew']);
+    assert.equal(h.toasts.length,twice?1:0);
     await h.undo(list);
-    assert.deepEqual(batches(h).slice(4),[['sync',true,30],['sync',false,30],['sync',true,1],['sync',false,1]]);
+    assert.deepEqual(batches(h).slice(5),[['sync',true,30],['sync',false,30],['sync',true,1],['sync',false,1]]);
     assert.equal(f.cell('Boss',5,3).v,'Canceled');
     assert.equal(f.cell('Dew',6,5).v,'Cancel');
     assert.equal(f.cell('O',7,4).v,'CANCELLED');
-    assert.equal(h.toasts.length,1);
+    assert.equal(h.toasts.length,twice?1:0);
+  }
+});
+
+test('a message that never arrived is sent once more, also for a row that still says Canceled from before',async function(t){
+  for(var remade of [false,true]){
+    var f=fixture(t), lost=1, h=page(function(body){
+      if(!body.check&&h.lose&&lost)return lost--,{ok:false,error:'network'};
+      return f.post(body);
+    });
+    var cards=h.cards(2);
+    if(remade)await h.undo(await h.w.sheetSyncMany(cards));
+    h.calls.length=0;h.lose=true;
+    cards=h.cards(2);
+    await h.w.sheetSyncMany(cards);
+    assert.deepEqual(h.calls.map(function(c){return c.action+' '+(c.check?'look ':'')+(c.cards?c.cards.length:c.cardId);}),
+      remade?['sync look 2','update p0','update p1','sync look 1','update p0']:['sync look 2','sync 2','sync look 2','sync 2']);
+    assert.deepEqual([f.cell('Boss',5,3).v,f.cell('Boss',6,3).v,f.sheets.Boss.inserts.length],['Not started','Not started',2]);
+    assert.deepEqual([h.toasts,h.errors,Object.keys(h.db.get('boss_tasks/p1').sheetRows)],[[],[],['boss']]);
   }
 });
 
@@ -588,7 +702,7 @@ test('an older script switches the entire plan to serial appends, collecting fai
   assert.deepEqual(h.toasts,[['The cards were saved, but 3 rows were not added to the Google Sheet (Dew, O): Google could not be reached.',{duration:9000}]]);
 });
 
-test('a missing, rejected or incomplete reply fails only its portion, at either stage',async function(){
+test('a missing, rejected or incomplete reply fails only its portion, at either stage, once it has been tried again',async function(){
   for(var check of [true,false]){
     for(var fault of ['missing','rejected','incomplete','duplicate']){
       var h=page(function(body){
@@ -602,7 +716,8 @@ test('a missing, rejected or incomplete reply fails only its portion, at either 
         return reply;
       });
       var cards=h.cards(32), list=listed(await h.w.sheetSyncMany(cards));
-      assert.deepEqual(batches(h),[['sync',true,30],...(check?[]:[['sync',false,30]]),['sync',true,2],['sync',false,2]]);
+      var first=[['sync',true,30],...(check?[]:[['sync',false,30]])];
+      assert.deepEqual(batches(h),[...first,['sync',true,2],['sync',false,2],...first]);
       assert.deepEqual(list.slice(0,30),cards.slice(0,30).map(bare));
       assert.equal(list[30].task.sheetRows.boss.row,5);
       assert.equal(list[31].task.sheetRows.boss.row,6);
@@ -679,7 +794,7 @@ test('Undo reports a lost connection once across tabs and portions, and handles 
   var h=page(function(){throw new Error('offline');});
   var list=[h.card('shared','boss',{assignees:['dew','o'],sheetRows:{dew:{},o:{}}}),h.card('last','dew',{sheetRows:{dew:{}}})];
   await h.undo(list);
-  assert.deepEqual(batches(h),[['sync',true,3]]);
+  assert.deepEqual(batches(h),[['sync',true,3],['sync',true,3]]);
   assert.deepEqual(h.toasts,[['The plan was taken back, but 3 rows in the Google Sheet (Dew, O) were not marked Canceled: Google could not be reached.',{duration:9000}]]);
   var missing=page(function(){return null;});
   await missing.undo([list[1]]);
@@ -688,7 +803,7 @@ test('Undo reports a lost connection once across tabs and portions, and handles 
   var cards=many.cards(40);
   cards.forEach(function(card){card.task.sheetRows={boss:{}};});
   await many.undo(cards);
-  assert.deepEqual(batches(many),[['sync',true,30],['sync',true,10]]);
+  assert.deepEqual(batches(many),[['sync',true,30],['sync',true,10],['sync',true,30],['sync',true,10]]);
   assert.deepEqual(many.toasts,[['The plan was taken back, but 40 rows in the Google Sheet (Boss) were not marked Canceled: no reply.',{duration:9000}]]);
 });
 

@@ -315,12 +315,17 @@
     before = {};
     stepsOf(card).forEach(function(s){before[s.id] = s;});
   }
-  /* A draft of a new card: see assets/task-draft.js. */
+  /* What stands in the form, for a draft or because it could not be saved: see assets/task-draft.js. Every step keeps its name.
+     were: the steps that the card had when it was opened for what stands here, so that only what was changed then is written.
+     Without them the card that is in the form now gets these steps instead of its own. */
   function inForm(){return steps.filter(function(s){return tidy(s.text);}).map(function(s){return Object.assign({}, s);});}
-  function putBack(list){
-    before = {};
+  function putBack(list, were){
+    if(were){
+      before = {};
+      were.forEach(function(s){before[s.id] = s;});
+    }
     steps = (Array.isArray(list) ? list : []).filter(function(s){return s && tidy(s.text);}).slice(0, MOST).map(function(s){
-      return Object.assign(newStep(tidy(s.text)), {done:!!s.done, by:String(s.by || ''), on:String(s.on || '')});
+      return Object.assign(newStep(tidy(s.text)), /^\w+$/.test(s.id || '') ? {id:s.id} : {}, {done:!!s.done, by:String(s.by || ''), on:String(s.on || '')});
     });
     draw();
   }

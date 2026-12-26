@@ -139,11 +139,13 @@ function saveFixture() {
   return h;
 }
 
-test('design saves resolve status and done before mirroring, and use one requester', () => {
+test('design saves resolve status and done before mirroring, and use one requester', async () => {
   for (const [i, stage] of stages.entries()) {
     const h = saveFixture();
     h.field('m-dz-status').value = stage;
     h.c.saveTask();
+    assert.deepEqual(h.mirrors, [], 'the request hears of it once it is saved');
+    await new Promise(setImmediate);
     assert.equal(h.saved.status, statuses[i]);
     assert.equal(h.saved.done, stage === 'Delivered');
     assert.equal(h.saved.dzStatus, stage);
@@ -153,13 +155,14 @@ test('design saves resolve status and done before mirroring, and use one request
   }
 });
 
-test('paused design saves preserve the previous stage or use Brief Received for new tasks', () => {
+test('paused design saves preserve the previous stage or use Brief Received for new tasks', async () => {
   for (const status of ['on-hold', 'canceled']) {
     for (const isNew of [false, true]) {
       const h = saveFixture();
       if (isNew) h.c.modalState.editId = null;
       h.field('m-dz-status').value = '__' + status;
       h.c.saveTask();
+      await new Promise(setImmediate);
       assert.equal(h.saved.status, status);
       assert.equal(h.saved.done, false);
       assert.equal(h.saved.dzStatus, isNew ? 'Brief Received' : 'Review');

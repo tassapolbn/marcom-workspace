@@ -22,8 +22,44 @@ export function added(body){
   })};
 }
 export function page(answer=added,db=new Map()){
-  var h={calls:[],updates:[],reads:[],toasts:[],errors:[],inFlight:0,saving:0,reading:0,maxReads:0,maxCalls:0,maxSaves:0};
+  var h={calls:[],updates:[],reads:[],looks:[],toasts:[],errors:[],inFlight:0,saving:0,reading:0,maxReads:0,maxCalls:0,maxSaves:0}, lists={};
+  // A list of the app: its cards are in db, as list/id.
+  function list(name){
+    return lists[name]=lists[name]||{id:name,doc:function(key){
+      var path=name+'/'+key;
+      return {update:async function(change){
+        h.updates.push({collection:name,id:key,change:plain(change)});
+        h.maxSaves=Math.max(h.maxSaves,++h.saving);
+        try{
+          await tick();
+          if(h.save)await h.save(key,change);
+          if(!db.has(path))throw Object.assign(new Error('gone'),{code:'not-found'});
+          Object.assign(db.get(path),plain(change));
+        }
+        finally{h.saving--;}
+      },get:async function(){
+        h.reads.push({path,saving:h.saving,calls:h.calls.length});
+        h.maxReads=Math.max(h.maxReads,++h.reading);
+        try{
+          await tick();
+          if(h.read)await h.read(key);
+          var data=db.get(path);
+          return {exists:!!data,data:function(){return plain(data);}};
+        }finally{h.reading--;}
+      }};
+    },where:function(field,op,value){
+      return {get:async function(){
+        h.looks.push([name,field,op,value]);
+        await tick();
+        if(h.look)await h.look(name);
+        return {docs:Array.from(db).filter(function(x){return x[0].startsWith(name+'/')&&x[1][field]===value;}).map(function(x){
+          return {id:x[0].split('/')[1],data:function(){return plain(x[1]);}};
+        })};
+      }};
+    }};
+  }
   var w=vm.createContext({
+    MEMBER_ORDER:['boss','dew','o','junior'],refOf:function(who){return list(who+'_tasks');},eventTasksRef:list('event_tasks'),
     document:{readyState:'complete'},whenAuthed:function(){},
     console:{error:function(){h.errors.push(Array.from(arguments));},info:function(){}},
     uiToast:function(message,options){h.toasts.push([message,plain(options)]);},
@@ -43,30 +79,7 @@ export function page(answer=added,db=new Map()){
   };
   h.card=function(id,who='boss',extra={}){
     var task={topic:'Task '+id,status:'pending',...extra};
-    var ref={id:task.__src==='event'?'event_tasks':who+'_tasks',doc:function(key){
-      var path=ref.id+'/'+key;
-      return {update:async function(change){
-        h.updates.push({collection:ref.id,id:key,change:plain(change)});
-        h.maxSaves=Math.max(h.maxSaves,++h.saving);
-        try{
-          await tick();
-          if(h.save)await h.save(key,change);
-          if(!db.has(path))throw Object.assign(new Error('gone'),{code:'not-found'});
-          Object.assign(db.get(path),plain(change));
-        }
-        finally{h.saving--;}
-      },get:async function(){
-        h.reads.push({path,saving:h.saving,calls:h.calls.length});
-        h.maxReads=Math.max(h.maxReads,++h.reading);
-        try{
-          await tick();
-          if(h.read)await h.read(key);
-          var data=db.get(path);
-          return {exists:!!data,data:function(){return plain(data);}};
-        }finally{h.reading--;}
-      }};
-    }};
-    var data=plain(task);
+    var ref=list(task.__src==='event'?'event_tasks':who+'_tasks'), data=plain(task);
     delete data.__src;
     db.set(ref.id+'/'+id,data);
     return {id,who,task,ref};
@@ -79,6 +92,6 @@ export function page(answer=added,db=new Map()){
     Array.from(db.keys()).forEach(function(path){if(!ids||ids.includes(path.split('/')[1]))db.delete(path);});
     return w.sheetCancelMany(sent,ids);
   };
-  h.w=w;
+  h.w=w;h.db=db;
   return h;
 }

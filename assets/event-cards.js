@@ -253,13 +253,15 @@
     return ['eventId', 'planRun'].concat(DATES).every(function(name){return (a[name] || '') === (b[name] || '');}) && MarcomEventBoard.labelOf(a) === MarcomEventBoard.labelOf(b);
   }
   /* New dates for cards that are still what they were (seen), all in one go. Answers with the cards that were changed, each as
-     it was and as it is now. first: what has to be right before anything is written. */
-  function write(cards, first, again){
+     it was and as it is now. first: what has to be right before anything is written. last: the same, right before it is written,
+     for all that is read may take its time, and the database may have to start over. */
+  function write(cards, first, last, again){
     var done;
     return db.runTransaction(function(turn){
       return first(turn).then(function(){
         return Promise.all(cards.map(function(c){return turn.get(c.ref.doc(c.id));}));
       }).then(function(docs){
+        last();
         done = [];
         docs.forEach(function(doc, i){
           var c = cards[i], was = doc.exists ? doc.data() : {}; /* one that has gone has no dates either */
@@ -275,18 +277,15 @@
     }, function(e){
       /* A card that is deleted at this very moment is refused like one that may not be changed: the next look finds it gone. */
       if(again || e.code !== 'permission-denied')throw e;
-      return write(cards, first, true);
+      return write(cards, first, last, true);
     });
   }
   function stayed(n){return n === 1 ? '1 stays where it is: somebody has changed it in the meantime.' : n + ' stay where they are: somebody has changed them in the meantime.';}
   /* Left open until the next day, other dates may be right by now. They are shown before anything is moved. */
   function overnight(a){
-    if(a.day === todayStr())return false;
-    a.busy = false;
     if(ask === a)draw();
     else again(a);
     uiToast('A new day has begun, so no card was moved yet. Please look at the dates once more.', {duration:9000});
-    return true;
   }
   function move(a){
     var wait, remove = firebase.firestore.FieldValue.delete(), name = a.now.name || 'the event', cards = a.rows.filter(on).map(function(r){
@@ -300,15 +299,14 @@
     wait = root.setTimeout(function(){uiToast('Still waiting for the connection.' + (a.done ? '' : ' The cards move as soon as the event is saved.'), {duration:9000});}, 8000);
     a.saved.then(function(){
       a.done = true;
-      return overnight(a) ? null : write(cards, function(turn){
+      return write(cards, function(turn){
         return turn.get(a.ref.doc(a.ev.id)).then(function(doc){
           if(!doc.exists || doc.data().date !== a.now.date)throw {moved:true, gone:!doc.exists};
         });
-      });
+      }, function(){if(a.day !== todayStr())throw {night:true};});
     }).then(function(done){
       var rest;
       root.clearTimeout(wait);
-      if(!done)return;
       if(ask === a)away();
       rest = cards.length - done.length;
       if(!done.length)return uiToast('No card was moved: somebody has changed ' + (rest === 1 ? 'it' : 'them') + ' in the meantime.', {duration:9000});
@@ -317,6 +315,7 @@
       root.clearTimeout(wait);
       a.busy = false;
       if(a.refused)return;
+      if(e && e.night)return overnight(a);
       if(e && e.moved){
         if(ask === a)away();
         return uiToast('Somebody has ' + (e.gone ? 'deleted this event' : 'moved this event to another day') + ' in the meantime, so its cards stay where they are.', {duration:9000});
@@ -331,7 +330,7 @@
       var set = {};
       Object.keys(c.set).forEach(function(name){set[name] = name in c.before ? c.before[name] : firebase.firestore.FieldValue.delete();});
       return {id:c.id, ref:c.ref, who:c.who, seen:c.after, set:set};
-    }), function(){return Promise.resolve();}).then(function(list){
+    }), function(){return Promise.resolve();}, function(){}).then(function(list){
       if(list.length < done.length)uiToast(stayed(done.length - list.length), {duration:8000});
     }, function(e){dbSaveFailed(e, 'the change', function(){back(done);}, 'Try again');});
   }

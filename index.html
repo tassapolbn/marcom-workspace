@@ -2620,6 +2620,7 @@ function moveCardTo(fromWho,taskId,target){
   /* The event LABEL always travels with the task. Only the workspace-specific
      event id is dropped, because each workspace keeps its own event store. */
   if(!_sharedPair){data.eventId='';}
+  if(!data.firstId)data.firstId=taskId; /* its rows in the Google Sheet answer to that one: see saveTask */
   Object.assign(data,{newFor:newForOthers([target])},stampEdit());
   try{
     var newRef=dstRef.doc();
@@ -2776,6 +2777,12 @@ function uiModalRoot(){
   m.addEventListener('mousedown',function(e){ if(e.target===m)uiModalClose(__uiKind==='prompt'?null:false); });
   return m;
 }
+/* One question at a time: another one waits until this one is answered, else nobody would ever hear the answer to this one.
+   It comes up a moment later, so that a second press meant for the first one does not answer it unread. */
+var __uiWaiting=[];
+function uiAskNext(show){
+  if(__uiResolve)__uiWaiting.push(show); else show();
+}
 function uiModalClose(val){
   var m=document.getElementById('uxp-modal'); if(m)m.classList.remove('open');
   document.removeEventListener('keydown',__uiKeys,true);
@@ -2783,6 +2790,7 @@ function uiModalClose(val){
   if(__uiLastFocus){try{__uiLastFocus.focus();}catch(e){}}
   __uiLastFocus=null;
   if(r)r(val);
+  if(__uiWaiting.length)setTimeout(function(){if(!__uiResolve&&__uiWaiting.length)__uiWaiting.shift()();},400);
 }
 function __uiKeys(e){
   if(e.key==='Escape'){
@@ -2801,7 +2809,7 @@ function __uiKeys(e){
 }
 function uiConfirm(o){
   o=o||{};
-  return new Promise(function(res){
+  return new Promise(function(res){uiAskNext(function(){
     __uiLastFocus=document.activeElement;__uiResolve=res;__uiKind='confirm';
     var m=uiModalRoot();
     document.getElementById('uxp-modal-title').innerHTML='<i class="ti '+(o.icon||(o.danger?'ti-trash':'ti-help-circle'))+'"></i> '+escHtml(o.title||'Please confirm');
@@ -2812,11 +2820,11 @@ function uiConfirm(o){
     m.classList.add('open');
     document.addEventListener('keydown',__uiKeys,true);
     setTimeout(function(){var b=document.getElementById('uxp-ok');if(b)b.focus();},30);
-  });
+  });});
 }
 function uiPrompt(o){
   o=o||{};
-  return new Promise(function(res){
+  return new Promise(function(res){uiAskNext(function(){
     __uiLastFocus=document.activeElement;__uiResolve=res;__uiKind='prompt';
     var m=uiModalRoot();
     document.getElementById('uxp-modal-title').innerHTML='<i class="ti '+(o.icon||'ti-pencil')+'"></i> '+escHtml(o.title||'Edit');
@@ -2832,7 +2840,7 @@ function uiPrompt(o){
     m.classList.add('open');
     document.addEventListener('keydown',__uiKeys,true);
     setTimeout(function(){inp.focus();try{inp.select();}catch(e){}},30);
-  });
+  });});
 }
 /* Step 61: on iPhone the round "+" and Team Chat buttons slide away while the
    page scrolls down, so they never sit on a card's controls as you read, and
@@ -3087,6 +3095,7 @@ function openEdit(who,id){
   tintDialog('modal');
   document.getElementById('modal').classList.add('open');
   autoGrowDesc();
+  if(window.MarcomDraft)modalState.first=MarcomDraft.take();
 }
 function styleModal(who){
   const body=document.getElementById('modal-body'),save=document.getElementById('modal-save');
@@ -3170,20 +3179,22 @@ function newCard(data,who,shared){
   data.createdBy=meEmail();
   return Object.assign(data,stampEdit());
 }
-/* Saves it, puts it into the Google Sheet, and says for whom it was added, with a way to see it (step 60). */
-function addCard(data,who,shared){
+/* Saves it, puts it into the Google Sheet, and says for whom it was added, with a way to see it (step 60). then: what else
+   comes once it is saved. Its rows and its calendar entry are kept on it, so nothing outside the app hears of a card before. */
+function addCard(data,who,shared,then){
   const ref=shared?(eventTasksRef||db.collection('event_tasks')):refOf(who);
-  /* The id is generated locally, so the calendar step can run at once
-     instead of waiting for the server. No silent failures. */
   const made=ref.doc();
   newCard(data,who,shared);
   (function save(){
-    made.set(data).catch(function(e){
+    made.set(data).then(function(){
+      const card=shared?Object.assign({__src:'event'},data):data;
+      try{if(window.sheetSyncNew)sheetSyncNew(who,made.id,card,ref);}catch(e){console.error('[sheet] step failed',e);}
+      if(then)then(ref,made.id,card);
+    },function(e){
       console.error('[task] save failed',e);
       dbSaveFailed(e,'the task',save,'Try again');
     });
   })();
-  try{if(window.sheetSyncNew)sheetSyncNew(who,made.id,shared?Object.assign({__src:'event'},data):data,ref);}catch(e){console.error('[sheet] step failed',e);}
   try{
     const people=shared?data.assignees||[]:[who],due=data.dueDate?(' \u00b7 due '+fmtDate(data.dueDate)):'';
     uiToast((people.length?'Added for '+people.map(memberName).join(', '):'Added to the Event Board')+due,{actionLabel:'Show',action:function(){
@@ -3191,7 +3202,19 @@ function addCard(data,who,shared){
       else{switchTab('overview');const b=document.getElementById('evb-card');if(b)try{b.scrollIntoView({behavior:motionBehavior(),block:'start'});}catch(e){}}
     }});
   }catch(e){}
-  return {ref:ref,id:made.id};
+}
+/* What could not be saved a moment ago comes back into the form (typed: what stood there, first: how it stood when the card was
+   opened): what was changed, over the card as it is now. All of it when it was meant for another card than the one that was
+   opened (no first), and when the card has gone: then it can be made again (gone: saveTask). */
+function openTyped(id,typed,first){
+  const here=cardOn(typed.who,id,true);
+  if(here)openEdit(typed.who,id);
+  else{
+    openAdd(typed.who);
+    modalState.gone=id;
+    MarcomDraft.hideOffer();
+  }
+  MarcomDraft.put(here&&first?MarcomDraft.changes(first,typed):typed);
 }
 function saveTask(){
   const topic=document.getElementById('m-topic').value.trim();
@@ -3203,7 +3226,7 @@ function saveTask(){
        the one that is there now. */
     window.__calAfterSave=false;
     if(window.MarcomChecks)MarcomChecks.onto(_prev);
-    Object.assign(modalState,_prev?{editId:opened,gone:null,run:_prev.planRun}:{editId:null,gone:opened});
+    Object.assign(modalState,{first:null},_prev?{editId:opened,gone:null,run:_prev.planRun}:{editId:null,gone:opened});
     document.getElementById('modal-title').textContent=!_prev?'Add Task':isEventTask(_prev)?'Edit Event Task':'Edit Task';
     syncModalDelete();
     uiToast(_prev?'This card was deleted and made again while it was open here. Save once more to put what stands here onto it.'
@@ -3274,51 +3297,60 @@ function saveTask(){
     Object.assign(data,taskSeenFields(Object.assign({},old,data),modalState.who),stampEdit());
   }
   const ref=evtOn?(eventTasksRef||db.collection('event_tasks')):refOf(modalState.who);
-  if(modalState.editId&&wasEvent===evtOn){
-    if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();
-    ref.doc(modalState.editId).update(data).catch(function(e){
-      console.error('[task] update failed',e);
-      dbSaveFailed(e,'your changes');
-    });
-    try{if(window.sheetSyncEdit)sheetSyncEdit(modalState.who,modalState.editId,old,Object.assign({},old||{},data),ref);}catch(e){console.error('[sheet] step failed',e);}
-    try{if(old&&old.requestId&&old.status!==data.status&&window.rcMirrorStatus)rcMirrorStatus(old.requestId,data.status);}catch(e){}
+  /* The form is closed, and maybe another one is open, when the answer of the database comes. */
+  const who=modalState.who,id=modalState.editId,first=modalState.first,cal=window.__calAfterSave,typed=id&&window.MarcomDraft?MarcomDraft.take():null;
+  window.__calAfterSave=false;
+  function calendar(ref,id,card){
+    if(!cal)return;
+    try{calAfterSave(ref,id,card,who);}
+    catch(e){console.error('[calendar] step failed',e);try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){}}
   }
-  else if(modalState.editId&&wasEvent!==evtOn){
+  /* The Google Sheet and the calendar hear of a change once it is saved. */
+  function saved(newId,card){
+    try{if(window.sheetSyncEdit)sheetSyncEdit(who,newId,old,card,ref);}catch(e){console.error('[sheet] step failed',e);}
+    calendar(ref,newId,card);
+  }
+  /* What was typed is not lost. Another form may be open by now: when that one stays, this is said once more. */
+  function refused(e){
+    const again=typed&&function(){requestCloseModal(function(){openTyped(id,typed,first);},function(){refused(e);});};
+    console.error('[task] update failed',e);
+    if((!e||e.code!=='not-found')&&cardOn(who,id,true))return dbSaveFailed(e,'your changes',again);
+    uiToast('Somebody has deleted this card in the meantime, so your changes are not saved.',{duration:12000,action:again,actionLabel:'Open again'});
+  }
+  if(id&&wasEvent===evtOn){
+    if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();
+    ref.doc(id).update(data).then(function(){
+      saved(id,Object.assign({},old||{},data));
+      try{if(old&&old.requestId&&old.status!==data.status&&window.rcMirrorStatus)rcMirrorStatus(old.requestId,data.status);}catch(e){}
+    },refused);
+  }
+  else if(id&&wasEvent!==evtOn){
     /* Task type changed: copy across, then remove the original. Never lose data. */
-    const srcRef=wasEvent?(eventTasksRef||db.collection('event_tasks')):refOf(modalState.who);
+    const srcRef=wasEvent?(eventTasksRef||db.collection('event_tasks')):refOf(who);
     const keep={};Object.keys(old||{}).forEach(function(k){if(k!=='id'&&k!=='__src')keep[k]=old[k];});
     const merged=Object.assign(keep,data);
     if(!evtOn){delete merged.eventLabel;delete merged.owner;delete merged.assignees;}
-    /* It gets a new id, and its rows in the Google Sheet still answer to the old one too. When its plan is made again, that id
-       is not given to another card (place in event-plan.js). */
-    if(merged.planTask&&!merged.planId)merged.planId=modalState.editId;
+    /* It gets another id. The one it was made with stays on it: its rows in the Google Sheet answer to that one (idOf in
+       sheet-sync.js), and when it came with a plan, that plan gives it to no other card (place in event-plan.js). */
+    if(!merged.firstId)merged.firstId=id;
     /* Creating the shared copy: the security rules require createdBy to be the
        signed-in user, so stamp it now (an admin may share another member's task). */
     if(evtOn)merged.createdBy=meEmail();
     else if(!merged.createdBy)merged.createdBy=meEmail();
-    const thatWho=modalState.who,thatId=modalState.editId,cal=window.__calAfterSave;
-    ref.add(merged).then(function(newDoc){
-      try{if(window.sheetSyncEdit)sheetSyncEdit(thatWho,newDoc.id,old,merged,ref);}catch(e){console.error('[sheet] step failed',e);}
-      try{if(cal)calAfterSave(ref,newDoc.id,evtOn?Object.assign({__src:'event'},merged):merged,thatWho);}catch(e){console.error('[calendar] step failed',e);}
-      return srcRef.doc(thatId).delete();
-    })
-      .then(function(){try{uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');}catch(e){}})
-      .catch(function(e){console.error(e);try{uiToast('Could not change the task type: '+((e&&e.message)||''));}catch(_){}});
+    ref.add(merged).then(function(made){
+      saved(made.id,evtOn?Object.assign({__src:'event'},merged):merged); /* as a shared one it is for nobody else than its people */
+      (function leave(){
+        srcRef.doc(id).delete().then(function(){uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');},function(e){
+          console.error('[task] old copy not removed',e);
+          uiToast('The card is on '+(evtOn?'the shared Event Board':'your own board')+' now, but it still stands in its old place, too: '+((e&&e.message)||'unknown error'),{duration:12000,action:leave,actionLabel:'Try again'});
+        });
+      })();
+    },refused);
   }
   else{
-    if(window.MarcomDraft&&!modalState.gone)MarcomDraft.clear(modalState.who);
-    const made=addCard(data,modalState.who,evtOn);
-    if(window.__calAfterSave){
-      /* As a shared one: the calendar keeps its link on the card, and has to find it. */
-      try{ calAfterSave(made.ref,made.id,evtOn?Object.assign({__src:'event'},data):data,modalState.who); }
-      catch(e){ console.error('[calendar] step failed',e); try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){} }
-    }
+    if(window.MarcomDraft&&!modalState.gone)MarcomDraft.clear(who);
+    addCard(data,who,evtOn,calendar);
   }
-  if(window.__calAfterSave&&modalState.editId&&wasEvent===evtOn){
-    try{calAfterSave(ref,modalState.editId,Object.assign({},old||{},data),modalState.who);}
-    catch(e){console.error('[calendar] step failed',e);try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){}}
-  }
-  window.__calAfterSave=false;
   closeModal();
 }
 /* Is this card in the Google Sheet? Understands the per-person rows (sheetRows)
@@ -5643,13 +5675,13 @@ function saveEvent(){
   if(!ref||!Object.keys(changed).length)return;
   const saved=id?ref.doc(id).update(changed):ref.add(Object.assign({createdAt:firebase.firestore.FieldValue.serverTimestamp()},changed));
   saved.catch(function say(e){
-    const gone=e&&e.code==='not-found',again=function(){
-      const here=!gone&&(eventsOf(who)||[]).some(x=>x.id===id);
-      /* Another event may stand in the form by now; when that one stays, this is said once more. Without the event itself it
-         can be made again. */
-      MarcomDialogs.requestClose('event-modal','Discard your changes?',()=>openEventModal(here?id:null,who,here?changed:now),()=>say(e));
-    };
-    if(!gone)return dbSaveFailed(e,'the event',again);
+    /* Another event may stand in the form by now; when that one stays, this is said once more. Without the event itself it can
+       be made again; whether it is there is looked up at that very moment, for somebody may have taken it back. */
+    const again=()=>MarcomDialogs.requestClose('event-modal','Discard your changes?',function(){
+      const here=(eventsOf(who)||[]).some(x=>x.id===id);
+      openEventModal(here?id:null,who,here?changed:now);
+    },()=>say(e));
+    if(!e||e.code!=='not-found')return dbSaveFailed(e,'the event',again);
     uiToast('Somebody has deleted this event in the meantime, so your changes are not saved.',{duration:12000,action:again,actionLabel:'Open again'});
   });
   if(ev&&changed.date&&window.MarcomCards)MarcomCards.moved(who,ev,Object.assign({},ev,changed),ref,saved);
@@ -8262,7 +8294,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       var members=MarcomSheet.membersFor(task,who), links=[], failures=[], first;
       for(var i=0;i<members.length;i++){
         var row=MarcomSheet.rowFor(task,who,members[i]);
-        var res=await window.sheetCall({action:'append',who:row.member,cardId:id,values:MarcomSheet.forAppend(row.values)});
+        var res=await window.sheetCall({action:'append',who:row.member,cardId:MarcomSheet.idOf(task,id),values:MarcomSheet.forAppend(row.values)});
         if(i===0)first=res;
         if(res&&res.ok)links.push({member:row.member,tab:res.tab||row.tab,row:res.row||0,title:row.values.task||''});
         else failures.push({tab:row.tab,reason:window.sheetReason(res,row.tab)});
@@ -8275,13 +8307,34 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       return first;
     }catch(e){console.error('[sheet] step failed',e);}
   };
-  /* A card of a plan as it is now: null when it is gone, nothing when that cannot be found out. */
-  async function sheetReadPlanCard(card){
+  /* What has become of these cards of a plan: each as it is now, null when it is gone, nothing when that cannot be found out.
+     One whose type was changed lives on in another list, under another id (firstId): it is looked for before a card counts as
+     gone. */
+  async function sheetPlanNow(cards){
+    var now=await Promise.all(cards.map(async function(card){
+      try{
+        var doc=await card.ref.doc(card.id).get();
+        return doc.exists?{who:card.who,id:card.id,task:Object.assign(doc.data(),{__src:card.task.__src}),ref:card.ref}:null;
+      }catch(e){console.error('[sheet] could not read plan card',card.id,e);}
+    }));
+    var runs=cards.map(function(card,i){return now[i]===null&&card.task.planRun;}).filter(function(run,i,all){return run&&all.indexOf(run)===i;});
+    if(!runs.length)return now;
     try{
-      var doc=await card.ref.doc(card.id).get();
-      if(!doc.exists)return null;
-      return {who:card.who,id:card.id,task:Object.assign(doc.data(),{__src:card.task.__src}),ref:card.ref};
-    }catch(e){console.error('[sheet] could not read plan card',card.id,e);}
+      var heirs=new Map(), lists=[{ref:eventTasksRef,src:'event'}].concat(MEMBER_ORDER.map(function(w){return {ref:refOf(w),who:w};}));
+      await Promise.all(lists.map(function(list){return Promise.all(runs.map(async function(run){
+        (await list.ref.where('planRun','==',run).get()).docs.forEach(function(doc){
+          var task=Object.assign(doc.data(),{__src:list.src});
+          if(task.firstId)heirs.set(task.firstId,{who:list.who,id:doc.id,task:task,ref:list.ref});
+        });
+      }));}));
+      return now.map(function(card,i){
+        var heir=card===null&&heirs.get(MarcomSheet.idOf(cards[i].task,cards[i].id));
+        return heir?Object.assign({},heir,{who:heir.who||cards[i].who}):card;
+      });
+    }catch(e){
+      console.error('[sheet] could not look for the cards of a plan',e);
+      return now.map(function(card){return card||undefined;});
+    }
   }
   /* For many rows at once: what went wrong is said in one message, with the tabs and the reasons. */
   function sheetFailures(){
@@ -8297,12 +8350,25 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   async function sheetPlanRows(list,cancel){
     await window.sheetReady;
     if(!list||!list.length||!window.sheetConfigured()||!window.MarcomSheet)return;
-    var entries=[], lost=sheetFailures(), older=false, lastCard;
+    var entries=[], lost=sheetFailures(), older=false, lastCard, unheard=[];
     var accepted=cancel?['updated','unchanged']:['added','updated','unchanged','linked'];
     var incomplete={error:'the script returned incomplete card results'};
     function fail(item,res){
       var tab=MarcomSheet.TABS[item.who], reason=window.sheetReason(res,tab);
       lost.add(tab,reason==='ambiguous'?'several rows have the same title':reason);
+    }
+    // Without an answer nobody knows what was written: such a row is looked for once more before it counts as lost.
+    function missed(entry,res){
+      if(!unheard||older||res&&!res.ok&&res.error!=='network')return fail(entry.item,res&&res.ok?incomplete:res);
+      if(!cancel)delete entry.item.force; // else the look would not say what stands there
+      unheard.push(entry);
+    }
+    // The row is there, so only the answer to our own writing got lost. What somebody has changed in it since stays. One that
+    // still says Canceled has not heard of us.
+    function written(entry,res){
+      return !cancel&&entry.sent&&res.result!=='added'&&!(res.conflicts||[]).some(function(c){
+        return c.key==='status'&&c.sheet===MarcomSheet.cancelWord(entry.item.who);
+      });
     }
     async function call(payload){
       try{return await window.sheetCall(payload);}
@@ -8320,9 +8386,10 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       var payload=action==='append'?
         {action:'append',who:item.who,cardId:item.cardId,values:MarcomSheet.forAppend(item.values)}:
         Object.assign({action:'update',tabOnly:true},item);
+      entry.sent=true;
       var res=await call(payload);
       if(res&&res.ok)keep(entry,res);
-      else fail(item,res);
+      else missed(entry,res);
     }
     async function sync(batch,check){
       var items=batch.map(function(entry){return entry.item;});
@@ -8342,7 +8409,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       }
       var results=reply&&Array.isArray(reply.results)?reply.results:[];
       if(!reply||!reply.ok||results.some(function(r){return !r;})||!sheetCompleteResults(items,results)){
-        items.forEach(function(item){fail(item,reply&&reply.ok?incomplete:reply);});
+        batch.forEach(function(entry){missed(entry,reply);});
         return;
       }
       var write=[];
@@ -8356,7 +8423,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           await writeOne(entry,'append');
         }else if(accepted.indexOf(res.result)<0){
           fail(item,{error:res.error||res.result});
-        }else if(!check)keep(entry,res);
+        }else if(!check||written(entry,res))keep(entry,res);
         else{
           // A tagged row may still say Canceled after Undo.
           if(res.result!=='added'){
@@ -8370,12 +8437,18 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           write.push(entry);
         }
       }
+      write.forEach(function(entry){entry.sent=true;});
       if(write.length)await sync(write,false);
+    }
+    /* links: those that the card has got here. */
+    async function keepLinks(card,links){
+      try{await sheetSaveLinks(card.task,card.id,card.ref,links);}
+      catch(e){if(!e||e.code!=='not-found')console.error('[sheet] could not save row links',e);}
     }
     list.forEach(function(card){
       MarcomSheet.membersFor(card.task,card.who).forEach(function(member){
         // A lost reply can hide a tagged row. Check every member without a title match.
-        var item={cardId:card.id,who:member};
+        var item={cardId:MarcomSheet.idOf(card.task,card.id),who:member};
         if(cancel){
           item.values={status:MarcomSheet.cancelWord(member)};
           item.force=['status'];
@@ -8384,22 +8457,22 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       });
     });
     for(var i=0;i<entries.length;i+=30)await sync(entries.slice(i,i+30),true);
+    entries=unheard;
+    unheard=null;
+    for(i=0;i<entries.length;i+=30)await sync(entries.slice(i,i+30),true);
     lost.say(function(rows,sheet,were){
       return cancel?'The plan was taken back, but '+rows+' in '+sheet+were+' not marked Canceled':
         'The cards were saved, but '+rows+were+' not added to '+sheet;
     });
     if(!cancel)await Promise.all(list.map(async function(card){
-      if(!card.task.sheetRows)return;
-      try{await sheetSaveLinks(card.task,card.id,card.ref,MarcomSheet.linksOf(card.task));}
-      catch(e){if(!e||e.code!=='not-found')console.error('[sheet] could not save row links',e);}
+      if(card.task.sheetRows)await keepLinks(card,MarcomSheet.linksOf(card.task));
     }));
 
     // Read together, then finish any changes in this turn, ahead of a queued Undo. What this page has made again comes next anyway:
     // here it only matters who does not have it any more.
-    var current=await Promise.all(list.map(function(card){
-      var next=sheetPlanNext.get(card.id);
-      return !next?sheetReadPlanCard(card):cancel?undefined:next;
-    })), gone=[];
+    var next=list.map(function(card){return sheetPlanNext.get(card.id);}), gone=[];
+    var read=list.filter(function(card,i){return !next[i];}), found=await sheetPlanNow(read);
+    var current=list.map(function(card,i){return next[i]?(cancel?undefined:next[i]):found[read.indexOf(card)];});
     if(cancel){
       // Another page may have made the plan again while we were cancelling it.
       var remade=current.filter(Boolean);
@@ -8413,13 +8486,12 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         sheetPlanCancelled.add(card);
       }else if(now){
         // A partial reply can leave a member unlinked. Do not append again for an unchanged card.
-        var before=MarcomSheet.membersFor(card.task,card.who), after=MarcomSheet.membersFor(now.task,card.who), next=now===sheetPlanNext.get(card.id);
-        // Its row may be there all the same. For somebody who has the card no more it is looked for, and finished: theirs alone.
-        var unseen=before.filter(function(member){return after.indexOf(member)<0&&!MarcomSheet.linkFor(card.task,member);});
-        if(unseen.length)gone.push({who:card.who,id:card.id,ref:card.ref,task:Object.assign({},card.task,{assignees:unseen,sheetRows:null})});
+        var before=MarcomSheet.membersFor(card.task,card.who), after=MarcomSheet.membersFor(now.task,now.who);
+        // It stands in another list by now, and does not know its rows yet.
+        if(now.id!==card.id)await keepLinks(now,MarcomSheet.linksOf(card.task));
         if(before.length!==after.length||after.some(function(member){
-          return before.indexOf(member)<0||!next&&Object.keys(MarcomSheet.changes(card.task,now.task,member)).length;
-        }))await window.sheetSyncEdit(card.who,card.id,card.task,now.task,card.ref);
+          return before.indexOf(member)<0||now!==next[j]&&Object.keys(MarcomSheet.changes(card.task,now.task,member)).length;
+        }))await window.sheetSyncEdit(now.who,now.id,card.task,now.task,now.ref);
       }
     }
     if(gone.length)await sheetPlanRows(gone,true);
@@ -8462,17 +8534,17 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         MarcomSheet.linksOf(card.before).forEach(function(link){
           var now=MarcomSheet.changes(card.before,card.after,link.member), old=MarcomSheet.rowFor(card.before,card.who,link.member).values, was={};
           Object.keys(now).forEach(function(key){was[key]=old[key];});
-          if(members.indexOf(link.member)>=0&&Object.keys(now).length)rows.push({card:card,who:link.member,was:was,now:now});
+          if(members.indexOf(link.member)>=0&&Object.keys(now).length)rows.push({id:MarcomSheet.idOf(card.after,card.id),who:link.member,was:was,now:now});
         });
       });
       /* Answers with the rows for which it went well. */
       async function send(list,check){
         var reply=await window.sheetCall({action:'sync',check:check,cards:list.map(function(r){
-          return check?{cardId:r.card.id,who:r.who,values:r.was}:{cardId:r.card.id,who:r.who,values:r.now,force:Object.keys(r.now)};
+          return check?{cardId:r.id,who:r.who,values:r.was}:{cardId:r.id,who:r.who,values:r.now,force:Object.keys(r.now)};
         })});
         var there=!!(reply&&reply.ok), older=!there&&!!reply&&reply.error==='unknown action';
         return list.filter(function(r){
-          var res=there&&(reply.results||[]).find(function(x){return x&&x.cardId===r.card.id&&x.who===r.who;});
+          var res=there&&(reply.results||[]).find(function(x){return x&&x.cardId===r.id&&x.who===r.who;});
           if(res&&(res.result==='unchanged'||res.result==='updated')&&!(res.conflicts||[]).length)return true;
           if(!there&&!older)lost.add(MarcomSheet.TABS[r.who],window.sheetReason(reply,MarcomSheet.TABS[r.who]));
           else alone.push(r);
@@ -8484,12 +8556,12 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         if(same.length)await send(same,false);
       }
       for(var j=0;j<alone.length;j++){
-        var r=alone[j], row={tab:MarcomSheet.TABS[r.who]}, id=r.card.id;
-        var res=await window.sheetCall({action:'update',who:r.who,cardId:id,tabOnly:true,values:r.now,expect:r.was});
-        /* No row answers to this card: it was deleted by hand, or the card got a new id before its row could learn it. None is
+        var r=alone[j], row={tab:MarcomSheet.TABS[r.who]};
+        var res=await window.sheetCall({action:'update',who:r.who,cardId:r.id,tabOnly:true,values:r.now,expect:r.was});
+        /* No row answers to this card: it was deleted by hand, or the card got a new id before rows kept to the first one. None is
            added, but it is said, for the old day may stand there still. */
         if(res&&res.error==='not found')lost.add(row.tab,'not found there');
-        else sheetUpdateError(await sheetResolveUpdate(res,r.who,id,row,r.now),id,row,'',lost.add);
+        else sheetUpdateError(await sheetResolveUpdate(res,r.who,r.id,row,r.now),r.id,row,'',lost.add);
       }
       lost.say(function(count,sheet,were){return 'The cards were moved, but '+count+' in '+sheet+were+' not changed';});
     }).catch(function(e){console.error('[sheet] step failed',e);});
@@ -8525,14 +8597,14 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   window.sheetCardButton=async function(who,id){
     try{
       var card=cardOn(who,id); if(!card)return;
-      var colRef=taskRef(card,who);
+      var colRef=taskRef(card,who), sheetId=MarcomSheet.idOf(card,id);
       function toast(message){uiToast(message,{duration:6000});}
       if(!window.sheetConfigured()){toast('The Google Sheet link is off.');return;}
       var members=MarcomSheet.membersFor(card,who), rows=MarcomSheet.linksOf(card);
       var removed=rows.filter(function(row){return members.indexOf(row.member)<0;});
       if(!members.length&&!removed.length){toast('This card has nobody assigned, so it has no tab in the Google Sheet.');return;}
       var items=members.map(function(member){
-        var item={cardId:id,who:member,values:MarcomSheet.rowFor(card,who,member).values};
+        var item={cardId:sheetId,who:member,values:MarcomSheet.rowFor(card,who,member).values};
         if(card.status==='done'||card.done===true)item.force=['status'];
         return item;
       });
@@ -8612,7 +8684,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       }
       for(var j=0;j<removed.length;j++){
         var row=removed[j];
-        var canceled=await window.sheetCall({action:'update',who:row.member,cardId:id,tabOnly:true,row:row.row,title:row.title,
+        var canceled=await window.sheetCall({action:'update',who:row.member,cardId:sheetId,tabOnly:true,row:row.row,title:row.title,
           values:{status:MarcomSheet.cancelWord(row.member)},force:['status']});
         if(!canceled||!canceled.ok){failure(canceled,row.tab);continue;}
         var cancelLink={member:row.member,tab:canceled.tab||row.tab,row:canceled.row||row.row,title:row.title};
@@ -8649,7 +8721,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     try{
       if(!window.sheetConfigured()||!window.MarcomSheet)return;
       var rows=MarcomSheet.linksOf(before); if(!rows.length)return;
-      var previous=MarcomSheet.membersFor(before,who), members=MarcomSheet.membersFor(after,who), links=[];
+      var previous=MarcomSheet.membersFor(before,who), members=MarcomSheet.membersFor(after,who), links=[], sheetId=MarcomSheet.idOf(after,id);
       var wasDone=before.status==='done'||before.done===true, isDone=after.status==='done'||after.done===true;
       var completing=isDone&&!wasDone, reopening=wasDone&&!isDone;
       for(var i=0;i<rows.length;i++){
@@ -8660,15 +8732,12 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           values={status:MarcomSheet.statusWord(after,member)}; force=['status'];
         }else{
           values=MarcomSheet.changes(before,after,member);
-          if(!Object.keys(values).length){
-            if(!before.id||before.id===id||!row.title)continue;
-            values={task:row.title}; // it went onto a board, or off it: its row learns the new id, and nothing else changes there
-          }
+          if(!Object.keys(values).length)continue;
           var oldValues=MarcomSheet.rowFor(before,who,member).values;
           Object.keys(values).forEach(function(key){expect[key]=oldValues[key];});
           if((completing||reopening)&&Object.prototype.hasOwnProperty.call(values,'status'))force=['status'];
         }
-        var payload={action:'update',who:member,cardId:id,tabOnly:true,row:row.row,title:row.title,values:values};
+        var payload={action:'update',who:member,cardId:sheetId,tabOnly:true,row:row.row,title:row.title,values:values};
         if(Object.keys(expect).length)payload.expect=expect;
         if(force)payload.force=force;
         var res=await window.sheetCall(payload);
@@ -8677,7 +8746,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
             title:values.task!==undefined&&values.task!==null?values.task:row.title};
           // Keep location hints even if the later conflict update fails.
           if(link.tab!==row.tab||link.row!==row.row||link.title!==row.title)links.push(link);
-          res=await sheetResolveUpdate(res,member,id,row,values);
+          res=await sheetResolveUpdate(res,member,sheetId,row,values);
           if(res&&res.ok){
             link.tab=res.tab||link.tab; link.row=res.row||link.row;
             if(links.indexOf(link)<0&&(link.tab!==row.tab||link.row!==row.row))links.push(link);
@@ -8688,7 +8757,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       for(var j=0;j<members.length;j++){
         var added=members[j]; if(MarcomSheet.linkFor(before,added))continue;
         var fresh=MarcomSheet.rowFor(after,who,added);
-        var appended=await window.sheetCall({action:'append',who:added,cardId:id,values:MarcomSheet.forAppend(fresh.values)});
+        var appended=await window.sheetCall({action:'append',who:added,cardId:sheetId,values:MarcomSheet.forAppend(fresh.values)});
         if(appended&&appended.ok)links.push({member:added,tab:appended.tab||fresh.tab,row:appended.row||0,title:fresh.values.task||''});
         sheetUpdateError(appended,id,fresh,'The change was saved, but the Google Sheet ('+fresh.tab+') was not updated: ',fail);
       }
@@ -8701,7 +8770,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       var rows=MarcomSheet.linksOf(card);
       for(var i=0;i<rows.length;i++){
         var row=rows[i], values={status:MarcomSheet.cancelWord(row.member)};
-        var res=await window.sheetCall({action:'update',who:row.member,cardId:id,tabOnly:true,row:row.row,title:row.title,values:values,force:['status']});
+        var res=await window.sheetCall({action:'update',who:row.member,cardId:MarcomSheet.idOf(card,id),tabOnly:true,row:row.row,title:row.title,values:values,force:['status']});
         sheetUpdateError(res,id,row,'The card was deleted, but its row in the Google Sheet ('+row.tab+') was not marked Canceled: ');
       }
     }catch(e){console.error('[sheet] step failed',e);}
@@ -8712,7 +8781,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       var rows=MarcomSheet.linksOf(card);
       for(var i=0;i<rows.length;i++){
         var row=rows[i], values={status:MarcomSheet.statusWord(card,row.member)};
-        var res=await window.sheetCall({action:'update',who:row.member,cardId:id,tabOnly:true,row:row.row,title:row.title,values:values,force:['status']});
+        var res=await window.sheetCall({action:'update',who:row.member,cardId:MarcomSheet.idOf(card,id),tabOnly:true,row:row.row,title:row.title,values:values,force:['status']});
         sheetUpdateError(res,id,row,'The card was restored, but its status in the Google Sheet ('+row.tab+') was not put back: ');
       }
     }catch(e){console.error('[sheet] step failed',e);}
@@ -8732,12 +8801,23 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     if(!MEMBER_ORDER.every(loadedOf)||!eventTasksLoaded){refreshMessage("Still loading the team's cards. Try again in a moment.");return false;}
     return true;
   }
+  /* sheetId: the id to which its rows answer. When a card that went onto another list could not be taken off the old one, both
+     are there: then the second one keeps to its own id, for a row belongs to one card. */
   function refreshCards(){
-    var cards=[];
+    var cards=[], taken=new Set();
     MEMBER_ORDER.forEach(function(w){(ownTasksOf(w)||[]).forEach(function(card){cards.push({card:card,who:w,ref:refOf(w)});});});
     eventTasks.forEach(function(card){cards.push({card:card,who:MarcomSheet.memberFor(card,''),ref:eventTasksRef});});
+    cards.forEach(function(x){taken.add(x.card.id);});
+    cards.forEach(function(x){
+      var first=MarcomSheet.idOf(x.card,x.card.id);
+      x.sheetId=taken.has(first)?x.card.id:first;
+      taken.add(first);
+    });
     return cards;
   }
+  /* A row can carry the id that a card has now, too, from the time before rows kept to the first one. */
+  function refreshIds(x){return [x.card.id,MarcomSheet.idOf(x.card,x.card.id)];}
+  function refreshAllIds(cards){return Array.from(new Set(cards.reduce(function(all,x){return all.concat(refreshIds(x));},[])));}
   function refreshCounts(results){
     var counts={added:0,linked:0,updated:0,unchanged:0,ambiguous:0,protected:0,error:0};
     results.forEach(function(r){if(Object.prototype.hasOwnProperty.call(counts,r.result))counts[r.result]++;});
@@ -8753,7 +8833,9 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   }
   function refreshMembers(cards){
     var members=Object.create(null);
-    cards.forEach(function(x){members[x.card.id]=MarcomSheet.membersFor(x.card,x.who);});
+    cards.forEach(function(x){refreshIds(x).forEach(function(id){
+      members[id]=Array.from(new Set((members[id]||[]).concat(MarcomSheet.membersFor(x.card,x.who))));
+    });});
     return members;
   }
   function refreshSummary(preview){
@@ -8816,15 +8898,15 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       refreshPreview=null;
       if(!refreshReady())return;
       refreshButtons(true);
-      var cards=refreshCards(), preview={entries:[],allIds:cards.map(function(x){return x.card.id;}),members:refreshMembers(cards),titles:Object.create(null),cancel:{},results:[],rows:[],config:JSON.stringify(CFG)};
+      var cards=refreshCards(), preview={entries:[],allIds:refreshAllIds(cards),members:refreshMembers(cards),titles:Object.create(null),cancel:{},results:[],rows:[],config:JSON.stringify(CFG)};
       MEMBER_ORDER.forEach(function(w){preview.cancel[w]=MarcomSheet.cancelWord(w);});
       cards.forEach(function(x){
         var card=x.card;
-        preview.titles[card.id]=card.topic||card.title||card.id;
+        refreshIds(x).forEach(function(id){preview.titles[id]=card.topic||card.title||card.id;});
         if(!MarcomSheet.linksOf(card).length&&(card.done||['pending','in-progress','waiting','on-hold'].indexOf(card.status)<0))return;
         MarcomSheet.membersFor(card,x.who).forEach(function(member){
           var row=MarcomSheet.rowFor(card,x.who,member);
-          preview.entries.push({card:card,ref:x.ref,done:card.status==='done'||card.done===true,item:{cardId:card.id,who:member,values:row.values}});
+          preview.entries.push({card:card,ref:x.ref,done:card.status==='done'||card.done===true,item:{cardId:x.sheetId,who:member,values:row.values}});
         });
       });
       for(var i=0;i<preview.entries.length;i+=25){
@@ -8832,7 +8914,11 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         refreshMessage('Checking '+Math.min(i+25,preview.entries.length)+' of '+preview.entries.length+'...');
         preview.results=preview.results.concat(await refreshCall({action:'sync',check:true,cards:batch.map(function(x){return x.item;})}));
       }
-      preview.rows=await refreshCall({action:'sweep',check:true,cardIds:preview.allIds,members:preview.members,cancel:preview.cancel});
+      /* A row in which a living card stands is none to cancel, though it may carry the id of another card as well: that of a card
+         whose type was changed before rows kept to the first id, for example. */
+      preview.rows=(await refreshCall({action:'sweep',check:true,cardIds:preview.allIds,members:preview.members,cancel:preview.cancel})).filter(function(r){
+        return !preview.results.some(function(x){return x.row&&x.tab===r.tab&&x.row===r.row;});
+      });
       refreshSummary(preview);refreshPreview=preview;
     }catch(e){refreshMessage('Stopped: '+(e&&e.message||window.sheetReason(null,''))+'. Nothing was changed.');}
     finally{refreshButtons(false);}
@@ -8866,13 +8952,13 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           group.remaining--;
           if(!group.remaining){
             pending.delete(r.cardId);
-            await sheetSaveLinks(x.card,r.cardId,x.ref,group.links);
+            await sheetSaveLinks(x.card,x.card.id,x.ref,group.links);
           }
         }
       }
       // Include cards arriving while Boss reviews the preview, too.
       if(!MEMBER_ORDER.every(loadedOf)||!eventTasksLoaded)throw new Error("the team's cards are still loading; the sweep was not run");
-      var liveCards=refreshCards(), liveIds=Array.from(new Set(preview.allIds.concat(liveCards.map(function(x){return x.card.id;}))));
+      var liveCards=refreshCards(), liveIds=Array.from(new Set(preview.allIds.concat(refreshAllIds(liveCards))));
       var rows=await refreshCall({action:'sweep',check:false,cardIds:liveIds,members:refreshMembers(liveCards),cancel:preview.cancel,apply:apply});
       var counts=refreshCounts(results), left=results.reduce(function(n,r){return n+(r.conflicts||[]).length;},0);
       var message='Done: added '+counts.added+', linked '+counts.linked+', updated '+counts.updated+', already matching '+counts.unchanged+
@@ -8883,7 +8969,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     }catch(e){
       // A card can span batches; preserve successful rows if a later batch fails.
       if(pending)for(var group of pending.values()){
-        try{await sheetSaveLinks(group.entry.card,group.entry.item.cardId,group.entry.ref,group.links);}
+        try{await sheetSaveLinks(group.entry.card,group.entry.card.id,group.entry.ref,group.links);}
         catch(saveError){console.error('[sheet] link save failed',saveError);}
       }
       refreshPreview=null;refreshMessage('Stopped after '+done+' of '+total+' rows: '+(e&&e.message||window.sheetReason(null,''))+'. The rows before that were done; nothing after it was changed.');

@@ -26,6 +26,9 @@
   }
   /* Same rule as cleanHeading_ in the Apps Script (a test keeps them equal). */
   function cleanHeading(value){return String(value).toLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F]+/g, ' ').trim();}
+  /* The id to which the rows of a card answer: the one it was made with (firstId). It has another one itself since its type
+     was changed, or since it went onto the board of somebody else. */
+  function idOf(task, id){return task && task.firstId || id;}
   function memberFor(task, who){
     task = task || {};
     var member = Array.isArray(task.assignees) && task.assignees.length ? task.assignees[0] :
@@ -118,7 +121,7 @@
     });
     return result;
   }
-  root.MarcomSheet = {TABS:TABS, cleanHeading:cleanHeading, memberFor:memberFor,
+  root.MarcomSheet = {TABS:TABS, cleanHeading:cleanHeading, idOf:idOf, memberFor:memberFor,
     membersFor:membersFor, linksOf:linksOf, linkFor:linkFor, statusWord:statusWord,
     cancelWord:cancelWord, rowFor:rowFor, forAppend:forAppend, changes:changes};
   if (typeof module === 'object' && module && module.exports) module.exports = root.MarcomSheet;

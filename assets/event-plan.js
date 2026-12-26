@@ -229,7 +229,8 @@
     return html + group('Coming events', evs.filter(function(ev){return !evOver(ev);}), date) + group('Past events', evs.filter(evOver).reverse(), date);
   }
   function hintOf(ev, tpl, rows){
-    var open = rows.filter(function(r){return !r.card;}), none = open.filter(function(r){return !hasDay(r.task) && !r.due;}).length;
+    /* A date that was set by hand is there already; before an event is chosen that says nothing about which tasks get theirs from it. */
+    var open = rows.filter(function(r){return !r.card;}), none = open.filter(function(r){return !hasDay(r.task) && !(ev && r.due);}).length;
     if(plan.event && !ev)return 'This event is not there any more.' + (plan.by === 'tpl' ? ' Please choose another one.' : '');
     if(!tpl)return plan.by === 'tpl' ? 'This template is not there any more.' : templates().length ? 'Choose a template, and its tasks stand here with their dates.' : 'No template has any tasks yet. They are added on the Templates page.';
     if(!open.length)return 'All of these cards are there already.';
@@ -325,9 +326,13 @@
   }
 
   function pick(id){
+    var before = plan.event, tasks = (templateNow() || {tasks:[]}).tasks;
     plan[plan.by === 'event' ? 'tpl' : 'event'] = id;
-    /* A day that was set by hand was meant for the other event. */
-    if(plan.by === 'tpl')Object.keys(plan.said).forEach(function(task){delete plan.said[task].due;});
+    /* A day that was set by hand was meant for the other event. Set before there was one, it stays on a task that gets no day
+       from the event. */
+    if(plan.by === 'tpl')Object.keys(plan.said).forEach(function(task){
+      if(before || hasDay(byId(tasks, task) || {}))delete plan.said[task].due;
+    });
     plan.order = null;
     draw();
   }
@@ -384,11 +389,11 @@
   }
   /* The place of a card of a plan: an id of its own, so that a second press, or the other one of the two at the same moment,
      finds it there (null) and makes no double. When that one was given to another event since, or was the work of last time in
-     a plan without an event, the next one; so too when it went to the board of one person, where it has another id (planId: that
-     from its plan, to which its rows in the Google Sheet still answer). */
+     a plan without an event, the next one; so too when it went to the board of one person, where it has another id (firstId: the
+     one from its plan, to which its rows in the Google Sheet still answer). */
   function place(turn, ref, id, mine, n){
     var doc = ref.doc(id + (n > 1 ? '_' + n : ''));
-    if(allCards().some(function(t){return t.planId === doc.id;}))return place(turn, ref, id, mine, n + 1);
+    if(allCards().some(function(t){return t.firstId === doc.id;}))return place(turn, ref, id, mine, n + 1);
     return turn.get(doc).then(function(was){
       return !was.exists ? doc : mine(was.data()) ? null : place(turn, ref, id, mine, n + 1);
     });
@@ -399,7 +404,7 @@
   }
   /* All of them or none: what stands in the dialog, as long as the event is where it was. */
   function add(){
-    var p = plan, ref = eventTasksRef || db.collection('event_tasks'), before, ev, cards, mine, made;
+    var p = plan, ref = eventTasksRef || db.collection('event_tasks'), before, ev, cards, mine, made, day;
     if(!p || p.busy)return;
     before = words(p.shown.cards);
     draw(); /* with what has come in a moment ago */
@@ -407,6 +412,7 @@
     if(words(cards) !== before)return uiToast('Something in this plan has changed a moment ago. Please look at it once more.', {duration:9000});
     if(!cards.length)return;
     ev = p.shown.ev;
+    day = todayStr();
     mine = ours(ev, p.shown.tpl);
     cards.forEach(function(c){newCard(c.data, p.w, true);});
     p.busy = true;
@@ -421,8 +427,8 @@
     }
     function refused(e){
       var action = plan === p ? undefined : function(){again(e);};
-      if(!e || !e.moved)return dbSaveFailed(e, 'the plan', action);
-      uiToast(e.gone ? 'Somebody has deleted this event in the meantime, so no card was added.' : 'Somebody has just moved this event to another day, so no card was added yet. Please look at the dates again.',
+      if(!e || !e.moved && !e.night)return dbSaveFailed(e, 'the plan', action);
+      uiToast(e.night ? 'A new day has begun, so no card was added yet. Please look at the dates once more.' : e.gone ? 'Somebody has deleted this event in the meantime, so no card was added.' : 'Somebody has just moved this event to another day, so no card was added yet. Please look at the dates again.',
         {duration:9000, action:e.gone && p.by === 'event' ? undefined : action, actionLabel:'Open again'});
     }
     db.runTransaction(function(turn){
@@ -430,6 +436,7 @@
         if(doc && (!doc.exists || (doc.data().date || '') !== (ev.date || '')))throw {gone:!doc.exists, moved:true};
         return Promise.all(cards.map(function(c){return place(turn, ref, c.id, mine, 1);}));
       }).then(function(docs){
+        if(todayStr() !== day)throw {night:true}; /* the dates count from today */
         made = [];
         docs.forEach(function(doc, i){
           if(!doc)return;
