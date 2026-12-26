@@ -37,7 +37,7 @@ test('a card whose type was changed: its rows are its own, and there is nothing 
     ['o_tasks/a', 'event_tasks/b', 'o', { status: 'in-progress' }, { assignees: ['o'], topic: 'Task a', dueDate: '2027-02-01' }, ['O']] ]) {
     const h = settings(t); await h.made('a', who, more); await h.retype(from, to, change); assert.deepEqual(h.rows('Task a').map(r => [r[0], r[3]]), tabs.map(tab => [tab, 'a']), from);
     const said = await h.check(); assert.deepEqual([counts(said), listed(said), said.includes('Everything already matches.')], [{ 'Already matching': tabs.length }, [], true]); assert.deepEqual(h.calls.map(c => c.action), ['sync', 'sweep']);
-    assert.deepEqual(h.calls[0].cards.map(c => c.cardId), tabs.map(() => 'a')); assert.deepEqual([h.calls[1].cardIds, h.calls[1].members], [['b', 'a'], { a: h.calls[0].cards.map(c => c.who), b: h.calls[0].cards.map(c => c.who) }]);
+    assert.deepEqual(h.calls[0].cards.map(c => c.cardId), tabs.map(() => 'a')); assert.deepEqual([h.calls[1].check, h.calls[1].cardIds, h.calls[1].members], [true, [], undefined], 'the script is asked for every row that carries an id');
   }
 });
 
@@ -64,13 +64,34 @@ test('from the time before that, a row carries both ids: it stays, for the card 
   await h.apply(); assert.deepEqual([h.rows('Task a')[0][2], h.rows('Task z')[0][2]], ['Not started', 'Canceled']);
 });
 
+test('the same while other cards are still to be added above that row: a check counts those already, so a row is known by the ids it carries and not by its number', async t => {
+  /* Dew's tab runs newest first: new rows go under the block at the top, and all that stands below the empty line moves down. */
+  const h = settings(t); await h.made('z', 'dew'); await h.made('a', 'dew'); await h.retype('dew_tasks/a', 'event_tasks/b', { assignees: ['dew'], notes: 'New' }, { first: false }); h.f.put('Dew', 5, 1, ''); h.f.put('Dew', 5, 2, ''); assert.deepEqual([h.rows('Task z'), h.rows('Task a')], [[['Dew', 6, 'Ready to do!', 'z']], [['Dew', 7, 'Ready to do!', 'a+b']]]);
+  h.db.delete('dew_tasks/z'); h.card('p', 'dew'); const said = await h.check(); assert.ok(said.includes('Task a - Dew, row 8: unchanged'), 'this is where it will be'); assert.deepEqual([counts(said), listed(said)], [{ 'To add': 1, 'Already matching': 1, 'Rows of deleted cards': 1 }, ['z - Dew row 6, status "Ready to do!" -> Cancel']]);
+  assert.match((await h.apply())[0], /^Done: added 1, linked 0, updated 0, already matching 1, marked Canceled 1\./); assert.deepEqual(['p', 'z', 'a'].map(id => h.rows('Task ' + id)[0]), [['Dew', 5, 'Ready to do!', 'p'], ['Dew', 7, 'Cancel', 'z'], ['Dew', 8, 'Ready to do!', 'a+b']]);
+  /* And the row of a deleted card is not taken for the one that a living card is going to stand in. */
+  const n = settings(t); await n.made('a', 'dew'); await n.made('z', 'dew'); n.db.delete('dew_tasks/z'); n.f.put('Dew', 5, 1, ''); n.f.put('Dew', 5, 2, ''); n.card('p', 'dew'); assert.deepEqual([n.rows('Task z')[0][1], listed(await n.check())], [7, ['z - Dew row 7, status "Ready to do!" -> Cancel']]);
+});
+
+test('a finished card without links is not looked at, and its row stays all the same, also when it carries another id beside its own', async t => {
+  const h = settings(t); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'], notes: 'New' }, { first: false }); Object.assign(h.db.get('event_tasks/b'), { sheetRows: null, sheetRow: null, status: 'done', done: true });
+  const said = await h.check(); assert.deepEqual([h.rows('Task a')[0][3], h.calls.map(c => c.action), counts(said), listed(said)], ['a+b', ['sweep'], {}, []]);
+});
+
 test('the old card could not be taken away yet: each of the two has rows of its own', async t => {
   const h = settings(t); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'] }, { tell: false, stay: true }); const said = await h.check();
   assert.deepEqual(h.calls[0].cards.map(c => [c.cardId, c.who]), [['a', 'boss'], ['b', 'boss']]); assert.deepEqual([counts(said), listed(said)], [{ 'Already matching': 1, 'To add': 1 }, []]); await h.apply(); assert.deepEqual(h.rows('Task a').map(r => r[3]).sort(), ['a', 'b']);
   assert.notEqual(h.links('event_tasks/b').boss, h.links('boss_tasks/a').boss); assert.deepEqual(counts(await h.check()), { 'Already matching': 2 });
+  /* From then on each one answers to its own, also when it is edited. */
+  const was = { __src: 'event', ...plain(h.db.get('event_tasks/b')) }, now = { ...was, status: 'done', done: true }; assert.equal(was.firstId, null); assert.ok(!('firstId' in h.db.get('boss_tasks/a'))); await h.w.sheetSyncEdit('boss', 'b', was, now, h.w.eventTasksRef); await tick(); assert.deepEqual(h.rows('Task a').map(r => [r[3], r[2]]).sort(), [['a', 'Not started'], ['b', 'Completed']]);
   /* The other way round, where the new card is looked at first; and with other people, who are all known. */
   const w = settings(t); await w.made('a', 'boss', { __src: 'event', assignees: ['boss'] }); await w.retype('event_tasks/a', 'boss_tasks/b', { assignees: null }, { tell: false, stay: true }); assert.deepEqual(counts(await w.check()), { 'Already matching': 1, 'To add': 1 }); assert.deepEqual(w.calls[0].cards.map(c => c.cardId), ['b', 'a']);
-  const x = settings(t); await x.made('a', 'dew'); await x.retype('dew_tasks/a', 'event_tasks/b', { assignees: ['o'] }, { tell: false, stay: true }); await x.check(); assert.deepEqual(x.calls[1].members, { a: ['dew', 'o'], b: ['o'] });
+  const x = settings(t); await x.made('a', 'dew'); await x.retype('dew_tasks/a', 'event_tasks/b', { assignees: ['o'] }, { tell: false, stay: true }); assert.deepEqual([counts(await x.check()), listed(x.said)], [{ 'Already matching': 1, 'To add': 1 }, []]); await x.apply(); assert.deepEqual([x.calls.at(-1).action, x.calls.at(-1).cardIds, x.calls.at(-1).members], ['sweep', ['a', 'b'], { a: ['dew'], b: ['o'] }]);
+});
+
+test('the Sheet stops in the middle of it: the rows that were done are kept with the card, and so is that it answers to its own id', async t => {
+  const h = settings(t); await h.made('a', 'boss'); for (let i = 0; i < 23; i++) h.card('p' + i, 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss', 'dew'], sheetRows: null }, { tell: false, stay: true }); await h.check(); let n = 0; h.answer = body => body.action === 'sync' && ++n === 2 ? { ok: false, error: 'busy' } : h.f.post(body);
+  assert.match((await h.apply())[0], /^Stopped after 25 of 26 rows/); const row = h.rows('Task a').find(r => r[3] === 'b')[1]; assert.deepEqual([h.links('event_tasks/b'), h.db.get('event_tasks/b').firstId], [{ boss: row }, null]);
 });
 
 test('two cards that were made of one keep apart, too, and so do three', async t => {

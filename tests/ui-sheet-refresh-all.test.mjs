@@ -102,17 +102,24 @@ test('selection includes open and linked finished cards, while sweep protects EV
   const shared=[card('shared',{__src:'event',assignees:['o','dew']}),
     card('owner',{__src:'event',owner:'junior'}),card('unassigned',{__src:'event'}),
     card('invalid-assignee',{__src:'event',assignees:['bad']})];
-  const h=sheet({own,shared,replies:[batchReply(),sweep()]});await h.check();
+  // Asked without cards, the script names every row with an id: here one of each card, and one of a card that is gone.
+  const ids=[...Object.values(own).flat(),...shared].map(c=>c.id),at={design:['dew','Dew'],photos:['o','O'],junior:['junior','Eye'],shared:['o','O'],owner:['junior','Eye']};
+  const every=[...ids.filter(id=>!['unassigned','invalid-assignee'].includes(id)),'gone'].map((cardId,i)=>({cardId,who:(at[cardId]||['boss'])[0],tab:(at[cardId]||['','Boss'])[1],row:30+i,status:'Not started'}));
+  const h=sheet({own,shared,replies:[batchReply(),sweep(...every),batchReply(),sweep()]});await h.check();
   const entries=h.calls[0].cards;
   assert.deepEqual(entries.map(c=>[c.cardId,c.who]),[
     ['pending','boss'],['in-progress','boss'],['waiting','boss'],['on-hold','boss'],
     ['linked-done','boss'],['linked-canceled','boss'],['invalid-link','boss'],['missing-member','boss'],['design','dew'],['photos','o'],['junior','junior'],['shared','o'],['shared','dew'],['owner','junior']
   ]);
   assert.deepEqual(entries[11].values,plain(h.context.MarcomSheet.rowFor(shared[0],'o','o').values));
-  assert.deepEqual(h.calls[1],{action:'sweep',check:true,cardIds:[...Object.values(own).flat(),...shared].map(c=>c.id),
-    members:Object.fromEntries([...Object.entries(own).flatMap(([who,tasks])=>tasks.map(c=>[c.id,plain(h.context.MarcomSheet.membersFor(c,who))])),...shared.map(c=>[c.id,plain(h.context.MarcomSheet.membersFor(c,''))])]),
-    cancel:{boss:'Canceled',dew:'Cancel',o:'CANCELLED',junior:'Canceled'},secret:'phrase'});
+  const cancel={boss:'Canceled',dew:'Cancel',o:'CANCELLED',junior:'Canceled'};
+  assert.deepEqual(h.calls[1],{action:'sweep',check:true,cardIds:[],cancel,secret:'phrase'});
+  assert.match(h.html,/Rows of deleted cards 1</);assert.match(h.html,/gone - Boss row 46/);assert.equal(h.nodes['sheet-refresh-row-1'],undefined);
   assert.equal(h.updates.length,0);
+  await h.apply();
+  assert.deepEqual(h.calls[3],{action:'sweep',check:false,cardIds:ids,apply:[{cardId:'gone',who:'boss'}],
+    members:Object.fromEntries([...Object.entries(own).flatMap(([who,tasks])=>tasks.map(c=>[c.id,plain(h.context.MarcomSheet.membersFor(c,who))])),...shared.map(c=>[c.id,plain(h.context.MarcomSheet.membersFor(c,''))])]),
+    cancel,secret:'phrase'});
 });
 
 test('60 cards check sequentially in 25/25/10 batches, then sweep, without writes',async()=>{
@@ -351,8 +358,7 @@ test('sweep previews deleted and removed people in separate ticked groups and ap
   const h=sheet({own,shared,replies:[sync(perPerson('shared','boss','unchanged',{row:7})),sweep(...swept),
     sync(perPerson('shared','boss','unchanged',{row:7})),sweep(...swept.map((r,i)=>({...r,result:i===0||i===2?'canceled':'unchanged'})))]});
   await h.check();
-  assert.deepEqual(h.calls[1].members,{closed:['o'],shared:['boss'],unassigned:[]});
-  assert.deepEqual(h.calls[1].cardIds,['closed','shared','unassigned']);
+  assert.deepEqual([h.calls[1].cardIds,h.calls[1].members],[[],undefined]);
   const deleted=h.html.slice(h.html.indexOf('<h4>Rows of deleted cards</h4>'),h.html.indexOf('<h4>Rows of people taken off a card</h4>'));
   const removed=h.html.slice(h.html.indexOf('<h4>Rows of people taken off a card</h4>'));
   assert.match(h.html,/Rows of deleted cards 2/);assert.match(h.html,/Rows of people taken off a card 2/);
@@ -367,6 +373,7 @@ test('sweep previews deleted and removed people in separate ticked groups and ap
   await h.apply();
   assert.deepEqual(h.calls[3].apply,[{cardId:'gone',who:'boss'},{cardId:'shared',who:'dew'}]);
   assert.deepEqual(h.calls[3].members,{closed:['o'],arrived:['o'],shared:['boss','dew'],unassigned:[]});
+  assert.deepEqual(h.calls[3].cardIds,['closed','shared','unassigned','arrived']);
   assert.match(h.output,/marked Canceled 2/);
 });
 

@@ -3207,14 +3207,15 @@ function addCard(data,who,shared,then){
    opened): what was changed, over the card as it is now. All of it when it was meant for another card than the one that was
    opened (no first), and when the card has gone: then it can be made again (gone: saveTask). */
 function openTyped(id,typed,first){
-  const here=cardOn(typed.who,id,true);
+  const here=cardOn(typed.who,id,true),back=here&&first&&here.planRun===typed.run?MarcomDraft.changes(first,typed):typed;
   if(here)openEdit(typed.who,id);
   else{
     openAdd(typed.who);
     modalState.gone=id;
     MarcomDraft.hideOffer();
   }
-  MarcomDraft.put(here&&first?MarcomDraft.changes(first,typed):typed);
+  MarcomDraft.put(back);
+  if(back.were)modalState.first.checks=back.were; /* its steps are still compared with those of then, if this is refused as well */
 }
 function saveTask(){
   const topic=document.getElementById('m-topic').value.trim();
@@ -3298,7 +3299,7 @@ function saveTask(){
   }
   const ref=evtOn?(eventTasksRef||db.collection('event_tasks')):refOf(modalState.who);
   /* The form is closed, and maybe another one is open, when the answer of the database comes. */
-  const who=modalState.who,id=modalState.editId,first=modalState.first,cal=window.__calAfterSave,typed=id&&window.MarcomDraft?MarcomDraft.take():null;
+  const who=modalState.who,id=modalState.editId,first=modalState.first,cal=window.__calAfterSave,typed=id&&window.MarcomDraft?Object.assign(MarcomDraft.take(),{run:modalState.run}):null;
   window.__calAfterSave=false;
   function calendar(ref,id,card){
     if(!cal)return;
@@ -8284,13 +8285,13 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     return er;
   };
   // Preserve legacy links and save all successful rows in one card update.
-  async function sheetSaveLinks(card,id,colRef,links){
+  async function sheetSaveLinks(card,id,colRef,links,more){
     if(!links.length)return;
     var map={};
     MarcomSheet.linksOf(card).concat(links).forEach(function(link){
       map[link.member]={tab:link.tab,row:link.row,title:link.title};
     });
-    var upd={sheetRows:map};
+    var upd=Object.assign({sheetRows:map},more);
     if(colRef.id==='event_tasks'||card.__src==='event')Object.assign(upd,stampEdit());
     await colRef.doc(id).update(upd);
   }
@@ -8821,7 +8822,11 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   }
   /* A row can carry the id that a card has now, too, from the time before rows kept to the first one. */
   function refreshIds(x){return [x.card.id,MarcomSheet.idOf(x.card,x.card.id)];}
-  function refreshAllIds(cards){return Array.from(new Set(cards.reduce(function(all,x){return all.concat(refreshIds(x));},[])));}
+  /* The links of a card to its rows. One that kept to its own id, because the first one is another card's (refreshCards), answers
+     to its own from now on. */
+  function refreshLinks(x,links){
+    return sheetSaveLinks(x.card,x.card.id,x.ref,links,x.item.cardId===MarcomSheet.idOf(x.card,x.card.id)?null:{firstId:null});
+  }
   function refreshCounts(results){
     var counts={added:0,linked:0,updated:0,unchanged:0,ambiguous:0,protected:0,error:0};
     results.forEach(function(r){if(Object.prototype.hasOwnProperty.call(counts,r.result))counts[r.result]++;});
@@ -8902,7 +8907,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       refreshPreview=null;
       if(!refreshReady())return;
       refreshButtons(true);
-      var cards=refreshCards(), preview={entries:[],allIds:refreshAllIds(cards),members:refreshMembers(cards),titles:Object.create(null),cancel:{},results:[],rows:[],config:JSON.stringify(CFG)};
+      var cards=refreshCards(), preview={entries:[],members:refreshMembers(cards),titles:Object.create(null),cancel:{},results:[],rows:[],config:JSON.stringify(CFG)};
       MEMBER_ORDER.forEach(function(w){preview.cancel[w]=MarcomSheet.cancelWord(w);});
       cards.forEach(function(x){
         var card=x.card;
@@ -8918,11 +8923,16 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         refreshMessage('Checking '+Math.min(i+25,preview.entries.length)+' of '+preview.entries.length+'...');
         preview.results=preview.results.concat(await refreshCall({action:'sync',check:true,cards:batch.map(function(x){return x.item;})}));
       }
-      /* A row in which a living card stands is none to cancel, though it may carry the id of another card as well: that of a card
-         whose type was changed before rows kept to the first id, for example. */
-      preview.rows=(await refreshCall({action:'sweep',check:true,cardIds:preview.allIds,members:preview.members,cancel:preview.cancel})).filter(function(r){
-        return !preview.results.some(function(x){return x.row&&x.tab===r.tab&&x.row===r.row;});
-      });
+      /* Asked without any cards, the script names every row with a card's id. A row in which a living card stands is none to
+         cancel, though it may carry the id of another card as well: that of a card whose type was changed before rows kept to the
+         first id, for example. (The row numbers of the results above do not help: they count the rows that are still to be added.) */
+      var living=Object.create(null);
+      preview.rows=(await refreshCall({action:'sweep',check:true,cardIds:[],cancel:preview.cancel})).filter(function(r){
+        var members=preview.members[r.cardId];
+        r.reason=!members?'deleted':members.indexOf(r.who)<0?'removed':'';
+        if(!r.reason)living[r.tab+r.row]=true;
+        return r.reason;
+      }).filter(function(r){return !living[r.tab+r.row];});
       refreshSummary(preview);refreshPreview=preview;
     }catch(e){refreshMessage('Stopped: '+(e&&e.message||window.sheetReason(null,''))+'. Nothing was changed.');}
     finally{refreshButtons(false);}
@@ -8956,14 +8966,14 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           group.remaining--;
           if(!group.remaining){
             pending.delete(r.cardId);
-            await sheetSaveLinks(x.card,x.card.id,x.ref,group.links);
+            await refreshLinks(x,group.links);
           }
         }
       }
       // Include cards arriving while Boss reviews the preview, too.
       if(!MEMBER_ORDER.every(loadedOf)||!eventTasksLoaded)throw new Error("the team's cards are still loading; the sweep was not run");
-      var liveCards=refreshCards(), liveIds=Array.from(new Set(preview.allIds.concat(refreshAllIds(liveCards))));
-      var rows=await refreshCall({action:'sweep',check:false,cardIds:liveIds,members:refreshMembers(liveCards),cancel:preview.cancel,apply:apply});
+      var liveMembers=refreshMembers(refreshCards()), liveIds=Array.from(new Set(Object.keys(preview.members).concat(Object.keys(liveMembers))));
+      var rows=await refreshCall({action:'sweep',check:false,cardIds:liveIds,members:liveMembers,cancel:preview.cancel,apply:apply});
       var counts=refreshCounts(results), left=results.reduce(function(n,r){return n+(r.conflicts||[]).length;},0);
       var message='Done: added '+counts.added+', linked '+counts.linked+', updated '+counts.updated+', already matching '+counts.unchanged+
         ', marked Canceled '+rows.filter(function(r){return r.result==='canceled';}).length+'. Differences left as they are: '+left+'.';
@@ -8973,7 +8983,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     }catch(e){
       // A card can span batches; preserve successful rows if a later batch fails.
       if(pending)for(var group of pending.values()){
-        try{await sheetSaveLinks(group.entry.card,group.entry.card.id,group.entry.ref,group.links);}
+        try{await refreshLinks(group.entry,group.links);}
         catch(saveError){console.error('[sheet] link save failed',saveError);}
       }
       refreshPreview=null;refreshMessage('Stopped after '+done+' of '+total+' rows: '+(e&&e.message||window.sheetReason(null,''))+'. The rows before that were done; nothing after it was changed.');

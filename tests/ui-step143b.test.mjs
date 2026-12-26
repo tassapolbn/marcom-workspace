@@ -68,6 +68,24 @@ test('of the steps only what was changed comes back: a new word, a tick and one 
   const data = h.writes[0][2]; assert.deepEqual(Object.keys(data).filter(name => name.startsWith('checks')).sort(), ['checks.s1.text', 'checks.s2']); assert.deepEqual([data['checks.s1.text'], data['checks.s2']], ['First draft', null], 'the tick of the other person stays');
 });
 
+const written = data => Object.keys(data).filter(name => name.startsWith('checks')).sort();
+test('refused once more, and more often: what somebody has added to the steps or ticked since the first time stays, however late the save comes', async () => {
+  for (const own of [true, false]) {
+    const h = page(), { c } = h; card(h, own, { planRun: 'one' }); c.openEdit('boss', 's'); await h.settle(); h.type(fields(h)[0], 'First draft'); h.refuse = 'unavailable'; await go(h);
+    h.change('s', { 'checks.s2.done': true, 'checks.s3': { text: 'By Dew', place: 3, done: false } }); await again(h); await go(h); h.change('s', { 'checks.s4': { text: 'By O', place: 4, done: true } }); await again(h); await go(h); h.refuse = false; await again(h);
+    assert.deepEqual(steps(h), [['First draft', false], ['Print', false]]); await go(h); assert.equal(h.writes.length, 1); assert.deepEqual([written(h.writes[0][2]), h.writes[0][2]['checks.s1.text']], [['checks.s1.text'], 'First draft']);
+  }
+  /* The word is put back in between: then nothing of the steps was changed, and nothing is written of them. */
+  const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); h.type(fields(h)[0], 'First draft'); h.refuse = 'unavailable'; await go(h); h.change('s', { 'checks.s2.done': true }); await again(h); h.type(fields(h)[0], 'Draft'); await go(h); h.refuse = false; await again(h); await go(h); assert.deepEqual([h.writes.length, written(h.writes[0][2])], [1, []]);
+});
+
+test('refused, and before the button is pressed the plan was undone and made again: all that stood in the form goes onto the new card, in whole steps', async () => {
+  const h = page(), { c } = h; card(h, true, { planRun: 'first' }); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.type(fields(h)[0], 'First draft'); h.refuse = 'unavailable'; await go(h); h.refuse = false;
+  h.own.boss.length = 0; card(h, true, { planRun: 'second', description: 'By the new plan', checks: { n1: { text: 'Other', place: 1, done: false } } }); await again(h);
+  assert.deepEqual([title(h), c.modalState.run, val(h, 'm-desc'), val(h, 'm-notes'), steps(h).map(s => s[0])], ['Edit Task', 'second', 'Brief', 'typed', ['First draft', 'Print', 'Pay']]); await go(h);
+  const data = h.writes[0][2]; assert.equal(data['checks.n1'], null); assert.deepEqual(written(data).filter(name => data[name]).map(name => [data[name].text, data[name].place, data[name].done]), [['First draft', 1, false], ['Print', 2, false], ['Pay', 3, false]]);
+});
+
 test('nothing else was changed: then the form shows the card as it is now', async () => {
   const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); h.refuse = 'unavailable'; await go(h); h.refuse = false; h.change('s', { notes: 'From Dew', topic: 'Banner', checks: null }); await again(h);
   assert.deepEqual([title(h), val(h, 'm-topic'), val(h, 'm-notes'), steps(h)], ['Edit Task', 'Banner', 'From Dew', []]);
