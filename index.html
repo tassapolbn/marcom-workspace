@@ -3314,8 +3314,14 @@ function saveTask(){
   function refused(e){
     const again=typed&&function(){requestCloseModal(function(){openTyped(id,typed,first);},function(){refused(e);});};
     console.error('[task] update failed',e);
-    if((!e||e.code!=='not-found')&&cardOn(who,id,true))return dbSaveFailed(e,'your changes',again);
-    uiToast('Somebody has deleted this card in the meantime, so your changes are not saved.',{duration:12000,action:again,actionLabel:'Open again'});
+    function say(there){
+      if(there)return dbSaveFailed(e,'your changes',again);
+      uiToast('Somebody has deleted this card in the meantime, so your changes are not saved.',{duration:12000,action:again,actionLabel:'Open again'});
+    }
+    if((e||{}).code==='not-found')return say(false);
+    /* A shared card that has just been deleted is refused as if the account had no right to it, and that answer may be here before
+       the list has heard that the card is gone. */
+    taskRef(old,who).doc(id).get({source:'server'}).then(function(doc){say(doc.exists);},function(){say(cardOn(who,id,true));});
   }
   if(id&&wasEvent===evtOn){
     if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();

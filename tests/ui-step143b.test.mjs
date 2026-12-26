@@ -92,6 +92,18 @@ test('the database knows of it before the page does: then too it is said that so
   const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.refuse = 'not-found'; await go(h); assert.deepEqual([last(h).text, last(h).actionLabel], [GONE, 'Open again']); h.refuse = false; h.own.boss.length = 0; await again(h); assert.deepEqual([title(h), val(h, 'm-topic'), val(h, 'm-notes')], ['Add Task', 'Poster', 'typed']);
 });
 
+const RIGHT = 'Could not save your changes: your account does not have permission';
+test('a shared card is deleted in the very moment of the save: the database refuses that like a card without the right to it, so the page looks whether it is there', async () => {
+  let eventTasks;
+  for (const [what, look, text] of [['gone', async () => ({ exists: false }), GONE], ['there', async () => ({ exists: true }), RIGHT], ['no answer', () => Promise.reject(new Error('offline')), RIGHT], ['no answer, and the list has heard of it', () => { eventTasks.length = 0; return Promise.reject(new Error('offline')); }, GONE]]) {
+    const h = page(), { c } = h, asked = []; card(h, false); eventTasks = c.eventTasks; c.openEdit('boss', 's'); await h.settle(); type(h, false); h.refuse = 'permission-denied'; h.there = (list, id) => { asked.push([list, id]); return look(); }; await go(h);
+    assert.deepEqual([asked, h.toasts.length, last(h).text.slice(0, text.length), last(h).actionLabel, h.google], [[['event_tasks', 's']], 1, text, 'Open again', []], what);
+    h.refuse = false; if (text === GONE) eventTasks.length = 0; await again(h); assert.deepEqual([title(h), val(h, 'm-notes'), plain(c.evtPeopleGet())], [text === GONE ? 'Add Task' : 'Edit Event Task', 'typed', ['boss', 'dew']], what);
+  }
+  /* A card that was to go to another list is looked for where it stands. */
+  const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); c.evtPeopleSet(['boss']); h.field('m-evt-on').checked = true; h.refuse = 'permission-denied'; await go(h); assert.equal(last(h).text.slice(0, RIGHT.length), RIGHT);
+});
+
 test('it is there again before the button is pressed: then it is an edit like any other', async () => {
   const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.refuse = 'not-found'; c.saveTask(); h.own.boss.length = 0; await h.settle(); assert.equal(last(h).text, GONE); h.refuse = false; card(h, true); await again(h);
   assert.deepEqual([title(h), c.modalState.editId, val(h, 'm-notes')], ['Edit Task', 's', 'typed']); await go(h); assert.deepEqual(h.writes.map(w => [w[0], w[1], w[3], w[2].notes]), [['boss_tasks', 's', undefined, 'typed']]);

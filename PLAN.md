@@ -4985,6 +4985,9 @@ moves by itself.
     then. When a card goes to another list while its plan is still on its way to the
     Google Sheet, it takes its rows along. The hint about dates counts only what the
     template says.
+  - Found with the real database after that: a shared card that is deleted in the very
+    moment of a save is refused as if the account had no right to it. The app now looks
+    whether the card is still there, and says that somebody has deleted it.
   - Left as they are, with the reasons: (1) the form of a card writes all of its
     fields, so it can put back what somebody else has changed while it was open.
     That is so for every card and older than this step; see "Small steps to offer
