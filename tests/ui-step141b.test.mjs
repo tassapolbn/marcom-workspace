@@ -20,8 +20,8 @@ function added(body){
     return {cardId:item.cardId,who:item.who,result:'added',row:body.check?0:i+5};
   })};
 }
-function page(answer=added){
-  var h={calls:[],updates:[],toasts:[],errors:[],inFlight:0,saving:0,maxCalls:0,maxSaves:0};
+function page(answer=added,db=new Map()){
+  var h={calls:[],updates:[],reads:[],toasts:[],errors:[],inFlight:0,saving:0,reading:0,maxReads:0,maxCalls:0,maxSaves:0};
   var w=vm.createContext({
     document:{readyState:'complete'},whenAuthed:function(){},
     console:{error:function(){h.errors.push(Array.from(arguments));}},
@@ -42,29 +42,207 @@ function page(answer=added){
   h.card=function(id,who='boss',extra={}){
     var task={topic:'Task '+id,status:'pending',...extra};
     var ref={id:task.__src==='event'?'event_tasks':who+'_tasks',doc:function(key){
+      var path=ref.id+'/'+key;
       return {update:async function(change){
         h.updates.push({collection:ref.id,id:key,change:plain(change)});
         h.maxSaves=Math.max(h.maxSaves,++h.saving);
-        try{await tick();if(h.save)await h.save(key,change);}
+        try{
+          await tick();
+          if(h.save)await h.save(key,change);
+          if(!db.has(path))throw Object.assign(new Error('gone'),{code:'not-found'});
+          Object.assign(db.get(path),plain(change));
+        }
         finally{h.saving--;}
+      },get:async function(){
+        h.reads.push({path,saving:h.saving,calls:h.calls.length});
+        h.maxReads=Math.max(h.maxReads,++h.reading);
+        try{
+          await tick();
+          if(h.read)await h.read(key);
+          var data=db.get(path);
+          return {exists:!!data,data:function(){return plain(data);}};
+        }finally{h.reading--;}
       }};
     }};
+    var data=plain(task);
+    delete data.__src;
+    db.set(ref.id+'/'+id,data);
     return {id,who,task,ref};
   };
   h.cards=function(count){
     return Array.from({length:count},function(_,i){return h.card('p'+i);});
   };
+  // As the page does it: the cards are gone before the Sheet hears of it.
+  h.undo=function(sent,ids){
+    Array.from(db.keys()).forEach(function(path){if(!ids||ids.includes(path.split('/')[1]))db.delete(path);});
+    return w.sheetCancelMany(sent,ids);
+  };
   h.w=w;
   return h;
 }
 function bare(card){return {who:card.who,id:card.id,task:card.task};}
+function listed(cards){return plain(cards.map(bare));}
 function batches(h){
   return h.calls.map(function(body){return [body.action,body.check,body.cards?.length];});
 }
 
+test('a shared card edited in flight updates the retained row, cancels one and links the new one',async function(t){
+  var f=fixture(t), db=new Map(), h=page(f.post,db), edits=[], edit=h.w.sheetSyncEdit;
+  h.w.sheetSyncEdit=function(who,id,before,after,ref){
+    edits.push({who,id,before:plain(before),after:plain(after),ref});
+    return edit(who,id,before,after,ref);
+  };
+  var card=h.card('shared','junior',{__src:'event',assignees:['dew','o'],dueDate:'2026-12-18'});
+  var sent=h.w.sheetSyncMany([card]);
+  await tick();
+  assert.equal(h.inFlight,1);
+  var current=db.get('event_tasks/shared');
+  Object.assign(current,{topic:'New title',status:'done',done:true,dueDate:'2026-12-23',assignees:['dew','boss']});
+  await sent;
+  assert.equal(edits.length,1);
+  assert.deepEqual([edits[0].who,edits[0].id,edits[0].after.__src],['junior','shared','event']);
+  assert.ok(edits[0].ref===card.ref);
+  assert.deepEqual(edits[0].before,{...card.task,sheetRows:h.updates[0].change.sheetRows});
+  assert.deepEqual(edits[0].after.sheetRows,h.updates[0].change.sheetRows);
+  var due=new Date('2026-12-23T00:00:00+07:00');
+  assert.deepEqual([2,4,5].map(function(col){return f.cell('Dew',6,col).v;}),['New title',due,'Completed']);
+  assert.deepEqual([2,3,4].map(function(col){return f.cell('Boss',5,col).v;}),['New title','Completed',due]);
+  assert.equal(f.cell('O',7,4).v,'CANCELLED');
+  assert.deepEqual(current.sheetRows,{
+    dew:{tab:'Dew',row:6,title:'New title'},o:{tab:'O',row:7,title:'Task shared'},
+    boss:{tab:'Boss',row:5,title:'New title'}
+  });
+  assert.equal(h.updates.length,2);
+  assert.equal(h.updates[1].change.lastEditedBy,'editor');
+  assert.deepEqual([h.errors,h.toasts],[[],[]]);
+});
+
+test('a changed date alone sends just that column and a changed owner alone moves the work',async function(t){
+  var f=fixture(t), db=new Map(), h=page(f.post,db);
+  var sent=h.w.sheetSyncMany([h.card('dated','boss',{dueDate:'2026-12-21'}),
+    h.card('moved','boss',{__src:'event',owner:'dew'})]);
+  await tick();
+  db.get('boss_tasks/dated').dueDate='2026-12-23';
+  db.get('event_tasks/moved').owner='junior';
+  await sent;
+  assert.deepEqual(h.calls.slice(2).map(function(c){return [c.action,c.who];}),
+    [['update','boss'],['update','dew'],['append','junior']]);
+  assert.deepEqual(h.calls[2].values,{'due date':{date:'2026-12-23'}});
+  assert.deepEqual(f.cell('Boss',5,4).v,new Date('2026-12-23T00:00:00+07:00'));
+  assert.equal(f.cell('Dew',6,5).v,'Cancel');
+  assert.equal(f.cell('Eye',7,2).v,'Task moved');
+  assert.equal(f.cell('Eye',7,3).v,'Not started');
+  assert.equal(h.maxCalls,1);
+  assert.deepEqual([h.errors,h.toasts],[[],[]]);
+});
+
+test('a person who has left a shared card in flight gets a cancelled row, and the other row is left alone',async function(t){
+  var f=fixture(t), db=new Map(), h=page(f.post,db);
+  var sent=h.w.sheetSyncMany([h.card('left','boss',{__src:'event',assignees:['dew','o']})]);
+  await tick();
+  db.get('event_tasks/left').assignees=['dew'];
+  await sent;
+  assert.deepEqual(h.calls.slice(2).map(function(c){return [c.action,c.who];}),[['update','o']]);
+  assert.deepEqual([f.cell('Dew',6,5).v,f.cell('O',7,4).v],['Ready to do!','CANCELLED']);
+  assert.deepEqual([h.errors,h.toasts],[[],[]]);
+});
+
+test('an unchanged plan reads every card together after all saves without extra Sheet calls',async function(t){
+  var f=fixture(t), h=page(f.post,new Map()), cards=h.cards(4);
+  cards.push(h.card('shared','boss',{__src:'event',owner:'dew'}));
+  await h.w.sheetSyncMany(cards);
+  assert.deepEqual(h.reads,cards.map(function(card){
+    return {path:card.ref.id+'/'+card.id,saving:0,calls:2};
+  }));
+  assert.equal(h.maxReads,cards.length);
+  assert.equal(h.reading,0);
+  assert.equal(h.updates.length,cards.length);
+  assert.deepEqual(batches(h),[['sync',true,5],['sync',false,5]]);
+  assert.deepEqual([h.errors,h.toasts],[[],[]]);
+});
+
+test('an unchanged shared card with a protected tab does not try a second append',async function(t){
+  var f=fixture(t,{protectedO:true}), h=page(f.post,new Map());
+  await h.w.sheetSyncMany([h.card('partial','boss',{__src:'event',assignees:['dew','o']})]);
+  assert.equal(h.reads.length,1);
+  assert.deepEqual(batches(h),[['sync',true,2],['sync',false,1]]);
+  assert.equal(f.sheets.Dew.inserts.length,1);
+  assert.equal(f.sheets.O.inserts.length,0);
+  assert.equal(h.toasts.length,1);
+  assert.deepEqual(h.errors,[]);
+});
+
+test('manual deletion and immediate Undo during the first message cancel each missing row once',async function(t){
+  for(var undo of [false,true]){
+    var f=fixture(t), db=new Map(), h=page(f.post,db);
+    var sent=h.w.sheetSyncMany([h.card('keep'),h.card('gone','boss',{__src:'event',assignees:['dew','o']})]);
+    await tick();
+    assert.equal(h.inFlight,1);
+    db.delete('event_tasks/gone');
+    if(undo)await h.w.sheetCancelMany(sent,['gone']);
+    await sent;
+    assert.deepEqual(batches(h),[['sync',true,3],['sync',false,3],['sync',true,2],['sync',false,2]]);
+    assert.equal(f.cell('Boss',5,3).v,'Not started');
+    assert.equal(f.cell('Dew',6,5).v,'Cancel');
+    assert.equal(f.cell('O',7,4).v,'CANCELLED');
+    assert.deepEqual(h.reads.map(function(r){return r.path;}),['boss_tasks/keep','event_tasks/gone','event_tasks/gone']);
+    assert.deepEqual([h.errors,h.toasts],[[],[]]);
+  }
+});
+
+test('Undo restores a plan remade on a second page during the cancellation write',async function(t){
+  var f=fixture(t), db=new Map(), second=page(f.post,db);
+  var first=page(async function(body,n){
+    if(n===4){
+      await second.w.sheetSyncMany([second.card('plan','boss',{__src:'event',owner:'dew',
+        topic:'Remade',status:'in-progress',dueDate:'2026-12-21'})]);
+    }
+    return f.post(body);
+  },db);
+  var list=await first.w.sheetSyncMany([first.card('plan','boss',{__src:'event',owner:'dew'}),first.card('gone'),first.card('keep')]);
+  db.delete('event_tasks/plan');
+  db.delete('boss_tasks/gone');
+  first.maxReads=0;
+  await first.w.sheetCancelMany(list,['plan','gone']);
+  assert.equal(first.maxReads,2);
+  assert.deepEqual(first.reads.slice(3,5),[
+    {path:'event_tasks/plan',saving:0,calls:4},{path:'boss_tasks/gone',saving:0,calls:4}
+  ]);
+  assert.equal(first.calls[4].check,true);
+  assert.equal(first.calls[4].cards.length,1);
+  assert.equal(first.calls[4].cards[0].who,'dew');
+  assert.equal(first.updates.at(-1).change.sheetRows.dew.title,'Remade');
+  assert.deepEqual([2,4,5].map(function(col){return f.cell('Dew',6,col).v;}),
+    ['Remade',new Date('2026-12-21T00:00:00+07:00'),'In progress']);
+  assert.equal(f.sheets.Dew.inserts.length,1);
+  assert.equal(f.cell('Boss',5,3).v,'Canceled');
+  assert.equal(f.cell('Boss',6,3).v,'Not started');
+  assert.deepEqual([first.errors,second.errors,first.toasts,second.toasts],[[],[],[],[]]);
+});
+
+test('one failed read leaves its row alone and the next plan waits for the other edits',async function(t){
+  var f=fixture(t), db=new Map(), h=page(f.post,db), offline=new Error('offline');
+  h.read=function(id){if(id==='unreadable')throw offline;};
+  var sent=h.w.sheetSyncMany([h.card('unreadable'),h.card('changed')]);
+  await tick();
+  db.delete('boss_tasks/unreadable');
+  db.get('boss_tasks/changed').status='done';
+  var next=h.w.sheetSyncMany([h.card('next')]);
+  await Promise.all([sent,next]);
+  assert.equal(h.errors.length,1);
+  assert.ok(h.errors[0].includes(offline));
+  assert.deepEqual(h.toasts,[]);
+  assert.equal(h.maxCalls,1);
+  assert.deepEqual(h.calls.map(function(c){return c.action;}),['sync','sync','update','sync','sync']);
+  assert.equal(f.cell('Boss',5,3).v,'Not started');
+  assert.equal(f.cell('Boss',6,3).v,'Completed');
+  assert.equal(f.cell('Boss',7,2).v,'Task next');
+  assert.deepEqual(h.reads.map(function(r){return r.path;}),['boss_tasks/unreadable','boss_tasks/changed','boss_tasks/next']);
+});
+
 test('eight cards use one check and one write, then save all the links together',async function(t){
   var f=fixture(t), h=page(f.post), cards=h.cards(8);
-  var list=plain(await h.w.sheetSyncMany(cards));
+  var list=listed(await h.w.sheetSyncMany(cards));
   assert.deepEqual(batches(h),[['sync',true,8],['sync',false,8]]);
   assert.deepEqual(h.calls[0].cards,h.calls[1].cards);
   assert.equal(h.maxCalls,1);
@@ -89,7 +267,7 @@ test('Undo checks eight tagged rows and writes only their statuses in one messag
   var f=fixture(t), h=page(f.post), cards=h.cards(8);
   var list=await h.w.sheetSyncMany(cards), before=plain(list);
   h.calls.length=0;
-  await h.w.sheetCancelMany(list);
+  await h.undo(list);
   assert.deepEqual(batches(h),[['sync',true,8],['sync',false,8]]);
   assert.deepEqual(h.calls[0].cards,cards.map(function(card){
     return {cardId:card.id,who:'boss',values:{status:'Canceled'},force:['status']};
@@ -109,7 +287,7 @@ test('Undo checks eight tagged rows and writes only their statuses in one messag
 test('40 entries use two serial portions each way and save a shared card spanning both only once',async function(t){
   var f=fixture(t), h=page(f.post), cards=h.cards(39);
   cards[29]=h.card('shared','junior',{__src:'event',assignees:['dew','o'],status:'waiting',mdCategory:'Photos'});
-  var list=plain(await h.w.sheetSyncMany(cards));
+  var list=listed(await h.w.sheetSyncMany(cards));
   assert.deepEqual(batches(h),[['sync',true,30],['sync',false,30],['sync',true,10],['sync',false,10]]);
   assert.equal(h.maxCalls,1);
   var dew=h.calls[1].cards[29], o=h.calls[3].cards[0];
@@ -124,7 +302,7 @@ test('40 entries use two serial portions each way and save a shared card spannin
   assert.deepEqual(list.map(function(card){return card.id;}),cards.map(function(card){return card.id;}));
   assert.equal(list[38].task.sheetRows.boss.row,42);
   h.calls.length=0;
-  await h.w.sheetCancelMany(list);
+  await h.undo(list);
   assert.deepEqual(batches(h),[['sync',true,30],['sync',false,30],['sync',true,10],['sync',false,10]]);
   assert.equal(h.maxCalls,1);
   assert.deepEqual(h.calls[1].cards[29],{cardId:'shared',who:'dew',values:{status:'Cancel'},force:['status']});
@@ -140,8 +318,8 @@ test('Undo quietly skips a manually deleted row, even when it is the only link',
   f.sheets.Boss.rows.splice(4,1);
   f.sheets.Boss.maxRows--;
   h.calls.length=0;
-  await h.w.sheetCancelMany(list);
-  await h.w.sheetCancelMany([list[0]]);
+  await h.undo(list);
+  await h.undo([list[0]]);
   assert.deepEqual(batches(h),[['sync',true,2],['sync',false,1],['sync',true,1]]);
   assert.equal(h.calls[1].cards[0].cardId,'p1');
   assert.equal(f.cell('Boss',5,2).v,'Task p1');
@@ -158,7 +336,7 @@ test('Undo takes its place before a remake while the first check is still in fli
   });
   var sent=h.w.sheetSyncMany([h.card('plan')]);
   await tick();
-  var undo=h.w.sheetCancelMany(sent,['plan']);
+  var undo=h.undo(sent,['plan']);
   var again=h.w.sheetSyncMany([h.card('plan','boss',{topic:'New title',status:'in-progress'})]);
   await tick();
   assert.equal(h.calls.length,1);
@@ -185,7 +363,7 @@ test('a pending link save finishes before Undo or the next save of the same card
   };
   var sent=h.w.sheetSyncMany([h.card('plan','boss',{topic:'First'})]);
   await saving;
-  var undo=h.w.sheetCancelMany(sent);
+  var undo=h.undo(sent);
   var again=h.w.sheetSyncMany([h.card('plan','boss',{topic:'Second'})]);
   await tick();
   assert.equal(h.calls.length,2);
@@ -199,9 +377,9 @@ test('a pending link save finishes before Undo or the next save of the same card
 test('Undo only checks cards actually removed, including every member of a shared card',async function(t){
   var f=fixture(t), h=page(f.post);
   var sent=h.w.sheetSyncMany([h.card('keep'),h.card('remove','boss',{__src:'event',assignees:['dew','o']})]);
-  await h.w.sheetCancelMany(sent,['remove']);
+  await h.undo(sent,['remove']);
   var list=await sent;
-  await h.w.sheetCancelMany(list,[]);
+  await h.undo(list,[]);
   assert.deepEqual(batches(h),[['sync',true,3],['sync',false,3],['sync',true,2],['sync',false,2]]);
   assert.deepEqual(h.calls[2].cards.map(function(c){return [c.cardId,c.who];}),[['remove','dew'],['remove','o']]);
   assert.equal(f.cell('Boss',5,3).v,'Not started');
@@ -235,7 +413,7 @@ test('remaking a plan clears old dates and other empty fields on updated and unc
   });
   var old={dueDate:'2026-12-21',assignedBy:'Boss',notes:'Old note'};
   var list=await h.w.sheetSyncMany([h.card('same','boss',old),h.card('changed','boss',old),h.card('dated','boss',old)]);
-  await h.w.sheetCancelMany(list);
+  await h.undo(list);
   assert.ok(f.cell('Boss',5,4).v instanceof Date);
   assert.equal(f.cell('Boss',6,6).v,'Old note');
   h.calls.length=0;
@@ -273,7 +451,7 @@ test('Undo finds tagged rows after a lost or incomplete write reply, even across
     assert.equal(list[0].task.sheetRows,undefined);
     assert.deepEqual(Object.keys(list[29].task.sheetRows),['o']);
     assert.equal(h.toasts.length,1);
-    await h.w.sheetCancelMany(list);
+    await h.undo(list);
     assert.deepEqual(batches(h).slice(4),[['sync',true,30],['sync',false,30],['sync',true,1],['sync',false,1]]);
     assert.equal(f.cell('Boss',5,3).v,'Canceled');
     assert.equal(f.cell('Dew',6,5).v,'Cancel');
@@ -295,12 +473,12 @@ test('an undated row with the same title stays untouched, even through Undo and 
   assert.deepEqual(f.sheets.Dew.rows[3],old);
   function statuses(){return [f.cell('Dew',6,5).v,f.cell('O',7,4).v,f.cell('Eye',7,3).v];}
   assert.deepEqual(statuses(),['Ready to do!','Not started','Not started']);
-  await h.w.sheetCancelMany(list);
+  await h.undo(list);
   assert.deepEqual(statuses(),['Cancel','CANCELLED','Canceled']);
   assert.deepEqual(h.calls.slice(-2).map(function(c){return [c.action,c.check];}),[['sync',true],['sync',false]]);
   assert.deepEqual(h.calls.at(-1).cards.map(function(c){return [c.cardId,c.who];}),
     [['poster','dew'],['shoot','o'],['shoot','junior']]);
-  cards[1].task.description='New brief';
+  cards=[h.card('poster','dew',cards[0].task),h.card('shoot','boss',{...cards[1].task,description:'New brief'})];
   var again=await h.w.sheetSyncMany(cards);
   assert.deepEqual(statuses(),['Ready to do!','Not started','Not started']);
   assert.equal(f.cell('Eye',7,6).v,'New brief');
@@ -326,7 +504,7 @@ test('preview matches by card and person, batches full tagged rows and appends t
     mdTaken:'2026-12-18',mdLocation:'Folder',mdFile:'File',mdMailSent:true,mdCategory:'Photos',
     mdUpload:'2026-12-19',mdWatermark:'2026-12-20'}),
     h.card('c','boss',{__src:'event',assignees:['dew','o']}),h.card('d','junior'),h.card('e','boss'),h.card('f')];
-  var list=plain(await h.w.sheetSyncMany(cards));
+  var list=listed(await h.w.sheetSyncMany(cards));
   assert.equal(h.maxCalls,1);
   assert.equal(h.calls.length,4);
   assert.deepEqual(h.calls.filter(function(c){return c.action==='append';}),[
@@ -358,7 +536,7 @@ test('only successful writes with a row count, even when the preview predicted s
     });
     return reply;
   });
-  var cards=h.cards(8), list=plain(await h.w.sheetSyncMany(cards));
+  var cards=h.cards(8), list=listed(await h.w.sheetSyncMany(cards));
   assert.deepEqual(batches(h),[['sync',true,8],['sync',false,8]]);
   assert.deepEqual(list.slice(0,7),cards.slice(0,7).map(bare));
   assert.deepEqual(list[7].task.sheetRows,{boss:{tab:'Boss',row:12,title:'Task p7'}});
@@ -374,7 +552,7 @@ test('an older script switches the entire plan to serial appends, collecting fai
   });
   var cards=h.cards(29);
   cards.push(h.card('shared','boss',{__src:'event',assignees:['dew','o']}),h.card('last','dew'),h.card('end','o'));
-  var list=plain(await h.w.sheetSyncMany(cards));
+  var list=listed(await h.w.sheetSyncMany(cards));
   assert.equal(h.maxCalls,1);
   assert.equal(h.calls.length,34);
   assert.deepEqual([h.calls[0].action,h.calls[0].check,h.calls[0].cards.length],['sync',true,30]);
@@ -400,7 +578,7 @@ test('a missing, rejected or incomplete reply fails only its portion, at either 
         }
         return reply;
       });
-      var cards=h.cards(32), list=plain(await h.w.sheetSyncMany(cards));
+      var cards=h.cards(32), list=listed(await h.w.sheetSyncMany(cards));
       assert.deepEqual(batches(h),[['sync',true,30],...(check?[]:[['sync',false,30]]),['sync',true,2],['sync',false,2]]);
       assert.deepEqual(list.slice(0,30),cards.slice(0,30).map(bare));
       assert.equal(list[30].task.sheetRows.boss.row,5);
@@ -422,7 +600,7 @@ test('a missing card does not lose its successful rows or interrupt other saves'
     if(id==='gone')throw Object.assign(new Error('card gone'),{code:'not-found'});
   };
   var cards=[h.card('gone','junior',{__src:'event',assignees:['o','dew']}),h.card('kept')];
-  var list=plain(await h.w.sheetSyncMany(cards));
+  var list=listed(await h.w.sheetSyncMany(cards));
   assert.deepEqual(list[0].task.sheetRows,{o:{tab:'O',row:5,title:'Task gone'}});
   assert.deepEqual(list[1].task.sheetRows,{boss:{tab:'Boss',row:6,title:'Task kept'}});
   assert.deepEqual(h.updates.map(function(u){return u.id;}),['gone','kept']);
@@ -438,7 +616,7 @@ test('a refused link save is logged and its row is still available to Undo',asyn
   assert.equal(h.errors.length,1);
   assert.ok(h.errors[0].includes(denied));
   assert.equal(list[0].task.sheetRows.boss.row,5);
-  await h.w.sheetCancelMany(list);
+  await h.undo(list);
   assert.equal(f.cell('Boss',5,3).v,'Canceled');
 });
 
@@ -446,10 +624,10 @@ test('no cards, no members or no link returns the Undo list without calls, saves
   var h=page();
   assert.deepEqual(plain(await h.w.sheetSyncMany([])),[]);
   var nobody=h.card('none','o',{__src:'event',assignees:[]});
-  assert.deepEqual(plain(await h.w.sheetSyncMany([nobody])),[bare(nobody)]);
+  assert.deepEqual(listed(await h.w.sheetSyncMany([nobody])),[bare(nobody)]);
   h.w.sheetConfigured=function(){return false;};
   var cards=h.cards(3);
-  assert.deepEqual(plain(await h.w.sheetSyncMany(cards)),cards.map(bare));
+  assert.deepEqual(listed(await h.w.sheetSyncMany(cards)),cards.map(bare));
   assert.deepEqual([h.calls,h.updates,h.toasts,h.errors],[[],[],[],[]]);
 });
 
@@ -467,7 +645,7 @@ test('Undo sends only updated and unchanged rows, and combines check and write f
   var list=[h.card('a','boss',{assignees:['dew','o'],sheetRows:{dew:{},o:{}}}),
     h.card('b','junior',{sheetRow:{member:'junior'}}),
     h.card('c','boss',{assignees:['dew','o','junior'],sheetRows:{dew:{},o:{},junior:{}}})];
-  await h.w.sheetCancelMany(list);
+  await h.undo(list);
   assert.deepEqual(batches(h),[['sync',true,6],['sync',false,2]]);
   assert.deepEqual(h.calls[1].cards,[{cardId:'a',who:'dew',values:{status:'Cancel'},force:['status']},
     {cardId:'b',who:'junior',values:{status:'Canceled'},force:['status']}]);
@@ -477,26 +655,26 @@ test('Undo sends only updated and unchanged rows, and combines check and write f
 test('Undo reports a lost connection once across tabs and portions, and handles a single missing reply',async function(){
   var h=page(function(){throw new Error('offline');});
   var list=[h.card('shared','boss',{assignees:['dew','o'],sheetRows:{dew:{},o:{}}}),h.card('last','dew',{sheetRows:{dew:{}}})];
-  await h.w.sheetCancelMany(list);
+  await h.undo(list);
   assert.deepEqual(batches(h),[['sync',true,3]]);
   assert.deepEqual(h.toasts,[['The plan was taken back, but 3 rows in the Google Sheet (Dew, O) were not marked Canceled: Google could not be reached.',{duration:9000}]]);
   var missing=page(function(){return null;});
-  await missing.w.sheetCancelMany([list[1]]);
+  await missing.undo([list[1]]);
   assert.deepEqual(missing.toasts,[['The plan was taken back, but 1 row in the Google Sheet (Dew) was not marked Canceled: no reply.',{duration:9000}]]);
   var many=page(function(){return null;});
   var cards=many.cards(40);
   cards.forEach(function(card){card.task.sheetRows={boss:{}};});
-  await many.w.sheetCancelMany(cards);
+  await many.undo(cards);
   assert.deepEqual(batches(many),[['sync',true,30],['sync',true,10]]);
   assert.deepEqual(many.toasts,[['The plan was taken back, but 40 rows in the Google Sheet (Boss) were not marked Canceled: no reply.',{duration:9000}]]);
 });
 
 test('Undo checks unlinked cards by id alone, and stays silent with the link off',async function(t){
   var f=fixture(t,{emptyDew:true}), h=page(f.post), before=f.snapshot();
-  await h.w.sheetCancelMany([]);
-  await h.w.sheetCancelMany([h.card('none','dew',{topic:'Newest two'}),h.card('empty','o',{sheetRows:{}})]);
+  await h.undo([]);
+  await h.undo([h.card('none','dew',{topic:'Newest two'}),h.card('empty','o',{sheetRows:{}})]);
   h.w.sheetConfigured=function(){return false;};
-  await h.w.sheetCancelMany([h.card('linked','o',{sheetRows:{o:{}}})]);
+  await h.undo([h.card('linked','o',{sheetRows:{o:{}}})]);
   assert.deepEqual(batches(h),[['sync',true,2]]);
   assert.deepEqual(h.calls[0].cards.map(function(item){return item.values;}),[{status:'Cancel'},{status:'CANCELLED'}]);
   assert.deepEqual(f.snapshot(),before);
@@ -510,7 +688,7 @@ test('older script Undo probes all members but only updates known rows of remove
     return {ok:true,row:7};
   });
   var sent=h.w.sheetSyncMany([h.card('shared','boss',{__src:'event',assignees:['dew','o']}),h.card('keep')]);
-  await h.w.sheetCancelMany(sent,['shared']);
+  await h.undo(sent,['shared']);
   assert.deepEqual(h.calls.map(function(c){return c.action;}),['sync','append','append','append','sync','update']);
   assert.deepEqual(h.calls[4].cards.map(function(c){return c.who;}),['dew','o']);
   assert.deepEqual(h.calls[5],{action:'update',who:'o',cardId:'shared',tabOnly:true,row:7,title:'Task shared',
@@ -529,9 +707,9 @@ test('older script Undo skips unlinked cards and cancels each card once in order
     active--;
     if(id==='p0')throw new Error('offline');
   };
-  await h.w.sheetCancelMany([bare(h.card('none')),list[0],bare(h.card('empty','o',{sheetRows:{}})),...list.slice(1)]);
+  await h.undo([h.card('none'),list[0],h.card('empty','o',{sheetRows:{}}),...list.slice(1)]);
   assert.deepEqual(batches(h),[['sync',true,30]]);
-  assert.deepEqual(calls,plain(list));
+  assert.deepEqual(calls,listed(list));
   assert.equal(max,1);
   assert.equal(active,0);
 });

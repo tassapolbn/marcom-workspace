@@ -113,9 +113,10 @@
   /* ---- "Make the plan" (step 141). On the page of an event the template is chosen, on the Templates page the event. Every
      task stands there with its day and its people, to be changed or left out. ----
      plan: w (whose tab it is; tasks that name nobody are theirs), by ('event' or 'tpl': which of the two is given), event and
-     tpl (their ids), said (what was changed by hand, by the id of the task: on, due, who), order, shown (what stands there
-     now, and so is what a press saves), busy (being saved). */
-  var plan = null, LISTS = ['sop', 'ready-made lists', 'closed days', 'events', 'shared'], later = 0;
+     tpl (their ids), run (no other plan has it: a card of the same task that was made again is another card), said (what was
+     changed by hand, by the id of the task: on, due, who), order, shown (what stands there now, and so is what a press
+     saves), busy (being saved). */
+  var plan = null, LISTS = ['sop', 'ready-made lists', 'closed days', 'events', 'dew events', 'o events', 'junior events', 'shared'], later = 0;
 
   function may(){return ['boss', 'junior'].indexOf(myBoardKey()) >= 0;}
   function plain(text){return tidy(text).toLowerCase();}
@@ -163,18 +164,21 @@
     }
     return {due:due, passed:day < now ? day : '', moved:due !== day ? day : ''};
   }
-  /* The card of a task that is there already: from this plan, or made by hand under the same title, each for one task only.
-     Without an event picked for it a card goes by the name it carries, that of the event or of a template that fits it; then
-     only an open one counts, the others may be from last year. */
-  function thereOf(ev, tpl){
-    var names = [ev, tpl].map(function(x){return x ? plain(x.name) : '';}), known = evKnown(), cards;
-    var labels = (!ev || fit(ev.name, tpl.name) ? names : [names[0]]).filter(Boolean);
-    cards = MEMBER_ORDER.reduce(function(all, w){
-      return all.concat((ownTasksOf(w) || []).map(function(t){return Object.assign({}, t, {owner:w});}));
-    }, eventTasks || []).filter(function(t){
+  /* Whether a card belongs to this event, or to this template when no event is picked. Without an event picked for it a card
+     goes by the name it carries, that of the event or of a template that fits it; then only an open one counts, the others may
+     be from last year. */
+  function ours(ev, tpl){
+    var known = evKnown(), names = (!ev ? [tpl] : fit(ev.name, tpl.name) ? [ev, tpl] : [ev]).map(function(x){return plain(x.name);}).filter(Boolean);
+    return function(t){
       if(known.has(t.eventId))return !!ev && t.eventId === ev.id;
-      return labels.indexOf(plain(MarcomEventBoard.labelOf(t))) >= 0 && !over(t);
-    });
+      return names.indexOf(plain(MarcomEventBoard.labelOf(t))) >= 0 && !over(t);
+    };
+  }
+  /* The card of a task that is there already: from this plan, or made by hand under the same title, each for one task only. */
+  function thereOf(ev, tpl){
+    var names = [ev, tpl].map(function(x){return x ? x.name : '';}), cards = MEMBER_ORDER.reduce(function(all, w){
+      return all.concat((ownTasksOf(w) || []).map(function(t){return Object.assign({}, t, {owner:w});}));
+    }, eventTasks || []).filter(ours(ev, tpl));
     return function(task){
       var title = plain(task.title), at = cards.findIndex(function(t){return t.planTask === task.id;});
       if(at < 0)at = cards.findIndex(function(t){return !t.planTask && plain(bare(t, names)) === title;});
@@ -199,7 +203,7 @@
 
   function make(w, event, tpl){
     if(!may())return;
-    plan = {w:w, by:event ? 'event' : 'tpl', event:event || '', tpl:tpl || '', said:{}, fresh:true};
+    plan = {w:w, by:event ? 'event' : 'tpl', event:event || '', tpl:tpl || '', run:Math.random().toString(36).slice(2), said:{}, fresh:true};
     show();
   }
   function show(){
@@ -297,14 +301,14 @@
       box = el('pl-on-' + r.id);
       box.checked = r.on;
       box.setAttribute('aria-label', 'Add ' + r.task.title);
-      if(due !== document.activeElement)due.value = r.due;
+      if(due !== document.activeElement || due.value === due.was)due.value = due.was = r.due; /* what somebody is just writing stays */
       row.querySelectorAll('.evt-chip').forEach(function(chip){
         var has = r.who.indexOf(chip.dataset.w) >= 0;
         chip.classList.toggle('on', has);
         chip.querySelector('input').checked = has;
       });
     });
-    plan.shown = {ev:ev, events:ev && eventRefById(ev.id), tpl:tpl, rows:rows};
+    plan.shown = {ev:ev, events:ev && eventRefById(ev.id), tpl:tpl, rows:rows, cards:can.filter(function(r){return r.on;}).map(function(r){return cardOf(r, ev, tpl);})};
     button(on);
   }
   function rowName(r){return (r.card ? 'there ' : '') + r.id;}
@@ -329,13 +333,13 @@
   }
   function tick(id, on){say(id, 'on', on);}
   function tickAll(on){
-    rowsNow(eventNow(), templateNow()).forEach(function(r){if(!r.card)(plan.said[r.id] = plan.said[r.id] || {}).on = on;});
+    plan.shown.rows.forEach(function(r){if(!r.card)(plan.said[r.id] = plan.said[r.id] || {}).on = on;});
     draw();
   }
   function setDue(id, day){say(id, 'due', day);}
   function setWho(id, w, on){
-    var row = byId(rowsNow(eventNow(), templateNow()), id);
-    say(id, 'who', MEMBER_ORDER.filter(function(x){return x === w ? on : row.who.indexOf(x) >= 0;}));
+    var who = byId(plan.shown.rows, id).who;
+    say(id, 'who', MEMBER_ORDER.filter(function(x){return x === w ? on : who.indexOf(x) >= 0;}));
   }
   function unfold(id){
     var line = el('pl-line-' + id), open = line.getAttribute('aria-expanded') !== 'true';
@@ -363,33 +367,40 @@
     leave(function(){root.__sopShow(id);});
   }
 
-  /* As the form makes it. A shared card for one or for several people: that is how the cards of a template have always been. */
-  function cardData(r, ev, tpl){
+  /* What the form would put on it, with the id it has in every plan of this event. A shared card for one or for several people:
+     that is how the cards of a template have always been. */
+  function cardOf(r, ev, tpl){
     var name = tidy((ev || tpl).name), steps = r.task.list && root.MarcomChecks ? MarcomChecks.ofList(r.task.list) : {}, data;
     data = {topic:(name && name + ': ') + tidy(r.task.title), description:'', dueDate:r.due, status:'pending', category:'', priority:rank(r.task), assignedBy:'', assignedDate:todayStr(),
-      attachment:'', notes:'', done:false, links:[], eventId:ev ? ev.id : '', eventName:ev ? ev.name || '' : '', eventLabel:name, assignees:r.who, planTask:r.id};
+      attachment:'', notes:'', done:false, links:[], eventId:ev ? ev.id : '', eventName:ev ? ev.name || '' : '', eventLabel:name, assignees:r.who, planTask:r.id, planRun:plan.run};
     if(Object.keys(steps).length)data.checks = steps;
-    return newCard(data, plan.w, true);
+    return {id:('p_' + (ev ? ev.id : '0') + '_' + r.id).replace(/[^\w-]/g, ''), data:data};
   }
   /* The place of a card of a plan: an id of its own, so that a second press, or the other one of the two at the same moment,
      finds it there (null) and makes no double. When that one was given to another event since, or was the work of last time in
      a plan without an event, the next one. */
-  function place(turn, ref, c, n){
-    var doc = ref.doc(c.id + (n > 1 ? '_' + n : ''));
+  function place(turn, ref, id, mine, n){
+    var doc = ref.doc(id + (n > 1 ? '_' + n : ''));
     return turn.get(doc).then(function(was){
-      var there = was.exists && was.data();
-      if(!there)return doc;
-      return there.eventId === c.data.eventId && (c.data.eventId || !over(there)) ? null : place(turn, ref, c, n + 1);
+      return !was.exists ? doc : mine(was.data()) ? null : place(turn, ref, id, mine, n + 1);
     });
+  }
+  /* The cards in words, to see whether they are still the same. Their steps get a new name each time they are written down. */
+  function words(cards){
+    return JSON.stringify(cards, function(name, x){return name === 'checks' ? Object.keys(x).map(function(id){return x[id].text;}) : x;});
   }
   /* All of them or none: what stands in the dialog, as long as the event is where it was. */
   function add(){
-    var p = plan, s = p && p.shown, ev = s && s.ev, ref = eventTasksRef || db.collection('event_tasks'), cards, made;
-    if(!s || p.busy)return;
-    cards = s.rows.filter(function(r){return r.on;}).map(function(r){
-      return {id:('p_' + (ev ? ev.id : '0') + '_' + r.id).replace(/[^\w-]/g, ''), data:cardData(r, ev, s.tpl)};
-    });
+    var p = plan, ref = eventTasksRef || db.collection('event_tasks'), before, ev, cards, mine, made;
+    if(!p || p.busy)return;
+    before = words(p.shown.cards);
+    draw(); /* with what has come in a moment ago */
+    cards = p.shown.cards;
+    if(words(cards) !== before)return uiToast('Something in this plan has changed a moment ago. Please look at it once more.', {duration:9000});
     if(!cards.length)return;
+    ev = p.shown.ev;
+    mine = ours(ev, p.shown.tpl);
+    cards.forEach(function(c){newCard(c.data, p.w, true);});
     p.busy = true;
     draw();
     function again(){
@@ -401,9 +412,9 @@
       else back();
     }
     db.runTransaction(function(turn){
-      return (ev ? turn.get(s.events.doc(ev.id)) : Promise.resolve()).then(function(doc){
+      return (ev ? turn.get(p.shown.events.doc(ev.id)) : Promise.resolve()).then(function(doc){
         if(doc && (!doc.exists || (doc.data().date || '') !== (ev.date || '')))throw {gone:!doc.exists, moved:true};
-        return Promise.all(cards.map(function(c){return place(turn, ref, c, 1);}));
+        return Promise.all(cards.map(function(c){return place(turn, ref, c.id, mine, 1);}));
       }).then(function(docs){
         made = [];
         docs.forEach(function(doc, i){

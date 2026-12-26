@@ -430,7 +430,7 @@ columns of the Google Sheet stay as they are.
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 | Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |
-| A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId` and `planTask` (the id of its task in the template). That is how a second press knows what is there already. When that card was given to another event since, the next one has `_2` at the end |
+| A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. When that card was given to another event since, the next one has `_2` at the end |
 
 ## 10. Google Sheet link (November 2026)
 

@@ -85,7 +85,7 @@
   /* make: the fields out of the card as it stands now. words: what is saved, what is said then, and what is said to
      who comes too late. was: only for Undo, the card as it is again. */
   function save(who, id, make, words, was){
-    var here = cardOn(who, id), list = here && taskRef(here, who), key = here && isEventTask(here) ? id : who + '/' + id;
+    var here = cardOn(who, id, true), list = here && taskRef(here, who), key = here && isEventTask(here) ? id : who + '/' + id;
     if(!list || busy[key])return Promise.resolve(false);
     busy[key] = true;
     return db.runTransaction(function(turn){
@@ -126,7 +126,7 @@
     return title.length > 40 ? title.slice(0, 40).join('') + '\u2026' : title.join('');
   }
   function titleOf(who, id){
-    var card = cardOn(who, id);
+    var card = cardOn(who, id, true);
     return short(card && (card.topic || card.title));
   }
   function ask(who, id, of, link, say){
@@ -318,7 +318,7 @@
   function yes(pressed, who, id){sent(pressed, approve(who, id));}
   function takeBack(pressed, who, id){sent(pressed, back(who, id));}
   function show(modal, who, id, field){
-    var card = cardOn(who, id);
+    var card = cardOn(who, id, true);
     if(!card)return;
     about = {who:who, id:id};
     el(modal).querySelector('.ap-for').textContent = card.topic || card.title || 'Task';
@@ -327,7 +327,7 @@
   }
   /* The link to the draft: the one of the last round, else the newest on the card. */
   function open(who, id){
-    var card = cardOn(who, id), links = (card && card.links || []).filter(function(l){return l.url;}), boss = myBoardKey() === 'boss';
+    var card = cardOn(who, id, true), links = (card && card.links || []).filter(function(l){return l.url;}), boss = myBoardKey() === 'boss';
     MarcomWait.close();
     el('ask-link').value = card && (card.approval && card.approval.link || links.length && links[links.length - 1].url) || '';
     el('ask-say').value = '';

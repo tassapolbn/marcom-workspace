@@ -4602,10 +4602,11 @@ There are no quiet hours (160). That leaves 31 steps, 132 to 162.
 - **Who builds (Boss, 26 Dec 2026):** "Codex is back now you can share the work,
   codex can help to build and you and you both review and sign off. If Codex ran
   out of usage you continue to build", and "You are still the lead of building but
-  Codex can help with minor and review". So Claude leads and builds the main
-  parts; Codex builds minor parts in its own copy of the project and reviews every
-  step; a step is finished when both have signed it off. While Codex's usage is
-  out, Claude goes on alone.
+  Codex can help with minor and review"; and later the same day: "Now you do all
+  the build just let the codex review and you review, approved once you both sign
+  off". So Claude builds every step; Codex reviews every step in its own copy of
+  the project; a step is approved when both have signed it off. While Codex's
+  usage is out, Claude goes on with the next step and the review follows.
 
 ### Rules for every step
 
@@ -4932,6 +4933,32 @@ moves by itself.
     day.
   - Test: an event in 60 days, in 5 days and yesterday; over New Year; 20 cards;
     refused half-way (all or nothing); by Boss and by Eye.
+  - As built: "Make the plan" stands on the page of an event and at each event on
+    the Templates page, for Boss and Eye. It chooses the template by the name of
+    the event, or the next event by the name of the template; both can be changed
+    there. Each task stands with its date, its people and whether the date had to
+    move. A press on a task opens it for another date or other people, and a tick
+    leaves it out. What is there already is named and not made again, also when it
+    was made by hand under the same title. One press saves all cards or none, the
+    run-up of the event is shown, and Undo takes back every card that nobody has
+    worked on since. The Google Sheet gets two messages for up to 30 rows instead
+    of one for each row, and catches up when a card is changed or taken back
+    while the messages are on their way.
+  - Safe for two people at once: a card of a plan has a fixed place in the
+    database, so the same press by Boss and by Eye makes it once. When the event
+    was moved, or something in the plan changed a moment before the press, nothing
+    is saved and the dialog says so and shows the new state. A card that was taken
+    back and made again is not changed by a form that was opened before.
+  - Also mended on the way: a card that nobody has yet can be ticked, moved and
+    opened from the page of its event; the keyboard stays on its button when that
+    page is drawn again.
+  - Reviewed by Codex twice (26 Dec 2026): 18 points and then 15. All of the first
+    and 13 of the second were taken up, most of them for two people at work at the
+    same moment and for the Google Sheet, of which Codex wrote the part that sends
+    a whole plan. Two were left as they are, with their reasons: an event that
+    also stands in an old list of one person, with the same name and date, is the
+    same event, so its cards count there; and a row that somebody deletes by hand
+    in the Google Sheet in the very second of an Undo may come back as Canceled.
 - [ ] **142. When the event moves, and a plan from a past event**
   - Files: `index.html` (`saveEvent`, the event's page), new
     `tests/ui-step142.test.mjs`.

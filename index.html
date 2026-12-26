@@ -1727,10 +1727,11 @@ function tasksOf(w){
     return da<db_?-1:(da>db_?1:0);
   });
 }
-/* A card where its buttons stand. A shared one that nobody has yet is on no tab, only on the page of its event. */
-function cardOn(who,id){
-  function it(t){return t.id===id;}
-  return (tasksOf(who)||[]).find(it)||eventTasks.find(it);
+/* A card where its buttons stand. A shared one that nobody has yet is on no tab, only on the page of its event. One that
+   somebody else has been given in the meantime is not on this board any more; any: it is meant all the same, for what is
+   open or asked in a dialog of its own. */
+function cardOn(who,id,any){
+  return (tasksOf(who)||[]).find(t=>t.id===id)||eventTasks.find(t=>t.id===id&&(any||!taskAssignees(t).length));
 }
 /* Own tasks plus shared cards counted under this member only once, for the
    Team Overview roll-ups (totals, deadlines, heatmap, activity). */
@@ -3002,9 +3003,9 @@ function openAdd(who){
 function openEdit(who,id){
   taskMarkSeen(who,id);
   if(window.MarcomDraft)MarcomDraft.hideOffer();
-  const task=cardOn(who,id);
+  const task=cardOn(who,id,true);
   if(!task)return;
-  modalState={who,editId:id};
+  modalState={who,editId:id,run:task.planRun};
   syncModalDelete();
   taskForFill(who);
   resetRoleDetails();
@@ -3162,7 +3163,13 @@ function addCard(data,who,shared){
 function saveTask(){
   const topic=document.getElementById('m-topic').value.trim();
   if(!topic){document.getElementById('m-topic').focus();return;}
-  const _prev=modalState.editId?cardOn(modalState.who,modalState.editId):null;
+  const _prev=modalState.editId?cardOn(modalState.who,modalState.editId,true):null;
+  if(_prev&&_prev.planRun!==modalState.run){
+    /* The plan was taken back and made again in the meantime: the same task, but not the card that was opened here. */
+    modalState.run=_prev.planRun;window.__calAfterSave=false;
+    uiToast('This card has been taken back and made again since you opened it. Save once more to put what stands here onto it.',{duration:9000});
+    return;
+  }
   const designRole=modalState.who==='dew'&&modalState.taskType==='role';
   const stage=document.getElementById('m-dz-status').value;
   const paused=stage==='__on-hold'||stage==='__canceled';
@@ -3277,7 +3284,7 @@ function hasSheetLink(t){
   return !!(t.sheetRows&&typeof t.sheetRows==='object'&&Object.keys(t.sheetRows).length);
 }
 function deleteTask(who,id){
-  var t=cardOn(who,id);
+  var t=cardOn(who,id,true);
   if(!t)return Promise.resolve(false);
   var _shared=isEventTask(t);
   var _msg=_shared
@@ -8198,6 +8205,14 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       return first;
     }catch(e){console.error('[sheet] step failed',e);}
   };
+  /* A card of a plan as it is now: null when it is gone, nothing when that cannot be found out. */
+  async function sheetReadPlanCard(card){
+    try{
+      var doc=await card.ref.doc(card.id).get();
+      if(!doc.exists)return null;
+      return {who:card.who,id:card.id,task:Object.assign(doc.data(),{__src:card.task.__src}),ref:card.ref};
+    }catch(e){console.error('[sheet] could not read plan card',card.id,e);}
+  }
   async function sheetPlanRows(list,cancel){
     if(!list||!list.length||!window.sheetConfigured()||!window.MarcomSheet)return;
     var entries=[], failed=0, tabs=[], reasons=[], older=false, lastCard;
@@ -8296,22 +8311,46 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         'The cards were saved, but '+count+verb+' not added to '+sheet;
       uiToast(message+': '+reasons.join('; ')+'.',{duration:9000});
     }
+    if(!cancel)await Promise.all(list.map(async function(card){
+      if(!card.task.sheetRows)return;
+      try{await sheetSaveLinks(card.task,card.id,card.ref,MarcomSheet.linksOf(card.task));}
+      catch(e){if(!e||e.code!=='not-found')console.error('[sheet] could not save row links',e);}
+    }));
+
+    // Read together, then finish any changes in this turn, ahead of a queued Undo. What this page has made again comes next anyway.
+    var current=await Promise.all(list.map(function(card){return sheetPlanNext.has(card.id)?undefined:sheetReadPlanCard(card);})), gone=[];
+    if(cancel){
+      // Another page may have made the plan again while we were cancelling it.
+      var remade=current.filter(Boolean);
+      if(remade.length)await sheetPlanRows(remade,false);
+      return;
+    }
+    for(var j=0;j<list.length;j++){
+      var card=list[j], now=current[j];
+      if(now===null){
+        gone.push(card);
+        sheetPlanCancelled.add(card);
+      }else if(now){
+        // A partial reply can leave a member unlinked. Do not append again for an unchanged card.
+        var before=MarcomSheet.membersFor(card.task,card.who), after=MarcomSheet.membersFor(now.task,card.who);
+        if(before.length!==after.length||after.some(function(member){
+          return before.indexOf(member)<0||Object.keys(MarcomSheet.changes(card.task,now.task,member)).length;
+        }))await window.sheetSyncEdit(card.who,card.id,card.task,now.task,card.ref);
+      }
+    }
+    if(gone.length)await sheetPlanRows(gone,true);
   }
   // Keep each plan's writes and link saves ahead of its Undo and any remake.
-  var sheetPlanQueue=Promise.resolve();
+  var sheetPlanQueue=Promise.resolve(), sheetPlanNext=new Set(), sheetPlanCancelled=new WeakSet();
   window.sheetSyncMany=function(cards){
     var list=[];
+    (cards||[]).forEach(function(card){sheetPlanNext.add(card.id);});
     sheetPlanQueue=sheetPlanQueue.then(async function(){
       list=(cards||[]).map(function(card){
-        return {who:card.who,id:card.id,task:Object.assign({},card.task)};
+        return {who:card.who,id:card.id,task:Object.assign({},card.task),ref:card.ref};
       });
+      list.forEach(function(card){sheetPlanNext.delete(card.id);});
       await sheetPlanRows(list,false);
-      // Undo may already have deleted the card. Keep its rows for cancellation.
-      await Promise.all(list.map(async function(card,index){
-        if(!card.task.sheetRows)return;
-        try{await sheetSaveLinks(cards[index].task,card.id,cards[index].ref,MarcomSheet.linksOf(card.task));}
-        catch(e){if(!e||e.code!=='not-found')console.error('[sheet] could not save row links',e);}
-      }));
     }).catch(function(e){console.error('[sheet] step failed',e);});
     return sheetPlanQueue.then(function(){return list;});
   };
@@ -8320,7 +8359,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     var ready=Promise.resolve(sent).catch(function(e){console.error('[sheet] step failed',e);return [];});
     sheetPlanQueue=sheetPlanQueue.then(async function(){
       var list=await ready;
-      if(ids)list=list.filter(function(card){return ids.indexOf(card.id)!==-1;});
+      list=list.filter(function(card){return !sheetPlanCancelled.has(card)&&(!ids||ids.indexOf(card.id)!==-1);});
       await sheetPlanRows(list,true);
     }).catch(function(e){console.error('[sheet] step failed',e);});
     return sheetPlanQueue;
@@ -10723,7 +10762,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   }
   /* The cards of a plan are saved: its run-up is shown, unless the board of the event is open, or something half written. */
   window.evwsPlanned=function(w,id){
-    if(ST[w].open===id&&ST[w].tab!=='tasks'&&!inUse(document.getElementById(w+'-sub-events')))evwsTab(w,'timeline');
+    if(ST[w].open===id&&ST[w].tab!=='tasks'&&!ST[w].form&&!inUse(document.getElementById(w+'-sub-events')))evwsTab(w,'timeline');
   };
   function wsHeadHTML(w,ev){
     var days=evDays(ev);
@@ -13870,7 +13909,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var pplBox=document.getElementById('m-evt-people');
     if(pplBox){
       var chosen=task?taskAssignees(task):[];
-      if(!chosen.length&&who)chosen=[who];
+      if(!chosen.length&&who&&!on)chosen=[who]; /* a shared one that nobody has yet stays so (step 141) */
       pplBox.innerHTML=order().map(function(w){
         var on=chosen.indexOf(w)>=0;
         var ic=(typeof iconOf==='function')?iconOf(w):'ti-user';
