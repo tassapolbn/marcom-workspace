@@ -155,10 +155,12 @@
     });
   }
   function opened(overlay){
-    var box = overlay.querySelector('.modal'), title;
+    var box = overlay.querySelector('.modal'), from = Date.now()-press.at < 2000 ? press : {}, last, title;
     if(!box || overlay.id === 'uxp-modal')return;
     stack.push(overlay);
-    origins.set(overlay, Date.now()-press.at < 2000 ? press : {});
+    /* One that takes the place of another dialog goes back to where that one came from. */
+    last = from.focus && from.focus.closest('.modal-overlay:not(.open)');
+    origins.set(overlay, last && origins.get(last) || from);
     if(root.MarcomMotion && phone.matches)root.MarcomMotion.rise(box);
     overlay.classList.toggle('m-home', !phone.matches && !!root.MarcomMotion && root.MarcomMotion.grow(box, placesOf(overlay)));
     /* On the sheet only, not on the page: there every scroll would have to wait for it. */

@@ -214,6 +214,13 @@ test('it goes back to the same button when the page was drawn again in the meant
   const gone = page().press('note'); gone.el('note').remove(); gone.shut('note-modal'); assert.ok(gone.document.activeElement === gone.document.body, 'and to nothing when there is none any more');
 });
 
+test('a dialog that follows another one goes back to where that one came from', () => {
+  const h = page(), next = h => { h.el('event-modal').querySelector('.save').focus(); h.does.after = () => { h.el('event-modal').classList.remove('open'); h.el('list-modal').classList.add('open'); }; h.el('event-modal').querySelector('.save').setAttribute('onclick', 'after()'); h.press(h.el('event-modal').querySelector('.save')); return h; };
+  h.places.set(h.el('event'), { left: 100, top: 300, width: 200, height: 40 }); h.el('event').focus(); next(h.press('event')); assert.equal(h.open(), 'list-modal'); assert.ok(h.el('list-modal').classList.contains('m-home'), 'it comes out of the same button'); h.shut('list-modal'); assert.equal(h.at(), 'event');
+  const drawn = page(); drawn.press('event'); next(drawn); const old = drawn.el('event'), again = old.cloneNode(); again.id = 'again'; old.replaceWith(again); drawn.shut('list-modal'); assert.equal(drawn.at(), 'again', 'also when the page was drawn again');
+  const over = page().press('event'); over.el('event-modal').querySelector('.save').focus(); over.key('n'); over.show('list-modal'); over.shut('list-modal'); assert.equal(over.at(), 'save', 'one on top of another gives it back to that one'); over.shut('event-modal'); assert.equal(over.at(), 'event');
+});
+
 test('it does not go back to a field, nor away from where somebody put it since', () => {
   const h = page(); h.el('panel-boss').innerHTML += '<input id="search">'; h.el('search').focus(); h.key('n'); h.show('note-modal'); h.shut('note-modal');
   assert.ok(h.document.activeElement === h.document.body, 'on a phone a field would open the keyboard again');

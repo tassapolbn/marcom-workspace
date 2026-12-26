@@ -5247,6 +5247,72 @@ say on the screen that they could not be saved.
   - Publishing: only Boss can do it, in the Firebase Console (Firestore Database,
     Rules). The console keeps the old rules, so going back is one press.
 
+## Plan 28: Names and positions, changed once, right everywhere (waits for Boss's approval)
+
+**What Boss asked for (26 Dec 2026, in Boss's words):** "Make sure that all
+member names, positions are editable and will make changes to all spot in the app
+when it is required".
+
+**What was found (26 Dec 2026):** all four people were given other names in the
+running app, and every page and dialog was read by a script.
+
+- Names can be changed today (Settings, Boss only), but the new name reaches only
+  three of the four tabs and the four headings at once. More than 50 other places
+  keep the old one until something draws them again: the calendar of the team, the
+  deadlines, "Move to" on the cards, the chat, the titles of the widgets, the words
+  for screen readers. The tab "Boss" itself never changes.
+- About 25 places have a name or a position written into the page for good: "Ask
+  Boss", "Only the owner or Boss can move them", the list of who may sign in.
+- Positions cannot be changed at all. They stand in five places, in three
+  spellings ("MARCOM Manager", "Marcom manager", "Marcom Manager"). The Director's
+  Team Board takes the names from Settings, but its positions are fixed too.
+- What was written earlier (chat, announcements, requests, "Last edited by") keeps
+  the name as it was then.
+
+**What stays as it is:** only Boss changes names and positions, so no rule of the
+database changes. The four places of the team stay: designer, photo and video,
+events, and Boss with their own widgets. The tabs of the Google Sheet keep their
+names (Boss, Dew, O, Eye), because the script of the Sheet knows them by name; the
+rows go on landing in the right tab, and Settings says so.
+
+- [ ] **164. One place for names and positions**
+  - Files: `index.html` (Team Settings, `memberName`), new `assets/team.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step164.test.mjs`.
+  - Change: Settings shows a name and a position for each person, with their own
+    save button right below. Only what was changed is saved; a refused save is said
+    and what was typed stays; there is one Undo. An empty field gives the standard
+    one back. The same name twice is asked about. When a name is another one, the
+    app asks who it is: the same person (old messages, ticks and approvals show the
+    new name too) or somebody new (they keep the old name, everything from now on
+    has the new one).
+  - Test: every field; English and Thai; very long; two computers at once; refused;
+    Undo; the same person and somebody new.
+- [ ] **165. Every place follows at once**
+  - Files: `index.html`, `assets/team.js`, `assets/approval.js`,
+    `assets/event-cards.js`, `assets/waiting.js`, new `tests/ui-step165.test.mjs`.
+  - Change: when a name or a position changes, every place that shows it is drawn
+    again, for everybody, without loading the page: tabs and their letters,
+    headings, Overview, boards, calendars, chat, bell, search, widgets, dialogs.
+    The sentences take the name instead of the word "Boss", and the list of who may
+    sign in shows name and position. Nothing that somebody is typing is lost.
+  - Test: all four people get new names and positions; every page and dialog is
+    read again, and no old name or position may be left. The same after loading the
+    page. A name of 24 letters and a Thai name on ten sizes in both themes.
+- [ ] **166. The Director's page, and what was written earlier**
+  - Files: `netlify/functions/team-board.js`, `netlify/functions/board-action.js`,
+    `assets/team-board.js`, `index.html` (chat, announcements, requests, "Last
+    edited by"), new `tests/ui-step166.test.mjs`.
+  - Change: the Team Board takes the positions from the same place, also in its
+    sentences ("... and the Marcom Manager have been told"). Chat, announcements,
+    requests, ticks, approvals and "Last edited by" show the right name for their
+    day, as chosen in Settings.
+  - Test: the page of the Director with the new names; entries from before and
+    after the change, for the same person and for somebody new.
+- [ ] **167. Check of plan 28:** as step 136.
+
+When: right after the event plan (round 3), before the weekly report, because the
+report, the planner and the posts all show names.
+
 ## The decisions Boss was asked for (plans 17 to 26)
 
 The recommended answer came first. What Boss chose stands at the top, under
