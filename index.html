@@ -4823,7 +4823,7 @@ function renderClockOff(){
   const cur=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   const dismissed=localStorage.getItem('bb_co_dismissed')===todayStr();
   if(!isOff&&cur>=t&&!dismissed){
-    document.getElementById('cob-title').textContent='It is past '+t+' \u2014 time to clock off';
+    document.getElementById('cob-title').textContent='It is past '+t+', time to clock off';
     document.getElementById('cob-sub').textContent='Workday finished. Step away, rest, and take care of yourself. \uD83D\uDE0A';
     banner.style.display='flex';
   }else{
@@ -7633,7 +7633,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     var bid='rov-banner-'+who, b=document.getElementById(bid);
     if(on){
       if(!b){ b=document.createElement('div'); b.id=bid; b.className='rov-banner';
-        b.innerHTML='<i class="ti ti-eye"></i> Read Only View \u2014 you are viewing '+(mn(who)||who)+'\u2019s workspace. You can see this information but cannot make changes.';
+        b.innerHTML='<i class="ti ti-eye"></i> Read Only View: you are viewing '+escHtml(mn(who)||who)+'\u2019s workspace. You can see this information but cannot make changes.';
         p.insertBefore(b,p.firstChild); }
     } else if(b&&b.parentNode){ b.parentNode.removeChild(b); }
   }
@@ -12086,7 +12086,7 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
         if(Array.isArray(v))v=v.join(', ');
         if(v)body.push(f.l.replace(/ \(.*?\)/,'')+': '+v);
       });
-      if(body.length){lines.push('— '+s.t+' —');lines.push.apply(lines,body);lines.push('');}
+      if(body.length){lines.push(s.t.toUpperCase());lines.push.apply(lines,body);lines.push('');}
     });
     return lines.join('\n').trim();
   }
