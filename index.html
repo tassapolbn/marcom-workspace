@@ -5592,6 +5592,7 @@ function openEventModal(id,who,typed){
   }
   fill(ev||{});
   eventWas=eventFields();
+  if(ev&&window.MarcomCards)MarcomCards.opened(eventModalWho,ev);
   if(typed)fill(Object.assign({},ev,typed));
   document.getElementById('ev-delete-btn').style.display=ev?'inline-flex':'none';
   const rel=document.getElementById('ev-related');

@@ -6,9 +6,9 @@
   var PHOTO = ['mdTaken', 'mdUpload'], LISTS = ['sop', 'ready-made lists', 'closed days', 'shared'];
   /* ask: the question that is open. w (whose tab it is), ev (the event as it was), off (the cards that lost their tick), rows (what
      stands there now, and so is what a press saves). To move them: now (the event with its new day), ref (where it is kept),
-     saved (its own save), refused, busy, had (the dates of its cards when the question came up), others (cards that only
-     somebody else can move). For a template: keep, and its term. */
-  var ask = null, later = 0;
+     saved (its own save), refused, busy, before (how it stood when its form was opened), had (the dates of its cards when the
+     question came up), others (cards that only somebody else can move). For a template: keep, and its term. */
+  var ask = null, later = 0, before;
 
   function el(id){return document.getElementById(id);}
   function isDay(day){return evDays({date:day}) !== null;}
@@ -52,20 +52,27 @@
     if(set.mdUpload && isDay(card.mdWatermark))set.mdWatermark = MarcomDays.add(card.mdWatermark, apart(card.mdUpload, set.mdUpload));
     return {set:set, passed:passed};
   }
-  function datesOf(card){return [card.dueDate, card.mdTaken, card.mdUpload, card.mdWatermark].join();}
+  /* The dates of each card, to see whether somebody has changed them since. */
+  function datesOf(cards){
+    var all = {};
+    cards.forEach(function(card){all[card.id] = [card.dueDate, card.mdTaken, card.mdUpload, card.mdWatermark].join();});
+    return all;
+  }
+  /* The form of an event is opened. */
+  function opened(w, ev){before = isDay(ev.date) ? {date:ev.date, had:datesOf(evwsCards(w, ev.id))} : {had:{}};}
   /* A member can write on the shared cards and on the own board, Boss on all of them. */
   function mayMove(card){return card.__src === 'event' || myBoardKey() === 'boss' || card.__own === myBoardKey();}
   function moves(a){
-    var cards = evwsCards(a.w, a.ev.id, a.ev);
+    var cards = evwsCards(a.w, a.ev.id, a.ev), at = datesOf(cards);
     /* A card that comes in later, or that somebody moves while the question is open, may have been given its day with the new
        one of the event in mind: it stays where it is. */
-    if(!a.had){
-      a.had = {};
-      cards.forEach(function(card){a.had[card.id] = datesOf(card);});
-    }
+    a.had = a.had || at;
     a.others = [];
     return byDay(cards.reduce(function(rows, card){
-      var to = plan.over(card) || a.had[card.id] !== datesOf(card) ? {set:{}} : newDates(card, a.ev, a.now.date), first = ['dueDate'].concat(PHOTO).find(function(name){return to.set[name];}), has = {}, passed;
+      /* Somebody else may have moved the event while its form was open here. A card that has stayed where it was since then
+         still counts from the day that the form has shown. */
+      var from = a.before.had[card.id] === at[card.id] ? a.before : a.ev;
+      var to = plan.over(card) || a.had[card.id] !== at[card.id] ? {set:{}} : newDates(card, from, a.now.date), first = ['dueDate'].concat(PHOTO).find(function(name){return to.set[name];}), has = {}, passed;
       if(!first)return rows;
       if(!mayMove(card)){
         a.others.push(card.__own);
@@ -86,7 +93,7 @@
 
   /* From the form of the event, as soon as its own save is on the way. */
   function moved(w, ev, now, ref, saved){
-    var a = {w:w, ev:ev, now:now, ref:ref, saved:saved, off:{}};
+    var a = {w:w, ev:ev, now:now, ref:ref, saved:saved, off:{}, before:before};
     if(!isDay(ev.date) || !isDay(now.date) || now.date < todayStr())return;
     saved.catch(function(){
       a.refused = true; /* the form says so */
@@ -178,7 +185,7 @@
     MarcomUI.setHTML(el('cards-wait'), wait);
     el('cards-body').hidden = !!wait;
     el('cards-body').inert = !!a.busy;
-    MarcomUI.setHTML(el('cards-for'), plan.stripHTML(evTileColours(a.now || a.ev), (a.now || a.ev).name || 'Untitled', plan.dayName(a.ev.date) + (a.now ? ' to ' + plan.dayName(a.now.date) : '')));
+    MarcomUI.setHTML(el('cards-for'), plan.stripHTML(evTileColours(a.now || a.ev), (a.now || a.ev).name || 'Untitled', plan.dayName(a.now && a.before.date || a.ev.date) + (a.now ? ' to ' + plan.dayName(a.now.date) : '')));
     el('cards-fields').hidden = !a.keep;
     if(a.keep){
       MarcomUI.setHTML(el('cards-term'), '<option value="">Choose a term</option>' + root.__sopTerms().map(function(t){return '<option value="' + escHtml(t.id) + '">' + escHtml(t.name) + '</option>';}).join(''));
@@ -228,7 +235,7 @@
   /* ---- The press ---- */
   /* New dates for cards that still have those they are meant to have (has), all in one go. Answers with the cards that were
      changed, each as it was and as it is now. first: what has to be right before anything is written. */
-  function write(cards, first){
+  function write(cards, first, again){
     var done;
     return db.runTransaction(function(turn){
       return first(turn).then(function(){
@@ -246,6 +253,10 @@
       if(done.length && root.sheetMoveMany)sheetMoveMany(done);
       if(done.length && root.gcsMoveMany)gcsMoveMany(done);
       return done;
+    }, function(e){
+      /* A card that is deleted at this very moment is refused like one that may not be changed: the next look finds it gone. */
+      if(again || e.code !== 'permission-denied')throw e;
+      return write(cards, first, true);
     });
   }
   function stayed(n){return n === 1 ? '1 stays where it is: somebody has changed it in the meantime.' : n + ' stay where they are: somebody has changed them in the meantime.';}
@@ -307,5 +318,5 @@
     if(!later)later = root.setTimeout(function(){later = 0;draw();}, 300); /* it is said before the list is kept */
   });
 
-  root.MarcomCards = {moved:moved, keep:keep, offerHTML:offerHTML, tick:tick, tickAll:tickAll, term:term, typed:draw, leave:leave, go:go};
+  root.MarcomCards = {opened:opened, moved:moved, keep:keep, offerHTML:offerHTML, tick:tick, tickAll:tickAll, term:term, typed:draw, leave:leave, go:go};
 })(window);

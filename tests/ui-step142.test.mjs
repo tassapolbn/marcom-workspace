@@ -271,6 +271,23 @@ test('a card that was finished, deleted or given another day in the meantime sta
   const words = page(three()); await move(words, '2027-02-22'); words.ahead = { a: { topic: 'Another title', status: 'waiting' } }; await go(words); assert.equal(written(words).length, 3, 'other words or another open status change nothing');
 });
 
+test('somebody else moves the event while its form is open here: each card counts from the day it stands for', async () => {
+  const h = page({ cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-08' }, { id: 'b', eventId: 'ev', dueDate: '2027-02-09' }] }); form(h, 'ev', 'junior');
+  h.events[0] = { ...h.events[0], date: '2027-02-22' }; h.find('b').dueDate = '2027-02-16'; h.share('c', 'pending', [], { eventId: 'ev', dueDate: '2027-02-19' }); await save(fill(h, { date: '2027-03-01' }));
+  assert.match(h.text(h.field('cards-for')), /Mon 15 Feb to Mon 1 Mar/, 'as the form has shown it'); await go(h); assert.deepEqual(due(h), { a: '2027-02-22', b: '2027-02-23', c: '2027-02-26' }, 'one that stayed where it was, one that moved along with the event, one that is new');
+  const none = page({ events: [ev('ev', 'Sports Day', '')], cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-08' }] }); form(none); none.events[0] = { ...none.events[0], date: '2027-02-15' }; await save(fill(none, { date: '2027-02-22' })); assert.match(none.text(none.field('cards-for')), /Mon 15 Feb to Mon 22 Feb/); await go(none); assert.deepEqual(due(none), { a: '2027-02-15' });
+  const later = page({ events: [FEB, ev('ev2', 'Fair', '2027-02-10')], cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-08' }] }); form(later); later.c.closeEventModal(); later.events[0] = { ...later.events[0], date: '2027-02-22' }; await move(later, '2027-03-01'); await go(later); assert.deepEqual(due(later), { a: '2027-02-15' }, 'opened again it counts from what the form shows now');
+  const no = page({ cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-08' }] }); no.refuse = 'unavailable'; await move(no, '2027-03-01'); no.refuse = false; no.events[0] = { ...no.events[0], date: '2027-02-22' }; last(no).action(); assert.equal(val(no, 'ev-date'), '2027-03-01'); no.events[0] = { ...no.events[0], date: '2027-02-15' }; await save(no);
+  assert.match(no.text(no.field('cards-for')), /Mon 22 Feb to Mon 1 Mar/, 'after "Open again" from the day the event had then, not from the one that was typed'); await go(no); assert.deepEqual(due(no), { a: '2027-02-15' });
+});
+
+test('a card that is deleted at the very moment of the press: the others move', async () => {
+  const h = page(three()); let tries = 0; const { db } = h.c, real = db.runTransaction; db.runTransaction = fn => { tries++; return real(fn); }; await move(h, '2027-02-22');
+  h.refused = id => id === 'b' && (h.ahead = { b: null }, true); await go(h); await h.settle(); assert.deepEqual([tries, due(h), last(h).text], [2, { a: '2027-02-08', c: '2027-02-10' }, '2 cards moved along with Sports Day. 1 stays where it is: somebody has changed it in the meantime.']);
+  const no = page(three()); let asked = 0; const { db: other } = no.c, run = other.runTransaction; other.runTransaction = fn => { asked++; return run(fn); }; await move(no, '2027-02-22'); no.refused = () => true; await go(no); await no.settle(); assert.deepEqual([asked, written(no), isOpen(no)], [2, [], true], 'what may not be changed is refused twice'); assert.match(last(no).text, /^Could not save the new dates: your account does not have permission/); assert.equal(no.toasts.length, 1);
+  asked = 0; no.refused = null; no.refuse = 'unavailable'; await go(no); assert.equal(asked, 1, 'any other refusal is said at once');
+});
+
 test('a transaction that has to be tried again counts each card once, as it is the second time', async () => {
   const h = page(three()), { db } = h.c, real = db.runTransaction; db.runTransaction = async fn => { await fn({ get: doc => doc.get(), update() {} }); h.ahead = { a: { status: 'done' } }; return real(fn); }; await move(h, '2027-02-22'); await go(h);
   assert.deepEqual([due(h), last(h).text, h.follow[0].slice(1).map(x => x[1])], [{ b: '2027-02-09', c: '2027-02-10' }, '2 cards moved along with Sports Day. 1 stays where it is: somebody has changed it in the meantime.', ['b', 'c']]);
@@ -324,6 +341,7 @@ test('a card that somebody moves while the question is open, or that comes in la
   const h = page({ cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-01' }, { id: 'b', eventId: 'ev', dueDate: '2027-02-02', mdTaken: '2027-02-15' }, { id: 'c', eventId: 'ev', dueDate: '2027-02-03' }], own: { dew: [{ id: 'd', eventId: 'ev', dueDate: '2027-02-04' }] }, role: 'o' }), say = () => { h.hear('marcom-answer').forEach(fn => fn()); h.wait(300); };
   await move(h, '2027-02-22', {}, 'ev', 'o'); assert.deepEqual([names(h).length, hint(h).slice(0, 12)], [3, '1 more card ']); h.find('a').dueDate = '2027-02-08'; h.find('b').mdTaken = '2027-02-22'; h.find('d').dueDate = '2027-02-11'; h.share('n', 'pending', [], { eventId: 'ev', dueDate: '2027-02-09' }); say(); assert.deepEqual([names(h), hint(h)], [['Shared c'], '']);
   leave(h); const { action } = last(h); h.find('c').topic = 'Another title'; action(); assert.deepEqual(names(h), ['Another title'], 'also after "Move them"'); await go(h); assert.deepEqual(due(h), { c: '2027-02-10' });
+  const photo = page({ cards: ['mdTaken', 'mdUpload', 'mdWatermark', 'none'].map((id, i) => ({ id, eventId: 'ev', dueDate: '2027-02-0' + (i + 1), mdTaken: '2027-02-15', mdUpload: '2027-02-16', mdWatermark: '2027-02-17' })) }); await move(photo, '2027-02-22'); for (const id of ['mdTaken', 'mdUpload', 'mdWatermark']) photo.find(id)[id] = '2027-02-19'; photo.hear('marcom-answer').forEach(fn => fn()); photo.wait(300); assert.deepEqual(names(photo), ['Shared none'], 'each of the four dates counts');
 });
 
 test('while they are on their way the list does not change under the hand', async () => {
