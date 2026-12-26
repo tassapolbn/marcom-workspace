@@ -357,7 +357,7 @@ test('only who looks after the templates makes a plan', () => {
 });
 
 /* ---- The event's own page, and two events with one name ---- */
-const eventPage = (h, WS = ['boss', 'dew', 'o', 'junior']) => { h.c.WS = WS; h.c.evById = (w, id) => h.events.find(e => e.id === id); h.c.taskCanonicalWs = x => (x.assignees || [])[0] || ''; vm.runInContext(between('  function tasksFor(w,id){', '  function nmW'), h.c); return id => plain(h.c.tasksFor('boss', id)); };
+const eventPage = (h, WS = ['boss', 'dew', 'o', 'junior']) => { h.c.WS = WS; h.c.evById = (w, id) => h.events.find(e => e.id === id); h.c.taskCanonicalWs = x => (x.assignees || [])[0] || ''; vm.runInContext(between('  function tasksFor(w,id,as){', '  function nmW'), h.c); return id => plain(h.c.tasksFor('boss', id)); };
 test('two Open Days in one year stay apart, in the lists and in the count', () => {
   const events = [ev('one', 'Open Day', '2026-11-07'), ev('two', 'Open Day', '2027-02-06')], cards = [{ id: 'a', eventId: 'one', eventName: 'Open Day', status: 'done' }, { id: 'b', eventId: 'two', eventName: 'Open Day' }, { id: 'c', eventLabel: 'open day' }, { id: 'd', eventId: 'gone', eventName: 'Open Day' }, { id: 'e', eventId: 'one', eventLabel: 'Fair' }];
   const h = page({ events, cards }), of = eventPage(h); assert.deepEqual(of('one').map(x => x.id), ['a', 'c', 'd', 'e']); assert.deepEqual(of('two').map(x => x.id), ['b', 'c', 'd'], 'what only carries the name still belongs to both');

@@ -266,7 +266,7 @@ test('dialog updates and deletes legacy events in their own collection; new even
   const { context: c, state } = fixture();
   c.DATA.junior.events.push({ id: 'legacy', name: 'Legacy' });
   c.eventEditId = 'legacy'; c.eventModalWho = 'junior';
-  vm.runInContext(extract('function saveEvent(', 'function eventRefById('), c);
+  vm.runInContext('var eventWas = {};' + extract('function eventFields(', '/* typed:') + extract('function saveEvent(', 'function eventRefById('), c);
   c.saveEvent();
   assert.equal(state.updates[0].name, 'junior_events');
   c.deleteEvent();

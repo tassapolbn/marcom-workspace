@@ -4961,13 +4961,37 @@ moves by itself.
     in the Google Sheet in the very second of an Undo may come back as Canceled.
 - [ ] **142. When the event moves, and a plan from a past event**
   - Files: `index.html` (`saveEvent`, the event's page), new
-    `tests/ui-step142.test.mjs`.
+    `assets/event-cards.js`, `assets/event-plan.js`, `assets/ui-dialogs.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step142.test.mjs` and
+    `tests/ui-step142b.test.mjs`.
   - Change: when an event's date changes the app asks "Move its 8 open cards
     too?" and shows the new dates; finished cards stay. "Save as a template"
     makes one from the real cards of an event that has been. An event whose save
     is refused, silent today, says so.
   - Test: earlier and later; cards that were moved by hand; a past event with
     and without dates.
+  - As built: the question comes as soon as the event is saved with another day,
+    and shows every open card with its new and its old date, each with a tick. A
+    card that stands where its plan has put it goes where the plan puts it now;
+    one that was moved by hand keeps its distance to the event. The working-day
+    rule is that of the plan, but a card that stood on a weekend may stand on one
+    again. The day of a shoot and of an upload move along, unless they have been.
+    What was late and would be late again stays. One press moves all of them or
+    none, with one Undo; "Leave them" closes it and can be taken back.
+  - Boss moves the cards on every board, anybody else the shared and the own ones;
+    the app names those it cannot move. A card that somebody has finished, deleted
+    or moved in the meantime stays, and so do all of them when the event itself was
+    moved again or deleted.
+  - The rows in the Google Sheet go in two messages for up to 30 rows: first a look
+    whether they still have the old dates, then the new ones. A row that somebody
+    has changed by hand is asked about, as with any other edit. The entries in the
+    Google Calendar follow one by one; what stays on the old day is said once.
+  - "Save as a template" stands on the page of an event that is over. It takes the
+    year out of the name, says a day as weeks when that leads to the same date, and
+    finds the checklist again by its steps. A template of the same name that has no
+    tasks yet is filled. Undo takes away only what was put there.
+  - The form of an event writes only what was changed in it. A refused save is said,
+    and "Open again" brings back what was typed over the event as it is now.
 - [ ] **143. Check of round 3:** as step 136.
 
 ## Plan 22: Weekly report

@@ -3142,3 +3142,23 @@ button.pl-line{cursor:pointer;}
   .pl-more{grid-template-columns:minmax(0,1fr);}
 }
 @media(prefers-reduced-motion:reduce){.pl-caret{transition:none;}}
+
+/* Step 142: the cards of an event, to move along with it or to keep as a template, look like those of its plan. A press
+   anywhere on a row ticks it. */
+#cards-modal .modal{max-width:640px;}
+:is(#cards-body,#cards-fields)[hidden]{display:none;}
+#cards-body[inert]{opacity:.65;}
+#cards-fields .form-group{margin-bottom:12px;}
+#cards-hint{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--muted);}
+#cards-hint:empty{display:none;}
+#cards-every{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:var(--text);cursor:pointer;}
+#cards-all{flex:none;width:20px;height:20px;margin:0;cursor:pointer;}
+#cards-list>.pl-row{cursor:pointer;}
+#cards-list .pl-line{grid-template-columns:minmax(0,1fr) auto;}
+.cards-marks{display:flex;flex-wrap:wrap;gap:3px 12px;}
+.cards-marks>.sop-marks{margin:0;}
+#cards-modal .modal-footer>.btn-navy{flex:1;justify-content:center;}
+#cards-modal .modal-footer>.btn-ghost{flex:0 0 auto;}
+.ews-keep{margin-bottom:12px;}
+@media(hover:hover){#cards-list>.pl-row:hover .pl-name{color:var(--accent-ink);}}
+@media(max-width:600px),(pointer:coarse){html body #cards-modal :is(.form-input,.form-select){font-size:16px;}}

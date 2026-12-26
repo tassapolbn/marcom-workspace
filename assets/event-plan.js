@@ -152,12 +152,13 @@
 
   /* When a task is due. On a day on which the school is closed it moves away from the event's own day: to the working day
      before, and for what comes after the event to the working day after. moved: from this day. A day that has passed becomes
-     the next working day, or today when that would not be before the event any more. passed: that day. */
-  function dueOf(task, ev){
-    var way = task.day < 0 ? -1 : 1, now = todayStr(), day, due, next;
+     the next working day, or today when that would not be before the event any more. passed: that day. free: it may be on a
+     closed day. today: as it was on that day (step 142). */
+  function dueOf(task, ev, today){
+    var way = task.day < 0 ? -1 : 1, now = today || todayStr(), day, due, next;
     if(!ev || evDays(ev) === null || !hasDay(task))return {due:''};
     day = MarcomDays.add(ev.date, task.day);
-    due = task.day ? MarcomDays.move(day, way) : day;
+    due = task.day && !task.free ? MarcomDays.move(day, way) : day;
     if(due < now){
       next = MarcomDays.move(MarcomDays.add(now, 1), 1);
       due = ev.date >= now && next >= ev.date ? now : next;
@@ -476,5 +477,7 @@
   });
 
   root.MarcomPlan = {dayText:dayText, peopleOf:peopleOf, marksHTML:marksHTML, open:open, when:when, close:close, save:save, put:put,
-    may:may, make:make, pick:pick, tick:tick, tickAll:tickAll, setDue:setDue, setWho:setWho, unfold:unfold, leave:leave, toTemplate:toTemplate, add:add, bare:bare};
+    may:may, make:make, pick:pick, tick:tick, tickAll:tickAll, setDue:setDue, setWho:setWho, unfold:unfold, leave:leave, toTemplate:toTemplate, add:add, bare:bare,
+    /* for the cards of an event that are there already (event-cards.js) */
+    many:many, tidy:tidy, plain:plain, rank:rank, over:over, dayName:dayName, dueOf:dueOf, templates:templates, stripHTML:stripHTML};
 })(window);

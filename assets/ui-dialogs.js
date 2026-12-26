@@ -267,7 +267,7 @@
         return;
       }
     }
-    if(/^(modal|event-modal|list-modal|ep-modal|plan-modal|ask-modal|change-modal)$/.test(overlay.id) || !isDirty(overlay))x.click(); /* these ask themselves */
+    if(/^(modal|event-modal|list-modal|ep-modal|plan-modal|cards-modal|ask-modal|change-modal)$/.test(overlay.id) || !isDirty(overlay))x.click(); /* these ask themselves */
     else requestClose(overlay.id, 'Discard your changes?', function(){x.click();});
   }
 

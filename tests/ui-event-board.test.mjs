@@ -305,7 +305,7 @@ test('Coming up tries the event group and falls back to the person only without 
 });
 
 test('event page includes unowned name-linked shared tasks once along with id-linked tasks', () => {
-  const fn = page.slice(page.indexOf('  function tasksFor(w,id){'), page.indexOf('  function nmW'));
+  const fn = page.slice(page.indexOf('  function tasksFor(w,id,as){'), page.indexOf('  function nmW'));
   const shared = {id: 'shared', __src: 'event', eventName: '  SCHOOL   Open Day ', assignees: []};
   const assigned = {id: 'assigned', __src: 'event', eventId: 'ev1', assignees: ['dew', 'boss']};
   const c = vm.createContext({WS: ['boss', 'dew', 'o', 'junior'], eventTasks: [shared, assigned],

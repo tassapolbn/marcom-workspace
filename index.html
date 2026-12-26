@@ -1394,6 +1394,33 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   </div>
 </div>
 
+<!-- THE CARDS OF AN EVENT: MOVED ALONG WITH IT, OR KEPT AS A TEMPLATE (step 142) -->
+<div class="modal-overlay" id="cards-modal" onclick="if(event.target===this)MarcomCards.leave()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="cards-title"></div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomCards.leave()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="cards-wait"></div>
+      <div id="cards-body">
+        <div id="cards-for"></div>
+        <div class="form-row" id="cards-fields">
+          <div class="form-group"><label class="form-label" for="cards-name">Name</label><input type="text" class="form-input" id="cards-name" aria-describedby="cards-hint" oninput="MarcomCards.typed()"></div>
+          <div class="form-group"><label class="form-label" for="cards-term">Term</label><select class="form-select" id="cards-term" onchange="MarcomCards.term(this.value)"></select></div>
+        </div>
+        <p id="cards-hint" role="status"></p>
+        <label id="cards-every"><input type="checkbox" id="cards-all" onchange="MarcomCards.tickAll(this.checked)"><span id="cards-count"></span></label>
+        <div id="cards-list"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" id="cards-leave" onclick="MarcomCards.leave()"></button>
+      <button type="button" class="btn btn-navy" id="cards-go" onclick="MarcomCards.go()"></button>
+    </div>
+  </div>
+</div>
+
 <!-- LIEU MODAL -->
 <div class="modal-overlay" id="lieu-modal" onclick="if(event.target===this)closeLieu()">
   <div class="modal">
@@ -5176,7 +5203,7 @@ function renderAllMeetings(){MEMBER_ORDER.forEach(w=>renderMeeting(w));}
 function openMeetingCal(){window.open('https://calendar.google.com/','_blank');}
 
 /* ===== EVENT HUB ===== */
-let evTimelineMode=false,evHubCollapsed=false,eventEditId=null,eventModalWho='boss';
+let evTimelineMode=false,evHubCollapsed=false,eventEditId=null,eventModalWho='boss',eventWas={}; /* eventWas: what its form showed when it was opened */
 var evPastOpen={},evAllOpen={};
 /* Step 127: one measure on every page: whole days by the calendar. 0 is the day itself, whatever the
    hour, so an event is over when its day is. null without a date. */
@@ -5542,19 +5569,30 @@ function updateEvPreview(){
     +'<span class="mb mb-event mb-event-filled" style="background:'+tile.fill+';color:'+tile.text+';">'+escHtml(nm)+'</span>'
     +'<span class="ev-preview-lbl">On cards</span>'+evLabelHTML(nm,c);
 }
-function openEventModal(id,who){
+/* The event as it stands in its form. */
+function eventFields(){
+  const v=id=>document.getElementById(id).value||'';
+  return {name:v('ev-name').trim(),date:v('ev-date'),time:v('ev-time'),category:v('ev-category'),notes:v('ev-notes').trim(),color:v('ev-color'),textColor:v('ev-tcolor')};
+}
+/* typed: what could not be saved a moment ago comes back over the event as it is now (step 142). */
+function openEventModal(id,who,typed){
   eventModalWho=who||curTab();
-  eventEditId=id||null;
   const ev=id?eventsOf(eventModalWho).find(e=>e.id===id):null;
+  eventEditId=ev?id:null;
   document.getElementById('event-modal-title').textContent=(ev?'Edit Event':'Add Event')+' \u00b7 '+(memberName(eventModalWho)||eventModalWho);
-  document.getElementById('ev-name').value=ev?(ev.name||''):'';
-  document.getElementById('ev-date').value=ev?(ev.date||''):'';
-  document.getElementById('ev-time').value=ev?(ev.time||''):'';t24Set('ev-time',ev?(ev.time||''):'');
-  document.getElementById('ev-category').value=ev?(ev.category||''):'';
-  document.getElementById('ev-notes').value=ev?(ev.notes||''):'';
-  renderEvColorRow(ev?(ev.color||''):'');
-  renderEvTColorRow(ev?(ev.textColor||''):'');
-  updateEvPreview();
+  function fill(x){
+    document.getElementById('ev-name').value=x.name||'';
+    document.getElementById('ev-date').value=x.date||'';
+    document.getElementById('ev-time').value=x.time||'';t24Set('ev-time',x.time||'');
+    document.getElementById('ev-category').value=x.category||'';
+    document.getElementById('ev-notes').value=x.notes||'';
+    renderEvColorRow(x.color||'');
+    renderEvTColorRow(x.textColor||'');
+    updateEvPreview();
+  }
+  fill(ev||{});
+  eventWas=eventFields();
+  if(typed)fill(Object.assign({},ev,typed));
   document.getElementById('ev-delete-btn').style.display=ev?'inline-flex':'none';
   const rel=document.getElementById('ev-related');
   if(ev){
@@ -5572,17 +5610,28 @@ function openEventModal(id,who){
     rel.innerHTML=r;
   }else rel.innerHTML='';
   document.getElementById('event-modal').classList.add('open');
+  if(typed)Promise.resolve().then(function(){MarcomDialogs.markDirty(document.getElementById('event-modal'));}); /* once it is open */
 }
 function closeEventModal(){document.getElementById('event-modal').classList.remove('open');}
+/* Only what was changed is written: what somebody else has changed since the form was opened stays. On another day, its
+   open cards may move along (step 142). */
 function saveEvent(){
-  const name=document.getElementById('ev-name').value.trim();
-  const date=document.getElementById('ev-date').value;
-  if(!name||!date){uiToast('Please enter an event name and a date.');return;}
-  const data={name:name,date:date,time:document.getElementById('ev-time').value||'',category:document.getElementById('ev-category').value||'',notes:document.getElementById('ev-notes').value.trim(),color:((document.getElementById('ev-color')||{value:''}).value||''),textColor:((document.getElementById('ev-tcolor')||{value:''}).value||'')};
-  const ref=eventsRefOf(eventModalWho);if(!ref){closeEventModal();return;}
-  if(eventEditId)(eventRefById(eventEditId)||eventsRefOf(eventModalWho)).doc(eventEditId).update(data);
-  else{data.createdAt=firebase.firestore.FieldValue.serverTimestamp();ref.add(data);}
+  const now=eventFields(),id=eventEditId,who=eventModalWho,changed={};
+  if(!now.name||!now.date){uiToast('Please enter an event name and a date.');return;}
+  Object.keys(now).forEach(function(name){if(!id||now[name]!==eventWas[name])changed[name]=now[name];});
+  const ref=eventRefById(id)||eventsRefOf(who),ev=(eventsOf(who)||[]).find(x=>x.id===id);
   closeEventModal();
+  if(!ref||!Object.keys(changed).length)return;
+  const saved=id?ref.doc(id).update(changed):ref.add(Object.assign({createdAt:firebase.firestore.FieldValue.serverTimestamp()},changed));
+  saved.catch(function(e){
+    const gone=e&&e.code==='not-found',again=function(){
+      const here=!gone&&(eventsOf(who)||[]).some(x=>x.id===id);
+      openEventModal(here?id:null,who,here?changed:now); /* without the event itself it can be made again */
+    };
+    if(!gone)return dbSaveFailed(e,'the event',again);
+    uiToast('Somebody has deleted this event in the meantime, so your changes are not saved.',{duration:12000,action:again,actionLabel:'Open again'});
+  });
+  if(ev&&changed.date&&window.MarcomCards)MarcomCards.moved(who,ev,Object.assign({},ev,changed),ref,saved);
 }
 function deleteEvent(){
   if(!eventEditId)return;
@@ -8364,6 +8413,49 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     }).catch(function(e){console.error('[sheet] step failed',e);});
     return sheetPlanQueue;
   };
+  /* The cards of an event that moved along (step 142): up to 30 rows in one message, so that nothing is lost when the app is put
+     away right after. First the dates they had are held against the sheet: a row that still has them gets the new ones, any
+     other one goes by itself, where a question can be asked. */
+  window.sheetMoveMany=function(cards){
+    sheetPlanQueue=sheetPlanQueue.then(async function(){
+      if(!window.sheetConfigured()||!window.MarcomSheet)return;
+      var rows=[], alone=[], failed=0, tabs=[], reasons=[];
+      function fail(tab,reason){
+        failed++;
+        if(tabs.indexOf(tab)<0)tabs.push(tab);
+        if(reasons.indexOf(reason)<0)reasons.push(reason);
+      }
+      cards.forEach(function(card){
+        var members=MarcomSheet.membersFor(card.after,card.who);
+        MarcomSheet.linksOf(card.before).forEach(function(link){
+          var now=MarcomSheet.changes(card.before,card.after,link.member), old=MarcomSheet.rowFor(card.before,card.who,link.member).values, was={};
+          Object.keys(now).forEach(function(key){was[key]=old[key];});
+          if(members.indexOf(link.member)>=0&&Object.keys(now).length)rows.push({card:card,who:link.member,was:was,now:now});
+        });
+      });
+      /* Answers with the rows for which it went well. */
+      async function send(list,check){
+        var reply=await window.sheetCall({action:'sync',check:check,cards:list.map(function(r){
+          return check?{cardId:r.card.id,who:r.who,values:r.was}:{cardId:r.card.id,who:r.who,values:r.now,force:Object.keys(r.now)};
+        })});
+        var there=!!(reply&&reply.ok), older=!there&&!!reply&&reply.error==='unknown action';
+        return list.filter(function(r){
+          var res=there&&(reply.results||[]).find(function(x){return x&&x.cardId===r.card.id&&x.who===r.who;});
+          if(res&&(res.result==='unchanged'&&!(res.conflicts||[]).length||!check&&res.result==='updated'))return true;
+          if(!there&&!older)fail(MarcomSheet.TABS[r.who],window.sheetReason(reply,MarcomSheet.TABS[r.who]));
+          else if(alone.indexOf(r.card)<0)alone.push(r.card);
+          return false;
+        });
+      }
+      for(var i=0;i<rows.length;i+=30){
+        var same=await send(rows.slice(i,i+30),true);
+        if(same.length)await send(same,false);
+      }
+      for(var j=0;j<alone.length;j++)await window.sheetSyncEdit(alone[j].who,alone[j].id,alone[j].before,alone[j].after,alone[j].ref,fail);
+      if(failed)uiToast('The cards were moved, but '+(failed===1?'1 row':failed+' rows')+' in the Google Sheet ('+tabs.join(', ')+') '+(failed===1?'was':'were')+' not changed: '+reasons.join('; ')+'.',{duration:9000});
+    }).catch(function(e){console.error('[sheet] step failed',e);});
+    return sheetPlanQueue;
+  };
   var sheetConflictQueue=Promise.resolve();
   window.sheetAskConflicts=function(tab,row,conflicts){
     var notice=sheetConflictQueue.then(function(){
@@ -8507,12 +8599,14 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     if(reply&&reply.ok)uiToast('Updated the Google Sheet ('+(reply.tab||tab)+', row '+(reply.row||rowNumber)+').',{duration:6000});
     return reply;
   }
-  function sheetUpdateError(res,id,row,prefix){
+  /* fail: for many cards at once, which are said together. */
+  function sheetUpdateError(res,id,row,prefix,fail){
     if(res&&res.ok)return;
     if(res&&res.error==='not found')console.info('[sheet] row not found',id,row.tab);
+    else if(fail)fail(row.tab,window.sheetReason(res,row.tab));
     else uiToast(prefix+window.sheetReason(res,row.tab)+'.',{duration:9000});
   }
-  window.sheetSyncEdit=async function(who,id,before,after,colRef){
+  window.sheetSyncEdit=async function(who,id,before,after,colRef,fail){
     try{
       if(!window.sheetConfigured()||!window.MarcomSheet)return;
       var rows=MarcomSheet.linksOf(before); if(!rows.length)return;
@@ -8546,14 +8640,14 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
             if(links.indexOf(link)<0&&(link.tab!==row.tab||link.row!==row.row))links.push(link);
           }
         }
-        sheetUpdateError(res,id,row,'The change was saved, but the Google Sheet ('+row.tab+') was not updated: ');
+        sheetUpdateError(res,id,row,'The change was saved, but the Google Sheet ('+row.tab+') was not updated: ',fail);
       }
       for(var j=0;j<members.length;j++){
         var added=members[j]; if(MarcomSheet.linkFor(before,added))continue;
         var fresh=MarcomSheet.rowFor(after,who,added);
         var appended=await window.sheetCall({action:'append',who:added,cardId:id,values:MarcomSheet.forAppend(fresh.values)});
         if(appended&&appended.ok)links.push({member:added,tab:appended.tab||fresh.tab,row:appended.row||0,title:fresh.values.task||''});
-        sheetUpdateError(appended,id,fresh,'The change was saved, but the Google Sheet ('+fresh.tab+') was not updated: ');
+        sheetUpdateError(appended,id,fresh,'The change was saved, but the Google Sheet ('+fresh.tab+') was not updated: ',fail);
       }
       await sheetSaveLinks(before,id,colRef,links);
     }catch(e){console.error('[sheet] step failed',e);}
@@ -9581,6 +9675,37 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     }
   }
   window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(!k||window.MarcomLists&&MarcomLists.wait(k.list))return; openForm(who,e.name+': '+k.title,e.name||'',k); };
+  /* The cards of an event that is over, as a template (assets/event-cards.js, step 142). One of that name in the term that has
+     no tasks yet is filled, or else it is a new one. Undo takes away only what was put there. */
+  window.__sopKeep=function(tid,name,tasks){
+    var eid=uid('e'), key=uid('k'), undone;
+    tasks=tasks.map(function(k,i){ return MarcomPlan.put({id:key+'_'+i},k); });
+    function ours(k){ return k.id.indexOf(key+'_')===0; }
+    function holding(terms){ return (inTerm(tid)(terms)||[]).find(function(x){ return (x.tasks||[]).some(ours); }); }
+    save(function(terms){
+      var l=inTerm(tid)(terms), e;
+      if(!l)return false;
+      if(undone||holding(terms))return;
+      e=l.find(function(x){ return MarcomPlan.plain(x.name)===MarcomPlan.plain(name)&&!(x.tasks||[]).length; });
+      if(!e)l.push(e={id:eid,name:name});
+      e.tasks=copy(tasks);
+    },name,function(){
+      if(undone)return;
+      var made=holding(data().terms);
+      if(!made)return; /* its term has gone: that is said by save */
+      window.__sopShow(made.id);
+      uiToast('Saved as a template: '+name,{duration:10000,undo:function(){
+        if(undone)return;
+        undone=true;
+        save(function(terms){
+          var l=inTerm(tid)(terms), e=holding(terms);
+          if(!e)return;
+          e.tasks=e.tasks.filter(function(k){ return !ours(k); });
+          if(e.id===eid&&!e.tasks.length)l.splice(l.indexOf(e),1);
+        });
+      }});
+    });
+  };
   /* For the plan of an event (assets/event-plan.js): the templates, and the way to one of them. */
   window.__sopTerms=function(){ return data().terms; };
   window.__sopShow=function(eid){
@@ -10516,10 +10641,11 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
   function evArr(w){try{return (typeof evSorted==='function')?evSorted(w):[];}catch(e){return [];}}
   function evById(w,id){return evArr(w).find(function(e){return e.id===id;})||null;}
-  function tasksFor(w,id){
+  /* as: the event as it was, for a card that knows only its old name (step 142). */
+  function tasksFor(w,id,as){
     try{
       var out=[], seen=Object.create(null);
-      var event=evById(w,id);
+      var event=as||evById(w,id);
       function norm(s){return String(s||'').trim().replace(/\s+/g,' ').toLowerCase();}
       WS.forEach(function(m){
         (tasksOf(m)||[]).forEach(function(t){
@@ -10549,6 +10675,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
       return out;
     }catch(e){return [];}
   }
+  window.evwsCards=tasksFor;
   function nmW(m){try{return tabLabel(m)||m;}catch(e){return m;}}
   function accBtn(w){return 'btn-accent';}
   function saveField(w,id,field,arr){
@@ -10806,6 +10933,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-progress-check"></i> Preparation Progress</div>'
       +'<div class="ews-prog-row"><div class="ews-prog-pct">'+pct+'%</div><div class="ews-prog-bar"><div class="ews-prog-fill" style="width:'+pct+'%;"></div></div></div>'
       +'<div class="ews-prog-note">'+(work.all?work.done+' of '+work.all+' event tasks completed':'Link tasks to this event to track preparation progress')+'</div></div>';
+    if(window.MarcomCards)h+=MarcomCards.offerHTML(w,ev,ts);
     if(ev.notes)h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-note"></i> Event Brief</div><div class="ews-desc">'+esc(ev.notes)+'</div></div>';
     h+=wsBudgetSummaryHTML(w,ev);
     h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-calendar-time"></i> Meetings</div>'
@@ -14444,11 +14572,30 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     return call(w,{action:'status'}).then(function(res){ return (res&&res.ok)?res:null; });
   };
 
+  function moveEntry(targetWs,task,id,o){
+    return call(targetWs,{action:'update',taskId:id,eventId:task.gcalEventId||'',
+      title:o.title,date:o.date,startTime:o.startTime,endTime:o.endTime,location:o.location,notes:o.notes});
+  }
+  /* The entries of an event's cards that moved along (step 142), one after the other. Only what stayed behind is said. */
+  window.gcsMoveMany=function(cards){
+    var left=0;
+    return cards.reduce(function(line,card){
+      var was=card.before, o=taskCalendarPayload(card.after,card.who), target;
+      if(!(was.gcalEventId||was.calendarAddedAt)||o.date===taskCalendarPayload(was,card.who).date)return line;
+      /* In a calendar that is not connected here nothing can be looked for. */
+      target=!was.gcalOwner?gcsTargetWs(card.who):gcsConfigured(was.gcalOwner)?was.gcalOwner:'';
+      return line.then(function(){return target?moveEntry(target,was,card.id,o):null;}).then(function(res){
+        /* One that was taken out of the calendar by hand is on no wrong day. */
+        if(!(res&&(res.ok||res.error==='not found'&&was.gcalEventId)))left++;
+      });
+    },Promise.resolve()).then(function(){
+      if(left)uiToast((left===1?'1 of these cards is':left+' of these cards are')+' still on the old day in the Google Calendar. Please move '+(left===1?'it':'them')+' there by hand.',{duration:9000});
+    });
+  };
   /* Move an existing event to the new date, time, title and location. */
   window.gcsUpdateFor=function(targetWs,task,id,o,taskWs){
     var owner=taskWs||targetWs;
-    call(targetWs,{action:'update',taskId:id,eventId:task.gcalEventId||'',
-      title:o.title,date:o.date,startTime:o.startTime,endTime:o.endTime,location:o.location,notes:o.notes})
+    moveEntry(targetWs,task,id,o)
       .then(function(res){
         if(res&&res.ok){
           try{
@@ -15683,6 +15830,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/ready-lists.js"></script>
 <script src="assets/approval.js"></script>
 <script src="assets/event-plan.js"></script>
+<script src="assets/event-cards.js"></script>
 <script>
 /* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
 MarcomMotion.swipe(document,{

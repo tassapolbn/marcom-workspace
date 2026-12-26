@@ -344,6 +344,7 @@ once. Google Sheet, request form and Team Chat follow as always.
 | `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
 | `approval.js` | Asking Boss or the Director for approval, and the answer (section 9a) |
 | `event-plan.js` | What a task of a template brings along (its day, people, priority and checklist), and "Make the plan" (section 9a) |
+| `event-cards.js` | The cards of an event move along with it, or are kept as a template (section 9a) |
 
 Each helper has a matching `tests/ui-*.test.mjs` file.
 
@@ -418,6 +419,23 @@ columns of the Google Sheet stay as they are.
   made and the new dates are shown.
 - One Undo takes the whole plan back, in the Google Sheet too. A card on which
   somebody has worked in the meantime stays, and that is said.
+- **When an event gets another day** the app asks "Move its 8 open cards too?" and
+  shows the new date of each. A card where the plan has put it goes where the plan
+  puts it now; one that was moved by hand keeps its distance to the event. The day
+  of a shoot and of an upload move along. Finished and canceled cards stay, and so
+  does what was late already and would be late again. One Undo takes the dates
+  back; the event keeps its new day.
+- Boss moves the cards on every board, anybody else the shared ones and the own
+  ones; those on the boards of others are named. The rows in the Google Sheet and
+  the entries in the Google Calendar move with their cards. A date that somebody
+  has changed by hand in the Sheet is asked about first.
+- **Save as a template** (Boss and Eye), on the page of an event that is over, keeps
+  its cards for the next time: each with its day counted from the event, its
+  people, its priority and its checklist. Name and term can be changed, and cards
+  can be left out.
+- The form of an event saves only what was changed in it, so what a colleague has
+  changed in the meantime stays. When it is refused that is said, and "Open again"
+  brings back what was typed.
 
 **Where it is kept** (no rule of the database had to change)
 
