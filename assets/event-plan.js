@@ -38,7 +38,7 @@
      false, the dialog stays open. ---- */
   function open(title, task, done){
     var box = el('ep-modal'), n = Math.abs(task.day), weeks = n && n % 7 === 0, lists = root.MarcomLists ? MarcomLists.all() : [], who = peopleOf(task);
-    asked = {task:task, done:done, lists:lists.length > 0};
+    asked = {task:task, done:done};
     el('ep-title').textContent = title;
     el('ep-name').value = task.title || '';
     el('ep-when').value = !hasDay(task) ? '' : !n ? '0' : (weeks ? 'w' : 'd') + (task.day < 0 ? '-' : '+');
@@ -48,11 +48,11 @@
       return '<label class="evt-chip' + (on ? ' on' : '') + '" data-w="' + w + '"><input type="checkbox" value="' + w + '"' + (on ? ' checked' : '') + ' onchange="evtPeopleSync(this)">' + escHtml(memberName(w)) + '</label>';
     }).join('');
     el('ep-prio').value = rank(task);
-    el('ep-list-group').hidden = !asked.lists;
+    el('ep-list-group').hidden = !lists.length;
     el('ep-list').innerHTML = '<option value="">None</option>' + lists.map(function(l){
       return '<option value="' + l.id + '"' + (l.id === task.list ? ' selected' : '') + '>' + escHtml(l.name) + '</option>';
     }).join('');
-    asked.list = el('ep-list').value; /* one that has been deleted is not in the menu */
+    asked.list = el('ep-list').value; /* a list that has been deleted, or is not known yet, is not in the menu */
     when();
     box.classList.add('open');
     if(!task.title)MarcomDialogs.enter(box, el('ep-name'));
@@ -75,7 +75,7 @@
   }
   function save(){
     var pick = el('ep-when').value, kind = pick.charAt(0), n = Number(el('ep-n').value), was = asked.task, changed = {}, now;
-    now = {title:tidy(el('ep-name').value), day:null, priority:el('ep-prio').value,
+    now = {title:tidy(el('ep-name').value), day:null, priority:el('ep-prio').value, list:el('ep-list').value,
       who:Array.from(el('ep-people').querySelectorAll('input')).filter(function(c){return c.checked;}).map(function(c){return c.value;})};
     if(!now.title)return need('ep-name', 'Please give the task a title.');
     if(pick === '0')now.day = 0;
@@ -83,7 +83,6 @@
       if(!Number.isInteger(n) || n < 1 || n > MOST[kind])return need('ep-n', 'Please write how many ' + (kind === 'w' ? 'weeks' : 'days') + ', from 1 to ' + MOST[kind] + '.');
       now.day = n * (kind === 'w' ? 7 : 1) * (pick.charAt(1) === '-' ? -1 : 1);
     }
-    if(asked.lists)now.list = el('ep-list').value;
     Object.keys(now).forEach(function(name){
       var before = {title:tidy(was.title), day:hasDay(was) ? was.day : null, priority:rank(was), who:peopleOf(was), list:asked.list}[name];
       if(String(before) !== String(now[name]))changed[name] = now[name];

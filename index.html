@@ -9326,7 +9326,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       /* Undo puts back what the database held, which may be newer than what stood on the page. It also calls off a
          deletion that was refused and waits. */
       save(function(terms,saving){ var l=where(terms)||[], x=byId(l,id), i=l.indexOf(x); if(!x||undone)return; if(saving){ was=x; at=i; } l.splice(i,1); },'',function(){
-        if(!undone)uiToast(said,{undo:function(){ if(undone)return; undone=true; save(function(terms){ return add(where,was,at)(terms); }); }});
+        if(!undone)uiToast(said,{undo:function(){ if(undone)return; undone=true; save(add(where,was,at)); }});
       });
     });
   }
