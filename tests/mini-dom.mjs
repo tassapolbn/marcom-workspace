@@ -120,7 +120,7 @@ export function miniDom({ layout = () => null } = {}) {
           && [...m[3].matchAll(/\0(\d+)\0/g)].every(([, i]) => {
             if (aside[i] === ':focus-visible') return document.activeElement === this && !document.byMouse;
             if (aside[i][0] === ':') return !this.matches(aside[i].slice(5, -1));
-            const [, name, value] = aside[i].match(/^\[([\w-]+)(?:="((?:\\.|[^"\\])*)")?\]$/) || [];
+            const [, name, quoted, value = quoted] = aside[i].match(/^\[([\w-]+)(?:="((?:\\.|[^"\\])*)"|=([\w-]+))?\]$/) || [];
             if (!name) throw Error('selector not known here: ' + selector);
             return this.map.has(name) && (value === undefined || this.map.get(name) === value.replace(/\\(.)/g, '$1'));
           });

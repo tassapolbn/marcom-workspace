@@ -2714,7 +2714,6 @@ html.dark .tl{--goal-mix:55%;}
 /* So does the Templates page. Names are not cut there: they take a second line, and on the narrowest
    phones the four small buttons go under them. */
 @media(max-width:720px){
-  .sop-body{grid-template-columns:minmax(0,1fr);}
   .sop-term-head,.sop-event{flex-wrap:wrap;}
   .sop-term-name{flex:1 1 70px;}
   .sop-event-main{flex:1 1 120px;}
@@ -2954,7 +2953,6 @@ html body .ck-row .ck-text{flex:1 1 0;width:0;min-width:0;min-height:36px;height
 .sop-lists-name i{font-size:16px;color:var(--muted);}
 .sop-lists small{margin-left:2px;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;}
 .sop-list-new{border-style:dashed;}
-.sop-list-mark{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:12px;font-weight:600;color:var(--muted);}
 #ck-lists{align-items:center;margin-top:8px;font-size:13px;color:var(--muted);}
 #ck-lists span{margin-right:4px;}
 #modal #ck-use{margin-left:18px;}
@@ -2966,7 +2964,6 @@ html body #list-steps{min-height:170px;max-height:46vh;font-size:14px;line-heigh
 #list-hint{font-size:12.5px;line-height:1.5;color:var(--muted);}
 #list-modal .modal-footer>#list-save{flex:1;justify-content:center;}
 #list-modal .modal-footer>#list-cancel{flex:0 0 auto;}
-#uxp-modal .form-input+.form-label{margin-top:14px;}
 @media(max-width:600px),(pointer:coarse){
   html body #list-name{font-size:16px;}
   html body #list-steps{min-height:210px;font-size:16px;}
@@ -3078,4 +3075,25 @@ html body #list-steps{min-height:170px;max-height:46vh;font-size:14px;line-heigh
   /* The cross of every dialog looks as before; a finger finds it 45 px wide. */
   .modal-close{position:relative;}
   .modal-close::after{content:"";position:absolute;inset:-6px;}
+}
+
+/* Step 140: a task of a template says when it is due, who does it, how urgent it is and which checklist it brings, in
+   one quiet line under its title. The dialog asks for the day as it is said: 3, weeks before the event. */
+.sop-marks{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;}
+.sop-mark{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--muted);}
+.ep-day{display:flex;gap:10px;}
+.ep-day>.form-select{flex:1 1 0;min-width:0;}
+.ep-day>.form-input{flex:0 0 84px;}
+:is(#ep-n,#ep-list-group)[hidden]{display:none;}
+#ep-hint{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted);}
+#ep-hint:empty{display:none;}
+#ep-modal .form-row{flex-direction:row;gap:10px;} /* side by side on a phone too */
+#ep-modal .form-row>.form-group{min-width:0;}
+#ep-modal .modal-footer>.btn-navy{flex:1;justify-content:center;}
+#ep-modal .modal-footer>.btn-ghost{flex:0 0 auto;}
+@media(max-width:600px),(pointer:coarse){
+  html body #ep-modal :is(.form-input,.form-select){font-size:16px;}
+  .ep-day{gap:8px;}
+  .ep-day>.form-input{flex-basis:64px;}
+  #ep-people .evt-chip{min-height:40px;}
 }

@@ -4583,20 +4583,21 @@ There are no quiet hours (160). That leaves 31 steps, 132 to 162.
   carries a checklist; the weekly report reads all three; a post is a card, so
   it can be approved, ticked off and planned like any other; the phone announces
   what the others record. That gives the order.
-- **Five rounds.** Each round is tried on the preview and goes live on its own,
+- **Six rounds.** Each round is tried on the preview and goes live on its own,
   only when Boss says so.
 
 | Round | Plans | Steps |
 | --- | --- | --- |
 | 1. On the card | 18 Waiting for whom, 19 Checklist | 132 to 136 |
-| 2. Less chasing | 20 Approval, 21 Event plan with real dates | 137 to 143 |
-| 3. Seeing the week | 22 Weekly report, 23 Workload planner | 144 to 148 |
-| 4. Planning ahead | 24 Content calendar, 25 Equipment booking | 149 to 156 |
-| 5. In the pocket | 26 Phone app with notifications | 157 to 162 |
+| 2. Less chasing | 20 Approval button | 137 to 139 |
+| 3. From template to plan | 21 Event plan with real dates | 140 to 143 |
+| 4. Seeing the week | 22 Weekly report, 23 Workload planner | 144 to 148 |
+| 5. Planning ahead | 24 Content calendar, 25 Equipment booking | 149 to 156 |
+| 6. In the pocket | 26 Phone app with notifications | 157 to 162 |
 
 - **Time.** The steps of plan 16 took a little over an hour each on average (12
   steps, by their commit times). These are 31 steps, so about 31 hours of
-  Claude's work: about 5, 7, 5, 8 and 6 for the rounds, without pauses.
+  Claude's work: about 5, 3, 4, 5, 8 and 6 for the rounds, without pauses.
 - **Every round is its own pull request.**
 - **Who builds:** Claude, while Codex's usage is out; after that Codex again, as
   `CLAUDE.md` says.
@@ -4832,7 +4833,7 @@ moves by itself.
     approval", with the link, Approve, and Ask for changes. The page still never
     edits a card: the answer is saved as a Director request, and the app of the
     card's owner or of Boss applies it once. Both actions are refused on a card
-    that does not ask. Until round 5 the answer shows on the card as soon as one
+    that does not ask. Until round 6 the answer shows on the card as soon as one
     of those two has the app open.
   - Test: pressed twice; two apps open; answered in the app meanwhile; the
     limits of that page stay as they are.
@@ -4870,16 +4871,38 @@ moves by itself.
 
 **What it is for:** one press turns a template into real cards with real dates.
 
-- [ ] **140. Templates with days, a person and a list**
-  - Files: `index.html` (the Templates page), `assets/workspace-ui.css`, new
-    `tests/ui-step140.test.mjs`.
+- [x] **140. Templates with days, a person and a list**
+  - Files: `index.html` (the Templates page), new `assets/event-plan.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step140.test.mjs`.
   - Change: each task of a template can say how many days before (or after) the
     event, who does it, its priority and its checklist. Old templates work as
     they are. When Boss and Eye change templates at the same time, neither
     loses work.
   - Test: old templates read and saved again unchanged; two people at once.
+  - As built: a task of a template has a dialog of its own. The day is asked for
+    as it is said: a number, and "weeks before the event", "days after the event"
+    or "on the day of the event". Below it stands what happens on a weekend or a
+    closed day. Who does it may be several people. Under its title a task shows
+    what it brings along, for example "3 weeks before, Dew, Design"; a task that
+    says nothing looks as before. "Add Task" brings all of it into the form,
+    apart from the day, which needs a real event (step 141).
+  - Saving: each change is put into what the database holds at that moment, not
+    over it. The page shows it at once; several quick changes go one after the
+    other; a refused one goes from the page again and "Open again" has every word.
+    Undo puts back only what was deleted, at its place. When somebody has deleted
+    the thing in the meantime, it is said, and the words typed can become a new
+    task.
+  - Also mended on the way: on a page about 1,000 to 1,100 px wide (a tablet on its
+    side, a small computer) the titles of the template tasks broke into single
+    letters. The tasks now go under the events before that happens.
+  - Result: 1,371 tests pass, and each of 154 small faults put in on purpose is
+    found. In a browser list and dialog were walked through on six widths in both
+    themes, by mouse, finger and keyboard. On the real database engine Boss and
+    Eye changed the same task at the same moment 20 times, and both changes
+    stayed every time; ten new tasks typed at once are all there. Without a
+    connection the app says after 8 to 9 seconds that the change is not saved.
 - [ ] **141. Make the plan**
-  - Files: `index.html` (the event's page, "Add All Tasks"), new
+  - Files: `index.html` (the event's page, "Add All Tasks"),
     `assets/event-plan.js`, new `tests/ui-step141.test.mjs`.
   - Change: on an event, "Make the plan" shows every card with its real date and
     person, each to be changed or left out. One press makes them all in one go,
@@ -4902,7 +4925,7 @@ moves by itself.
     is refused, silent today, says so.
   - Test: earlier and later; cards that were moved by hand; a past event with
     and without dates.
-- [ ] **143. Check of round 2:** as step 136.
+- [ ] **143. Check of round 3:** as step 136.
 
 ## Plan 22: Weekly report
 
@@ -4943,7 +4966,7 @@ right.
   - Files: `index.html`, new `assets/planner.js`, `assets/ui-tabs.js`,
     `assets/workspace-ui.css`, new `tests/ui-step146.test.mjs`.
   - Change: a tab "Planner" after Overview, with "Workload" as its first page;
-    Posts and Equipment join it in round 4. A row for each person, a column for
+    Posts and Equipment join it in round 5. A row for each person, a column for
     each working day, the cards on their day, the events above. Leave, days in
     lieu and closed days are shaded. Each person has a calm bar: room, busy,
     full (amber, not red). Late cards and cards without a date wait in a tray.
@@ -4959,7 +4982,7 @@ right.
     Google Sheet follows.
   - Test: own and shared cards; a member who may move only their own; the
     keyboard; a refused move goes back.
-- [ ] **148. Check of round 3:** as step 136.
+- [ ] **148. Check of round 4:** as step 136.
 
 ## Plan 24: Content calendar
 
@@ -5038,7 +5061,7 @@ when, and a warning when two bookings clash.
     booked it.
   - Test: late over a weekend; returned early; an item out of use with bookings
     ahead.
-- [ ] **156. Check of round 4:** as step 136.
+- [ ] **156. Check of round 5:** as step 136.
 
 ## Plan 26: Phone app with notifications
 
@@ -5112,7 +5135,7 @@ What was checked for this plan:
   - Change: on working days at 07:30: "3 due today, 1 late, 2 to approve". None
     on closed days, to someone on leave, or when there is nothing to say.
   - Test: each of those days; the numbers against the boards.
-- [ ] **162. Check of round 5 and of all ten together:** as step 136, with a real
+- [ ] **162. Check of round 6 and of all ten together:** as step 136, with a real
   iPhone.
 
 ## Plan 27: Everyone can save in all their own lists (waits for Boss's approval)
@@ -5183,5 +5206,5 @@ The recommended answer came first. What Boss chose stands at the top, under
     the morning summary; or at any hour.
 
 What only Boss can do: say when each round goes live; the list of equipment
-(round 4); publish the rules (round 4); make the key pair for web alerts in the
-Firebase Console and try one iPhone (round 5). A short guide comes with each.
+(round 5); publish the rules (round 5); make the key pair for web alerts in the
+Firebase Console and try one iPhone (round 6). A short guide comes with each.

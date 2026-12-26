@@ -174,13 +174,12 @@ const template = (tasks, lists, options) => page({ docs: { [LISTS]: lists ? { li
 const lines = h => h.field('sop-boss-right').querySelectorAll('.sop-task-title').map(h.text);
 const button = (h, title, i = 0) => h.field('sop-boss-right').querySelectorAll('.sop-task')[i].querySelectorAll('button').find(b => (b.getAttribute('title') || h.text(b)) === title);
 
-test('a template task is asked for its title and its checklist, and shows the list it brings', async () => {
-  const h = template([{ id: 'k1', title: 'Poster' }]); assert.deepEqual(lines(h), ['Poster']); h.press(button(h, 'Edit')); h.wait(30); same(h.document.activeElement, h.field('uxp-in')); assert.equal(h.field('uxp-in').value, 'Poster');
-  assert.deepEqual(h.field('uxp-pick').options.map(o => [o.getAttribute('value'), h.text(o)]), [['', 'None'], ['design', 'Design'], ['photo', 'Photo and video'], ['event', 'Event']]); assert.equal(h.field('uxp-pick').value, ''); h.field('uxp-in').value = ' Poster and flyer '; h.field('uxp-pick').value = 'design'; await say(h, true);
-  assert.deepEqual(h.writes, [['sop_templates', 'main', terms({ id: 'k1', title: 'Poster and flyer', list: 'design' }), 'set']]); h.answer(); assert.deepEqual(lines(h), ['Poster and flyer Design']);
-  h.press(button(h, 'Edit')); assert.equal(h.field('uxp-pick').value, 'design'); await say(h, false); assert.deepEqual(h.writes, []); h.press(button(h, 'Edit')); h.field('uxp-pick').value = ''; await say(h, true); assert.deepEqual(h.writes[0][2], terms({ id: 'k1', title: 'Poster and flyer' }), 'and none again'); h.answer();
-  h.press(h.field('sop-boss-right').querySelectorAll('button').find(b => h.text(b) === 'Template task')); assert.equal(h.field('uxp-in').value, ''); h.field('uxp-in').value = 'Photos'; h.field('uxp-pick').value = 'photo'; await say(h, true); const added = h.writes[0][2].terms[0].events[0].tasks[1]; assert.deepEqual([added.title, added.list], ['Photos', 'photo']);
-  h.answer(); h.press(button(h, 'Edit')); h.field('uxp-in').value = '  '; await say(h, true); assert.deepEqual(h.writes, [], 'no title, no change');
+test('a template task is asked for its checklist as well, and shows the list it brings', async () => {
+  const h = template([{ id: 'k1', title: 'Poster' }]), keep = () => { h.c.MarcomPlan.save(); return h.settle(); }; assert.deepEqual(lines(h), ['Poster']); h.press(button(h, 'Edit'));
+  assert.deepEqual(h.field('ep-list').options.map(o => [o.getAttribute('value'), h.text(o)]), [['', 'None'], ['design', 'Design'], ['photo', 'Photo and video'], ['event', 'Event']]); assert.equal(h.field('ep-list').value, ''); h.field('ep-list').value = 'design'; await keep();
+  assert.deepEqual(h.writes, [['sop_templates', 'main', terms({ id: 'k1', title: 'Poster', list: 'design' }), 'merge']]); h.answer(); assert.deepEqual(lines(h), ['Poster Design']);
+  h.press(button(h, 'Edit')); assert.equal(h.field('ep-list').value, 'design'); h.field('ep-list').value = ''; await keep(); assert.deepEqual(h.writes[0][2], terms({ id: 'k1', title: 'Poster' }), 'and none again'); h.answer();
+  h.press(h.field('sop-boss-right').querySelectorAll('button').find(b => h.text(b) === 'Template task')); h.field('ep-name').value = 'Photos'; h.field('ep-list').value = 'photo'; await keep(); const added = h.writes[0][2].terms[0].events[0].tasks[1]; assert.deepEqual([added.title, added.list], ['Photos', 'photo']);
 });
 test('"Add Task" opens the form with the steps in it, as if they had always been there', () => {
   const h = template([{ id: 'k1', title: 'Poster', list: 'design' }, { id: 'k2', title: 'Tent' }]); assert.deepEqual(lines(h), ['Poster Design', 'Tent']); h.press(button(h, 'Add Task')); assert.equal(h.field('m-topic').value, 'Sports Day: Poster'); assert.deepEqual(texts(h), DESIGN); assert.deepEqual([h.dirty, h.toasts.length], [0, 0], 'nothing was typed, so closing asks nothing');
@@ -195,7 +194,7 @@ test('"Add All Tasks" opens one form after the other, each with its own list', (
 test('a list that is deleted is gone from the templates too, without a word in the way', async () => {
   const h = template([{ id: 'k1', title: 'Poster', list: 'design' }, { id: 'k2', title: 'Flyer', list: 'design' }, { id: 'k3', title: 'Photos', list: 'photo' }], three()); pick(h, 'Design'); h.press(h.field('list-del')); assert.match(question(h), / 2 template tasks bring it along and will come without a checklist\.$/); await say(h, true); h.answer();
   assert.deepEqual(lines(h), ['Poster', 'Flyer', 'Photos Photo and video']); h.toasts.length = 0; h.press(button(h, 'Add Task')); assert.equal(rows(h).length, 0); assert.deepEqual([h.toasts.length, h.errors.length], [0, 0]);
-  h.press(button(h, 'Edit')); assert.equal(h.field('uxp-pick').value, ''); await say(h, true); assert.equal(h.writes[0][2].terms[0].events[0].tasks[0].list, undefined); h.writes.length = 0; pick(h, 'Photo'); h.press(h.field('list-del')); assert.match(question(h), / One template task brings it along and will come without a checklist\.$/); await say(h, false);
+  h.press(button(h, 'Edit')); assert.equal(h.field('ep-list').value, ''); h.c.MarcomPlan.save(); await h.settle(); assert.equal(h.writes[0][2].terms[0].events[0].tasks[0].list, undefined); h.writes.length = 0; pick(h, 'Photo'); h.press(h.field('list-del')); assert.match(question(h), / One template task brings it along and will come without a checklist\.$/); await say(h, false);
   const undone = template([{ id: 'k1', title: 'Poster', list: 'design' }], three()); pick(undone, 'Design'); undone.press(undone.field('list-del')); await say(undone, true); undone.answer(); assert.deepEqual(lines(undone), ['Poster']); undone.toasts.at(-1).undo(); undone.answer(); assert.deepEqual(lines(undone), ['Poster Design'], 'Undo brings it back to its templates');
 });
 test('the keyboard stays on its button when the lists or the templates are drawn again', () => {
@@ -205,27 +204,16 @@ test('the keyboard stays on its button when the lists or the templates are drawn
   stays(h.field('sop-boss-left').querySelectorAll('button').find(b => b.getAttribute('title') === 'Rename'), () => h.doc(MAIN, terms({ id: 'k1', title: 'Flyer' }), 'set'));
 });
 test('while the lists are not known a template keeps the one it has', async () => {
-  const h = template([{ id: 'k1', title: 'Poster', list: 'design' }]); h.c.answers = { sop: true }; h.c.__sopDraw(); assert.deepEqual(lines(h), ['Poster']); h.press(button(h, 'Edit')); assert.equal(h.field('uxp-pick'), null); h.field('uxp-in').value = 'Banner'; await say(h, true); assert.deepEqual(h.writes[0][2], terms({ id: 'k1', title: 'Banner', list: 'design' }));
+  const h = template([{ id: 'k1', title: 'Poster', list: 'design' }]); h.c.answers = { sop: true }; h.c.__sopDraw(); assert.deepEqual(lines(h), ['Poster']); h.press(button(h, 'Edit')); assert.equal(h.field('ep-list-group').hidden, true); h.field('ep-name').value = 'Banner'; h.c.MarcomPlan.save(); await h.settle(); assert.deepEqual(h.writes[0][2], terms({ id: 'k1', title: 'Banner', list: 'design' }));
 });
 test('a template that is not saved is said, whatever was changed', async () => {
   const h = template([{ id: 'k1', title: 'Poster' }, { id: 'k2', title: 'Tent' }]); h.refuse = 'permission-denied'; h.press(button(h, 'Move down')); await h.settle(); assert.match(h.toasts.at(-1).text, /^Could not save the templates: /); assert.equal(h.toasts.length, 1);
-  h.refuse = 'unavailable'; h.press(button(h, 'Edit')); h.field('uxp-in').value = 'Banner'; await say(h, true); await h.settle(); assert.equal(h.toasts.length, 2);
-});
-
-/* ---- The question with a menu ---- */
-test('the app\'s question with one field answers with its text as before; with a menu, with both', async () => {
-  const h = page(), ask = async (options, act) => { let out = 'nothing yet'; h.c.uiPrompt(options).then(value => { out = value; }); h.wait(30); act(); await h.settle(); return out === null ? null : plain(out); }, enter = () => h.field('uxp-in').dispatchEvent(new h.c.Event('keydown', { key: 'Enter', preventDefault() {} })), ok = () => h.press(h.field('uxp-ok')), choice = { label: 'Kind', value: 'b', options: [['', 'None'], ['b', nasty]] };
-  assert.equal(await ask({ value: 'One' }, ok), 'One'); assert.equal(h.field('uxp-pick'), null); assert.equal(await ask({ value: 'One' }, enter), 'One'); assert.equal(await ask({ value: 'One' }, () => h.press(h.field('uxp-modal-foot').querySelector('.btn-ghost'))), null);
-  assert.deepEqual(await ask({ value: 'One', choice }, ok), { text: 'One', choice: 'b' }); assert.equal(h.text(h.field('uxp-pick').options[1]), nasty); assert.equal(h.field('uxp-modal-body').querySelectorAll('img').length, 0); assert.deepEqual(await ask({ value: 'Two', choice }, () => { h.field('uxp-pick').value = ''; enter(); }), { text: 'Two', choice: '' });
-  assert.equal(await ask({ label: 'Title', value: 'One', choice }, () => h.press(h.field('uxp-modal').querySelector('.uxp-x'))), null); assert.deepEqual(h.field('uxp-modal-body').querySelectorAll('label').map(l => l.getAttribute('for')), ['uxp-in', 'uxp-pick'], 'both have a name');
-});
-test('the Tab key goes round through the menu as well', () => {
-  assert.match(html, /querySelectorAll\('#uxp-modal \.uxp-x, #uxp-modal input, #uxp-modal textarea, #uxp-modal select, #uxp-modal \.uxp-modal-foot button'\)/);
+  h.refuse = 'unavailable'; h.press(button(h, 'Edit')); h.field('ep-name').value = 'Banner'; h.c.MarcomPlan.save(); await h.settle(); assert.equal(h.toasts.length, 2);
 });
 
 /* ---- Words of people, looks ---- */
 test('what people type is always shown as plain text', async () => {
-  const h = template([{ id: 'k1', title: nasty, list: 'x1' }], { x1: { name: nasty, place: 1, steps: [nasty] } }); assert.deepEqual(names(h)[0], nasty + ' 1'); assert.deepEqual(lines(h), [nasty + ' ' + nasty]); h.press(button(h, 'Edit')); assert.equal(h.text(h.field('uxp-pick').options[1]), nasty); await say(h, false);
+  const h = template([{ id: 'k1', title: nasty, list: 'x1' }], { x1: { name: nasty, place: 1, steps: [nasty] } }); assert.deepEqual(names(h)[0], nasty + ' 1'); assert.deepEqual(lines(h), [nasty + ' ' + nasty]); h.press(button(h, 'Edit')); assert.equal(h.text(h.field('ep-list').options[1]), nasty); h.c.MarcomPlan.close();
   h.press(button(h, 'Add Task')); assert.deepEqual(texts(h), [nasty]); const offered = h.field('ck-lists').querySelector('button'); assert.equal(h.text(offered), nasty); assert.equal(offered.getAttribute('title'), nasty); pick(h, nasty.slice(0, 5)); assert.deepEqual(inside(h), [nasty, nasty]); h.press(h.field('list-del')); assert.ok(question(h).startsWith('"' + nasty + '" will be deleted.'));
   assert.equal(h.document.body.querySelectorAll('img').length, 0);
 });

@@ -153,7 +153,7 @@ test('closing a question with words in it asks first; a slow answer never closes
   h.dirty = 0; h.press(labelled(field(h, 'change-modal'), 'Cancel')); assert.ok(!isOpen(h, 'change-modal')); h.press(labelled(line(h), 'Ask for changes')); h.run(field(h, 'change-modal'), 'onclick', { target: field(h, 'change-modal') }); assert.ok(!isOpen(h, 'change-modal'), 'beside it');
   h.press(labelled(line(h), 'Ask for changes')); h.type(field(h, 'change-note'), 'For a'); h.press(labelled(field(h, 'change-modal'), 'Send')); h.press(labelled(line(h, 'b'), 'Ask for changes')); h.type(field(h, 'change-note'), 'For b'); await h.settle();
   assert.ok(isOpen(h, 'change-modal')); assert.equal(field(h, 'change-note').value, 'For b'); assert.equal(h.writes[0][1], 'a');
-  assert.match(read('assets/ui-dialogs.js'), /\/\^\(modal\|event-modal\|list-modal\|ask-modal\|change-modal\)\$\//, 'pulled down on a phone they ask as well');
+  assert.match(read('assets/ui-dialogs.js'), /\/\^\(modal\|event-modal\|list-modal\|ep-modal\|ask-modal\|change-modal\)\$\//, 'pulled down on a phone they ask as well');
 });
 
 test('the question for whom a card waits offers the approval, and gives way to it', () => {

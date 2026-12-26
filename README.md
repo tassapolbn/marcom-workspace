@@ -343,6 +343,7 @@ once. Google Sheet, request form and Team Chat follow as always.
 | `checklist.js` | The steps of a card, on the card and in the form (section 9a) |
 | `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
 | `approval.js` | Asking Boss or the Director for approval, and the answer (section 9a) |
+| `event-plan.js` | What a task of a template brings along: its day, people, priority and checklist (section 9a) |
 
 Each helper has a matching `tests/ui-*.test.mjs` file.
 
@@ -398,6 +399,14 @@ columns of the Google Sheet stay as they are.
 - For a design the stage and the number of revisions move along: Review, Approved,
   Revision Required.
 
+**Event plan** (round 3)
+
+- A task of a template says on which day before or after the event it is due, who
+  does it (one person or several), how urgent it is and which checklist it brings.
+  Nothing of it has to be filled in.
+- Boss and Eye can change the templates at the same moment: each change is put
+  into what is saved, never over it.
+
 **Where it is kept** (no rule of the database had to change)
 
 | What | Where |
@@ -408,6 +417,7 @@ columns of the Google Sheet stay as they are.
 | The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
+| Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list` |
 
 ## 10. Google Sheet link (November 2026)
 

@@ -54,10 +54,10 @@
         return '<button type="button" class="tc-ask-name" onclick="MarcomLists.open(\'' + l.id + '\')">' + escHtml(l.name) + ' <small>' + l.steps.length + '</small></button>';
       }).join('') + (mine() ? '<button type="button" class="tc-ask-name sop-list-new" onclick="MarcomLists.open()"><i class="ti ti-plus" aria-hidden="true"></i> New checklist</button>' : ''));
   }
-  /* Beside a task of a template: the list it brings along. */
+  /* Under a task of a template: the list it brings along. */
   function markHTML(id){
     var list = id && get(id);
-    return list ? '<span class="sop-list-mark"><i class="ti ti-list-check" aria-hidden="true"></i> ' + escHtml(list.name) + '</span>' : '';
+    return list ? '<span class="sop-mark"><i class="ti ti-list-check" aria-hidden="true"></i> ' + escHtml(list.name) + '</span>' : '';
   }
 
   /* ---- The dialog: a name, and one step in each line. typed: what could not be saved a moment ago. ---- */

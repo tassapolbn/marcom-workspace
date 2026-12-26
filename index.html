@@ -1342,6 +1342,33 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   </div>
 </div>
 
+<!-- TEMPLATE TASK MODAL (step 140) -->
+<div class="modal-overlay" id="ep-modal" onclick="if(event.target===this)MarcomPlan.close()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="ep-title">Template task</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomPlan.close()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" onkeydown="if(event.key==='Enter'&&event.target.matches('.form-input')){event.preventDefault();MarcomPlan.save();}">
+      <div class="form-group"><label class="form-label" for="ep-name">Task title</label><input type="text" class="form-input" id="ep-name" maxlength="200" autocomplete="off" placeholder="e.g. Book the photographer" /></div>
+      <div class="form-group"><label class="form-label" for="ep-when">When</label>
+        <div class="ep-day"><input type="number" class="form-input" id="ep-n" min="1" max="365" step="1" inputmode="numeric" aria-label="How many" oninput="MarcomPlan.when()" />
+        <select class="form-select" id="ep-when" aria-describedby="ep-hint" onchange="MarcomPlan.when()"><option value="">No day yet</option><option value="w-"></option><option value="d-"></option><option value="0">on the day of the event</option><option value="d+"></option><option value="w+"></option></select></div>
+        <p id="ep-hint"></p>
+      </div>
+      <div class="form-group" role="group" aria-labelledby="ep-who"><div class="form-label" id="ep-who">Who does it <span class="form-hint">optional</span></div><div class="evt-people" id="ep-people"></div></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="ep-prio">Priority</label><select class="form-select" id="ep-prio"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+        <div class="form-group" id="ep-list-group"><label class="form-label" for="ep-list">Checklist</label><select class="form-select" id="ep-list"></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="MarcomPlan.close()">Cancel</button>
+      <button type="button" class="btn btn-navy" onclick="MarcomPlan.save()"><i class="ti ti-check" aria-hidden="true"></i> Save</button>
+    </div>
+  </div>
+</div>
+
 <!-- LIEU MODAL -->
 <div class="modal-overlay" id="lieu-modal" onclick="if(event.target===this)closeLieu()">
   <div class="modal">
@@ -2706,7 +2733,7 @@ function __uiKeys(e){
   }
   /* Enter uses the focused button's native click behavior, including Cancel. */
   else if(e.key==='Tab'){
-    var f=document.querySelectorAll('#uxp-modal .uxp-x, #uxp-modal input, #uxp-modal textarea, #uxp-modal select, #uxp-modal .uxp-modal-foot button');
+    var f=document.querySelectorAll('#uxp-modal .uxp-x, #uxp-modal input, #uxp-modal textarea, #uxp-modal .uxp-modal-foot button');
     if(!f.length)return;
     var first=f[0],last=f[f.length-1];
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
@@ -2728,7 +2755,6 @@ function uiConfirm(o){
     setTimeout(function(){var b=document.getElementById('uxp-ok');if(b)b.focus();},30);
   });
 }
-/* choice: {label,value,options:[[value,text],...]} puts a menu under the field; the answer is then {text,choice}. */
 function uiPrompt(o){
   o=o||{};
   return new Promise(function(res){
@@ -2736,14 +2762,12 @@ function uiPrompt(o){
     var m=uiModalRoot();
     document.getElementById('uxp-modal-title').innerHTML='<i class="ti '+(o.icon||'ti-pencil')+'"></i> '+escHtml(o.title||'Edit');
     document.getElementById('uxp-modal-body').innerHTML=(o.label?'<label class="form-label" for="uxp-in">'+escHtml(o.label)+'</label>':'')
-      +(o.multiline?'<textarea class="form-textarea" id="uxp-in" rows="4"></textarea>':'<input class="form-input" id="uxp-in" type="text">')
-      +(o.choice?'<label class="form-label" for="uxp-pick">'+escHtml(o.choice.label)+'</label><select class="form-select" id="uxp-pick">'
-        +o.choice.options.map(function(p){return '<option value="'+escHtml(p[0])+'"'+(p[0]===o.choice.value?' selected':'')+'>'+escHtml(p[1])+'</option>';}).join('')+'</select>':'');
+      +(o.multiline?'<textarea class="form-textarea" id="uxp-in" rows="4"></textarea>':'<input class="form-input" id="uxp-in" type="text">');
     document.getElementById('uxp-modal-foot').innerHTML=
       '<button type="button" class="btn btn-ghost" onclick="uiModalClose(null)">'+escHtml(o.cancelLabel||'Cancel')+'</button>'
      +'<button type="button" class="btn btn-navy" id="uxp-ok">'+escHtml(o.okLabel||'Save')+'</button>';
     var inp=document.getElementById('uxp-in'); inp.value=(o.value==null?'':o.value);
-    function done(){uiModalClose(o.choice?{text:inp.value,choice:document.getElementById('uxp-pick').value}:inp.value);}
+    function done(){uiModalClose(inp.value);}
     document.getElementById('uxp-ok').onclick=done;
     if(!o.multiline)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();done();}});
     m.classList.add('open');
@@ -9046,9 +9070,9 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 .sop-search-wrap i{position:absolute;left:10px;color:var(--muted);font-size:15px;pointer-events:none;}
 .sop-search{border:1.5px solid var(--border);border-radius:9px;padding:7px 12px 7px 31px;font-size:13px;font-family:inherit;background:var(--surface);color:var(--text);outline:none;min-width:210px;}
 .sop-search:focus{border-color:var(--navy);}
-.sop-body{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:start;}
-@media(max-width:720px){.sop-body{grid-template-columns:1fr;}}
-.sop-left{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px;}
+/* The events and their tasks stand side by side only where both have room for their words. */
+.sop-body{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;}
+.sop-left{flex:1 1 300px;min-width:0;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px;}
 .sop-term{margin-bottom:3px;}
 .sop-term-head{display:flex;align-items:center;gap:7px;padding:9px;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;color:var(--text);}
 .sop-term-head:hover{background:var(--surface);}
@@ -9072,7 +9096,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 .sop-add-event{background:none;border:1px dashed var(--border);border-radius:8px;color:var(--muted);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;padding:6px;margin-top:3px;display:flex;align-items:center;justify-content:center;gap:4px;width:100%;}
 .sop-add-event:hover{border-color:var(--navy);color:var(--navy-ink);}
 .sop-empty-mini{font-size:12px;color:var(--muted);padding:6px 9px;opacity:.7;}
-.sop-right{min-width:0;}
+.sop-right{flex:99 1 420px;min-width:0;}
 .sop-right-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
 .sop-rh-name{font-size:16px;font-weight:800;color:var(--text);}
 .sop-rh-sub{font-size:12px;color:var(--muted);margin-top:2px;}
@@ -9106,18 +9130,19 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   ]};
 
   var WHO=['boss','dew','o','junior'];
-  var sopData=null, sel={termId:null,eventId:null}, expanded={}, search={}, docRef=null;
+  var sopData=null, shown=null, sel={termId:null,eventId:null}, expanded={}, search={}, docRef=null;
 
   function esc(s){ try{return escHtml(s);}catch(e){return (s==null?'':String(s)).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});} }
   function uid(p){ return (p||'s')+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36); }
-  function data(){ return sopData||DEFAULT_SOP; }
-  /* They are saved as one piece, so they can only be changed once they are here. */
+  /* What the database holds, with the changes on their way to it (step 140). */
+  function data(){ return shown||sopData||DEFAULT_SOP; }
+  /* They can only be changed once they are here. */
   function canEdit(){ var c=window.__cur; return !!(answers.sop&&c&&(c.role==='admin'||c.workspace==='boss'||c.workspace==='junior')); }
-  /* When it is refused, the database sends the old templates again and the page draws them. */
-  function save(){ if(!docRef)docRef=db.collection('sop_templates').doc('main'); docRef.set(JSON.parse(JSON.stringify(data()))).catch(function(e){ dbSaveFailed(e,'the templates'); }); }
-  function findTerm(id){ return data().terms.find(function(t){return t.id===id;}); }
-  function findEvent(tid,eid){ var t=findTerm(tid); return t?(t.events||[]).find(function(e){return e.id===eid;}):null; }
-  function findEventById(eid){ var r=null; data().terms.forEach(function(t){ (t.events||[]).forEach(function(e){ if(e.id===eid)r=e; }); }); return r; }
+  function byId(list,id){ return (list||[]).find(function(x){return x.id===id;}); }
+  function eventIn(terms,eid){ var r; terms.forEach(function(t){ r=r||byId(t.events,eid); }); return r; }
+  function findTerm(id){ return byId(data().terms,id); }
+  function findEvent(tid,eid){ var t=findTerm(tid); return t?byId(t.events,eid):null; }
+  function findEventById(eid){ return eventIn(data().terms,eid); }
   function selectedEvent(){ return (sel.termId&&sel.eventId)?findEvent(sel.termId,sel.eventId):null; }
 
   function ensureShell(who){
@@ -9199,7 +9224,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     } else {
       html+='<div class="sop-tasks">';
       shown.forEach(function(k){
-        html+='<div class="sop-task"><span class="sop-task-title">'+esc(k.title)+(k.list&&window.MarcomLists?MarcomLists.markHTML(k.list):'')+'</span><span class="sop-task-actions">'
+        html+='<div class="sop-task"><span class="sop-task-title">'+esc(k.title)+(window.MarcomPlan?MarcomPlan.marksHTML(k):'')+'</span><span class="sop-task-actions">'
           +'<button class="btn btn-navy btn-sm" onclick="window.__sopGenTask(\''+who+'\',\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-plus"></i> Add Task</button>'
           +(ed?'<button class="sop-ib" title="Edit" onclick="window.__sopEditTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-pencil"></i></button>'
               +'<button class="sop-ib" title="Move up" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
@@ -9231,58 +9256,118 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   window.__sopToggleTerm=function(id){ expanded[id]=(expanded[id]===false); renderAll(); };
   window.__sopSelect=function(tid,eid){ sel={termId:tid,eventId:eid}; renderAll(); };
 
-  /* ---- editing (owner/admin) ---- */
-  window.__sopAddTerm=function(){ if(!canEdit())return; uiPrompt({title:'New term',label:'Term name',value:'Term '+(data().terms.length+1)}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(DEFAULT_SOP)); sopData.terms.push({id:uid('t'),name:n,events:[]}); save(); renderAll(); }); };
-  window.__sopRenameTerm=function(id){ if(!canEdit())return; var t=findTerm(id); if(!t)return; uiPrompt({title:'Rename term',label:'Term name',value:t.name}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); findTerm(id).name=n; save(); renderAll(); }); };
-  window.__sopDelTerm=function(id){ if(!canEdit())return; var t=findTerm(id); if(!t)return; uiConfirm({title:'Delete term',message:'Term "'+t.name+'" and all of its events will be deleted.',okLabel:'Delete',danger:true}).then(function(ok){ if(!ok)return; var prev=JSON.parse(JSON.stringify(data())); if(!sopData)sopData=JSON.parse(JSON.stringify(data())); sopData.terms=sopData.terms.filter(function(x){return x.id!==id;}); if(sel.termId===id)sel={termId:null,eventId:null}; save(); ensureDefaultSelection(); renderAll(); uiToast('Term deleted',{undo:function(){ sopData=prev; save(); ensureDefaultSelection(); renderAll(); }}); }); };
-  window.__sopMoveTerm=function(id,dir){ if(!canEdit())return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var a=sopData.terms,i=a.findIndex(function(x){return x.id===id;}),j=i+dir; if(i<0||j<0||j>=a.length)return; var tmp=a[i];a[i]=a[j];a[j]=tmp; save(); renderAll(); };
-  window.__sopAddEvent=function(tid){ if(!canEdit())return; uiPrompt({title:'New event',label:'Event name',value:''}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var t=findTerm(tid); if(!t)return; t.events=t.events||[]; var id=uid('e'); t.events.push({id:id,name:n,tasks:[]}); sel={termId:tid,eventId:id}; save(); renderAll(); }); };
-  window.__sopRenameEvent=function(tid,eid){ if(!canEdit())return; var e=findEvent(tid,eid); if(!e)return; uiPrompt({title:'Rename event',label:'Event name',value:e.name}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); findEvent(tid,eid).name=n; save(); renderAll(); }); };
-  window.__sopDelEvent=function(tid,eid){ if(!canEdit())return; var e=findEvent(tid,eid); if(!e)return; uiConfirm({title:'Delete event',message:'Event "'+e.name+'" and its template tasks will be deleted.',okLabel:'Delete',danger:true}).then(function(ok){ if(!ok)return; var prev=JSON.parse(JSON.stringify(data())); if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var t=findTerm(tid); t.events=(t.events||[]).filter(function(x){return x.id!==eid;}); if(sel.eventId===eid)sel={termId:null,eventId:null}; save(); ensureDefaultSelection(); renderAll(); uiToast('Event deleted',{undo:function(){ sopData=prev; save(); ensureDefaultSelection(); renderAll(); }}); }); };
-  window.__sopMoveEvent=function(tid,eid,dir){ if(!canEdit())return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var t=findTerm(tid); var a=t.events||[],i=a.findIndex(function(x){return x.id===eid;}),j=i+dir; if(i<0||j<0||j>=a.length)return; var tmp=a[i];a[i]=a[j];a[j]=tmp; save(); renderAll(); };
-  /* A template task has a title, and it can bring a ready-made checklist along (ready-lists.js). */
-  function askTask(title,k){
-    var lists=window.MarcomLists?MarcomLists.all():[];
-    return uiPrompt({title:title,label:'Task title',value:k.title||'',choice:lists.length?{label:'Checklist',value:k.list||'',options:[['','None']].concat(lists.map(function(l){return [l.id,l.name];}))}:null}).then(function(n){
-      if(n==null)return null;
-      var said=(lists.length?n.text:n).trim();
-      return said?{title:said,list:lists.length?n.choice:k.list||''}:null;
+  /* ---- Changing them (step 140). Boss and Eye may both be at it, so what is saved is not the page as it stands here, but
+     one small change in what the database holds at that moment. A change finds its thing by its id, says false when that
+     is not there any more, and does nothing when it is made already: the page shows it at once and makes it again with
+     every answer until it is saved. ---- */
+  var onWay=[], line=Promise.resolve();
+  function copy(v){ return JSON.parse(JSON.stringify(v)); }
+  function draw(){
+    shown=null;
+    if(onWay.length){ shown=copy(data()); onWay.forEach(function(x){ x.change(shown.terms); }); }
+    ensureDefaultSelection(); renderAll();
+  }
+  /* One after the other. again: opens the question once more, with what was typed. keep: it can be opened even when the
+     thing itself is gone. */
+  function save(change,again,keep){
+    var way={change:change};
+    onWay.push(way); draw();
+    line=line.then(function(){
+      return db.runTransaction(function(turn){
+        return turn.get(docRef).then(function(doc){
+          var d=doc.exists&&doc.data(), terms=copy(d&&Array.isArray(d.terms)?d.terms:DEFAULT_SOP.terms);
+          if(change(terms)===false)throw {gone:true};
+          turn.set(docRef,{terms:terms},{merge:true});
+        });
+      });
+    }).then(function(){ way.saved=true; },function(e){
+      onWay.splice(onWay.indexOf(way),1); draw();
+      if(e&&e.gone)uiToast('Nothing was changed: somebody has deleted it in the meantime.',keep?{action:again,actionLabel:'Open again',duration:12000}:{});
+      else dbSaveFailed(e,'the templates',again);
     });
   }
-  function putTask(k,said){ k.title=said.title; if(said.list)k.list=said.list; else delete k.list; return k; }
-  window.__sopAddTask=function(eid){ if(!canEdit())return; askTask('New template task',{}).then(function(said){ if(!said)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var e=findEventById(eid); if(!e)return; e.tasks=e.tasks||[]; e.tasks.push(putTask({id:uid('k')},said)); save(); renderAll(); }); };
-  window.__sopEditTask=function(eid,kid){ if(!canEdit())return; var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; askTask('Edit template task',k).then(function(said){ if(!said)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); putTask(findEventById(eid).tasks.find(function(x){return x.id===kid;}),said); save(); renderAll(); }); };
-  window.__sopDelTask=function(eid,kid){ if(!canEdit())return; var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; uiConfirm({title:'Delete template task',message:'"'+k.title+'" will be deleted from this event template.',okLabel:'Delete',danger:true}).then(function(ok){ if(!ok)return; var prev=JSON.parse(JSON.stringify(data())); if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var ee=findEventById(eid); ee.tasks=(ee.tasks||[]).filter(function(x){return x.id!==kid;}); save(); renderAll(); uiToast('Template task deleted',{undo:function(){ sopData=prev; save(); renderAll(); }}); }); };
-  window.__sopMoveTask=function(eid,kid,dir){ if(!canEdit())return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var e=findEventById(eid); var a=e.tasks||[],i=a.findIndex(function(x){return x.id===kid;}),j=i+dir; if(i<0||j<0||j>=a.length)return; var tmp=a[i];a[i]=a[j];a[j]=tmp; save(); renderAll(); };
+  /* Where something stands: among the terms, the events of a term, or the tasks of an event. */
+  function inTerms(terms){ return terms; }
+  function inTerm(tid){ return function(terms){ var t=byId(terms,tid); return t&&(t.events=t.events||[]); }; }
+  function inEvent(eid){ return function(terms){ var e=eventIn(terms,eid); return e&&(e.tasks=e.tasks||[]); }; }
+  function add(where,thing,at){ return function(terms){ var l=where(terms); if(!l)return false; if(!byId(l,thing.id))l.splice(at==null?l.length:at,0,copy(thing)); }; }
+  function edit(where,id,how){ return function(terms){ var x=byId(where(terms),id); if(!x)return false; how(x); }; }
+  /* Up or down: to the other side of the one it stands beside now. */
+  function move(where,id,dir){
+    if(!canEdit())return;
+    var l=where(data().terms)||[], i=l.indexOf(byId(l,id)), other=i<0?null:l[i+dir];
+    if(!other)return;
+    save(function(terms){
+      var l=where(terms), x=byId(l,id), i, to;
+      if(!x)return false;
+      i=l.indexOf(x); l.splice(i,1); to=l.indexOf(byId(l,other.id));
+      l.splice(to<0?i:dir<0?to:to+1,0,x);
+    });
+  }
+  function drop(where,id,title,message,said){
+    var was=null, at=0;
+    uiConfirm({title:title,message:message,okLabel:'Delete',danger:true}).then(function(ok){
+      if(!ok)return;
+      save(function(terms){ var l=where(terms)||[], x=byId(l,id); if(x){ was=x; at=l.indexOf(x); l.splice(at,1); } });
+      uiToast(said,{undo:function(){ if(was)save(add(where,was,at)); }});
+    });
+  }
+  /* typed: a name that could not be saved a moment ago. */
+  function askName(title,label,value,then){ uiPrompt({title:title,label:label,value:value}).then(function(n){ n=(n||'').trim(); if(n)then(n); }); }
+
+  window.__sopAddTerm=function(typed){ if(!canEdit())return; askName('New term','Term name',typed||'Term '+(data().terms.length+1),function(n){ save(add(inTerms,{id:uid('t'),name:n,events:[]}),function(){ window.__sopAddTerm(n); }); }); };
+  window.__sopRenameTerm=function(id,typed){ var t=findTerm(id); if(!canEdit()||!t)return; askName('Rename term','Term name',typed||t.name,function(n){ if(n!==t.name)save(edit(inTerms,id,function(x){x.name=n;}),function(){ window.__sopRenameTerm(id,n); }); }); };
+  window.__sopDelTerm=function(id){ var t=findTerm(id); if(canEdit()&&t)drop(inTerms,id,'Delete term','Term "'+t.name+'" and all of its events will be deleted.','Term deleted'); };
+  window.__sopMoveTerm=function(id,dir){ move(inTerms,id,dir); };
+  window.__sopAddEvent=function(tid,typed){ if(!canEdit()||!findTerm(tid))return; askName('New event','Event name',typed||'',function(n){ var id=uid('e'); sel={termId:tid,eventId:id}; save(add(inTerm(tid),{id:id,name:n,tasks:[]}),function(){ window.__sopAddEvent(tid,n); }); }); };
+  window.__sopRenameEvent=function(tid,eid,typed){ var e=findEvent(tid,eid); if(!canEdit()||!e)return; askName('Rename event','Event name',typed||e.name,function(n){ if(n!==e.name)save(edit(inTerm(tid),eid,function(x){x.name=n;}),function(){ window.__sopRenameEvent(tid,eid,n); }); }); };
+  window.__sopDelEvent=function(tid,eid){ var e=findEvent(tid,eid); if(canEdit()&&e)drop(inTerm(tid),eid,'Delete event','Event "'+e.name+'" and its template tasks will be deleted.','Event deleted'); };
+  window.__sopMoveEvent=function(tid,eid,dir){ move(inTerm(tid),eid,dir); };
+  /* The dialog is in event-plan.js. Only what was changed in it is saved. When somebody has deleted the task since, what
+     was typed becomes a new one. */
+  function askTask(eid,kid,typed){
+    var e=findEventById(eid), k=e&&byId(e.tasks,kid);
+    if(typed&&!e)uiToast('Its event has been deleted as well.');
+    if(!canEdit()||!e||kid&&!k&&!typed)return;
+    MarcomPlan.open(k?'Edit template task':'New template task',k||{},function(changed,now){
+      var id=k?kid:uid('k');
+      save(k?edit(inEvent(eid),id,function(x){MarcomPlan.put(x,changed);}):add(inEvent(eid),MarcomPlan.put({id:id},now)),function(){ askTask(eid,id,now); },!!k);
+    },typed);
+  }
+  window.__sopAddTask=function(eid){ askTask(eid); };
+  window.__sopEditTask=function(eid,kid){ askTask(eid,kid); };
+  window.__sopDelTask=function(eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(canEdit()&&k)drop(inEvent(eid),kid,'Delete template task','"'+k.title+'" will be deleted from this event template.','Template task deleted'); };
+  window.__sopMoveTask=function(eid,kid,dir){ move(inEvent(eid),kid,dir); };
 
   /* ---- generation (everyone) ---- */
-  function openForm(who,title,eventName,list){
+  function openForm(who,title,eventName,k){
+    var team=window.MarcomPlan?MarcomPlan.peopleOf(k):[];
     window.__sopBatchOpening=true;
     try{ openAdd(who); }catch(e){}
     window.__sopBatchOpening=false;
     var tf=document.getElementById('m-topic'); if(tf)tf.value=title;
-    if(list&&window.MarcomChecks)MarcomChecks.useList(list,true);
+    var pf=document.getElementById('m-priority'); if(pf&&k.priority)pf.value=k.priority;
+    if(k.list&&window.MarcomChecks)MarcomChecks.useList(k.list,true);
     /* SOP tasks belong to the shared Event Board, labelled with their event. */
     if(eventName){
       var cb=document.getElementById('m-evt-on'); if(cb)cb.checked=true;
       var lb=document.getElementById('m-evt-label'); if(lb)lb.value=eventName;
-      try{ if(window.evtPeopleSet)evtPeopleSet((who&&who!=='unassigned')?[who]:[]); }catch(e){}
+      try{ if(window.evtPeopleSet)evtPeopleSet(team.length?team:(who&&who!=='unassigned')?[who]:[]); }catch(e){}
+      var fr=document.getElementById('m-for'); if(fr&&team.length&&team.join()!==who)fr.value='__shared'; /* not for the one whose tab it is */
       try{evtToggle();}catch(e){}
     }
   }
-  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; window.__sopBatch=null; openForm(who,e.name+': '+k.title,e.name||'',k.list); };
+  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(!k)return; window.__sopBatch=null; openForm(who,e.name+': '+k.title,e.name||'',k); };
   window.__sopOpenNext=function(){
     var b=window.__sopBatch;
     if(!b||b.idx>=b.items.length){ window.__sopBatch=null; return; }
     var item=b.items[b.idx]; b.idx++;
-    openForm(b.who,item.title,b.eventName||'',item.list);
+    openForm(b.who,b.eventName+': '+item.title,b.eventName,item);
     var mt=document.getElementById('modal-title'); if(mt)mt.textContent='Add Task ('+b.idx+' of '+b.items.length+')';
   };
   window.__sopAddAll=function(who,tid,eid){
-    var e=findEvent(tid,eid)||findEventById(eid); if(!e)return;
-    var items=(e.tasks||[]).map(function(k){return {title:e.name+': '+k.title,list:k.list};});
-    if(!items.length)return;
-    window.__sopBatch={who:who,items:items,idx:0,eventName:e.name||''};
+    var e=findEvent(tid,eid)||findEventById(eid); if(!e||!(e.tasks||[]).length)return;
+    window.__sopBatch={who:who,items:copy(e.tasks),idx:0,eventName:e.name||''};
     window.__sopOpenNext();
   };
 
@@ -9292,9 +9377,10 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     try{
       docRef=db.collection('sop_templates').doc('main');
       listen('sop',docRef,function(snap){
-        if(snap&&snap.exists){ var d=snap.data(); sopData=(d&&Array.isArray(d.terms))?d:null; }
-        else sopData=null;
-      },function(){ ensureDefaultSelection(); renderAll(); });
+        var d=snap.exists&&snap.data();
+        sopData=d&&Array.isArray(d.terms)?d:null;
+        onWay=onWay.filter(function(x){return !x.saved;}); /* the answer has them in it */
+      },draw);
     }catch(e){ ensureDefaultSelection(); renderAll(); }
   }
   function boot(){
@@ -15362,6 +15448,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/checklist.js"></script>
 <script src="assets/ready-lists.js"></script>
 <script src="assets/approval.js"></script>
+<script src="assets/event-plan.js"></script>
 <script>
 /* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
 MarcomMotion.swipe(document,{

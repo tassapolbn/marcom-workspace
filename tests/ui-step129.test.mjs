@@ -92,7 +92,7 @@ test('the small calendar keeps the shared cards when the month is turned and whe
 test('every button that is only an icon says what it does', () => {
   const icons = [...html.matchAll(/<(button|a)\b((?:[^>]|=>)*?)>\s*<i\b[^>]*>\s*<\/i>\s*<\/\1>/g)]; assert.ok(icons.length > 80, String(icons.length));
   assert.deepEqual(icons.filter(m => !/title=|aria-label=/.test(m[2])).map(m => m[0].slice(0, 120)), []);
-  assert.equal((html.match(/class="modal-close"/g) || []).length, 22); assert.match(html, /id="tc-close" aria-label="Close Team Chat"/);
+  assert.equal((html.match(/class="modal-close"/g) || []).length, 23); assert.match(html, /id="tc-close" aria-label="Close Team Chat"/);
 });
 
 test('the words above a field are its name, so a press on them goes into the field', () => {
@@ -125,7 +125,7 @@ test('the Send button of the chat and the "Cancel" of the search are never pushe
 });
 
 test('the Templates page fits the narrowest phone, with whole names', () => {
-  const narrow = part('(max-width:720px)'); assert.match(narrow, /\.sop-body\{grid-template-columns:minmax\(0,1fr\);\}/); assert.match(narrow, /\.sop-event-name\{white-space:normal;overflow-wrap:anywhere;\}/);
+  const narrow = part('(max-width:720px)'); assert.match(html, /\.sop-body\{display:flex;flex-wrap:wrap;/); assert.match(narrow, /\.sop-event-name\{white-space:normal;overflow-wrap:anywhere;\}/);
 });
 
 test('nothing to press is lower than 32px on a phone', () => {

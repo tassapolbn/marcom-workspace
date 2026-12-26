@@ -1,6 +1,6 @@
 /* The boards of Boss and the team with the app's own code, out of index.html: status, tick, drop, card, search,
-   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js, checklist.js, ready-lists.js,
-   approval.js), on a small page (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026,
+   drawing and the task form, with the scripts of the tools (work-days.js, waiting.js, checklist.js, event-plan.js,
+   ready-lists.js, approval.js), on a small page (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026,
    ten o'clock. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,8 +27,10 @@ const code = [between('const MONTHS=', 'function getPayday('), between('// DATES
 /* What the form also calls and what is not looked at here. */
 const quiet = ['t24Set', 'evtFill', 'renderModalLinks', 'styleModal', 'populateEventSelect', 'taskForFill', 'tintDialog', 'autoGrowDesc', 'tfSync', 'syncModalDelete', 'resetRoleDetails', 'setTaskCategory', 'designEventName', 'syncErr'];
 
-/* The Templates page and the app's own questions, for the tests that need them (templates: true). */
-const templateCode = () => between("var __uiLastFocus=null", '/* Step 61: on iPhone') + between('(function(){\n  if(window.__sopInit)return;', '</script>');
+/* The Templates page, the app's own questions and the people of a shared card, for the tests that need them
+   (templates: true). */
+const templateCode = () => between("var __uiLastFocus=null", '/* Step 61: on iPhone') + between('(function(){\n  if(window.__sopInit)return;', '</script>')
+  + '(function(){' + between('  if(window.__evtInit)return;', '  /* ---------- Overview: the shared Event Board') + '})();';
 const CLOSED = 'dept_settings/closed_days';
 
 /* open: whose tab is open; role: who has signed in; closed: the closed days the database holds (null: none saved);
@@ -45,8 +47,11 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     dispatchEvent(event) { event.target ||= this; for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
     scrollIntoView() { h.seen.push(this.className); }, setSelectionRange(from, to) { this.selectionStart = from; this.selectionEnd = to; } });
   Object.defineProperty(Element.prototype, 'form', { get() { return this.closest('form'); } });
-  /* A menu has the value of the line that is chosen in it. */
-  Object.defineProperty(Element.prototype, 'value', { get() { return this.now ?? (this.localName === 'select' && this.options.length ? this.options[this.selectedIndex].getAttribute('value') : undefined); }, set(value) { this.now = value; } });
+  /* A menu has the value of the line that is chosen in it; what stands in the page is a field's to begin with. */
+  Object.defineProperty(Element.prototype, 'value', { get() { return this.now ?? (this.localName === 'select' && this.options.length ? this.options[this.selectedIndex].getAttribute('value') : this.getAttribute('value') ?? undefined); }, set(value) { this.now = value; } });
+  const inner = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'); /* a menu with new lines forgets what was chosen */
+  Object.defineProperty(Element.prototype, 'innerHTML', { get: inner.get, set(text) { inner.set.call(this, text); if (this.localName === 'select') this.now = undefined; } });
+  Object.defineProperty(Element.prototype, 'checked', { get() { return this.ticked ?? this.hasAttribute('checked'); }, set(value) { this.ticked = value; } });
   Object.assign(document, { addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), removeEventListener(type, fn) { const i = heard.findIndex(([t, f]) => t === type && f === fn); if (i >= 0) heard.splice(i, 1); } });
   document.body.innerHTML = people.map(w => '<div class="tab-panel' + (w === open ? ' active' : '') + '" id="panel-' + w + '"><div id="' + w + '-list"></div>' + (templates && /boss|junior/.test(w) ? '<div id="' + w + '-sub-sop"></div>' : '') + '</div>').join('')
     + between('<div class="modal-overlay" id="modal"', '<!-- LINK MODAL -->') + between('<div class="modal-overlay" id="remind-modal"', '<!-- LIEU MODAL -->')
@@ -67,7 +72,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     setTimeout(fn, ms) { timers.push({ fn, at: at + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
     __cur: { role: role === 'admin' ? 'admin' : 'member', workspace: role === 'admin' ? '' : role, email: role + '@example.test' }, MEMBER_ORDER: people, eventTasks: [], eventTasksRef: ref('event_tasks'),
     /* What is written in a transaction goes out at its end. */
-    db: { collection: ref, async runTransaction(fn) { const out = [], result = await fn({ get: doc => doc.get(), update: (doc, change) => { out.push(() => doc.update(change)); } }); for (const go of out) await go(); return result; } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
+    db: { collection: ref, async runTransaction(fn) { const out = [], result = await fn({ get: doc => doc.get(), update: (doc, change) => { out.push(() => doc.update(change)); }, set: (doc, data, how) => { out.push(() => doc.set(data, how)); } }); for (const go of out) await go(); return result; } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
     ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: nameOf, evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
     isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
@@ -118,7 +123,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
     settle: () => new Promise(done => setImmediate(done)) });
   document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
-  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + (templates ? read('assets/ui-render.js') + templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
+  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + (templates ? read('assets/ui-render.js') + templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
   document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
   document.body.focus();
   return h;
