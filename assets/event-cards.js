@@ -6,7 +6,8 @@
   var PHOTO = ['mdTaken', 'mdUpload'], LISTS = ['sop', 'ready-made lists', 'closed days', 'shared'];
   /* ask: the question that is open. w (whose tab it is), ev (the event as it was), off (the cards that lost their tick), rows (what
      stands there now, and so is what a press saves). To move them: now (the event with its new day), ref (where it is kept),
-     saved (its own save), refused, busy, others (cards that only somebody else can move). For a template: keep, and its term. */
+     saved (its own save), refused, busy, had (the dates of its cards when the question came up), others (cards that only
+     somebody else can move). For a template: keep, and its term. */
   var ask = null, later = 0;
 
   function el(id){return document.getElementById(id);}
@@ -36,39 +37,49 @@
 
   /* ---- The event has another day ---- */
   /* What changes on a card. One that is where its plan has put it goes where the plan puts it now. Any other one keeps its distance
-     to the event, also to a weekend when it was on one before. What was late and would be late again stays as it is, and so does
-     a shoot or an upload that has been. */
+     to the event, also to a weekend when it was on one before. Where that day has passed, it comes as near as it can, but never
+     later than it was; what is late already stays as it is, and so does a shoot or an upload that has been. */
   function newDates(card, ev, to){
-    var now = todayStr(), set = {}, due;
-    function next(day, task){return plan.dueOf(task || {day:apart(ev.date, day), free:MarcomDays.off(day)}, {date:to});}
-    if(isDay(card.dueDate)){
-      due = next(card.dueDate, planned(card, ev));
-      if(!due.passed || card.dueDate >= now)set.dueDate = due.due;
+    var now = todayStr(), set = {}, passed = {};
+    function next(name, task){
+      var day = card[name], due = plan.dueOf(task || {day:apart(ev.date, day), free:MarcomDays.off(day)}, {date:to});
+      if(due.due === day || due.passed && due.due > day)return;
+      set[name] = due.due;
+      passed[name] = due.passed;
     }
-    PHOTO.forEach(function(name){if(isDay(card[name]) && card[name] >= now)set[name] = next(card[name]).due;});
+    if(isDay(card.dueDate))next('dueDate', planned(card, ev));
+    PHOTO.forEach(function(name){if(isDay(card[name]) && card[name] >= now)next(name);});
     if(set.mdUpload && isDay(card.mdWatermark))set.mdWatermark = MarcomDays.add(card.mdWatermark, apart(card.mdUpload, set.mdUpload));
-    Object.keys(set).forEach(function(name){if(set[name] === card[name])delete set[name];});
-    return {set:set, passed:set.dueDate ? due.passed : ''};
+    return {set:set, passed:passed};
   }
+  function datesOf(card){return [card.dueDate, card.mdTaken, card.mdUpload, card.mdWatermark].join();}
   /* A member can write on the shared cards and on the own board, Boss on all of them. */
   function mayMove(card){return card.__src === 'event' || myBoardKey() === 'boss' || card.__own === myBoardKey();}
   function moves(a){
+    var cards = evwsCards(a.w, a.ev.id, a.ev);
+    /* A card that comes in later, or that somebody moves while the question is open, may have been given its day with the new
+       one of the event in mind: it stays where it is. */
+    if(!a.had){
+      a.had = {};
+      cards.forEach(function(card){a.had[card.id] = datesOf(card);});
+    }
     a.others = [];
-    return byDay(evwsCards(a.w, a.ev.id, a.ev).reduce(function(rows, card){
-      var to = plan.over(card) ? {set:{}} : newDates(card, a.ev, a.now.date), first = ['dueDate'].concat(PHOTO).find(function(name){return to.set[name];}), has = {};
+    return byDay(cards.reduce(function(rows, card){
+      var to = plan.over(card) || a.had[card.id] !== datesOf(card) ? {set:{}} : newDates(card, a.ev, a.now.date), first = ['dueDate'].concat(PHOTO).find(function(name){return to.set[name];}), has = {}, passed;
       if(!first)return rows;
       if(!mayMove(card)){
         a.others.push(card.__own);
         return rows;
       }
       Object.keys(to.set).forEach(function(name){has[name] = card[name];});
-      rows.push({id:card.id, card:card, set:to.set, has:has, day:to.set[first], date:plan.dayName(to.set[first]), passed:to.passed,
-        note:'was ' + plan.dayName(card[first]) + (to.passed ? ' \u00b7 ' + plan.dayName(to.passed) + ' has passed' : ''),
+      passed = to.passed[first];
+      rows.push({id:card.id, card:card, set:to.set, has:has, day:to.set[first], date:plan.dayName(to.set[first]), passed:passed,
+        note:'was ' + plan.dayName(card[first]) + (passed ? ' \u00b7 ' + plan.dayName(passed) + ' has passed' : ''),
         task:{who:peopleOf(card), priority:card.priority}, photo:(to.set.mdTaken ? mark('ti-camera', 'Shoot ' + plan.dayName(to.set.mdTaken)) : '') + (to.set.mdUpload ? mark('ti-cloud-up', 'Upload ' + plan.dayName(to.set.mdUpload)) : '')});
       return rows;
     }, []), function(r){return r.day;});
   }
-  function mark(icon, text){return '<span class="sop-mark"><i class="ti ' + icon + '" aria-hidden="true"></i> ' + escHtml(text) + '</span>';}
+  function mark(icon, text){return '<span class="sop-mark"><i class="ti ' + icon + '" aria-hidden="true"></i> ' + text + '</span>';}
   /* Of cards on the boards of others. */
   function boards(who){return 'on the board' + (names(who) === memberName(who[0]) ? '' : 's') + ' of ' + names(who);}
   function onlyThey(n){return ' Only the owner or Boss can move ' + (n === 1 ? 'it.' : 'them.');}
@@ -184,7 +195,7 @@
       box.checked = on(r);
       box.closest('.pl-row').classList.toggle('pl-off', !on(r));
     });
-    el('cards-leave').textContent = a.keep ? 'Cancel' : 'Leave them';
+    el('cards-leave').textContent = a.keep ? 'Cancel' : a.busy ? 'Close' : 'Leave them';
     el('cards-go').disabled = !n;
     MarcomUI.setHTML(el('cards-go'), a.busy ? 'Moving...' : '<i class="ti ti-' + (a.keep ? 'check' : 'calendar-event') + '" aria-hidden="true"></i> ' + (a.keep ? 'Save ' + many(n, 'task') : 'Move ' + many(n, 'card')));
   }
@@ -225,8 +236,8 @@
       }).then(function(docs){
         done = [];
         docs.forEach(function(doc, i){
-          var c = cards[i], was = doc.exists && doc.data();
-          if(!was || plan.over(was) || Object.keys(c.has).some(function(name){return was[name] !== c.has[name];}))return;
+          var c = cards[i], was = doc.exists ? doc.data() : {}; /* one that has gone has no dates either */
+          if(plan.over(was) || Object.keys(c.has).some(function(name){return was[name] !== c.has[name];}))return;
           turn.update(c.ref.doc(c.id), Object.assign({}, c.set, stampEdit()));
           done.push({id:c.id, ref:c.ref, who:c.who, has:c.has, set:c.set, before:Object.assign({}, was, {__src:c.src}), after:Object.assign({}, was, {__src:c.src}, c.set)});
         });
@@ -239,14 +250,17 @@
   }
   function stayed(n){return n === 1 ? '1 stays where it is: somebody has changed it in the meantime.' : n + ' stay where they are: somebody has changed them in the meantime.';}
   function move(a){
-    var remove = firebase.firestore.FieldValue.delete(), name = a.now.name || 'the event', cards = a.rows.filter(on).map(function(r){
+    var wait, remove = firebase.firestore.FieldValue.delete(), name = a.now.name || 'the event', cards = a.rows.filter(on).map(function(r){
       /* A place that was given by hand goes with the old day, as in the form of a card. */
       return {id:r.id, ref:taskRef(r.card, r.card.__own), who:r.card.__own, src:r.card.__src, has:r.has, set:Object.assign({sortOrder:remove}, r.set)};
     });
     if(a.busy || !cards.length)return;
     a.busy = true;
     draw();
+    /* Without a connection the event itself is not saved yet, and nobody can say how long that takes. */
+    wait = root.setTimeout(function(){uiToast('Still waiting for the connection. The cards move as soon as the event is saved.', {duration:9000});}, 8000);
     a.saved.then(function(){
+      root.clearTimeout(wait);
       return write(cards, function(turn){
         return turn.get(a.ref.doc(a.ev.id)).then(function(doc){
           if(!doc.exists || doc.data().date !== a.now.date)throw {moved:true, gone:!doc.exists};
@@ -254,11 +268,11 @@
       });
     }).then(function(done){
       var rest = cards.length - done.length;
-      a.busy = false;
       if(ask === a)away();
       if(!done.length)return uiToast('No card was moved: somebody has changed ' + (rest === 1 ? 'it' : 'them') + ' in the meantime.', {duration:9000});
       uiToast(many(done.length, 'card') + ' moved along with ' + name + (rest ? '. ' + stayed(rest) : ''), {duration:10000, undo:function(){back(done);}});
     }, function(e){
+      root.clearTimeout(wait);
       a.busy = false;
       if(a.refused)return;
       if(e && e.moved){

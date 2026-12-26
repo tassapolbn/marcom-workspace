@@ -4976,12 +4976,14 @@ moves by itself.
     one that was moved by hand keeps its distance to the event. The working-day
     rule is that of the plan, but a card that stood on a weekend may stand on one
     again. The day of a shoot and of an upload move along, unless they have been.
-    What was late and would be late again stays. One press moves all of them or
-    none, with one Undo; "Leave them" closes it and can be taken back.
+    A day that has passed becomes the next working day, but no card gets later than
+    it was because its event comes nearer. One press moves all of them or none,
+    with one Undo; "Leave them" closes it and can be taken back.
   - Boss moves the cards on every board, anybody else the shared and the own ones;
     the app names those it cannot move. A card that somebody has finished, deleted
     or moved in the meantime stays, and so do all of them when the event itself was
-    moved again or deleted.
+    moved again or deleted. Without a connection the app says after eight seconds
+    that it is still waiting.
   - The rows in the Google Sheet go in two messages for up to 30 rows: first a look
     whether they still have the old dates, then the new ones. A row that somebody
     has changed by hand is asked about, as with any other edit. The entries in the

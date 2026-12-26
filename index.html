@@ -8262,17 +8262,25 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       return {who:card.who,id:card.id,task:Object.assign(doc.data(),{__src:card.task.__src}),ref:card.ref};
     }catch(e){console.error('[sheet] could not read plan card',card.id,e);}
   }
+  /* For many rows at once: what went wrong is said in one message, with the tabs and the reasons. */
+  function sheetFailures(){
+    var n=0, tabs=[], reasons=[];
+    function once(list,x){if(list.indexOf(x)<0)list.push(x);}
+    return {
+      add:function(tab,reason){n++;once(tabs,tab);once(reasons,reason);},
+      say:function(words){
+        if(n)uiToast(words(n+(n===1?' row':' rows'),'the Google Sheet ('+tabs.join(', ')+')',n===1?' was':' were')+': '+reasons.join('; ')+'.',{duration:9000});
+      }
+    };
+  }
   async function sheetPlanRows(list,cancel){
     if(!list||!list.length||!window.sheetConfigured()||!window.MarcomSheet)return;
-    var entries=[], failed=0, tabs=[], reasons=[], older=false, lastCard;
+    var entries=[], lost=sheetFailures(), older=false, lastCard;
     var accepted=cancel?['updated','unchanged']:['added','updated','unchanged','linked'];
     var incomplete={error:'the script returned incomplete card results'};
     function fail(item,res){
       var tab=MarcomSheet.TABS[item.who], reason=window.sheetReason(res,tab);
-      if(reason==='ambiguous')reason='several rows have the same title';
-      failed++;
-      if(tabs.indexOf(tab)<0)tabs.push(tab);
-      if(reasons.indexOf(reason)<0)reasons.push(reason);
+      lost.add(tab,reason==='ambiguous'?'several rows have the same title':reason);
     }
     async function call(payload){
       try{return await window.sheetCall(payload);}
@@ -8354,12 +8362,10 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       });
     });
     for(var i=0;i<entries.length;i+=30)await sync(entries.slice(i,i+30),true);
-    if(failed){
-      var count=failed+(failed===1?' row':' rows'), verb=failed===1?' was':' were', sheet='the Google Sheet ('+tabs.join(', ')+')';
-      var message=cancel?'The plan was taken back, but '+count+' in '+sheet+verb+' not marked Canceled':
-        'The cards were saved, but '+count+verb+' not added to '+sheet;
-      uiToast(message+': '+reasons.join('; ')+'.',{duration:9000});
-    }
+    lost.say(function(rows,sheet,were){
+      return cancel?'The plan was taken back, but '+rows+' in '+sheet+were+' not marked Canceled':
+        'The cards were saved, but '+rows+were+' not added to '+sheet;
+    });
     if(!cancel)await Promise.all(list.map(async function(card){
       if(!card.task.sheetRows)return;
       try{await sheetSaveLinks(card.task,card.id,card.ref,MarcomSheet.linksOf(card.task));}
@@ -8414,17 +8420,12 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     return sheetPlanQueue;
   };
   /* The cards of an event that moved along (step 142): up to 30 rows in one message, so that nothing is lost when the app is put
-     away right after. First the dates they had are held against the sheet: a row that still has them gets the new ones, any
-     other one goes by itself, where a question can be asked. */
+     away right after. First the dates they had are held against the sheet: a row that still has them, or none, gets the new
+     ones; any other one goes by itself, where a question can be asked. */
   window.sheetMoveMany=function(cards){
     sheetPlanQueue=sheetPlanQueue.then(async function(){
       if(!window.sheetConfigured()||!window.MarcomSheet)return;
-      var rows=[], alone=[], failed=0, tabs=[], reasons=[];
-      function fail(tab,reason){
-        failed++;
-        if(tabs.indexOf(tab)<0)tabs.push(tab);
-        if(reasons.indexOf(reason)<0)reasons.push(reason);
-      }
+      var rows=[], alone=[], lost=sheetFailures();
       cards.forEach(function(card){
         var members=MarcomSheet.membersFor(card.after,card.who);
         MarcomSheet.linksOf(card.before).forEach(function(link){
@@ -8441,8 +8442,8 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         var there=!!(reply&&reply.ok), older=!there&&!!reply&&reply.error==='unknown action';
         return list.filter(function(r){
           var res=there&&(reply.results||[]).find(function(x){return x&&x.cardId===r.card.id&&x.who===r.who;});
-          if(res&&(res.result==='unchanged'&&!(res.conflicts||[]).length||!check&&res.result==='updated'))return true;
-          if(!there&&!older)fail(MarcomSheet.TABS[r.who],window.sheetReason(reply,MarcomSheet.TABS[r.who]));
+          if(res&&(res.result==='unchanged'||res.result==='updated')&&!(res.conflicts||[]).length)return true;
+          if(!there&&!older)lost.add(MarcomSheet.TABS[r.who],window.sheetReason(reply,MarcomSheet.TABS[r.who]));
           else if(alone.indexOf(r.card)<0)alone.push(r.card);
           return false;
         });
@@ -8451,8 +8452,8 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         var same=await send(rows.slice(i,i+30),true);
         if(same.length)await send(same,false);
       }
-      for(var j=0;j<alone.length;j++)await window.sheetSyncEdit(alone[j].who,alone[j].id,alone[j].before,alone[j].after,alone[j].ref,fail);
-      if(failed)uiToast('The cards were moved, but '+(failed===1?'1 row':failed+' rows')+' in the Google Sheet ('+tabs.join(', ')+') '+(failed===1?'was':'were')+' not changed: '+reasons.join('; ')+'.',{duration:9000});
+      for(var j=0;j<alone.length;j++)await window.sheetSyncEdit(alone[j].who,alone[j].id,alone[j].before,alone[j].after,alone[j].ref,lost.add);
+      lost.say(function(count,sheet,were){return 'The cards were moved, but '+count+' in '+sheet+were+' not changed';});
     }).catch(function(e){console.error('[sheet] step failed',e);});
     return sheetPlanQueue;
   };
@@ -9685,7 +9686,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     save(function(terms){
       var l=inTerm(tid)(terms), e;
       if(!l)return false;
-      if(undone||holding(terms))return;
+      if(holding(terms))return;
       e=l.find(function(x){ return MarcomPlan.plain(x.name)===MarcomPlan.plain(name)&&!(x.tasks||[]).length; });
       if(!e)l.push(e={id:eid,name:name});
       e.tasks=copy(tasks);

@@ -422,9 +422,10 @@ columns of the Google Sheet stay as they are.
 - **When an event gets another day** the app asks "Move its 8 open cards too?" and
   shows the new date of each. A card where the plan has put it goes where the plan
   puts it now; one that was moved by hand keeps its distance to the event. The day
-  of a shoot and of an upload move along. Finished and canceled cards stay, and so
-  does what was late already and would be late again. One Undo takes the dates
-  back; the event keeps its new day.
+  of a shoot and of an upload move along. A day that has passed already becomes the
+  next working day, but nothing is put off because its event comes nearer. Finished
+  and canceled cards stay, and so does a card that somebody moves while the
+  question is open. One Undo takes the dates back; the event keeps its new day.
 - Boss moves the cards on every board, anybody else the shared ones and the own
   ones; those on the boards of others are named. The rows in the Google Sheet and
   the entries in the Google Calendar move with their cards. A date that somebody

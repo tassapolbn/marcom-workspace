@@ -43,6 +43,18 @@ test('a date that somebody has typed into the sheet is asked about, and the othe
   }
 });
 
+test('of a card with two rows only the one that was changed by hand is asked about, and each of them once', async t => {
+  const both = [['a', 'boss', { dueDate: '2027-02-01', assignees: ['boss', 'dew'] }], ['b', 'dew', { dueDate: '2027-02-01', assignees: ['dew'] }]], one = await sheet(t, both, () => later); one.h.yes = false;
+  one.f.cell('Dew', one.row(0, 'dew'), 4).v = day('2027-02-05'); await one.move(); assert.deepEqual(one.h.asked.map(a => a[0]), ['Dew']); assert.deepEqual([one.f.cell('Boss', one.row(0, 'boss'), 4).v, one.f.cell('Dew', one.row(0, 'dew'), 4).v, one.f.cell('Dew', one.row(1, 'dew'), 4).v], [day('2027-02-08'), day('2027-02-05'), day('2027-02-08')]);
+  const two = await sheet(t, both, () => later); for (const [tab, who] of [['Boss', 'boss'], ['Dew', 'dew']]) two.f.cell(tab, two.row(0, who), 4).v = day('2027-02-05'); two.h.yes = false; await two.move(); assert.deepEqual(two.h.asked.map(a => a[0]), ['Boss', 'Dew']); assert.deepEqual(two.f.cell('Boss', two.row(0, 'boss'), 4).v, day('2027-02-05'));
+});
+
+test('a date that was emptied by hand gets the new one in the same message, unless another one of its row was changed', async t => {
+  const { f, h, move, row } = await sheet(t, [['a', 'boss', { dueDate: '2027-02-01', assignees: ['boss'] }], ['b', 'o', { dueDate: '2027-02-01', mdTaken: '2027-02-03', assignees: ['o'] }]], (c, i) => i ? { ...later, mdTaken: '2027-02-10' } : later);
+  f.cell('Boss', row(0, 'boss'), 4).v = ''; f.cell('O', row(1, 'o'), 5).v = ''; f.cell('O', row(1, 'o'), 6).v = day('2027-02-05'); h.yes = false; await move();
+  assert.deepEqual(steps(h), [['sync', true, 2], ['sync', false, 1], ['update', undefined, 'o']]); assert.deepEqual(h.asked.map(a => a[2].map(c => c.key)), [['due date']]); assert.deepEqual([f.cell('Boss', row(0, 'boss'), 4).v, f.cell('O', row(1, 'o'), 5).v, f.cell('O', row(1, 'o'), 6).v], [day('2027-02-08'), day('2027-02-10'), day('2027-02-05')]);
+});
+
 test('a row that was deleted by hand does not come back, and no word is said', async t => {
   const { f, h, move, row } = await sheet(t, [['a', 'boss', { dueDate: '2027-02-01', assignees: ['boss'] }], ['b', 'dew', { dueDate: '2027-02-01', assignees: ['dew'] }]], () => later), used = f.sheets.Boss.getLastRow();
   f.sheets.Boss.rows.splice(row(0, 'boss') - 1, 1); await move(); assert.equal(f.sheets.Boss.getLastRow(), used - 1); assert.equal(f.cell('Dew', row(1, 'dew'), 4).v.getTime(), day('2027-02-08').getTime()); assert.deepEqual([h.toasts, h.errors], [[], []]);
@@ -68,7 +80,7 @@ test('only cards with a row are told, only for those who still have the card, an
 
 test('without an answer it is said once, with the tabs, and the next one goes on', async t => {
   const { h, move } = await sheet(t, [['a', 'boss', { dueDate: '2027-02-01', assignees: ['boss', 'dew'] }], ['b', 'boss', { dueDate: '2027-02-01', assignees: ['boss'] }]], () => later);
-  h.answer = () => ({ ok: false, error: 'network error' }); await move(); assert.equal(h.calls.length, 1); assert.equal(h.toasts.length, 1); assert.match(h.toasts[0][0], /^The cards were moved, but 3 rows in the Google Sheet \(Boss, Dew\) were not changed: .+\.$/);
+  h.answer = () => ({ ok: false, error: 'network error' }); await move(); assert.equal(h.calls.length, 1); assert.equal(h.toasts.length, 1); assert.equal(h.toasts[0][0], 'The cards were moved, but 3 rows in the Google Sheet (Boss, Dew) were not changed: ' + h.w.sheetReason({ ok: false, error: 'network error' }) + '.');
   h.toasts.length = 0; await move([{ ...(await sheet(t, [['a', 'boss', { dueDate: '2027-02-01', assignees: ['boss'] }]], () => later)).moved[0] }]); assert.match(h.toasts[0][0], /^The cards were moved, but 1 row in the Google Sheet \(Boss\) was not changed: /);
   h.answer = () => { throw new Error('gone'); }; await move(); assert.equal(h.errors.length, 1); h.answer = null; h.errors.length = 0; h.calls.length = 0; await move(); assert.equal(h.calls.length, 2); assert.deepEqual(h.errors, []);
 });
