@@ -43,10 +43,10 @@ function board(){
   }};
   const window={innerWidth:1000,innerHeight:700};
   const context=vm.createContext({document,window,
-    tasksOf:who=>who==='boss'?[{id:'moving',status:'pending'}]:[],
+    tasksOf:who=>who==='boss'?[{id:'moving',status:'pending'}]:[],eventTasks:[],
     setTaskStatus:(...args)=>changes.push(args)
   });
-  vm.runInContext(handlers+eventDrop,context);
+  vm.runInContext(source('function cardOn(','/* Own tasks plus shared cards')+handlers+eventDrop,context);
   function event(col=other,coords={clientX:100,clientY:200}){
     return {currentTarget:col.c,target:col.child,relatedTarget:null,...coords,
       dataTransfer:{},prevented:false,preventDefault(){this.prevented=true;}};

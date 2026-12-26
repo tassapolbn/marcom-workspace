@@ -39,7 +39,7 @@ test('the Overview shell puts every card in its column and folds the rest away',
 test('the Overview layout keeps announcements in the top slot',()=>{
   const context=vm.createContext({});
   vm.runInContext(slice('  var LAYOUT={','  };')+'  };',context);
-  assert.deepEqual(Array.from(context.LAYOUT.top),['ov-ann-card']);
+  assert.deepEqual(Array.from(context.LAYOUT.top),['ov-ann-card','ov-approve'],'announcements first; step 138: then what Boss has to approve');
   assert.ok(!context.LAYOUT.side.includes('ov-ann-card'));
 });
 
@@ -1232,8 +1232,14 @@ test('showTask opens the person\'s tab at the task, marks it, and resets a filte
 });
 
 test('saving a new task says what was added, for whom and when, with Show',()=>{
-  assert.match(source,/var _msg=\(evtOn&&!_ppl2\.length\)\?\('Added to the Event Board'\+_due\):\('Added for '\+_ppl2\.map\(memberName\)\.join\(', '\)\+_due\);/);
-  assert.match(source,/uiToast\(_msg,\{actionLabel:'Show',action:function\(\)\{\n\s*if\(_ppl2\.length\)showTask\(_ppl2\[0\],_nid\);/);
+  const said=[],shown=[],c=vm.createContext({console,window:{},eventTasksRef:null,db:{collection:()=>({doc:()=>({id:'n1',set:()=>Promise.resolve()})})},refOf:()=>({doc:()=>({id:'n2',set:()=>Promise.resolve()})}),
+    newForOthers:()=>[],firebase:{firestore:{FieldValue:{serverTimestamp:()=>'now'}}},meEmail:()=>'',stampEdit:()=>({}),fmtDate:d=>'<'+d+'>',memberName:w=>w.toUpperCase(),
+    uiToast:(words,opts)=>said.push([words,opts]),showTask:(...a)=>shown.push(a.join()),switchTab:t=>shown.push(t),motionBehavior:()=>'auto',document:{getElementById:id=>({scrollIntoView:()=>shown.push(id)})}});
+  vm.runInContext(slice('function newCard(','function saveTask(){'),c);
+  c.addCard({dueDate:'2026-12-18'},'dew',false);c.addCard({assignees:['o','dew'],dueDate:''},'boss',true);c.addCard({assignees:[]},'boss',true);
+  assert.deepEqual(said.map(x=>x[0]),['Added for DEW \u00b7 due <2026-12-18>','Added for O, DEW','Added to the Event Board']);
+  for(const [,opts] of said){assert.equal(opts.actionLabel,'Show');opts.action();}
+  assert.deepEqual(shown,['dew,n2','o,n1','overview','evb-card']);
 });
 
 test('"For" at the top of Add Task: an admin picks whose board, or several people for a shared card',()=>{
@@ -1642,10 +1648,10 @@ test('the app opens on navy: the font and icon style sheets no longer hold back 
 /* Step 67: completion remembers the status and leaves Today rows in place. */
 function doneFixture(task){
   const writes=[],toasts=[],lingers=[],moments=[];
-  const c=vm.createContext({tasksOf:()=>[task],taskRef:()=>({doc:()=>({update:fields=>{writes.push({...fields});return Promise.resolve();}})}),
+  const c=vm.createContext({tasksOf:()=>[task],eventTasks:[],taskRef:()=>({doc:()=>({update:fields=>{writes.push({...fields});return Promise.resolve();}})}),
     window:{},todayStr:()=> '2026-10-26',stampEdit:()=>({edited:true}),dbSaveFailed:()=>{},
     tcLinger:(...args)=>lingers.push(args),tcMoment:(...args)=>moments.push(args),uiToast:(msg,opts)=>toasts.push({msg,...opts})});
-  vm.runInContext(slice('function myBoardKey(', 'function refOf(')+slice('function taskDoneFields(','/* Step 65: a task ticked done')+'\n'+slice('function setTaskStatus(','\n'),c);
+  vm.runInContext(slice('function cardOn(','/* Own tasks plus shared cards')+slice('function myBoardKey(', 'function refOf(')+slice('function taskDoneFields(','/* Step 65: a task ticked done')+'\n'+slice('function setTaskStatus(','\n'),c);
   return {c,writes,toasts,lingers,moments};
 }
 test('completion saves the earlier status and Undo restores it before or after the snapshot arrives',()=>{

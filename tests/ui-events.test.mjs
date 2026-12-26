@@ -16,7 +16,7 @@ const helpers = extract('function eventRefById(', 'function createTaskForEvent('
 const hub = extract('function evDays(', 'function drawEvents(');
 const dates = extract('const MSHORT=', '\n') + '\n' + extract('function fmtDate(d){', 'function fmtDue(') + extract('function daysUntil(', '\nfunction todayStr(') + '\n' + extract('function todayStr(', '\n') + '\n';
 const countdown = extract('  function renderCountdown(){', '  /* ---------- recent activity');
-const workspace = extract('  function wsHeadHTML(', '  function wsTabsHTML(');
+const workspace = extract('  function planBtn(', '  function wsTabsHTML(');
 const escapeHTML = value => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const decode = value => value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
@@ -266,7 +266,7 @@ test('dialog updates and deletes legacy events in their own collection; new even
   const { context: c, state } = fixture();
   c.DATA.junior.events.push({ id: 'legacy', name: 'Legacy' });
   c.eventEditId = 'legacy'; c.eventModalWho = 'junior';
-  vm.runInContext(extract('function saveEvent(', 'function eventRefById('), c);
+  vm.runInContext('var eventWas = {};' + extract('function eventFields(', '/* typed:') + extract('function saveEvent(', 'function eventRefById('), c);
   c.saveEvent();
   assert.equal(state.updates[0].name, 'junior_events');
   c.deleteEvent();

@@ -220,6 +220,29 @@ open are listed back on the board, so the same thing is not asked twice.
 To add or reword an option, edit `netlify/functions/lib/board-actions.js`. The
 menu and the server validation both read that one list.
 
+### The Director's approval (round 2 of the tools)
+
+A card that asks the Director for approval (section 9a) stands at the very top of
+the board, under **Waiting for your approval**: the longest wait first, with the
+words of the asker, the link to the draft, **Approve** and **Ask for changes**. A
+press asks for the name, and for the changes in a few words; the second press
+sends. The same question stands in the window of the task. The filters leave this
+part alone, and without a question it is not there.
+
+The page still never edits a card. The answer is kept in `director_notes`, like a
+request, with `question`: the round of the approval and how much was said by then.
+The server takes it only while the card asks this very question, and only once
+(the note has a fixed id for each question). As soon as the card's owner, or Boss,
+has the workspace open, the app puts the answer on the card and closes the note in
+the same moment (`hear` in `assets/approval.js`); with several apps open it counts
+once. Google Sheet, request form and Team Chat follow as always.
+
+- An answer that comes too late, because the question was taken back meanwhile,
+  changes nothing. It stays on the card as a Director request with the note "the
+  card did not ask any more", so that somebody reads it.
+- An answer that could not be saved is shown the same way ("not on the card yet")
+  and tried again every minute.
+
 ## 8. Recommended follow-ups (not yet implemented)
 
 - Firebase App Check (reCAPTCHA v3) for the internal app's Firestore access.
@@ -315,12 +338,125 @@ menu and the server validation both read that one list.
 | `event-board.js` | Grouping and sorting for the Event Board |
 | `widget-summary.js` | Key numbers in widget headers |
 | `sheet-sync.js` | Google Sheet columns for each member's tab; tested in `tests/ui-sheet-sync.test.mjs` |
+| `work-days.js` | The school's working days and the closed days in Settings |
+| `waiting.js` | Who a card waits for, the reminder, "Waiting for you" (section 9a) |
+| `checklist.js` | The steps of a card, on the card and in the form (section 9a) |
+| `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
+| `approval.js` | Asking Boss or the Director for approval, and the answer (section 9a) |
+| `event-plan.js` | What a task of a template brings along (its day, people, priority and checklist), and "Make the plan" (section 9a) |
+| `event-cards.js` | The cards of an event move along with it, or are kept as a template (section 9a) |
 
 Each helper has a matching `tests/ui-*.test.mjs` file.
 
 **Live site:** `netlify.toml` returns "not found" for the plans, README,
 review notes, rules, package files, tests, Apps Script and function sources.
 A test fails if a new top-level file is added without a rule.
+
+## 9a. Tools for the work (December 2026, plans 18 to 26)
+
+They are built in rounds. An older card needs no change for any of them, and the
+columns of the Google Sheet stay as they are.
+
+**Waiting for whom** (round 1)
+
+- A card that goes to Waiting asks "Waiting for whom?" and offers the names used
+  most and the suppliers of its event. The question can be left alone.
+- The card then says who holds it up and for how many working days. The first day
+  is not counted, nor are weekends and closed days. From the third working day
+  the line is amber, never red.
+- The closed days are one list for the team, in Settings (Boss). Until one is
+  saved, those of the school year 2026 to 2027 in `assets/work-days.js` count.
+  **Once a year the closed days of the new school year must be added in Settings.**
+- "Remind" writes a polite text in English or Thai to copy, to share from a phone
+  or to open as an e-mail. The app sends nothing by itself.
+- A teammate who is waited for sees "Waiting for you" in Today and on the bell.
+
+**Checklist in a card** (round 1)
+
+- Steps are written in the form (Enter for the next one, the grip or the arrow
+  keys to move one) or on the card itself. A list pasted from a letter becomes
+  one step for each line. At most 60 steps of 160 letters.
+- The card shows "2 of 5" with a bar; a press opens the steps to tick them there.
+  When all are ticked the app offers "Mark as done" and never does it by itself.
+- Ready-made lists (Design, Photo and video, Event, and any other) are kept on the
+  Templates page. A task template may have one, and brings its steps along. A list
+  that is changed later leaves the cards alone.
+
+**Approval button** (round 2)
+
+- A card in In Progress on the own board has "Ask for approval". The question
+  brings the link to the draft along and has room for a few words. Boss or the
+  Director can be asked, one of them at a time.
+- The card then waits for that answer, with the reminder in English or Thai of any
+  other wait. "Take it back" makes it what it was before.
+- Boss finds "To approve" on top of the Overview, first in Today and first on the
+  bell, the longest wait first, with the link to the draft and two buttons:
+  **Approve**, and **Ask for changes**, which needs a few words.
+- The Director answers on the Team Board, without signing in (section 7a). The
+  answer comes to the card by itself.
+- Who has asked reads the answer on the card and on the bell: "Approved by Boss,
+  26 Dec", or "Changes wanted:" with the words and "Ask again".
+- A press on that line opens everything that was said so far, round by round.
+- For a design the stage and the number of revisions move along: Review, Approved,
+  Revision Required.
+
+**Event plan** (round 3)
+
+- A task of a template says on which day before or after the event it is due, who
+  does it (one person or several), how urgent it is and which checklist it brings.
+  Nothing of it has to be filled in.
+- Boss and Eye can change the templates at the same moment: each change is put
+  into what is saved, never over it. A change that is refused is said, and "Try
+  again" makes it once more, with all that came after it.
+- **Make the plan** (Boss and Eye), on the page of an event or on the Templates
+  page, shows every task of the template with its real date and its people. Each
+  can be changed or left out; one press makes all the cards at once, or none.
+- A day counts from the event. On a weekend or a closed day the card is due on the
+  working day before; when it comes after the event, on the working day after. A
+  day that has passed already becomes the next working day. The line says so.
+- A card that is there already is not made again, also when Boss and Eye press at
+  the same moment. When the event was moved or deleted in the meantime, no card is
+  made and the new dates are shown.
+- One Undo takes the whole plan back, in the Google Sheet too. A card on which
+  somebody has worked in the meantime stays, and that is said.
+- **When an event gets another day** the app asks "Move its 8 open cards too?" and
+  shows the new date of each. A card where the plan has put it goes where the plan
+  puts it now; one that was moved by hand keeps its distance to the event. The day
+  of a shoot and of an upload move along. A day that has passed already becomes the
+  next working day, but nothing is put off because its event comes nearer. Finished
+  and canceled cards stay, and so does a card that somebody moves while the
+  question is open. One Undo takes the dates back; the event keeps its new day.
+- Boss moves the cards on every board, anybody else the shared ones and the own
+  ones; those on the boards of others are named. The rows in the Google Sheet and
+  the entries in the Google Calendar move with their cards. A date that somebody
+  has changed by hand in the Sheet is asked about first, and a row that is not
+  found there any more is said. In the calendar only the day changes: a title or a place written there stays, and so does its description,
+  with the old dates in it.
+- **Save as a template** (Boss and Eye), on the page of an event that is over, keeps
+  its cards for the next time: each with its day counted from the event, its
+  people, its priority and its checklist. Name and term can be changed, and cards
+  can be left out. Undo takes back only what nobody has changed since.
+- The form of an event saves only what was changed in it, so what a colleague has
+  changed in the meantime stays. When it is refused that is said, and "Open again"
+  brings back what was typed.
+- The form of a card says so when that card was deleted, or taken back and made
+  again, while the form was open. Nothing that was typed is lost: one more press
+  makes a new card of it, or puts it onto the one that is there now. A new card
+  that is refused is said too, and "Try again" saves the same one once more.
+
+**Where it is kept** (no rule of the database had to change)
+
+| What | Where |
+|---|---|
+| Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
+| The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
+| An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40) |
+| The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
+| Closed days | `dept_settings/closed_days`, field `days` |
+| Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
+| Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |
+| A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. `planDay` (how many days from the event) and `planDue` (the date that came out of it) stay on it too: as long as the card is due on `planDue`, a new day of the event is worked out from its plan and not from the date it has. When that card was given to another event since, the next one has `_2` at the end. One that went to another list got a new id; it keeps the first one (see the next line), so that no other card gets that |
+| A card that went to another list | From the Event Board to the board of one person, back, or to somebody else's board: it gets a new id there, and keeps the one it was made with as `firstId`. Its rows in the Google Sheet answer to that one for good, so they stay its own |
 
 ## 10. Google Sheet link (November 2026)
 

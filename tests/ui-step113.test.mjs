@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {boardPage} from './board-page.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -44,14 +45,14 @@ function harness(cur=admin,task={id:'t1',topic:'Brief',status:'pending',dueDate:
     MEMBER_ORDER:['boss','dew','o','junior'],evTagHTML:()=>''
   });
   c.window=c;c.__cur=cur;
-  vm.runInContext(source('function meEmail(','/* Step 113: unseen recipients')+helpers
+  vm.runInContext(source('function cardOn(','/* Own tasks plus shared cards')+source('function meEmail(','/* Step 113: unseen recipients')+helpers
     +source('const SC=','function moveSelectHTML(')
     +source('function moveSelectHTML(','function moveCardTo(')
     +source('function moveCardTo(','function openLinksHub(')
     +source('function taskDoneFields(','/* Step 65:')
     +source('function syncModalDelete(','var modalDeletePending=')
     +source('function openEdit(','function styleModal(')
-    +source('function saveTask(){','/* Is this card in the Google Sheet?')
+    +source('function newCard(','/* Is this card in the Google Sheet?')
     +source('function duplicateTask(','// TASK RENDERING')
     +source('function taskCardClick(','window.__tcOpen=')
     +source('function taskCardHTML(','function kanbanHTML('),c);
@@ -105,8 +106,14 @@ test('mark seen saves remaining recipients and the real editor stamp, without op
   h.c.__cur=admin;h.c.taskMarkSeen('dew','t1');assert.equal(h.writes.length,1);
   h.c.__cur=dew;h.c.taskMarkSeen('dew','missing');assert.equal(h.writes.length,1);
   delete h.task.newFor;h.c.taskMarkSeen('dew','t1');assert.equal(h.writes.length,1);
-  h.task.newFor=['dew'];h.c.taskRef=()=>({doc:()=>({update:()=>Promise.reject('offline')})});
+  h.task.newFor=['dew'];h.c.taskRef=()=>({doc:()=>({update:()=>Promise.reject('offline'),get:()=>Promise.reject('offline')})});
   h.c.taskMarkSeen('dew','t1');await settle();assert.deepEqual(h.errors,[['offline','the new label']]);
+});
+
+test('a card that is deleted at the very moment it is opened says nothing of its label, one that is there does',async()=>{
+  const h=boardPage({open:'dew',role:'dew'}).share('a','pending',['dew'],{newFor:['dew']}),said=async()=>{h.toasts.length=0;h.c.taskMarkSeen('dew','a');await h.settle();return h.toasts.map(t=>t.text.slice(0,29));};
+  h.refuse='permission-denied';assert.deepEqual(await said(),['Could not save the new label:']);
+  h.ahead.a=null;assert.deepEqual(await said(),[]);assert.deepEqual(h.writes,[]);
 });
 
 for(const [cur,who,shared,people,expected] of [
@@ -158,6 +165,9 @@ test('type changes mark only newly reached boards and save to the destination co
 test('moves write the new destination, shared reassignment does not re-flag an existing recipient',async()=>{
   const h=harness(admin,{id:'t1',newFor:['junior']});h.c.moveCardTo('boss','t1','dew');await settle();
   assert.deepEqual(h.writes[0].data.newFor,['dew']);
+  /* The rows of the Google Sheet answer to the id with which it was made (step 143), however often it moves. */
+  assert.equal(h.writes[0].data.firstId,'t1');
+  const twice=harness(admin,{id:'t1',firstId:'t0'});twice.c.moveCardTo('boss','t1','dew');await settle();assert.equal(twice.writes[0].data.firstId,'t0');
   for(const [assignees,newFor,expected] of [[['boss'],[],['dew']],[['boss','dew'],[],[]],[['boss','dew'],['dew'],['dew']]]){
     const shared=harness(admin,{id:'t1',__src:'event',assignees,newFor});
     shared.c.moveCardTo('boss','t1','dew');await settle();

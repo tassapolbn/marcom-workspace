@@ -33,22 +33,29 @@ export function miniDom({ layout = () => null } = {}) {
     get firstElementChild() { return this.children[0] || null; }
     get lastElementChild() { return this.children.at(-1) || null; }
     get nextSibling() { return sibling(this); }
+    get nextElementSibling() { const all = this.parentNode ? this.parentNode.children : []; return all[all.indexOf(this) + 1] || null; }
     get isConnected() { for (let el = this; el; el = el.parentNode) if (el === document.body) return true; return false; }
     getAttribute(name) { return this.map.has(name) ? this.map.get(name) : null; }
     setAttribute(name, value) { this.map.set(name, String(value)); }
     removeAttribute(name) { this.map.delete(name); }
     hasAttribute(name) { return this.map.has(name); }
+    get attributes() { return [...this.map].map(([name, value]) => ({ name, value })); }
     get className() { return this.getAttribute('class') || ''; }
     set className(value) { this.setAttribute('class', value); }
     get id() { return this.getAttribute('id') || ''; }
     set id(value) { this.setAttribute('id', value); }
+    get lang() { return this.getAttribute('lang') || ''; }
+    set lang(value) { this.setAttribute('lang', value); }
     get draggable() { return this.held ?? this.getAttribute('draggable') === 'true'; }
     set draggable(value) { this.held = value; }
     get defaultSelected() { return this.map.has('selected'); }
     get options() { return this.querySelectorAll('option'); }
     get selectedIndex() { return this.chosen ?? Math.max(0, this.options.findIndex(option => option.defaultSelected)); }
     set selectedIndex(value) { this.chosen = value; }
-    get dataset() { return new Proxy({}, { get: (_, key) => this.getAttribute('data-' + key) ?? undefined }); }
+    get dataset() {
+      const name = key => 'data-' + key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
+      return new Proxy({}, { get: (_, key) => this.getAttribute(name(key)) ?? undefined, set: (_, key, value) => { this.setAttribute(name(key), value); return true; } });
+    }
     get classList() {
       const el = this, names = () => el.className.split(/\s+/).filter(Boolean), put = list => { el.className = list.join(' '); };
       return {
@@ -87,6 +94,8 @@ export function miniDom({ layout = () => null } = {}) {
       node.parentNode = this;
       return node;
     }
+    removeChild(node) { detach(node); return node; }
+    after(node) { this.parentNode.insertBefore(node, this.nextSibling); }
     remove() { detach(this); }
     replaceWith(node) { this.parentNode.insertBefore(node, this); detach(this); }
     contains(node) { for (; node; node = node.parentNode) if (node === this) return true; return false; }
@@ -111,7 +120,7 @@ export function miniDom({ layout = () => null } = {}) {
           && [...m[3].matchAll(/\0(\d+)\0/g)].every(([, i]) => {
             if (aside[i] === ':focus-visible') return document.activeElement === this && !document.byMouse;
             if (aside[i][0] === ':') return !this.matches(aside[i].slice(5, -1));
-            const [, name, value] = aside[i].match(/^\[([\w-]+)(?:="((?:\\.|[^"\\])*)")?\]$/) || [];
+            const [, name, quoted, value = quoted] = aside[i].match(/^\[([\w-]+)(?:="((?:\\.|[^"\\])*)"|=([\w-]+))?\]$/) || [];
             if (!name) throw Error('selector not known here: ' + selector);
             return this.map.has(name) && (value === undefined || this.map.get(name) === value.replace(/\\(.)/g, '$1'));
           });

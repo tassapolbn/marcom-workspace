@@ -1,4 +1,5 @@
-/* Keep unfinished new tasks in this browser, separately for each member. */
+/* Keep unfinished new tasks in this browser, separately for each member. The same words carry what somebody typed over the
+   moment in which it could not be saved: see openTyped in index.html. */
 (function(root){
   'use strict';
   var prefix = 'marcom_task_draft_v1_';
@@ -28,23 +29,38 @@
     }) : [];
   }
   function hasText(value){return typeof value === 'string' && value.trim() !== '';}
-  function save(state){
-    if(typeof modalState === 'undefined' || modalState !== state ||
-       !state || state.editId || root.__sopBatch)return;
-    var body = document.getElementById('modal-body');
-    if(!body)return;
-    var fields = {};
-    Array.prototype.forEach.call(body.querySelectorAll('input, textarea, select'), function(field){
-      if(field.id && field.id.indexOf('m-') === 0){
+  /* A new card from the start. The form of one that was deleted while it was open (gone: saveTask) keeps no draft, like
+     that of any other card: each person has one place, and an older draft of a new card may be in it. */
+  function fresh(state){return !!state && !state.editId && !state.gone;}
+  /* All that stands in the form now. "For" is asked for a new card alone: in the form of another one it is hidden, and may still
+     name the person of the last new one. */
+  function take(){
+    var fields = {}, people = typeof evtPeopleGet === 'function' ? evtPeopleGet() : [];
+    Array.prototype.forEach.call(document.getElementById('modal-body').querySelectorAll('input, textarea, select'), function(field){
+      if(field.id && field.id.indexOf('m-') === 0 && !(field.id === 'm-for' && modalState.editId)){
         fields[field.id] = field.type === 'checkbox' ? field.checked : field.value;
       }
     });
-    var links = copyLinks(typeof modalLinks !== 'undefined' ? modalLinks : []);
-    if(!meaningful.some(function(id){return hasText(fields[id]);}) &&
-       !links.some(function(link){return hasText(link.url);})){remove(state.who);return;}
-    var people = typeof evtPeopleGet === 'function' ? evtPeopleGet() : [];
-    var draft = {v:1, who:state.who, savedAt:Date.now(), taskType:state.taskType,
-      fields:fields, people:Array.isArray(people) ? people.slice() : [], links:links};
+    return {who:modalState.who, taskType:modalState.taskType, fields:fields, people:Array.isArray(people) ? people.slice() : [],
+      links:copyLinks(typeof modalLinks !== 'undefined' ? modalLinks : []), checks:root.MarcomChecks ? root.MarcomChecks.inForm() : []};
+  }
+  /* What was changed in the form of a card since it was opened (first). Its steps go along with those that the card had then:
+     so a step which somebody has added or ticked since stays as it is. */
+  function changes(first, now){
+    var out = {who:now.who, fields:{}};
+    Object.keys(now.fields).forEach(function(id){if(now.fields[id] !== first.fields[id])out.fields[id] = now.fields[id];});
+    ['taskType', 'people', 'links', 'checks'].forEach(function(name){
+      if(JSON.stringify(now[name]) !== JSON.stringify(first[name]))out[name] = now[name];
+    });
+    if(out.checks)out.were = first.checks;
+    return out;
+  }
+  function save(state){
+    if(typeof modalState === 'undefined' || modalState !== state || !fresh(state) || !document.getElementById('modal-body'))return;
+    var draft = Object.assign({v:1, savedAt:Date.now()}, take());
+    if(!draft.checks.length && !meaningful.some(function(id){return hasText(draft.fields[id]);}) &&
+       !draft.links.some(function(link){return hasText(link.url);})){remove(state.who);return;}
+    if(!draft.checks.length)delete draft.checks;
     try{root.localStorage.setItem(prefix + state.who, JSON.stringify(draft));}catch(error){}
   }
   function cancel(){
@@ -61,7 +77,7 @@
     var modal = document.getElementById('modal');
     if(!modal || !modal.classList.contains('open') || !event.target ||
        !modal.contains(event.target) || typeof modalState === 'undefined' ||
-       !modalState || modalState.editId || root.__sopBatch)return;
+       !fresh(modalState))return;
     cancel();
     pending = modalState;
     timer = root.setTimeout(flush, 400);
@@ -76,14 +92,18 @@
   }
   function clear(who){
     cancel();
-    /* SOP saves share the new-task hook but must leave regular drafts alone. */
-    if(!root.__sopBatch)remove(who);
+    remove(who);
     hideOffer();
   }
   function restore(draft){
     if(!draft || typeof modalState === 'undefined' || !modalState ||
-       modalState.editId || root.__sopBatch || draft.who !== modalState.who)return;
+       modalState.editId || draft.who !== modalState.who)return;
     cancel();
+    put(Object.assign({}, draft, {people:draft.people || [], links:draft.links || [], checks:draft.checks || []}));
+    hideOffer();
+  }
+  /* Into the form that is open. What is not in it stays as it stands there. */
+  function put(draft){
     if(draft.taskType && typeof setTaskType === 'function')setTaskType(draft.taskType);
     Object.keys(draft.fields || {}).forEach(function(id){
       if(id.indexOf('m-') !== 0)return;
@@ -94,20 +114,24 @@
       else field.value = draft.fields[id];
     });
     if(typeof evtToggle === 'function')evtToggle();
-    if(typeof evtPeopleSet === 'function')evtPeopleSet(draft.people || []);
-    if(typeof modalLinks !== 'undefined')modalLinks = copyLinks(draft.links);
+    if(draft.people && typeof evtPeopleSet === 'function')evtPeopleSet(draft.people);
+    if(draft.links && typeof modalLinks !== 'undefined')modalLinks = copyLinks(draft.links);
     if(typeof renderModalLinks === 'function')renderModalLinks();
     if(typeof autoGrowDesc === 'function')autoGrowDesc();
-    hideOffer();
+    if(draft.checks && root.MarcomChecks)root.MarcomChecks.putBack(draft.checks, draft.were);
+    markDirty();
+    Promise.resolve().then(markDirty); /* the form may just have been opened: that makes it clean once more */
+    if(typeof root.tfSync === 'function')root.tfSync();
+  }
+  function markDirty(){
     if(typeof root.MarcomDialogs !== 'undefined' && root.MarcomDialogs &&
        typeof root.MarcomDialogs.markDirty === 'function'){
       root.MarcomDialogs.markDirty(document.getElementById('modal'));
     }
-    if(typeof root.tfSync === 'function')root.tfSync();
   }
   function offer(who){
     hideOffer();
-    if(typeof modalState === 'undefined' || !modalState || modalState.editId || root.__sopBatch)return;
+    if(typeof modalState === 'undefined' || !modalState || modalState.editId)return;
     var draft = read(who);
     if(!draft)return;
     if(Date.now() - draft.savedAt >= 7 * 24 * 60 * 60 * 1000){remove(who);return;}
@@ -142,5 +166,5 @@
     banner.appendChild(discardButton);
     body.insertBefore(banner, body.firstChild);
   }
-  root.MarcomDraft = {offer:offer, hideOffer:hideOffer, restore:restore, clear:clear, read:read, flush:flush};
+  root.MarcomDraft = {offer:offer, hideOffer:hideOffer, restore:restore, clear:clear, read:read, flush:flush, take:take, changes:changes, put:put};
 })(window);

@@ -286,7 +286,7 @@ test('Coming up tries the event group and falls back to the person only without 
   const el = {innerHTML: ''};
   const calls = [];
   const c = vm.createContext({document: {getElementById: () => el}, MORDER: ['boss'],
-    eOf: () => [{id: 'e', name: 'School Open Day', date: '2099-11-02'}], daysUntil: () => 4, eventTasks: [], MEMBER_ORDER: ['boss'], ownTasksOf: () => [],
+    eOf: () => [{id: 'e', name: 'School Open Day', date: '2099-11-02'}], daysUntil: () => 4, eventTasks: [], MEMBER_ORDER: ['boss'], ownTasksOf: () => [], schoolEvents: [], teamEvents: () => [],
     escHtml: escapeHTML, fmtNear: d => d, evDeleteButtonHTML: () => '', EV_GLIDE: {},
     MarcomUI: {setHTML: (node, html) => {node.innerHTML = html;}},
     evbShowEvent: name => {calls.push(name); return true;}, ovGoto: who => calls.push(who)});
@@ -305,11 +305,11 @@ test('Coming up tries the event group and falls back to the person only without 
 });
 
 test('event page includes unowned name-linked shared tasks once along with id-linked tasks', () => {
-  const fn = page.slice(page.indexOf('  function tasksFor(w,id){'), page.indexOf('  function nmW'));
+  const fn = page.slice(page.indexOf('  function tasksFor(w,id,as){'), page.indexOf('  function nmW'));
   const shared = {id: 'shared', __src: 'event', eventName: '  SCHOOL   Open Day ', assignees: []};
   const assigned = {id: 'assigned', __src: 'event', eventId: 'ev1', assignees: ['dew', 'boss']};
   const c = vm.createContext({WS: ['boss', 'dew', 'o', 'junior'], eventTasks: [shared, assigned],
-    tasksOf: w => ['boss', 'dew'].includes(w) ? [assigned] : [],
+    tasksOf: w => ['boss', 'dew'].includes(w) ? [assigned] : [], evKnown: () => new Set(['ev1']),
     evById: () => ({name: 'School Open Day'}), taskCanonicalWs: t => t.assignees[0] || '',
     MarcomEventBoard: context.window.MarcomEventBoard});
   c.window = c;

@@ -204,7 +204,7 @@ function today(answers, tasks = [], hour = 11) {
   const c = vm.createContext({ document, answers, MEMBER_ORDER: people, Date: Clock, tdy: () => '2026-12-25', tmr: () => '2026-12-26', evs: () => [], esc: x => String(x), nm: () => 'Dew', isOwn: () => false, taskNewCount: () => 0, roleFocus: () => null, fmtNear: d => d.slice(5), tasksOf: () => tasks }); c.window = c;
   vm.runInContext(loading + between('  function myDayTasks(', '  function renderMyDay('), c); document.body.innerHTML = c.myDayHTML('dew'); return document.body;
 }
-const due = (dueDate, more) => ({ id: 't' + dueDate.slice(-2), topic: 'Task ' + dueDate.slice(-2), status: 'pending', dueDate, ...more }), here = { 'dew tasks': true, shared: true };
+const due = (dueDate, more) => ({ id: 't' + dueDate.slice(-2), topic: 'Task ' + dueDate.slice(-2), status: 'pending', dueDate, ...more }), here = every(true);
 
 test('Today: shapes, then the work; "All clear" only when it is, with the next task beside it', () => {
   let box = today({}, [due('2026-12-25')]); assert.equal(shapes(box), 2); assert.equal(said(box), "Dew's day");
@@ -215,7 +215,7 @@ test('Today: shapes, then the work; "All clear" only when it is, with the next t
 });
 
 test('Today says it when a part of the tasks was refused, and never "clear" or "nothing" then', () => {
-  for (const answers of [{ 'dew tasks': false, shared: true }, { 'dew tasks': true, shared: false }]) {
+  for (const answers of [{ ...every(true), 'dew tasks': false }, { ...every(true), shared: false }]) {
     assert.equal(said(today(answers).querySelector('.myday-list')), 'The tasks could not be loaded.Try again');
     const some = today(answers, [due('2026-12-25')], 18); assert.equal(some.querySelectorAll('.gh-no').length, 1); assert.match(said(some), /Some of the tasks could not be loaded.*OverdueNot loadedDue todayTask 25/); assert.doesNotMatch(said(some), /clear|Nothing/);
     assert.match(said(today(answers, [due('2026-12-30')])), /Some of the tasks could not be loaded\.Try againTask 30/);
@@ -290,7 +290,8 @@ test('on the next visit it swings for what came meanwhile, but not before every 
   const h = bell({ answers: some, seen: ['late dew a'], tasks }).draw(); assert.equal(h.swings(), 0); assert.deepEqual(h.kept(), ['late dew a']); assert.equal(h.number(), '2', 'its number does not wait');
   h.c.answers['o tasks'] = true; h.draw(); assert.equal(h.swings(), 1); assert.deepEqual(h.kept(), ['late dew a', 'late dew b']);
   assert.equal(bell({ answers: all, seen: ['late dew a', 'late dew b'], tasks }).draw().swings(), 0);
-  const own = bell({ answers: { 'dew tasks': true, shared: true, requests: true, director: true }, who: { role: 'member', workspace: 'dew' }, seen: [], tasks: { ...tasks, o: [late('z')] } }).draw(); assert.equal(own.swings(), 1, 'a member waits only for what is theirs'); assert.equal(own.number(), '2');
+  const own = bell({ answers: { 'dew tasks': true, shared: true, requests: true, director: true }, who: { role: 'member', workspace: 'dew' }, seen: [], tasks: { ...tasks, o: [late('z')] } }).draw(); assert.equal(own.swings(), 0, 'a card on any board may wait for a member (step 133)');
+  Object.assign(own.c.answers, all); own.draw(); assert.equal(own.swings(), 1); assert.equal(own.number(), '2', 'the late work of others is not theirs');
 });
 
 test('a swing nobody could see waits; with less motion there is none', () => {

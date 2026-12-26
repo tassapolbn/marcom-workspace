@@ -1,7 +1,8 @@
 /* Work-only snapshot. Filtering stays in the browser and never writes to Firebase.
-   The one thing this page does write is a Director request, and that goes to the
-   board-action function, which re-checks the share token and only ever adds a
-   request record. It never edits the task itself. */
+   The one thing this page does write is a Director request or the answer to a card
+   that asks for approval, and that goes to the board-action function, which
+   re-checks the share token and only ever adds a record. It never edits the task
+   itself. */
 (function(root){
   'use strict';
   function matchesTask(task,filter){
@@ -17,11 +18,11 @@
   /* What the browser must supply before the server will accept an action.
      The server checks all of this again; this copy only saves a round trip. */
   function actionProblem(action,form){
-    if(!form.from)return 'Please add your name so the team knows who is asking.';
+    if(!form.from)return 'Please add your name so the team knows who it is from.';
     if(!action)return 'Please choose what you need.';
     if(action.input==='date'&&!/^\d{4}-\d{2}-\d{2}$/.test(form.value||''))return 'Please choose a valid date.';
     if(action.input==='text'&&!String(form.value||'').trim())return 'Please fill in '+String(action.inputLabel||'the missing field').toLowerCase()+'.';
-    if(action.id==='comment'&&!String(form.note||'').trim())return 'Please write your comment.';
+    if(action.words&&!String(form.note||'').trim())return action.words;
     return '';
   }
   // Export the pure predicates for dependency-free regression tests.
@@ -164,8 +165,9 @@
       +'<p class="dv-req-n">The owner clears each request in the workspace once it is handled.</p></div>';
   }
   function actionFormHTML(){
-    if(!actions.length)return '';
-    const options=actions.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.label)+(a.input?'…':'')+'</option>').join('');
+    const menu=actions.filter(a=>!a.asked);
+    if(!menu.length)return '';
+    const options=menu.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.label)+(a.input?'…':'')+'</option>').join('');
     return '<form class="dv-act" id="dv-act" novalidate>'
       +'<div class="dv-act-h">Ask the owner for something</div>'
       +'<label class="dv-f"><span>Your name</span><input id="act-from" type="text" maxlength="60" autocomplete="name" placeholder="For example Khun Miki" value="'+esc(savedName())+'" required></label>'
@@ -176,6 +178,15 @@
       +'<span class="act-msg" id="act-msg" role="status" aria-live="polite"></span></div>'
       +'<p class="dv-act-n">This does not change the task. The owner and the MARCOM Manager are notified and apply it.</p>'
       +'</form>';
+  }
+  /* Sends one action. It fails with the words to show. */
+  function post(payload){
+    return fetch(config.endpoint||'/.netlify/functions/board-action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .then(response=>response.json().then(body=>{
+        if(response.ok&&body&&body.ok)return body;
+        throw Object.assign(new Error(body&&body.error||'The request could not be sent.'),{told:true});
+      }))
+      .catch(error=>{throw error.told?error:new Error('No connection. Please check your network and try again.');});
   }
   function wireActionForm(id){
     const form=document.getElementById('dv-act');if(!form)return;
@@ -210,16 +221,75 @@
       if(problem){say(problem,true);return;}
       rememberName(payload.from);
       send.disabled=true;say('Sending…',false);
-      fetch(config.endpoint||'/.netlify/functions/board-action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-        .then(response=>response.json().then(body=>({ok:response.ok,body:body||{}})))
-        .then(result=>{
-          if(!result.ok||!result.body.ok){send.disabled=false;say(result.body.error||'The request could not be sent.',true);return;}
-          (tasks[id].requests=tasks[id].requests||[]).push({sentence:result.body.sentence,from:payload.from,note:payload.note,when:'just now'});
-          paintRequestPill(id);
-          form.innerHTML='<div class="dv-act-ok"><b>Request sent.</b> '+esc(result.body.sentence)
-            +'<span>'+esc(tasks[id].who)+' and the MARCOM Manager have been notified.</span></div>';
-        })
-        .catch(()=>{send.disabled=false;say('No connection. Please check your network and try again.',true);});
+      post(payload).then(body=>{
+        (tasks[id].requests=tasks[id].requests||[]).push({sentence:body.sentence,from:payload.from,note:payload.note,when:'just now'});
+        paintRequestPill(id);
+        form.innerHTML='<div class="dv-act-ok"><b>Request sent.</b> '+esc(body.sentence)
+          +'<span>'+esc(tasks[id].who)+' and the MARCOM Manager have been notified.</span></div>';
+      },error=>{send.disabled=false;say(error.message,true);});
+    });
+  }
+
+  /* ===== What waits for the Director's approval (step 139) =====
+     The server draws each question with its two answers. An answer is sent like a request, and the workspace of the team
+     puts it on the card. The same question stands in the window of its task. */
+  const asks={},typed={}; /* how each question stands there; words for a change that are not sent yet */
+  Array.from(document.querySelectorAll('.ask')).forEach(box=>{
+    asks[box.dataset.ask]={text:Array.from(box.querySelectorAll('.ask-text>p')).map(line=>line.outerHTML).join(''),acts:box.querySelector('.ask-acts').innerHTML};
+    wireAsk(box);
+  });
+  function askHTML(id){
+    const ask=asks[id];
+    return ask?'<section class="ask'+(tasks[id].approval.sent?' sent':'')+'" data-ask="'+id+'"><div class="ask-text"><div class="dv-act-h">Waiting for your approval</div>'+ask.text+'</div><div class="ask-acts">'+ask.acts+'</div></section>':'';
+  }
+  function wireAsk(box){
+    const id=box.dataset.ask,acts=box.querySelector('.ask-acts');
+    function rest(focus){
+      box.classList.remove('asking');acts.innerHTML=asks[id].acts;
+      const place=acts.querySelector(focus);if(place)place.focus();
+    }
+    function open(action){
+      const draft=acts.querySelector('.ask-link'); /* it can be looked at again while the answer is written */
+      box.classList.add('asking');
+      acts.innerHTML='<form class="ask-form" novalidate>'
+        +(action.words?'<label class="dv-f"><span>What should change?</span><textarea rows="3" maxlength="600"></textarea></label>':'')
+        +'<label class="dv-f"><span>Your name</span><input type="text" maxlength="60" autocomplete="name" placeholder="For example Khun Miki"></label>'
+        +'<div class="dv-act-row"><button type="submit" class="'+(action.words?'ask-send">Send':'ask-yes">Yes, approve')+'</button><button type="button" class="ask-no" data-back>Back</button>'
+        +'<span class="act-msg" role="status" aria-live="polite"></span>'+(draft?draft.outerHTML:'')+'</div></form>';
+      const note=acts.querySelector('textarea'),name=acts.querySelector('input'),send=acts.querySelector('[type="submit"]'),message=acts.querySelector('.act-msg');
+      function say(text,bad){message.textContent=text;message.classList.toggle('bad',Boolean(bad));}
+      name.value=savedName();
+      if(note){note.value=typed[id]||'';note.addEventListener('input',()=>{typed[id]=note.value;});}
+      (note||(name.value?send:name)).focus();
+      const back=()=>rest('[data-answer="'+action.id+'"]'),form=acts.querySelector('form');
+      acts.querySelector('[data-back]').addEventListener('click',back);
+      form.addEventListener('keydown',event=>{if(event.key==='Escape'&&!box.closest('dialog'))back();}); /* there it closes the window */
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        const payload={token:config.token,coll:tasks[id].coll,docId:tasks[id].docId,action:action.id,note:note?note.value.trim():'',from:name.value.trim(),question:tasks[id].approval.question};
+        const problem=actionProblem(action,payload);
+        if(problem){say(problem,true);(payload.from?note:name).focus();return;}
+        rememberName(payload.from);
+        send.disabled=true;say('Sending…');
+        post(payload).then(()=>answered(action,payload.note),error=>{send.disabled=false;say(error.message,true);});
+      });
+    }
+    /* It stands there answered, here and in the list, until the page is loaded again. */
+    function answered(action,note){
+      delete typed[id];
+      tasks[id].approval.sent={sentence:action.label};
+      asks[id].acts='<p class="ask-done" tabindex="-1"><b>'+esc(action.label)+(note?':</b> '+esc(note):'</b>')+'</p><p class="ask-when">'+esc(tasks[id].who)+' and the MARCOM Manager have been told.</p>';
+      Array.from(document.querySelectorAll('.ask[data-ask="'+id+'"]')).forEach(place=>{
+        place.classList.remove('asking');place.classList.add('sent');
+        place.querySelector('.ask-acts').innerHTML=asks[id].acts;
+      });
+      acts.querySelector('.ask-done').focus();
+      const pill=document.querySelector('[data-task-id="'+id+'"] .asks-you');if(pill)pill.remove();
+      document.getElementById('asks-count').textContent=document.querySelectorAll('.asks .ask:not(.sent)').length;
+    }
+    box.addEventListener('click',event=>{
+      const press=event.target.closest('[data-answer]'),action=press&&actions.filter(a=>a.id===press.dataset.answer)[0];
+      if(action)open(action);
     });
   }
   root.showDetail=function(id){
@@ -228,7 +298,7 @@
     const pills=statusChip(task.status)
       +[task.priority==='high'?'High priority':'',task.due?'Due '+task.due:'No deadline',task.event].filter(Boolean)
         .map(label=>'<span class="pill" style="background:#ffffff24;color:white">'+esc(label)+'</span>').join('');
-    let html='<div class="dv-hd"><button type="button" class="dv-x" aria-label="Close task details" autofocus>&times;</button><div class="who">'+esc(task.who)+'</div><h3 id="dv-title">'+esc(task.topic)+'</h3><div class="dv-pills">'+pills+'</div></div><div class="dv-body">';
+    let html='<div class="dv-hd"><button type="button" class="dv-x" aria-label="Close task details" autofocus>&times;</button><div class="who">'+esc(task.who)+'</div><h3 id="dv-title">'+esc(task.topic)+'</h3><div class="dv-pills">'+pills+'</div></div><div class="dv-body">'+askHTML(id);
     const fields=[['Due date',task.due||'No deadline'],['Category',task.category],['Description',task.description||'No description added.'],['Assigned by',task.assignedBy],['Assigned',task.assignedDate],['Shoot event',task.shootEvent],['Shoot date',task.shootDate],['Shoot time',task.shootTime],['Location',task.shootLocation],['Design type',task.designType],['Brand',task.designBrand],['Design status',task.designStatus],['Revisions',task.revisions]];
     html+=fields.map(field=>row(...field)).join('');
     if(task.links&&task.links.length){
@@ -251,6 +321,7 @@
     document.getElementById('dv-inner').innerHTML=html+'</div>';
     dialog.querySelector('.dv-x').addEventListener('click',()=>dialog.close());
     wireActionForm(id);
+    if(asks[id])wireAsk(dialog.querySelector('.ask'));
     dialog.showModal();document.body.style.overflow='hidden';dialog.scrollTop=0;
   };
   dialog.addEventListener('click',event=>{

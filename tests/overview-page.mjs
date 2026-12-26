@@ -38,7 +38,7 @@ export function overview({ own = {}, shared = [], names = people, sick = {}, lie
     + '<section class="ov-team" id="ov-team"><span id="team-sum"></span><span id="ov-team-next"></span><div id="team-list"></div></section></div></div>';
   /* As in a browser: only what is asked for, and nothing has the focus when what had it is gone. */
   const c = vm.createContext({ document, Date: Clock, console, bossTasks: [], DATA: { dew: { tasks: [] }, o: { tasks: [] }, junior: { tasks: [] } }, eventTasks: [],
-    memberName: w => names[w], tabLabel: w => names[w], isAutoArchived: t => !!t.archived || t.done > 7, evTagHTML: label => '<span class="mb mb-event">' + label + '</span>',
+    memberName: w => { assert.ok(names[w], 'memberName was asked for ' + w); return names[w]; }, tabLabel: w => names[w], isAutoArchived: t => !!t.archived || t.done > 7, evTagHTML: label => '<span class="mb mb-event">' + label + '</span>',
     sickOf: w => sick[w] || [], lieuOf: w => lieu[w] || [], avlState: w => calendar[w] || { cls: '', txt: 'Calendar not connected' }, ...(lieuText ? { LIEU_balanceText: lieuText } : {}), ...(answers ? { answers } : {}), __cur: who,
     gcalData: Object.fromEntries(Object.entries(meetings).map(([w, list]) => [w, { list }])),
     innerWidth: 1200, innerHeight: 800, matchMedia: () => ({ matches: false }), setTimeout() {}, clearTimeout() {},

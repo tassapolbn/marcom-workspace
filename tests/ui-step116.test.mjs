@@ -75,8 +75,8 @@ test('duplicate, quick add and SOP template forms use Add and hide Delete',()=>{
   h.c.document.body={className:'theme-dew'};h.c.uxpMoreToggle=()=>{};
   vm.runInContext(source('  window.uxpQuickAdd=function(){','  /* overflow menu for small screens */'),h.c);
   h.c.openEdit('dew','t1');h.c.uxpQuickAdd();assert.equal(h.field('modal-delete').hidden,true);
-  vm.runInContext(source('  function openForm(who,title,eventName){','\n  function '),h.c);
-  h.c.openEdit('dew','t1');h.c.openForm('dew','Template title','');
+  vm.runInContext(source('  function openForm(who,title,eventName,k){','\n  function '),h.c);
+  h.c.openEdit('dew','t1');h.c.openForm('dew','Template title','',{});
   assert.equal(h.field('modal-delete').hidden,true);assert.equal(h.field('m-topic').value,'Template title');
   const assignments=[...html.matchAll(/modalState\s*=\s*\{[^}]*editId:null[^}]*\}/g)];
   assert.equal(assignments.length,2,'only the initial state and openAdd create a new-card state');

@@ -81,8 +81,12 @@
     }
   }, true);
 
-  function requestClose(id, title, close){
-    if(asking)return;
+  /* stay: when the dialog stays open after all, also because something else is being asked just now. */
+  function requestClose(id, title, close, stay){
+    if(asking){
+      if(stay)stay();
+      return;
+    }
     if(!isDirty(document.getElementById(id))){close();return;}
     asking = true;
     if(typeof uiConfirm === 'function'){
@@ -91,6 +95,7 @@
           okLabel:'Discard', cancelLabel:'Keep editing', danger:true}).then(function(discard){
           asking = false;
           if(discard === true)close();
+          else if(stay)stay();
         }, function(){asking = false;});
       }catch(error){asking = false;}
     }else{
@@ -99,15 +104,17 @@
       }finally{asking = false;}
     }
   }
-  root.requestCloseModal = function(){
-    var editing = typeof modalState !== 'undefined' && modalState && modalState.editId;
+  /* then: what comes in its place, stay: as above. */
+  root.requestCloseModal = function(then, stay){
+    var editing = task().editId || task().gone; /* gone: a form without a draft, see task-draft.js */
     var discardDraft = !editing && isDirty(document.getElementById('modal'));
     return requestClose('modal', editing ? 'Discard your changes?' : 'Discard this task?', function(){
       if(discardDraft && typeof modalState !== 'undefined' && modalState &&
          typeof root.MarcomDraft !== 'undefined' && root.MarcomDraft &&
          typeof root.MarcomDraft.clear === 'function')root.MarcomDraft.clear(modalState.who);
       if(typeof closeModal === 'function')closeModal();
-    });
+      if(then)then();
+    }, stay);
   };
   root.requestCloseEventModal = function(){
     var editing = typeof eventEditId !== 'undefined' && eventEditId;
@@ -155,10 +162,12 @@
     });
   }
   function opened(overlay){
-    var box = overlay.querySelector('.modal'), title;
+    var box = overlay.querySelector('.modal'), from = Date.now()-press.at < 2000 ? press : {}, last, title;
     if(!box || overlay.id === 'uxp-modal')return;
     stack.push(overlay);
-    origins.set(overlay, Date.now()-press.at < 2000 ? press : {});
+    /* One that takes the place of another dialog goes back to where that one came from. */
+    last = from.focus && from.focus.closest('.modal-overlay:not(.open)');
+    origins.set(overlay, last && origins.get(last) || from);
     if(root.MarcomMotion && phone.matches)root.MarcomMotion.rise(box);
     overlay.classList.toggle('m-home', !phone.matches && !!root.MarcomMotion && root.MarcomMotion.grow(box, placesOf(overlay)));
     /* On the sheet only, not on the page: there every scroll would have to wait for it. */
@@ -190,7 +199,8 @@
     else if(root.MarcomMotion)root.MarcomMotion.rise(box, true);
     if(!active || active === document.body || overlay.contains(active)){
       if(active && active.blur)active.blur(); /* the keyboard of a phone leaves with the sheet */
-      if(from.focus && from.focus !== document.body && !/^(INPUT|SELECT|TEXTAREA)$/.test(from.focus.tagName))focusOn(from.focus);
+      if(from.focus && from.focus !== document.body && !/^(INPUT|SELECT|TEXTAREA)$/.test(from.focus.tagName))
+        focusOn(from.focus.isConnected ? from.focus : placesOf(overlay).find(function(el){return el && el.isConnected;})); /* the page may have been drawn again */
     }
     fitKeyboard();
   }
@@ -258,7 +268,7 @@
   /* A pull never loses what was typed: a new task keeps its draft, anything else asks first. */
   function putAway(overlay){
     var x = overlay.querySelector('.modal-close'), draft = root.MarcomDraft;
-    if(overlay.id === 'modal' && isDirty(overlay) && !task().editId && !root.__sopBatch && draft){
+    if(overlay.id === 'modal' && isDirty(overlay) && !task().editId && !task().gone && draft){
       draft.flush();
       if(draft.read(task().who)){
         closeModal();
@@ -266,7 +276,7 @@
         return;
       }
     }
-    if(overlay.id === 'modal' || overlay.id === 'event-modal' || !isDirty(overlay))x.click(); /* these two ask themselves */
+    if(/^(modal|event-modal|list-modal|ep-modal|plan-modal|cards-modal|ask-modal|change-modal)$/.test(overlay.id) || !isDirty(overlay))x.click(); /* these ask themselves */
     else requestClose(overlay.id, 'Discard your changes?', function(){x.click();});
   }
 
@@ -285,16 +295,30 @@
     });
     placeToasts();
   }
-  /* A message stands above the buttons of a sheet, not on them. */
+  /* A message stands above the buttons of a dialog, not on them. On a computer this matters only for a long one, which
+     reaches down to where the messages are. Over a low sheet there is room enough: there it covers no field either
+     (step 138). */
   function placeToasts(){
-    var host = document.getElementById('uxp-toasts'), overlay = phone.matches && stack[stack.length-1];
-    var foot = overlay && overlay.id !== 'settings-modal' && overlay.querySelector('.modal-footer'); /* there the buttons are not at the bottom */
-    if(host)host.style.bottom = overlay ? (parseFloat(overlay.style.getPropertyValue('--m-keys')) || 0)+(foot ? foot.offsetHeight : 0)+10+'px' : '';
+    var host = document.getElementById('uxp-toasts'), overlay = stack[stack.length-1], foot, under, box;
+    if(!host)return;
+    foot = overlay && overlay.id !== 'settings-modal' && overlay.querySelector('.modal-footer'); /* there the buttons are not at the bottom */
+    if(overlay && phone.matches){
+      box = overlay.querySelector('.modal');
+      if(box.offsetTop-(parseFloat(overlay.style.getPropertyValue('--m-top')) || 0) > 110){
+        host.style.bottom = overlay.clientHeight-box.offsetTop+10+'px';
+        return;
+      }
+      under = parseFloat(overlay.style.getPropertyValue('--m-keys')) || 0;
+    }else if(foot){
+      box = foot.closest('.modal');
+      under = root.innerHeight-box.offsetTop-box.offsetHeight;
+    }
+    host.style.bottom = overlay && (phone.matches || under < 90) ? under+(foot ? foot.offsetHeight : 0)+10+'px' : '';
   }
   if(view){
     view.addEventListener('resize', fitKeyboard);
     view.addEventListener('scroll', fitKeyboard);
   }
 
-  root.MarcomDialogs = {isDirty:isDirty, markDirty:markDirty, clearDirty:clearDirty, enter:enter, placeToasts:placeToasts};
+  root.MarcomDialogs = {isDirty:isDirty, markDirty:markDirty, clearDirty:clearDirty, enter:enter, placeToasts:placeToasts, requestClose:requestClose};
 })(window);

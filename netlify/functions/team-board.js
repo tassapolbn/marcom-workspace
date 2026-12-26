@@ -4,9 +4,10 @@
    dept_settings/board_share. This function reads every member's ONGOING tasks
    with the Admin SDK (bypassing client rules) and returns a polished, read-only
    HTML page. Tasks can be clicked to see detail, but nothing can be edited.
+   Cards that ask the Director for approval stand first (step 139).
    It never exposes leave, pay or any other private field. */
 const { getDb, rateLimited, json, clientIp } = require('./lib/admin');
-const { ACTIONS } = require('./lib/board-actions');
+const { ACTIONS, questionOf } = require('./lib/board-actions');
 
 const ORDER = ['boss', 'dew', 'o', 'junior'];
 const ROLE = {
@@ -19,6 +20,7 @@ const DEFAULT_NAME = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
 /* Official supplied HeadStart artwork, preserved at its original aspect ratio. */
 const LOGO_TAG = '<img src="/assets/headstart-landscape-dark.png" alt="HeadStart International School Phuket" width="2048" height="510">';
 const PEOPLE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M20.5 20c0-2.4-1.5-4.2-3.7-4.8"/></svg>';
+const STAMP_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 17.85H3c0-4.05 1.421-4.05 3.79-4.05 5.21 0 1.21-4.59 1.21-6.8a4 4 0 1 1 8 0c0 2.21-4 6.8 1.21 6.8 2.369 0 3.79 0 3.79 4.05z"/><path d="M5 21h14"/></svg>';
 const CAL_SVG = '<svg class="pico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>';
 /* Each member's colour is the one their tab already carries in the workspace
    (the light-theme `.tab-btn.a-*` set in index.html), so a reader recognises
@@ -64,6 +66,11 @@ function fmtDate(d) {
   const t = new Date(d + 'T00:00:00');
   if (isNaN(t.getTime())) return String(d);
   return t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+/* The day in Bangkok on which something was sent. */
+function dayOf(iso) {
+  const t = new Date(iso || NaN);
+  return isNaN(t.getTime()) ? '' : fmtDate(BOARD_DATE.format(t));
 }
 function daysUntil(d) {
   if (!d) return null;
@@ -116,8 +123,39 @@ function detailOf(t, whoName, colors, notes) {
      Nothing here is secret: the ids are only useful with the share token. */
   d.coll = t.__coll || '';
   d.docId = t.__id || '';
-  d.requests = (notes && notes[d.coll + '/' + d.docId]) || [];
+  const all = (notes && notes[d.coll + '/' + d.docId]) || [], question = questionOf(t);
+  /* The answer to the question that stands on the card is on its way to it. One that came too late is a request like
+     any other: somebody has to read it. */
+  d.requests = all.filter(n => !n.question || n.question !== question);
+  if (question) d.approval = { question: question, sent: all.filter(n => n.question === question)[0] || null };
   return d;
+}
+
+/* The address of a draft, when it is one that a browser may open; else ''. */
+function webLink(raw) {
+  const text = String(raw || '').trim();
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : 'https://' + text);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch (_) { return ''; }
+}
+
+/* One question to the Director: whose it is, what was said, the draft and the two answers. Everything but the name of
+   the task stands in its own window as well (assets/team-board.js). */
+function askRow(t, id, sent, nameOf) {
+  const a = t.approval, last = a.last || {}, link = webLink(a.link);
+  const before = last.state === 'changes' && last.of === 'director' && last.note;
+  return '<article class="ask' + (sent ? ' sent' : '') + '" data-ask="' + id + '">'
+    + '<div class="ask-text"><button type="button" class="ask-name" onclick="showDetail(\'' + id + '\')">' + esc(t.topic || t.title || 'Untitled') + '</button>'
+    + '<p class="ask-when">' + esc(['from ' + nameOf(a.by), a.round > 1 && 'round ' + a.round, 'since ' + fmtDate(a.on), t.dueDate && 'due ' + fmtDate(t.dueDate)].filter(Boolean).join(' \u00b7 ')) + '</p>'
+    + (a.say ? '<p class="ask-say">' + esc(a.say) + '</p>' : '')
+    + (before ? '<p class="ask-last">You asked for changes on ' + esc(fmtDate(last.at)) + ': ' + esc(last.note) + '</p>' : '') + '</div>'
+    + '<div class="ask-acts">' + (sent
+      ? '<p class="ask-done"><b>' + esc(sent.sentence) + (sent.note ? ':</b> ' + esc(sent.note) : '</b>') + '</p>'
+        + '<p class="ask-when">Sent by ' + esc(sent.from) + ' on ' + esc(sent.when) + '. It reaches the card as soon as the team opens the workspace.</p>'
+      : (link ? '<a class="ask-link" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Open the draft \u2197</a>' : '')
+        + '<button type="button" class="ask-yes" data-answer="approve">Approve</button><button type="button" class="ask-no" data-answer="changes">Ask for changes</button>')
+    + '</div></article>';
 }
 
 /* One task card. Status owns the strongest signals (the left rail and the chip
@@ -125,7 +163,7 @@ function detailOf(t, whoName, colors, notes) {
    Director request owns the gold flag. The three never fight for the same
    piece of the card. `home` is the team-member group the card belongs to, so
    the browser can regroup without the server rendering the task twice. */
-function taskRow(t, id, owners, reqCount, home) {
+function taskRow(t, id, owners, reqCount, home, asks) {
   const topic = esc(t.topic || t.title || 'Untitled');
   const du = daysUntil(t.dueDate);
   const od = du !== null && du < 0;
@@ -144,9 +182,9 @@ function taskRow(t, id, owners, reqCount, home) {
   const evName = (t.eventLabel || t.eventName || '').trim();
   const ev = evName ? '<span class="pill ev">' + esc(evName) + '</span>' : '';
   const who = owners.map(o => '<span class="pill whopill m-' + esc(o.ws) + '">' + esc(o.name) + '</span>').join('');
-  const rq = reqCount > 0
+  const rq = (asks ? '<span class="pill asks-you">Waiting for you</span>' : '') + (reqCount > 0
     ? '<span class="pill req">' + (reqCount === 1 ? '1 request sent' : reqCount + ' requests sent') + '</span>'
-    : '';
+    : '');
   return '<button type="button" class="t ' + cls + '" data-task-id="' + id + '"'
     + ' data-status="' + key + '" data-group="' + esc(home) + '" onclick="showDetail(\'' + id + '\')">'
     + '<span class="t-head">' + stChip + '<span class="t-flags">' + pr + rq + '</span></span>'
@@ -225,7 +263,8 @@ exports.handler = async (event) => {
         sentence: String(n.sentence || n.actionLabel || ''),
         from: String(n.from || ''),
         note: String(n.note || ''),
-        when: n.createdAtIso ? fmtDate(String(n.createdAtIso).slice(0, 10)) : ''
+        when: dayOf(n.createdAtIso),
+        question: String(n.question || '')
       });
     });
   } catch (e) { console.error(e); }
@@ -237,7 +276,15 @@ exports.handler = async (event) => {
   const nameOf = (w) => names[w] || DEFAULT_NAME[w] || w;
   /* Every task is rendered exactly once. Both groupings are built from this
      one list, and the browser moves the rendered cards between them. */
-  const built = [];
+  const built = [], asks = [];
+  function add(t, id, owners, home) {
+    const d = TASKS[id], ask = d.approval;
+    bump(t);
+    openReq += d.requests.length;
+    built.push({ id: id, status: statusOf(t), home: home,
+      html: taskRow(t, id, owners, d.requests.length, home, ask && !ask.sent) });
+    if (ask) asks.push({ since: String(t.approval.on || ''), sent: ask.sent, html: askRow(t, id, ask.sent, nameOf) });
+  }
   const memberCards = [];
   const sharedCards = [];
 
@@ -251,10 +298,7 @@ exports.handler = async (event) => {
       const owners = taskAssignees(t).map(ws => ({ ws: ws, name: nameOf(ws) }));
       TASKS[id] = detailOf(t, owners.map(o => o.name).join(', '), ['#F0B323', '#003057'], NOTES);
       TASKS[id].members = taskAssignees(t);
-      bump(t);
-      openReq += TASKS[id].requests.length;
-      built.push({ id: id, status: statusOf(t), home: 'shared',
-        html: taskRow(t, id, owners, TASKS[id].requests.length, 'shared') });
+      add(t, id, owners, 'shared');
     });
     sharedCards.push(groupCard({
       extra: 'shared', attr: ' style="--c:#F0B323;--c2:#003057"', avatar: PEOPLE_SVG,
@@ -278,10 +322,7 @@ exports.handler = async (event) => {
       const id = 't' + (idc++);
       TASKS[id] = detailOf(t, nm, colors, NOTES);
       TASKS[id].members = [ws];
-      bump(t);
-      openReq += TASKS[id].requests.length;
-      built.push({ id: id, status: statusOf(t), home: ws,
-        html: taskRow(t, id, [{ ws: ws, name: nm }], TASKS[id].requests.length, ws) });
+      add(t, id, [{ ws: ws, name: nm }], ws);
     });
     memberCards.push(groupCard({
       extra: 'mcard m-' + ws,
@@ -302,6 +343,13 @@ exports.handler = async (event) => {
     count: byStatus[k].length, rows: byStatus[k].map(r => r.html).join(''),
     listAttr: ' data-status-list="' + k + '"', empty: 'Nothing at this stage'
   })).join('');
+
+  /* What waits for the Director comes first, the longest wait on top; what is answered already stands below it. */
+  asks.sort((a, b) => (a.sent ? 1 : 0) - (b.sent ? 1 : 0) || (a.since < b.since ? -1 : a.since > b.since ? 1 : 0));
+  const askSection = asks.length ? '<section class="asks" aria-labelledby="asks-title"><div class="bar"></div>'
+    + '<div class="hd"><div class="av">' + STAMP_SVG + '</div><div><h2 class="nm" id="asks-title">Waiting for your approval</h2></div>'
+    + '<div class="cnt" id="asks-count">' + asks.filter(a => !a.sent).length + '</div></div>'
+    + '<div class="ask-list">' + asks.map(a => a.html).join('') + '</div></section>' : '';
 
   const now = new Date();
   const when = now.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
@@ -338,11 +386,12 @@ exports.handler = async (event) => {
     + '<div class="stat req"><div class="n" data-count="' + openReq + '">' + openReq + '</div><div class="l">Open requests</div></div>'
     + '</div></div></div>'
     + '<div class="updated"><span>Updated ' + esc(when) + ' · Bangkok time</span><button class="refreshbtn" type="button" onclick="location.reload()" aria-label="Refresh"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v5h-5"/></svg> Refresh</button></div>'
+    + askSection
     + controls
     + '<div class="grid" id="grid-status">' + statusCards + '</div>'
     + '<div class="grid" id="grid-member" hidden>' + memberCards.concat(sharedCards).join('') + '</div>'
     + '<div id="board-empty" class="no-results" hidden><h2>No matching tasks</h2><p>Try a different search or clear the filters to see the whole team.</p></div>'
-    + '<div class="foot">Ongoing work only · shared tasks appear once · your requests reach the owner and the MARCOM Manager, who apply them · refresh to load the latest updates.</div>'
+    + '<div class="foot">Ongoing work only · shared tasks appear once · your requests and answers reach the owner and the MARCOM Manager · refresh to load the latest updates.</div>'
     + '</main>'
     + '<dialog class="dv" id="dv" aria-labelledby="dv-title"><div id="dv-inner"></div></dialog>';
 

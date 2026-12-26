@@ -1,0 +1,170 @@
+/* Step 143, after the third look at round 3: what somebody has typed is not lost when it could not be saved, one question is
+   asked after the other, and the Google Sheet, the calendar and a request hear of a card once it is saved. The form, its
+   drafts, the dialogs and the questions are the app's own here, on the small page of board-page.mjs. Today is Thursday
+   17 December 2026. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+import { boardPage, plain } from './board-page.mjs';
+
+const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+const GONE = 'Somebody has deleted this card in the meantime, so your changes are not saved.';
+
+/* h.google: what the Google Sheet, the calendar and a request were told, and how much had been written by then. */
+function page(options) {
+  const h = boardPage({ templates: true, ...options }), { c, document } = h, watchers = [], seen = [], proto = h.dom.Element.prototype, put = proto.setAttribute;
+  /* The browser tells the dialogs which classes have changed, a moment later. */
+  c.MutationObserver = class { constructor(fn) { this.fn = fn; } observe() { watchers.push(this.fn); } };
+  proto.setAttribute = function (name, value) {
+    const old = this.getAttribute('class'); put.call(this, name, value);
+    if (name === 'class' && old !== value && this.ownerDocument === document) { if (!seen.length) queueMicrotask(() => { const all = seen.splice(0); watchers.forEach(fn => fn(all)); }); seen.push({ target: this, oldValue: old }); }
+  };
+  document.addEventListener = (type, fn) => document.body.addEventListener(type, fn);
+  Object.defineProperty(proto, 'type', { get() { return this.localName === 'input' ? this.getAttribute('type') || 'text' : this.localName; }, set(value) { this.setAttribute('type', value); } });
+  vm.runInContext(read('assets/ui-dialogs.js') + read('assets/task-draft.js'), c);
+  h.google = []; const tell = (what, ...said) => h.google.push([what, ...plain(said), h.writes.length]);
+  Object.assign(c, { sheetSyncNew: (who, id, card, ref) => tell('row', who, id, card.topic, card.__src || 'own', ref.list), sheetSyncEdit: (who, id, was, card, ref) => tell('change', who, id, [was.topic, card.topic], card.__src || 'own', ref.list),
+    calAfterSave: (ref, id, card, who) => tell('calendar', who, id, card.topic, card.__src || 'own', ref.list), rcMirrorStatus: (id, status) => tell('request', id, status), syncModalDelete() { h.field('modal-delete').hidden = !c.modalState.editId; } });
+  h.renderLinks = c.renderModalLinks;
+  return h;
+}
+const isOpen = (h, id = 'modal') => h.field(id)?.classList.contains('open') || false;
+const title = h => isOpen(h) ? h.text(h.field('modal-title')) : 'it is closed';
+const val = (h, id) => h.field(id).value;
+const last = h => h.toasts.at(-1);
+const fields = h => h.field('ck-rows').querySelectorAll('.ck-text');
+const steps = h => plain(h.c.MarcomChecks.inForm().map(s => [s.text, s.done]));
+const question = h => isOpen(h, 'uxp-modal') ? h.text(h.field('uxp-modal-title')) : '';
+const say = async (h, yes) => { h.press(h.field('uxp-modal-foot').querySelectorAll('button')[yes ? 1 : 0]); await h.settle(); return h; };
+const go = async h => { h.c.saveTask(); await h.settle(); return h; };
+const again = async h => { last(h).action(); await h.settle(); return h; };
+/* As the database has it, with what somebody else has done to it. */
+const CARD = { topic: 'Poster', description: 'Brief', notes: '', dueDate: '2027-01-20', checks: { s1: { text: 'Draft', place: 1, done: false }, s2: { text: 'Print', place: 2, done: false } } };
+const card = (h, own, more) => own ? h.put('boss', 's', 'pending', { ...plain(CARD), ...more }) : h.share('s', 'pending', ['boss'], { ...plain(CARD), ...more });
+const type = (h, own) => {
+  h.type(h.field('m-notes'), 'typed'); h.pick('m-due', '2027-02-01'); h.pick('m-status', 'waiting'); h.type(h.field('m-wait'), 'Printer'); h.c.modalLinks.push({ title: 'Folder', url: 'https://example.test/a' });
+  h.c.MarcomChecks.more(); h.type(fields(h).at(-1), 'Pay');
+  if (!own) { h.c.evtPeopleSet(['boss', 'dew']); }
+  return h;
+};
+
+for (const own of [true, false]) test('what was typed over ' + (own ? 'a card of one\'s own' : 'a shared card') + ' and could not be saved comes back with one press, over the card as it is by then', async () => {
+  const h = page(), { c } = h; card(h, own); c.openEdit('boss', 's'); await h.settle(); type(h, own); h.refuse = 'unavailable'; await go(h);
+  assert.deepEqual([isOpen(h), last(h).text, last(h).actionLabel, last(h).duration, h.google], [false, 'Could not save your changes: no', 'Open again', 12000, []]);
+  /* Somebody else has changed other parts of it since. */
+  h.refuse = false; h.change('s', { description: 'New brief', priority: 'high', 'checks.s1.done': true, 'checks.s3': { text: 'By Dew', place: 3, done: false } }); let shown; c.tfSync = () => { shown = [val(h, 'm-notes'), val(h, 'm-status'), val(h, 'm-due')]; }; await again(h); assert.deepEqual(shown, ['typed', 'waiting', '2027-02-01'], 'and the fields that belong to it are shown');
+  assert.deepEqual([title(h), val(h, 'm-notes'), val(h, 'm-due'), val(h, 'm-status'), val(h, 'm-wait'), plain(c.modalLinks), plain(c.evtPeopleGet())], [own ? 'Edit Task' : 'Edit Event Task', 'typed', '2027-02-01', 'waiting', 'Printer', [{ title: 'Folder', url: 'https://example.test/a' }], own ? ['boss'] : ['boss', 'dew']]);
+  assert.deepEqual([val(h, 'm-desc'), val(h, 'm-priority'), val(h, 'm-topic')], ['New brief', 'high', 'Poster'], 'what the others have changed is there, too');
+  assert.ok(c.MarcomDialogs.isDirty(h.field('modal')), 'it is typed, so it is asked about before it goes'); assert.deepEqual(steps(h), [['Draft', false], ['Print', false], ['Pay', false]]);
+  await go(h); const [[list, id, data]] = h.writes; assert.deepEqual([list, id, data.notes, data.description, data.priority, data.dueDate, data.waitFor], [own ? 'boss_tasks' : 'event_tasks', 's', 'typed', 'New brief', 'high', '2027-02-01', 'Printer']);
+  const written = Object.keys(data).filter(name => name.startsWith('checks')); assert.equal(written.length, 1, 'of the steps only the new one'); assert.equal(data[written[0]].text, 'Pay'); assert.equal(h.google.length, 1); assert.equal(h.google[0][0], 'change');
+});
+
+test('of the steps only what was changed comes back: a new word, a tick and one that was taken off', async () => {
+  const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); 
+  h.type(fields(h)[0], 'First draft'); h.press(h.field('ck-rows').querySelectorAll('.ck-del')[1]); assert.deepEqual(steps(h), [['First draft', false]]);
+  h.refuse = 'unavailable'; await go(h); h.refuse = false; h.change('s', { 'checks.s1.done': true, 'checks.s1.by': 'dew' }); await again(h); assert.deepEqual(steps(h), [['First draft', false]]); await go(h);
+  const data = h.writes[0][2]; assert.deepEqual(Object.keys(data).filter(name => name.startsWith('checks')).sort(), ['checks.s1.text', 'checks.s2']); assert.deepEqual([data['checks.s1.text'], data['checks.s2']], ['First draft', null], 'the tick of the other person stays');
+});
+
+test('nothing else was changed: then the form shows the card as it is now', async () => {
+  const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); h.refuse = 'unavailable'; await go(h); h.refuse = false; h.change('s', { notes: 'From Dew', topic: 'Banner', checks: null }); await again(h);
+  assert.deepEqual([title(h), val(h, 'm-topic'), val(h, 'm-notes'), steps(h)], ['Edit Task', 'Banner', 'From Dew', []]);
+});
+
+for (const code of ['not-found', 'permission-denied']) test('a card that somebody has deleted (' + code + '): what was typed over it can be made a new one, with all its steps', async () => {
+  for (const own of [true, false]) {
+    /* A new card of the same person was begun before, and the "For" line still says what it said then. */
+    const h = page(), { c } = h; h.field('m-for').innerHTML = '<option value="dew">Dew</option><option value="boss">Boss</option>'; h.field('m-for').value = 'dew'; c.openAdd('boss'); await h.settle(); h.type(h.field('m-topic'), 'Half a job'); h.wait(400); c.closeModal(); await h.settle();
+    c.taskForFill = () => { h.field('m-for').value = c.modalState.who; }; const older = { ...h.saved }; assert.match(Object.values(older).join(), /Half a job/);
+    card(h, own); c.openEdit('boss', 's'); h.field('m-for').value = 'dew'; await h.settle(); type(h, own); h.own.boss.length = c.eventTasks.length = 0;
+    /* The list has heard of it only after the press. */
+    card(h, own); h.refuse = code; c.saveTask(); h.own.boss.length = c.eventTasks.length = 0; await h.settle(); h.refuse = false;
+    assert.deepEqual([last(h).text, last(h).actionLabel, last(h).duration, h.google], [GONE, 'Open again', 12000, []]); await again(h);
+    assert.deepEqual([title(h), h.field('modal-delete').hidden, val(h, 'm-topic'), val(h, 'm-notes'), val(h, 'm-for'), steps(h).map(s => s[0])], ['Add Task', true, 'Poster', 'typed', 'boss', ['Draft', 'Print', 'Pay']], 'for the same person');
+    assert.equal(h.document.querySelectorAll('.task-draft-banner').length, 0, 'and it is not offered here'); h.type(h.field('m-notes'), 'typed'); h.wait(400); assert.deepEqual(h.saved, older, 'nor while it is typed in'); await go(h); assert.equal(h.writes.length, 1); const [list, id, data, how] = h.writes[0]; assert.notEqual(id, 's'); assert.deepEqual([list, how, data.notes, Object.values(data.checks).map(s => [s.text, s.done, s.place]), data.createdBy], [own ? 'boss_tasks' : 'event_tasks', 'set', 'typed', [['Draft', false, 1], ['Print', false, 2], ['Pay', false, 3]], 'admin@example.test']);
+    assert.deepEqual(h.saved, older, 'the draft of another new card is not touched'); assert.deepEqual(h.google.map(x => x[0]), ['row']);
+  }
+});
+
+test('the database knows of it before the page does: then too it is said that somebody has deleted it', async () => {
+  const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.refuse = 'not-found'; await go(h); assert.deepEqual([last(h).text, last(h).actionLabel], [GONE, 'Open again']); h.refuse = false; h.own.boss.length = 0; await again(h); assert.deepEqual([title(h), val(h, 'm-topic'), val(h, 'm-notes')], ['Add Task', 'Poster', 'typed']);
+});
+
+test('it is there again before the button is pressed: then it is an edit like any other', async () => {
+  const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.refuse = 'not-found'; c.saveTask(); h.own.boss.length = 0; await h.settle(); assert.equal(last(h).text, GONE); h.refuse = false; card(h, true); await again(h);
+  assert.deepEqual([title(h), c.modalState.editId, val(h, 'm-notes')], ['Edit Task', 's', 'typed']); await go(h); assert.deepEqual(h.writes.map(w => [w[0], w[1], w[3], w[2].notes]), [['boss_tasks', 's', undefined, 'typed']]);
+});
+
+test('deleted and made again while it was open, and then refused: all that stood in the form goes onto the new one, instead of its own steps', async () => {
+  const h = page(), { c } = h; card(h, true, { planRun: 'first' }); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.own.boss.length = 0; await go(h); assert.match(last(h).text, /^This card is not there any more/);
+  card(h, true, { planRun: 'second', description: 'By the new plan', checks: { n1: { text: 'Other', place: 1, done: false } } }); await go(h); assert.match(last(h).text, /^This card was deleted and made again/); assert.equal(c.modalState.first, null);
+  h.refuse = 'unavailable'; await go(h); h.refuse = false; await again(h); assert.deepEqual([title(h), val(h, 'm-desc'), steps(h).map(s => s[0])], ['Edit Task', 'Brief', ['Draft', 'Print', 'Pay']]); await go(h);
+  const data = h.writes.at(-1)[2]; assert.equal(data['checks.n1'], null, 'its own step goes'); assert.deepEqual(Object.keys(data).filter(name => name.startsWith('checks.') && data[name]).map(name => data[name].text), ['Draft', 'Print', 'Pay']);
+});
+
+test('another form is open by then: it is asked first, and when that one stays the message comes once more', async () => {
+  const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.refuse = 'unavailable'; await go(h); h.refuse = false; c.openAdd('dew'); await h.settle(); h.type(h.field('m-topic'), 'A new job'); h.toasts.splice(0, h.toasts.length - 1);
+  await again(h); assert.equal(question(h), 'Discard this task?'); await say(h, false); assert.deepEqual([val(h, 'm-topic'), h.toasts.length, last(h).text, last(h).actionLabel], ['A new job', 2, 'Could not save your changes: no', 'Open again']);
+  h.wait(400); await again(h); await say(h, true); assert.deepEqual([title(h), val(h, 'm-topic'), val(h, 'm-notes')], ['Edit Task', 'Poster', 'typed']);
+});
+
+test('a type that could not be changed comes back the same way; the old card stays, and nothing hears of it', async () => {
+  for (const own of [true, false]) {
+    const h = page(), { c } = h; card(h, own); c.openEdit('boss', 's'); await h.settle(); h.field('m-evt-on').checked = own; h.type(h.field('m-notes'), 'typed'); if (own) c.evtPeopleSet(['o']); c.__calAfterSave = true; h.refuse = 'unavailable'; await go(h);
+    assert.deepEqual([last(h).text, last(h).actionLabel, h.writes, h.google, c.__calAfterSave], ['Could not save your changes: no', 'Open again', [], [], false]); h.refuse = false; await again(h);
+    assert.deepEqual([title(h), h.field('m-evt-on').checked, val(h, 'm-notes'), h.field('m-evt-fields').style.display], [own ? 'Edit Task' : 'Edit Event Task', own, 'typed', own ? 'block' : 'none']); if (own) assert.deepEqual(plain(c.evtPeopleGet()), ['o']);
+    await go(h); assert.deepEqual(h.writes.map(w => [w[0], w[3]]), own ? [['event_tasks', 'add'], ['boss_tasks', 'delete']] : [['boss_tasks', 'add'], ['event_tasks', 'delete']]);
+  }
+});
+
+test('the new one is there, and the old one could not be taken away: that is said, and tried again without a second new one', async () => {
+  const h = page(), { c } = h, write = h.write; card(h, true); c.openEdit('boss', 's'); await h.settle(); h.field('m-evt-on').checked = true; let no = 2; h.write = change => change[3] === 'delete' && no-- > 0 ? Promise.reject(Object.assign(new Error('no'), { code: 'unavailable' })) : write(change); await go(h);
+  const words = 'The card is on the shared Event Board now, but it still stands in its old place, too: no'; assert.deepEqual([last(h).text, last(h).actionLabel, last(h).duration, h.writes.map(w => w[3]), h.google.length], [words, 'Try again', 12000, ['add'], 1]); await again(h); assert.equal(last(h).text, words);
+  await again(h); assert.deepEqual([h.writes.map(w => [w[0], w[3]]), last(h).text, h.google.length], [[['event_tasks', 'add'], ['boss_tasks', 'delete']], 'Moved to the shared Event Board', 1]);
+});
+
+/* ---- Google hears of a card once it is saved ---- */
+test('a new card that is refused is told to nobody; when it is saved at last, its row and its calendar entry follow, once', async () => {
+  for (const shared of [false, true]) {
+    const h = page(), { c } = h; c.openAdd('boss'); await h.settle(); h.type(h.field('m-topic'), 'Poster'); h.field('m-evt-on').checked = shared; c.__calAfterSave = true; h.refuse = 'unavailable'; await go(h); assert.deepEqual([h.google, c.__calAfterSave, last(h).actionLabel], [[], false, 'Try again']);
+    /* In the meantime somebody else's card is saved without the calendar. */
+    h.refuse = false; c.openAdd('dew'); await h.settle(); h.type(h.field('m-topic'), 'Other'); const retry = last(h).action; c.saveTask(); retry(); await h.settle();
+    const list = shared ? 'event_tasks' : 'boss_tasks', id = h.writes.find(w => w[2].topic === 'Poster')[1], src = shared ? 'event' : 'own'; assert.deepEqual(h.google.filter(x => x[2] === id).map(x => x.slice(0, -1)), [['row', 'boss', id, 'Poster', src, list], ['calendar', 'boss', id, 'Poster', src, list]]);
+    assert.deepEqual(h.google.filter(x => x[2] !== id).map(x => x.slice(0, 2)), [['row', 'dew']]); assert.ok(h.google.every(x => x.at(-1) > 0), 'after it was written');
+  }
+});
+
+test('an edit the same: the Sheet, the calendar and the request it came from hear of it when it is saved', async () => {
+  for (const own of [true, false]) {
+    const h = page(), { c } = h; card(h, own, { requestId: 'r1' }); c.openEdit('boss', 's'); await h.settle(); h.type(h.field('m-topic'), 'Banner'); h.pick('m-status', 'in-progress'); c.__calAfterSave = true; h.refuse = 'unavailable'; await go(h); assert.deepEqual(h.google, []); h.refuse = false; await again(h); c.__calAfterSave = true; await go(h);
+    const list = own ? 'boss_tasks' : 'event_tasks', src = own ? 'own' : 'event'; assert.deepEqual(h.google, [['change', 'boss', 's', ['Poster', 'Banner'], src, list, 1], ['calendar', 'boss', 's', 'Banner', src, list, 1], ['request', 'r1', 'in-progress', 1]]);
+  }
+});
+
+test('a card that is shared with nobody goes to the Sheet as a shared one, so that the row of its person is finished', async () => {
+  const h = page(), { c } = h; card(h, true, { sheetRows: { boss: { tab: 'Boss', row: 5, title: 'Poster' } } }); let told; c.sheetSyncEdit = (who, id, was, now) => { told = [who, id, was.__src, now.__src, now.assignees, now.firstId]; };
+  c.openEdit('boss', 's'); await h.settle(); h.field('m-evt-on').checked = true; c.evtPeopleSet([]); await go(h); assert.deepEqual(plain(told), ['boss', h.writes[0][1], undefined, 'event', [], 's'].map(x => x === undefined ? null : x)); assert.ok(!('__src' in h.writes[0][2]));
+});
+
+/* ---- One question at a time ---- */
+const ask = (h, name, how = 'uiConfirm') => { const one = { name, answer: 'none yet' }; h.c[how]({ title: name, okLabel: 'Yes' }).then(answer => { one.answer = answer; }); return one; };
+test('a question that comes while another one is open waits for its turn, and each one gets its own answer', async () => {
+  const h = page(), one = ask(h, 'First?'), two = ask(h, 'Second?'), three = ask(h, 'Third?', 'uiPrompt'); assert.equal(question(h), 'First?'); await say(h, true); assert.deepEqual([one.answer, two.answer, question(h)], [true, 'none yet', '']);
+  h.wait(399); assert.equal(question(h), '', 'a second press on the same place meets nothing'); h.wait(1); assert.equal(question(h), 'Second?'); await say(h, false); assert.deepEqual([two.answer, three.answer], [false, 'none yet']);
+  h.wait(400); assert.equal(question(h), 'Third?'); h.field('uxp-in').value = 'words'; await say(h, true); assert.equal(three.answer, 'words'); h.wait(1000); assert.equal(question(h), '');
+});
+test('one that follows from an answer comes first, and the one that waits comes after it', async () => {
+  const h = page(), one = ask(h, 'First?'), two = ask(h, 'Second?'); let next; h.c.uiModalClose(true); await h.settle(); next = ask(h, 'Follows?'); assert.equal(question(h), 'Follows?'); h.wait(400); assert.equal(question(h), 'Follows?', 'nothing takes its place'); await say(h, true); assert.deepEqual([one.answer, next.answer, two.answer], [true, true, 'none yet']);
+  h.wait(400); assert.equal(question(h), 'Second?'); await say(h, true); assert.equal(two.answer, true);
+});
+test('the question of the Sheet and "Open again" at one time: neither gets lost', async () => {
+  for (const discard of [false, true]) {
+    const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.refuse = 'unavailable'; await go(h); h.refuse = false; c.openAdd('dew'); await h.settle(); h.type(h.field('m-topic'), 'A new job'); const sheet = ask(h, 'The Google Sheet has different information');
+    await again(h); assert.equal(question(h), 'The Google Sheet has different information'); assert.equal(sheet.answer, 'none yet'); await say(h, true); assert.equal(sheet.answer, true); h.wait(400); assert.equal(question(h), 'Discard this task?');
+    await say(h, discard); if (discard) assert.deepEqual([title(h), val(h, 'm-notes')], ['Edit Task', 'typed']); else assert.deepEqual([title(h), val(h, 'm-topic'), last(h).actionLabel], ['Add Task', 'A new job', 'Open again']);
+    /* And from now on questions are asked as ever. */
+    h.wait(400); c.requestCloseModal(); await h.settle(); assert.equal(question(h), discard ? 'Discard your changes?' : 'Discard this task?'); await say(h, true); assert.equal(title(h), 'it is closed');
+  }
+});

@@ -42,7 +42,7 @@ const expected = {
 
 test('exports only the requested API and tabs', () => {
   assert.deepEqual(Object.keys(sheet).sort(),
-    ['TABS', 'cleanHeading', 'memberFor', 'membersFor', 'linksOf', 'linkFor',
+    ['TABS', 'cleanHeading', 'idOf', 'memberFor', 'membersFor', 'linksOf', 'linkFor',
       'statusWord', 'cancelWord', 'rowFor', 'forAppend', 'changes'].sort());
   assert.deepEqual(plain(sheet.TABS), {boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye'});
 });

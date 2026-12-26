@@ -1,0 +1,84 @@
+/* Step 143, after the third look at round 3: "Refresh all" knows a card by the id it was made with. A card that went to another
+   list has a new id, and its rows in the Google Sheet still answer to the first one: they are its own, and none of them is
+   offered as the row of a deleted card. The Sheet part of index.html runs here against the real script of the Sheet
+   (sheet-page.mjs). */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fixture, page, plain, tick } from './sheet-page.mjs';
+
+/* The page of Boss with Settings open. h.said: the lines of Refresh all; h.no: ticks taken off, by their number. */
+function settings(t) {
+  const f = fixture(t), h = page(body => h.answer ? h.answer(body) : f.post(body)), { w, db } = h, out = { set innerHTML(html) { h.said = html.replace(/<h4>/g, '\n# ').replace(/<label[^>]*><input[^>]*id="([^"]*)"[^>]*>/g, '\n[$1]').replace(/<div[^>]*>|<p>/g, '\n').replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&gt;/g, '>').split('\n').map(x => x.trim()).filter(x => x && !/^(Apply|Cancel|ApplyCancel)$/.test(x)); }, set textContent(text) { h.said = [text]; } };
+  const of = list => [...db].filter(([path]) => path.startsWith(list + '/')).map(([path, data]) => ({ id: path.split('/')[1], ...plain(data) }));
+  Object.assign(w, { __cur: { role: 'admin' }, ownTasksOf: who => of(who + '_tasks'), loadedOf: () => true, eventTasksLoaded: true, escHtml: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), sheetAskConflicts: async () => false });
+  Object.defineProperty(w, 'eventTasks', { get: () => of('event_tasks').map(x => ({ __src: 'event', ...x })) });
+  w.document.getElementById = id => id === 'sheet-refresh-out' ? out : /^sheet-refresh-(row|force)-/.test(id) ? { checked: !(h.no || []).includes(id) } : null;
+  Object.assign(h, { f, check: async () => { await w.sheetRefreshAll(); return h.said; }, apply: async () => { await w.sheetRefreshApply(); return h.said; } });
+  /* A card that stands in the Sheet already. */
+  h.made = async (id, who, more) => { const c = h.card(id, who, more); await w.sheetSyncNew(who, id, c.task, c.ref); await tick(); return c; };
+  /* What the form does with a card that goes onto another list; tell: the Sheet hears of it. */
+  h.retype = async (from, to, more, { tell = true, stay = false, first = true } = {}) => {
+    const [list, id] = from.split('/'), [into, next] = to.split('/'), src = name => name === 'event_tasks' ? { __src: 'event' } : {}, was = { ...plain(db.get(from)), ...src(list) }, now = { ...plain(db.get(from)), ...(first ? { firstId: db.get(from).firstId || id } : {}), ...more };
+    db.set(to, now); if (!stay) db.delete(from); if (tell) await w.sheetSyncEdit(list === 'event_tasks' ? 'boss' : list.replace('_tasks', ''), next, was, { ...plain(now), ...src(into) }, into === 'event_tasks' ? w.eventTasksRef : w.refOf(into.replace('_tasks', '')));
+    await tick(); h.calls.length = h.updates.length = 0;
+  };
+  /* The rows of the Sheet that belong to a card: [tab, row, status, the ids it carries]. */
+  h.rows = title => [['Boss', 2, 3], ['Dew', 2, 5], ['O', 1, 4], ['Eye', 2, 3]].flatMap(([tab, name, status]) => f.sheets[tab].rows.flatMap((r, i) => (r.cells[name - 1] || {}).v === title ? [[tab, i + 1, r.cells[status - 1].v, r.metadata.map(m => m.value).join('+')]] : []));
+  h.links = path => Object.fromEntries(Object.entries(db.get(path).sheetRows || {}).map(([who, link]) => [who, link.row]));
+  return h;
+}
+const counts = said => Object.fromEntries(said.filter(x => / \d+$/.test(x) && !/row \d+$/.test(x)).map(x => [x.replace(/ \d+$/, ''), Number(x.match(/\d+$/)[0])]).filter(([, n]) => n));
+const listed = said => said.filter(x => /^\[sheet-refresh-row/.test(x)).map(x => x.replace(/^\[[^\]]*\]\s*/, ''));
+
+test('a card whose type was changed: its rows are its own, and there is nothing to do', async t => {
+  for (const [from, to, who, more, change, tabs] of [
+    ['boss_tasks/a', 'event_tasks/b', 'boss', {}, { assignees: ['boss', 'dew'] }, ['Boss', 'Dew']],
+    ['event_tasks/a', 'boss_tasks/b', 'boss', { __src: 'event', assignees: ['boss'] }, { assignees: null }, ['Boss']],
+    ['o_tasks/a', 'event_tasks/b', 'o', { status: 'in-progress' }, { assignees: ['o'], topic: 'Task a', dueDate: '2027-02-01' }, ['O']] ]) {
+    const h = settings(t); await h.made('a', who, more); await h.retype(from, to, change); assert.deepEqual(h.rows('Task a').map(r => [r[0], r[3]]), tabs.map(tab => [tab, 'a']), from);
+    const said = await h.check(); assert.deepEqual([counts(said), listed(said), said.includes('Everything already matches.')], [{ 'Already matching': tabs.length }, [], true]); assert.deepEqual(h.calls.map(c => c.action), ['sync', 'sweep']);
+    assert.deepEqual(h.calls[0].cards.map(c => c.cardId), tabs.map(() => 'a')); assert.deepEqual([h.calls[1].cardIds, h.calls[1].members], [['b', 'a'], { a: h.calls[0].cards.map(c => c.who), b: h.calls[0].cards.map(c => c.who) }]);
+  }
+});
+
+test('the Sheet never heard of the change: then Refresh all brings its rows up to date, and the card gets their links under the id it has now', async t => {
+  const h = settings(t); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss', 'dew'], notes: 'New' }, { tell: false }); const [[, row]] = h.rows('Task a'); h.db.get('event_tasks/b').sheetRows = null;
+  const said = await h.check(); assert.deepEqual([counts(said), listed(said)], [{ 'To add': 1, 'To update': 1 }, []]); assert.match((await h.apply())[0], /^Done: added 1, linked 0, updated 1, already matching 0, marked Canceled 0\./);
+  assert.deepEqual(h.rows('Task a').map(r => [r[0], r[2], r[3]]), [['Boss', 'Not started', 'a'], ['Dew', 'Ready to do!', 'a']]); assert.deepEqual(h.updates.map(u => [u.collection, u.id]), [['event_tasks', 'b']]); assert.equal(h.links('event_tasks/b').boss, row); assert.deepEqual(Object.keys(h.links('event_tasks/b')), ['boss', 'dew']);
+});
+
+test('a card that was moved to somebody else\'s board: the row of the first person is offered as that of somebody who was taken off it, not as a deleted card', async t => {
+  const h = settings(t); await h.made('a', 'dew'); await h.retype('dew_tasks/a', 'o_tasks/b', {}, { tell: false }); const said = await h.check(), [[, row, status]] = h.rows('Task a');
+  assert.deepEqual([counts(said), listed(said), said.filter(x => /^# Rows/.test(x))], [{ 'To add': 1, 'Rows of people taken off a card': 1 }, ['Task a - Dew row ' + row + ', status "' + status + '" -> Cancel'], ['# Rows of people taken off a card']]);
+  assert.match((await h.apply())[0], /added 1, linked 0, updated 0, already matching 0, marked Canceled 1\./); assert.deepEqual(h.rows('Task a').map(r => [r[0], r[2], r[3]]), [['Dew', 'Cancel', 'a'], ['O', 'Not started', 'a']]); assert.deepEqual(Object.keys(h.links('o_tasks/b')), ['dew', 'o'], 'the first one stays known, for the case that the card goes back');
+  assert.equal(counts(await h.check())['Already matching'], 1); assert.match((await h.apply())[0], /^Done: added 0, linked 0, updated 0, already matching 1, marked Canceled 0\./, 'the second time nothing is left to do');
+});
+
+test('from the time before that, a row carries both ids: it stays, for the card stands in it', async t => {
+  const h = settings(t); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'], notes: 'New' }, { first: false });
+  /* What the app did then: it wrote to the row by its number and title, and the script put the new id beside the first one. */
+  assert.deepEqual(h.rows('Task a').map(r => [r[0], r[3]]), [['Boss', 'a+b']]); const all = await h.f.post({ action: 'sweep', check: true, cardIds: ['b'], members: { b: ['boss'] }, cancel: { boss: 'Canceled', dew: 'Cancel', o: 'CANCELLED', junior: 'Canceled' } }); assert.deepEqual(all.rows.map(r => [r.cardId, r.reason]), [['a', 'deleted']], 'the script itself would cancel it');
+  const said = await h.check(); assert.deepEqual([counts(said), listed(said)], [{ 'Already matching': 1 }, []]); assert.equal(h.rows('Task a')[0][2], 'Not started');
+  /* The row of a card that is really gone is still offered beside it, also when a living card has the same row on another tab. */
+  await h.made('z', 'boss'); h.db.delete('boss_tasks/z'); await h.made('d', 'dew'); const next = await h.check(), [[, row]] = h.rows('Task z'); assert.equal(h.rows('Task d')[0][1], row); assert.deepEqual([counts(next), listed(next)], [{ 'Already matching': 2, 'Rows of deleted cards': 1 }, ['z - Boss row ' + row + ', status "Not started" -> Canceled']]);
+  await h.apply(); assert.deepEqual([h.rows('Task a')[0][2], h.rows('Task z')[0][2]], ['Not started', 'Canceled']);
+});
+
+test('the old card could not be taken away yet: each of the two has rows of its own', async t => {
+  const h = settings(t); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'] }, { tell: false, stay: true }); const said = await h.check();
+  assert.deepEqual(h.calls[0].cards.map(c => [c.cardId, c.who]), [['a', 'boss'], ['b', 'boss']]); assert.deepEqual([counts(said), listed(said)], [{ 'Already matching': 1, 'To add': 1 }, []]); await h.apply(); assert.deepEqual(h.rows('Task a').map(r => r[3]).sort(), ['a', 'b']);
+  assert.notEqual(h.links('event_tasks/b').boss, h.links('boss_tasks/a').boss); assert.deepEqual(counts(await h.check()), { 'Already matching': 2 });
+  /* The other way round, where the new card is looked at first; and with other people, who are all known. */
+  const w = settings(t); await w.made('a', 'boss', { __src: 'event', assignees: ['boss'] }); await w.retype('event_tasks/a', 'boss_tasks/b', { assignees: null }, { tell: false, stay: true }); assert.deepEqual(counts(await w.check()), { 'Already matching': 1, 'To add': 1 }); assert.deepEqual(w.calls[0].cards.map(c => c.cardId), ['b', 'a']);
+  const x = settings(t); await x.made('a', 'dew'); await x.retype('dew_tasks/a', 'event_tasks/b', { assignees: ['o'] }, { tell: false, stay: true }); await x.check(); assert.deepEqual(x.calls[1].members, { a: ['dew', 'o'], b: ['o'] });
+});
+
+test('two cards that were made of one keep apart, too, and so do three', async t => {
+  const h = settings(t); await h.made('a', 'boss'); const was = plain(h.db.get('boss_tasks/a')); for (const id of ['b', 'c', 'd']) h.db.set('event_tasks/' + id, { ...was, firstId: 'a', assignees: ['boss'] }); h.db.delete('boss_tasks/a'); h.calls.length = 0;
+  await h.check(); assert.deepEqual(h.calls[0].cards.map(c => c.cardId), ['a', 'c', 'd']); await h.apply(); assert.deepEqual(h.rows('Task a').map(r => r[3]).sort(), ['a', 'c', 'd']); assert.deepEqual([counts(await h.check()), new Set(['b', 'c', 'd'].map(id => h.links('event_tasks/' + id).boss)).size], [{ 'Already matching': 3 }, 3]);
+});
+
+test('a card that changes its list while Boss reads the preview is not cancelled either', async t => {
+  const h = settings(t); await h.made('a', 'boss'); await h.made('z', 'boss'); h.db.delete('boss_tasks/z'); h.db.get('boss_tasks/a').notes = 'New'; h.calls.length = 0; const said = await h.check(); assert.deepEqual(counts(said), { 'To update': 1, 'Rows of deleted cards': 1 });
+  await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'] }, { tell: false }); h.errors.length = 0; const done = await h.apply(); assert.match(done[0], /marked Canceled 1\./); assert.deepEqual([h.rows('Task a')[0][2], h.rows('Task z')[0][2]], ['Not started', 'Canceled']); const sweep = h.calls.find(c => c.action === 'sweep'); assert.deepEqual([sweep.cardIds, sweep.members.a, sweep.members.b], [['a', 'b'], ['boss'], ['boss']]);
+});

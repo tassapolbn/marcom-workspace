@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const helper=readFileSync(new URL('../assets/sheet-sync.js',import.meta.url),'utf8');
 const marker='<script id="sheet-script">',start=source.indexOf(marker)+marker.length;
-const script=source.slice(start,source.indexOf('</script>',start));
+const script=source.slice(source.indexOf('function cardOn('),source.indexOf('/* Own tasks plus shared cards'))+source.slice(start,source.indexOf('</script>',start));
 const plain=value=>JSON.parse(JSON.stringify(value));
 const url='https://script.google.com/macros/s/saved/exec';
 const card=(extra={})=>({id:'card-1',topic:'Campaign',status:'pending',...extra});
@@ -25,7 +25,7 @@ function sheet({task=card(),cfg={url,secret:'phrase'},replies=[],answers=[],coll
     document:{readyState:'complete',getElementById:()=>null,body:{classList:{toggle:(...args)=>toggles.push(args)}}},
     firebase:{firestore:()=>db},whenAuthed:fn=>fn(),
     console:{error:(...args)=>logs.push(args)},
-    tasksOf:who=>{assert.equal(who,'o');return task?[task]:undefined;},
+    tasksOf:who=>{assert.equal(who,'o');return task?[task]:undefined;},eventTasks:[],
     taskRef:(value,who)=>{assert.equal(value,task);assert.equal(who,'o');return colRef;},
     fetch:async (address,options)=>{
       assert.equal(address,url);

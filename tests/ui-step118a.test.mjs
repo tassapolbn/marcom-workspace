@@ -74,7 +74,7 @@ test('the event form offers and keeps light letters only, and saves nothing by i
   c.pickEvTColor('#FDF3DA'); assert.equal(c.el('ev-tcolor').value, '#fdf3da');
   c.pickEvTColor(''); assert.equal(c.el('ev-tcolor').value, '', 'automatic stays a choice');
   c.evTHexInput('223344'); assert.equal(c.el('ev-tcolor').value, '#ffffff', 'a dark code typed by hand becomes white');
-  assert.match(between('function openEventModal(', 'function closeEventModal('), /renderEvTColorRow\(ev\?\(ev\.textColor\|\|''\):''\)/);
+  assert.match(between('function openEventModal(', 'function closeEventModal('), /renderEvTColorRow\(x\.textColor\|\|''\)/);
   assert.match(html, /Text Colour <span>\(optional, white or a light shade\)<\/span>/);
 });
 

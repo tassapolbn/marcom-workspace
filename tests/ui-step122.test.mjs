@@ -33,7 +33,7 @@ function page({ reduced = false, open = 'boss', events = false } = {}) {
     setTimeout(fn, ms) { timers.push({ fn, at: clock + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
     __cur: { role: 'admin', email: 'boss@example.test' }, MEMBER_ORDER: ['boss', 'dew'], DZ_STATUSES: [],
     SC: Object.fromEntries(Object.entries(statuses).map(([key, l]) => [key, { l, i: 'ti-circle' }])), scColors: () => ['#fff', '#000'],
-    tasksOf: w => tasks[w], taskRef: () => ({ doc: id => ({ update(change) { h.said.push('saved'); writes.push([id, plain(change)]); return h.refuse ? Promise.reject(new Error('no')) : Promise.resolve(); } }) }),
+    tasksOf: w => tasks[w], eventTasks: [], taskRef: () => ({ doc: id => ({ update(change) { h.said.push('saved'); writes.push([id, plain(change)]); return h.refuse ? Promise.reject(new Error('no')) : Promise.resolve(); } }) }),
     stampEdit: () => ({}), dbSaveFailed(error, what) { errors.push('not saved: ' + what); }, uiToast(text, options) { toasts.push({ text, ...options }); }, todayStr: () => '2026-12-25',
     daysUntil: day => (Date.parse(day) - Date.parse('2026-12-25')) / 864e5, fmtDate: day => 'on ' + day, fmtDue: () => 'soon', skeletonHTML: () => '',
     dueSortValue: t => t.dueDate, isAutoArchived: () => false, eventsOf: () => [], evOkClr: () => false, isEventTask: () => false, taskAssignees: () => [], memberName: w => w, esc: x => x, nmW: w => w,
@@ -43,7 +43,7 @@ function page({ reduced = false, open = 'boss', events = false } = {}) {
     WS: ['boss', 'dew'], ST: { boss: { open: true, tab: 'tasks' }, dew: { open: false } }, updateGtHint() {},
     renderPanel(w) { document.getElementById(w + '-sub-events').innerHTML = c.sharedKanbanHTML(h.event(), w); } });
   c.window = c;
-  vm.runInContext(loading + motion + between('function myBoardKey(', 'function refOf(') + between('function isSoon(', '\n}') + '\n}\n' + between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS=')
+  vm.runInContext(loading + motion + between('function cardOn(', '/* Own tasks plus shared cards') + between('function myBoardKey(', 'function refOf(') + between('function isSoon(', '\n}') + '\n}\n' + between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS=')
     + between('function evLabelHTML(', '/* The board is rebuilt') + between('var __boardArgs=', 'function isUrl(') + between('function oCardExtra(', 'function dewCardExtra(') + between('function dewCardExtra(', '\n}') + '\n}\n'
     + between('  function sharedKanbanHTML(', '  window.evwsColDrop=') + between('  var FIELD=', '  /* Step 121: the cards of an event')
     + 'var EWS_GLIDE=Object.assign({},BOARD_GLIDE,' + between('  var EWS_GLIDE=', '  });').split('BOARD_GLIDE,')[1] + '  });', c);
@@ -190,7 +190,8 @@ test('with the keyboard: the tick keeps the focus while the card waits, so the s
   assert.ok(focus() === h.document.body, 'the focus is not carried away to another column');
   const other = h.card('b').querySelectorAll('button').find(button => !button.matches('.task-check')); other.focus();
   h.tasks.boss[1].topic = 'Renamed'; h.wait(1000).draw(); assert.ok(!other.isConnected);
-  assert.ok(!focus().matches('.task-check'), 'only the tick is given back');
+  assert.ok(h.card('b').contains(focus()) && !focus().matches('.task-check'), 'any other button of a card that somebody changed is given back too');
+  assert.equal(focus().getAttribute('onclick'), other.getAttribute('onclick'));
 });
 
 test('the line of a finished title is drawn: on finished titles only, once, where the browser would put it, also on paper', () => {

@@ -212,6 +212,46 @@ h1{margin:0;font-size:clamp(1.75rem,2.5vw,2.5rem);line-height:1.22;letter-spacin
 .dv-act-ok{font-size:.8125rem;line-height:1.6;color:#166534;overflow-wrap:anywhere;}
 .dv-act-ok span{display:block;margin-top:4px;color:var(--muted);}
 
+/* ===== Waiting for your approval (step 139) =====
+   What asks the Director stands above everything else, in the list and in the
+   window of its task. White letters on a green that is deep enough for them. */
+.asks{margin:0 0 16px;border:1px solid #ecd9a4;border-radius:var(--r-lg);background:#fff;overflow:hidden;box-shadow:var(--sh-2);}
+.asks .av{background:var(--navy);color:#fff;}
+.asks h2{margin:0;font-size:1.0625rem;}
+.asks .cnt{background:var(--navy);border-color:var(--navy);color:#fff;}
+.ask-list{display:grid;gap:8px;padding:0 12px 12px;}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center;padding:12px 14px;border:1px solid #ecdfbb;border-radius:var(--r-md);background:#fffdf6;}
+.ask-text{min-width:0;}
+.ask p{margin:0;overflow-wrap:anywhere;}
+.ask-name{max-width:100%;min-height:32px;margin:-4px 0;padding:4px 0;border:0;background:transparent;color:var(--ink);font-size:1rem;font-weight:700;line-height:1.45;text-align:left;overflow-wrap:anywhere;}
+.ask .ask-when{margin-top:2px;font-size:.8125rem;color:var(--muted);}
+.ask .ask-say{margin-top:6px;font-size:.9375rem;white-space:pre-wrap;}
+.ask .ask-last{margin-top:6px;font-size:.8125rem;color:#765000;white-space:pre-line;}
+.ask-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;}
+.ask-link{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:#215c95;font-weight:700;}
+.ask-yes,.ask-no,.ask-send{min-height:44px;padding:9px 18px;border:1px solid transparent;border-radius:var(--r-sm);font-weight:700;transition:background-color var(--m-small) var(--m-enter);}
+.ask-yes{background:#077a58;color:#fff;}
+.ask-send{background:var(--navy);color:#fff;}
+.ask-no{border-color:#b9c8d6;background:#fff;color:var(--navy);}
+@media(hover:hover){
+  .ask-name:hover{text-decoration:underline;}
+  .ask-yes:hover{background:#066a4d;}.ask-send:hover{background:#06456c;}.ask-no:hover{background:#eaf0f5;}
+}
+.ask :is(.ask-yes,.ask-send):disabled{opacity:.6;cursor:progress;}
+.ask.asking{grid-template-columns:minmax(0,1fr);}
+.ask.asking .ask-acts{display:block;}
+.ask-form{display:grid;gap:10px;max-width:620px;}
+.ask.sent{border-color:#bfe0cf;background:#f3fbf6;}
+.ask.sent .ask-acts{display:block;}
+.ask .ask-done{color:#14532d;font-size:.9375rem;white-space:pre-line;}
+.ask-done:focus{outline:none;}
+.dv .ask{grid-template-columns:minmax(0,1fr);margin:8px 0 6px;}
+.dv .ask-acts{justify-content:flex-start;}
+.dv .ask-link{padding-left:0;}
+.pill.asks-you{background:#fff0c9;color:#765000;}
+.compact .asks .hd{padding:10px 14px;}
+.compact .ask{padding:9px 12px;}
+
 /* ===== Responsive ===== */
 @media(min-width:901px){
   .toolbar{position:sticky;top:0;z-index:6;border-radius:var(--r-lg);}
@@ -237,6 +277,16 @@ h1{margin:0;font-size:clamp(1.75rem,2.5vw,2.5rem);line-height:1.22;letter-spacin
   .groupby{flex:1 1 100%;justify-content:center;}
   .dv-row{flex-direction:column;gap:4px;}.dv-k{flex-basis:auto;}
   .updated{font-size:.6875rem;}.results-line{align-items:start;}
+  .ask-form :is(input,textarea){font-size:1rem;}
+  .ask-form .dv-act-row>button{flex:1 1 0;}.ask-form .act-msg{flex:1 1 100%;}
+  .ask-form .act-msg:empty{margin-top:-8px;} /* no line of its own until it says something */
+}
+@media(max-width:900px){
+  .ask{grid-template-columns:minmax(0,1fr);}
+  .ask-name{min-height:40px;margin:-8px 0 -4px;padding:8px 0 4px;}
+  .ask-acts{justify-content:flex-start;}
+  .ask-acts>:is(.ask-yes,.ask-no){flex:1 1 0;white-space:nowrap;}
+  .ask-link{flex:1 1 100%;min-height:40px;padding:0;}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
 

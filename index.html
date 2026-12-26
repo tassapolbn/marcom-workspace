@@ -719,7 +719,7 @@ html.dark .mb-med{color:#e3b15f;}
 html.dark .mb-low{color:#9fb0c2;}
 html.dark .mb-assign{color:#8fb4dc;}
 /* ===== ROLE MODULES (Phase 2 O / Phase 3 Dew) ===== */
-.role-divider{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--accent,var(--navy));display:flex;align-items:center;gap:6px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border);}
+.role-divider{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--accent-ink,var(--navy-ink));display:flex;align-items:center;gap:6px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border);}
 .md-check{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer;padding:9px 0;}
 .md-check input{width:16px;height:16px;cursor:pointer;}
 .role-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
@@ -892,7 +892,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         <button class="sub-tab act-boss st-events" onclick="switchSub('boss','events',this)"><i class="ti ti-confetti"></i> Events</button>
         <button class="sub-tab act-boss" onclick="switchSub('boss','links',this)"><i class="ti ti-link"></i> Links</button>
         <button class="sub-tab act-boss" onclick="switchSub('boss','notes',this)"><i class="ti ti-notes"></i> Notes</button>
-        <button class="sub-tab act-boss" onclick="switchSub('boss','sop',this)"><i class="ti ti-clipboard-check"></i> Templates</button>
+        <button class="sub-tab act-boss st-sop" onclick="switchSub('boss','sop',this)"><i class="ti ti-clipboard-check"></i> Templates</button>
       </div>
       <!-- Events sub-panel (event-first workspace) -->
       <div class="sub-panel" id="boss-sub-events" style="display:none;"></div>
@@ -1092,6 +1092,11 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
           </select>
         </div>
       </div>
+      <div class="form-row" id="m-wait-group" hidden>
+        <div class="form-group"><label class="form-label" for="m-wait">Waiting for whom? <span class="form-hint">optional</span></label><input type="text" class="form-input" id="m-wait" list="wait-names" maxlength="60" autocomplete="off" placeholder="e.g. Khun Somchai, the printer" /><datalist id="wait-names"></datalist></div>
+        <div class="form-group"><label class="form-label" for="m-wait-since">Waiting since</label><input type="date" class="form-input" id="m-wait-since" /></div>
+        <div class="tc-ask-names" id="m-wait-picks" role="group" aria-label="Names to choose"></div>
+      </div>
       <div class="form-group" id="m-event-group" style="display:none;"><label class="form-label" for="m-event"><i class="ti ti-confetti" style="font-size:11px;"></i> Event</label>
         <select class="form-select" id="m-event" onchange="syncDesignEvent()"><option value="">None (General Task)</option></select>
       </div>
@@ -1110,7 +1115,16 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
       </div>
       <div class="form-group tf-desc" id="m-desc-group">
         <button type="button" class="tf-add" id="m-desc-add" onclick="tfShowDesc(true)"><i class="ti ti-plus"></i> Add description</button>
+        <button type="button" class="tf-add" id="m-checks-add" onclick="MarcomChecks.begin()"><i class="ti ti-plus"></i> Add a checklist</button>
         <div class="tf-desc-wrap tf-hidden" id="m-desc-wrap"><label class="form-label" for="m-desc">Description</label><textarea class="form-textarea" id="m-desc" placeholder="Details, instructions, context..." oninput="autoGrowDesc()"></textarea></div>
+        <div class="tf-checks-wrap tf-hidden" id="m-checks-wrap" role="group" aria-label="Checklist">
+          <div class="form-label">Checklist <span class="form-hint" id="ck-count"></span></div>
+          <div id="ck-rows"></div>
+          <button type="button" class="tf-add" id="ck-more" onclick="MarcomChecks.more()"><i class="ti ti-plus"></i> Add a step</button>
+          <button type="button" class="tf-add" id="ck-use" aria-expanded="false" aria-controls="ck-lists" onclick="MarcomChecks.choose()" hidden><i class="ti ti-list-check"></i> Use a list</button>
+          <div class="tc-ask-names" id="ck-lists" role="group" aria-label="Ready-made lists" hidden></div>
+          <span class="ck-said" id="ck-said" role="status"></span>
+        </div>
       </div>
       <div id="m-media-section" style="display:none;">
         <button type="button" class="role-divider role-fold" aria-expanded="true" onclick="toggleRoleDetails(this)"><i class="ti ti-camera"></i> Media request details <i class="ti ti-chevron-down role-chevron"></i></button>
@@ -1246,6 +1260,164 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
       <button class="modal-close" aria-label="Close" onclick="closeStatusModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body"><div id="status-for"></div><div id="status-list"></div></div>
+  </div>
+</div>
+
+<!-- REMINDER (step 133: a polite word to whoever a card waits for) -->
+<div class="modal-overlay" id="remind-modal" onclick="if(event.target===this)MarcomWait.remindClose()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="remind-title">Remind</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomWait.remindClose()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="remind-langs" class="tc-ask-names" role="group" aria-label="Language">
+        <button type="button" class="tc-ask-name" lang="en" onclick="MarcomWait.speak('en')">English</button>
+        <button type="button" class="tc-ask-name" lang="th" onclick="MarcomWait.speak('th')">ไทย</button>
+      </div>
+      <textarea class="form-textarea" id="remind-text" aria-label="The text of the reminder" oninput="MarcomWait.link()"></textarea>
+      <p id="remind-hint">Change it as you like. Nothing is sent until you send it yourself.</p>
+    </div>
+    <div class="modal-footer">
+      <a class="btn btn-ghost" id="remind-mail" rel="noopener" onclick="MarcomWait.used()"><i class="ti ti-mail" aria-hidden="true"></i> E-mail</a>
+      <button type="button" class="btn btn-navy" id="remind-copy" onclick="MarcomWait.copy()"><i class="ti ti-copy" aria-hidden="true"></i> Copy</button>
+      <button type="button" class="btn btn-navy" id="remind-share" onclick="MarcomWait.share()"><i class="ti ti-share" aria-hidden="true"></i> Share</button>
+    </div>
+  </div>
+</div>
+
+<!-- APPROVAL (step 138): who should approve, and what should change -->
+<div class="modal-overlay" id="ask-modal" onclick="if(event.target===this)MarcomApproval.close('ask-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Ask for approval</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomApproval.close('ask-modal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="ap-for"></p>
+      <div class="form-group"><label class="form-label" for="ask-link">Link to the draft</label><input type="url" class="form-input" id="ask-link" maxlength="2000" autocomplete="off" placeholder="https://"></div>
+      <div class="form-group"><label class="form-label" for="ask-say">A few words <span class="form-hint">optional</span></label><textarea class="form-textarea" id="ask-say" rows="2" maxlength="600" placeholder="What should be looked at?"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" id="ask-director" onclick="MarcomApproval.send(this,'director')">Ask the Director</button>
+      <button type="button" class="btn btn-navy" id="ask-boss" onclick="MarcomApproval.send(this,'boss')">Ask Boss</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="change-modal" onclick="if(event.target===this)MarcomApproval.close('change-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Ask for changes</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomApproval.close('change-modal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p class="ap-for"></p>
+      <label class="form-label" for="change-note">What should change?</label>
+      <textarea class="form-textarea" id="change-note" rows="4" maxlength="600"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="MarcomApproval.close('change-modal')">Cancel</button>
+      <button type="button" class="btn btn-navy" onclick="MarcomApproval.sendChange(this)">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- READY-MADE LIST MODAL -->
+<div class="modal-overlay" id="list-modal" onclick="if(event.target===this)MarcomLists.close()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="list-title">Checklist</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomLists.close()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="list-name">Name</label><input type="text" class="form-input" id="list-name" maxlength="60" autocomplete="off" placeholder="e.g. Open Day" /></div>
+      <div class="form-group"><label class="form-label" for="list-steps">Steps <span class="form-hint" id="list-count"></span></label><textarea class="form-textarea" id="list-steps" oninput="MarcomLists.count()" placeholder="e.g. Welcome desk"></textarea></div>
+      <p id="list-hint"></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost modal-delete" id="list-del" onclick="MarcomLists.remove()" aria-label="Delete this checklist" hidden><i class="ti ti-trash" aria-hidden="true"></i> Delete</button>
+      <button type="button" class="btn btn-ghost" id="list-cancel" onclick="MarcomLists.close()">Cancel</button>
+      <button type="button" class="btn btn-navy" id="list-save" onclick="MarcomLists.save()"><i class="ti ti-check" aria-hidden="true"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEMPLATE TASK MODAL (step 140) -->
+<div class="modal-overlay" id="ep-modal" onclick="if(event.target===this)MarcomPlan.close()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="ep-title">Template task</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomPlan.close()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" onkeydown="if(event.key==='Enter'&&event.target.matches('.form-input')){event.preventDefault();MarcomPlan.save();}">
+      <div class="form-group"><label class="form-label" for="ep-name">Task title</label><input type="text" class="form-input" id="ep-name" maxlength="200" autocomplete="off" placeholder="e.g. Book the photographer" /></div>
+      <div class="form-group"><label class="form-label" for="ep-when">When</label>
+        <div class="ep-day"><input type="number" class="form-input" id="ep-n" min="1" max="365" step="1" inputmode="numeric" aria-label="How many" oninput="MarcomPlan.when()" />
+        <select class="form-select" id="ep-when" aria-describedby="ep-hint" onchange="MarcomPlan.when()"><option value="">No day yet</option><option value="w-"></option><option value="d-"></option><option value="0">on the day of the event</option><option value="d+"></option><option value="w+"></option></select></div>
+        <p id="ep-hint"></p>
+      </div>
+      <div class="form-group" role="group" aria-labelledby="ep-who"><div class="form-label" id="ep-who">Who does it <span class="form-hint">optional</span></div><div class="evt-people" id="ep-people"></div></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="ep-prio">Priority</label><select class="form-select" id="ep-prio"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+        <div class="form-group" id="ep-list-group"><label class="form-label" for="ep-list">Checklist</label><select class="form-select" id="ep-list"></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="MarcomPlan.close()">Cancel</button>
+      <button type="button" class="btn btn-navy" onclick="MarcomPlan.save()"><i class="ti ti-check" aria-hidden="true"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- THE PLAN OF AN EVENT (step 141) -->
+<div class="modal-overlay" id="plan-modal" onclick="if(event.target===this)MarcomPlan.leave()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Make the plan</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomPlan.leave()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="plan-wait"></div>
+      <div id="plan-body">
+        <div id="plan-for"></div>
+        <div class="form-group"><label class="form-label" for="plan-pick" id="plan-pick-name">Template</label><select class="form-select" id="plan-pick" aria-describedby="plan-hint" onchange="MarcomPlan.pick(this.value)"></select></div>
+        <p id="plan-hint" role="status"></p>
+        <button type="button" class="tc-ask-name" id="plan-days" onclick="MarcomPlan.toTemplate()"><i class="ti ti-clipboard-check" aria-hidden="true"></i> Open the template</button>
+        <label id="plan-every"><input type="checkbox" id="plan-all" onchange="MarcomPlan.tickAll(this.checked)"><span id="plan-count"></span></label>
+        <div id="plan-list"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="MarcomPlan.leave()">Cancel</button>
+      <button type="button" class="btn btn-navy" id="plan-add" onclick="MarcomPlan.add()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- THE CARDS OF AN EVENT: MOVED ALONG WITH IT, OR KEPT AS A TEMPLATE (step 142) -->
+<div class="modal-overlay" id="cards-modal" onclick="if(event.target===this)MarcomCards.leave()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="cards-title"></div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomCards.leave()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="cards-wait"></div>
+      <div id="cards-body">
+        <div id="cards-for"></div>
+        <div class="form-row" id="cards-fields">
+          <div class="form-group"><label class="form-label" for="cards-name">Name</label><input type="text" class="form-input" id="cards-name" aria-describedby="cards-hint" oninput="MarcomCards.typed()"></div>
+          <div class="form-group"><label class="form-label" for="cards-term">Term</label><select class="form-select" id="cards-term" onchange="MarcomCards.term(this.value)"></select></div>
+        </div>
+        <p id="cards-hint" role="status"></p>
+        <label id="cards-every"><input type="checkbox" id="cards-all" onchange="MarcomCards.tickAll(this.checked)"><span id="cards-count"></span></label>
+        <div id="cards-list"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" id="cards-leave" onclick="MarcomCards.leave()"></button>
+      <button type="button" class="btn btn-navy" id="cards-go" onclick="MarcomCards.go()"></button>
+    </div>
   </div>
 </div>
 
@@ -1582,6 +1754,12 @@ function tasksOf(w){
     return da<db_?-1:(da>db_?1:0);
   });
 }
+/* A card where its buttons stand. A shared one that nobody has yet is on no tab, only on the page of its event. One that
+   somebody else has been given in the meantime is not on this board any more; any: it is meant all the same, for what is
+   open or asked in a dialog of its own. */
+function cardOn(who,id,any){
+  return (tasksOf(who)||[]).find(t=>t.id===id)||eventTasks.find(t=>t.id===id&&(any||!taskAssignees(t).length));
+}
 /* Own tasks plus shared cards counted under this member only once, for the
    Team Overview roll-ups (totals, deadlines, heatmap, activity). */
 function ovTasksOf(w){
@@ -1594,9 +1772,7 @@ function ovTasksOf(w){
    collection it came from. __src is set by the listeners below. */
 function taskRef(taskOrId,who){
   var t=taskOrId;
-  if(typeof taskOrId==='string'){
-    t=(tasksOf(who)||[]).find(function(x){return x.id===taskOrId;});
-  }
+  if(typeof taskOrId==='string')t=cardOn(who,taskOrId);
   if(t&&t.__src==='event')return eventTasksRef||(db?db.collection('event_tasks'):null);
   return refOf(who);
 }
@@ -1643,8 +1819,11 @@ function taskMarkSeen(who,id){
   var task=(tasksOf(who)||[]).find(function(t){return t.id===id;});
   if(!taskIsNewFor(task,who))return;
   var ref=taskRef(id,who);if(!ref)return;
-  ref.doc(id).update(Object.assign(taskSeenFields(task,who),stampEdit()))
-    .catch(function(e){dbSaveFailed(e,'the new label');});
+  var doc=ref.doc(id);
+  doc.update(Object.assign(taskSeenFields(task,who),stampEdit())).catch(function(e){
+    function say(now){if(!now||now.exists)dbSaveFailed(e,'the new label');}
+    return doc.get().then(say,function(){say();}); /* one that was deleted at this very moment has no label any more */
+  });
 }
 function refOf(w){return w==='boss'?bossRef:(DATA[w]?DATA[w].ref:null);}
 function filterOf(w){return w==='boss'?bossFilter:(DATA[w]?DATA[w].filter:'all');}
@@ -1702,7 +1881,8 @@ function sickOf(w){return w==='boss'?sickLeave:(DATA[w]?DATA[w].sick:[]);}
 function sickRefOf(w){return w==='boss'?sickRef:(DATA[w]?DATA[w].sickRef:null);}
 function lieuOf(w){return w==='boss'?lieuRecords:(DATA[w]?DATA[w].lieu:[]);}
 function lieuRefOf(w){return w==='boss'?lieuRef:(DATA[w]?DATA[w].lieuRef:null);}
-function memberName(w){const n=(memberNames[w]||'').trim();return n||MEMBERS[w].def||'';}
+/* Somebody who has left the team still stands on old cards (asked, approved, ticked): that name is made of the key. */
+function memberName(w){const n=(memberNames[w]||'').trim();return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
 function tabLabel(w){const n=memberName(w);if(n)return n;return w==='junior'?'Junior':(MEMBERS[w].def||w);}
 function renderMember(who){
   if(who==='boss')return renderBoss();
@@ -1766,7 +1946,7 @@ function memberPanelHTML(w){
   +      '<button class="sub-tab st-events" onclick="switchSub(\''+w+'\',\'events\',this)"><i class="ti ti-confetti"></i> Events</button>'
   +      '<button class="sub-tab" onclick="switchSub(\''+w+'\',\'links\',this)"><i class="ti ti-link"></i> Links</button>'
   +      '<button class="sub-tab" onclick="switchSub(\''+w+'\',\'notes\',this)"><i class="ti ti-notes"></i> Notes</button>'
-  +      (w==='junior'?'<button class="sub-tab" onclick="switchSub(\''+w+'\',\'sop\',this)"><i class="ti ti-clipboard-check"></i> Templates</button>':'')
+  +      (w==='junior'?'<button class="sub-tab st-sop" onclick="switchSub(\''+w+'\',\'sop\',this)"><i class="ti ti-clipboard-check"></i> Templates</button>':'')
   +    '</div>'
   +    '<div class="sub-panel" id="'+w+'-sub-events" style="display:none;"></div>'
   +    '<div class="sub-panel" id="'+w+'-sub-tasks">'
@@ -2149,14 +2329,15 @@ function dbErrIsPerm(e){
   var msg=(e&&e.message)||'';
   return (e&&e.code==='permission-denied')||/insufficient permission|permission-denied|missing or insufficient/i.test(msg);
 }
-function dbSaveFailed(e,what){
+/* again: opens the form with what was typed. */
+function dbSaveFailed(e,what,again,label){
   var msg=(e&&e.message)||'unknown error';
   var text=dbErrIsPerm(e)
     ? ('Could not save '+what+': your account does not have permission for this yet. Ask Boss to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again.')
     : ('Could not save '+what+': '+msg);
   try{console.error('[save] '+what+' failed',e);}catch(_){}
   try{syncErr(e);}catch(_){}
-  try{uiToast(text,{duration:12000});}catch(_){}
+  try{uiToast(text,{duration:12000,action:again,actionLabel:label||'Open again'});}catch(_){}
   return text;
 }
 
@@ -2401,8 +2582,8 @@ function dzColors(s){const m={'Waiting for Brief':['var(--purple-light)','var(--
    column immediately instead of waiting for a click elsewhere. */
 function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
 function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function setTaskStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=(tasksOf(who)||[]).find(x=>x.id===id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
-function setDesignStatus(who,id,val){const card=(tasksOf(who)||[]).find(x=>x.id===id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=(tasksOf(who)||[]).find(x=>x.id===id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
+function setTaskStatus(who,id,val){const card=cardOn(who,id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=cardOn(who,id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
+function setDesignStatus(who,id,val){const card=cardOn(who,id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},window.MarcomWait&&MarcomWait.begin(who,card,status));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=cardOn(who,id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
 function moveSelectHTML(who,task){
   if(!(window.__cur&&window.__cur.role==='admin'))return '';
   var opts=MEMBER_ORDER.filter(function(w){return w!==who;});
@@ -2415,7 +2596,7 @@ function moveCardTo(fromWho,taskId,target){
   if(!target)return;
   if(!(window.__cur&&window.__cur.role==='admin'))return;
   if(target===fromWho)return;
-  var t=(tasksOf(fromWho)).find(function(x){return x.id===taskId;});
+  var t=cardOn(fromWho,taskId);
   if(!t)return;
   if(isEventTask(t)){
     /* Shared event task: reassignment is a field update, so nothing is lost. */
@@ -2439,6 +2620,7 @@ function moveCardTo(fromWho,taskId,target){
   /* The event LABEL always travels with the task. Only the workspace-specific
      event id is dropped, because each workspace keeps its own event store. */
   if(!_sharedPair){data.eventId='';}
+  if(!data.firstId)data.firstId=taskId; /* its rows in the Google Sheet answer to that one: see saveTask */
   Object.assign(data,{newFor:newForOthers([target])},stampEdit());
   try{
     var newRef=dstRef.doc();
@@ -2595,6 +2777,12 @@ function uiModalRoot(){
   m.addEventListener('mousedown',function(e){ if(e.target===m)uiModalClose(__uiKind==='prompt'?null:false); });
   return m;
 }
+/* One question at a time: another one waits until this one is answered, else nobody would ever hear the answer to this one.
+   It comes up a moment later, so that a second press meant for the first one does not answer it unread. */
+var __uiWaiting=[];
+function uiAskNext(show){
+  if(__uiResolve)__uiWaiting.push(show); else show();
+}
 function uiModalClose(val){
   var m=document.getElementById('uxp-modal'); if(m)m.classList.remove('open');
   document.removeEventListener('keydown',__uiKeys,true);
@@ -2602,6 +2790,7 @@ function uiModalClose(val){
   if(__uiLastFocus){try{__uiLastFocus.focus();}catch(e){}}
   __uiLastFocus=null;
   if(r)r(val);
+  if(__uiWaiting.length)setTimeout(function(){if(!__uiResolve&&__uiWaiting.length)__uiWaiting.shift()();},400);
 }
 function __uiKeys(e){
   if(e.key==='Escape'){
@@ -2620,7 +2809,7 @@ function __uiKeys(e){
 }
 function uiConfirm(o){
   o=o||{};
-  return new Promise(function(res){
+  return new Promise(function(res){uiAskNext(function(){
     __uiLastFocus=document.activeElement;__uiResolve=res;__uiKind='confirm';
     var m=uiModalRoot();
     document.getElementById('uxp-modal-title').innerHTML='<i class="ti '+(o.icon||(o.danger?'ti-trash':'ti-help-circle'))+'"></i> '+escHtml(o.title||'Please confirm');
@@ -2631,11 +2820,11 @@ function uiConfirm(o){
     m.classList.add('open');
     document.addEventListener('keydown',__uiKeys,true);
     setTimeout(function(){var b=document.getElementById('uxp-ok');if(b)b.focus();},30);
-  });
+  });});
 }
 function uiPrompt(o){
   o=o||{};
-  return new Promise(function(res){
+  return new Promise(function(res){uiAskNext(function(){
     __uiLastFocus=document.activeElement;__uiResolve=res;__uiKind='prompt';
     var m=uiModalRoot();
     document.getElementById('uxp-modal-title').innerHTML='<i class="ti '+(o.icon||'ti-pencil')+'"></i> '+escHtml(o.title||'Edit');
@@ -2645,12 +2834,13 @@ function uiPrompt(o){
       '<button type="button" class="btn btn-ghost" onclick="uiModalClose(null)">'+escHtml(o.cancelLabel||'Cancel')+'</button>'
      +'<button type="button" class="btn btn-navy" id="uxp-ok">'+escHtml(o.okLabel||'Save')+'</button>';
     var inp=document.getElementById('uxp-in'); inp.value=(o.value==null?'':o.value);
-    document.getElementById('uxp-ok').onclick=function(){uiModalClose(inp.value);};
-    if(!o.multiline)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();uiModalClose(inp.value);}});
+    function done(){uiModalClose(inp.value);}
+    document.getElementById('uxp-ok').onclick=done;
+    if(!o.multiline)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();done();}});
     m.classList.add('open');
     document.addEventListener('keydown',__uiKeys,true);
     setTimeout(function(){inp.focus();try{inp.select();}catch(e){}},30);
-  });
+  });});
 }
 /* Step 61: on iPhone the round "+" and Team Chat buttons slide away while the
    page scrolls down, so they never sit on a card's controls as you read, and
@@ -2818,7 +3008,6 @@ function openAdd(who){
   syncModalDelete();
   resetRoleDetails();
   document.getElementById('m-dz-brand').setAttribute('data-auto','');
-  if(!window.__sopBatchOpening)window.__sopBatch=null;
   modalLinks=[];
   document.getElementById('modal-title').textContent='Add Task';
   ['m-topic','m-desc','m-due','m-assignedby','m-assigned','m-attach','m-notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
@@ -2832,6 +3021,8 @@ function openAdd(who){
   document.getElementById('m-dz-status').value='Brief Received';
   try{t24Set('m-md-start','');t24Set('m-md-end','');t24Set('m-dz-start','');t24Set('m-dz-end','');}catch(e){}
   try{evtFill(null,who);}catch(e){}
+  if(window.MarcomWait)MarcomWait.fillForm(null);
+  if(window.MarcomChecks)MarcomChecks.fillForm(null);
   renderModalLinks();
   styleModal(who);
   populateEventSelect(who,'');
@@ -2850,13 +3041,12 @@ function openAdd(who){
 function openEdit(who,id){
   taskMarkSeen(who,id);
   if(window.MarcomDraft)MarcomDraft.hideOffer();
-  const task=(tasksOf(who)).find(t=>t.id===id)||(eventTasks||[]).find(t=>t.id===id);
+  const task=cardOn(who,id,true);
   if(!task)return;
-  modalState={who,editId:id};
+  modalState={who,editId:id,run:task.planRun};
   syncModalDelete();
   taskForFill(who);
   resetRoleDetails();
-  if(!window.__sopBatchOpening)window.__sopBatch=null;
   modalLinks=JSON.parse(JSON.stringify(task.links||[]));
   document.getElementById('modal-title').textContent=isEventTask(task)?'Edit Event Task':'Edit Task';
   try{evtFill(task,who);}catch(e){}
@@ -2864,6 +3054,8 @@ function openEdit(who,id){
   document.getElementById('m-desc').value=task.description||'';
   document.getElementById('m-due').value=task.dueDate||'';
   document.getElementById('m-status').value=task.status||'pending';
+  if(window.MarcomWait)MarcomWait.fillForm(task);
+  if(window.MarcomChecks)MarcomChecks.fillForm(task);
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';
   document.getElementById('m-priority').value=_pr;
@@ -2888,7 +3080,8 @@ function openEdit(who,id){
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
-  document.getElementById('m-dz-status').value=(task.status==='on-hold'||task.status==='canceled')?'__'+task.status:statusToDz(task.status||'pending',task.dzStatus);
+  document.getElementById('m-dz-status').value=(task.status==='on-hold'||task.status==='canceled')?'__'+task.status:window.MarcomApproval&&MarcomApproval.isOpen(task)?'Review':statusToDz(task.status||'pending',task.dzStatus);
+  if(window.MarcomApproval)MarcomApproval.fillForm(task);
   renderModalLinks();
   styleModal(who);
   populateEventSelect(who,task.eventId||'');
@@ -2902,6 +3095,7 @@ function openEdit(who,id){
   tintDialog('modal');
   document.getElementById('modal').classList.add('open');
   autoGrowDesc();
+  if(window.MarcomDraft)modalState.first=MarcomDraft.take();
 }
 function styleModal(who){
   const body=document.getElementById('modal-body'),save=document.getElementById('modal-save');
@@ -2950,6 +3144,7 @@ function setTaskType(mode){
   document.getElementById('m-design-section').style.display=(who==='dew'&&isRole)?'block':'none';
   document.getElementById('m-status').closest('.form-group').style.display=(who==='dew'&&isRole)?'none':'';
   document.getElementById('m-assignedby').closest('.form-group').style.display=(who==='dew'&&isRole)?'none':'';
+  if(window.MarcomWait)MarcomWait.formSync();
 }
 function calcWatermarkDate(){
   const u=document.getElementById('m-md-upload').value;
@@ -2974,15 +3169,74 @@ function calAfterSave(ref,id,data,who){
   var task=Object.assign({},data,{id:id});
   if(window.calOfferForTask)calOfferForTask(who,id,task,{ask:false});
 }
-function closeModal(){document.getElementById('modal').classList.remove('open');if(!window.__sopSaving&&window.__sopBatch)window.__sopBatch=null;}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+/* Step 141: a new card is the same whoever makes it: the form, the plan of an event, later a post. A shared one is for
+   data.assignees, any other for the one whose board it goes to. */
+function newCard(data,who,shared){
+  if(shared)data.owner=(data.assignees||[])[0]||'';
+  data.newFor=newForOthers(shared?data.assignees:[who]);
+  data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
+  data.createdBy=meEmail();
+  return Object.assign(data,stampEdit());
+}
+/* Saves it, puts it into the Google Sheet, and says for whom it was added, with a way to see it (step 60). then: what else
+   comes once it is saved. Its rows and its calendar entry are kept on it, so nothing outside the app hears of a card before. */
+function addCard(data,who,shared,then){
+  const ref=shared?(eventTasksRef||db.collection('event_tasks')):refOf(who);
+  const made=ref.doc();
+  newCard(data,who,shared);
+  (function save(){
+    made.set(data).then(function(){
+      const card=shared?Object.assign({__src:'event'},data):data;
+      try{if(window.sheetSyncNew)sheetSyncNew(who,made.id,card,ref);}catch(e){console.error('[sheet] step failed',e);}
+      if(then)then(ref,made.id,card);
+    },function(e){
+      console.error('[task] save failed',e);
+      dbSaveFailed(e,'the task',save,'Try again');
+    });
+  })();
+  try{
+    const people=shared?data.assignees||[]:[who],due=data.dueDate?(' \u00b7 due '+fmtDate(data.dueDate)):'';
+    uiToast((people.length?'Added for '+people.map(memberName).join(', '):'Added to the Event Board')+due,{actionLabel:'Show',action:function(){
+      if(people.length)showTask(people[0],made.id);
+      else{switchTab('overview');const b=document.getElementById('evb-card');if(b)try{b.scrollIntoView({behavior:motionBehavior(),block:'start'});}catch(e){}}
+    }});
+  }catch(e){}
+}
+/* What could not be saved a moment ago comes back into the form (typed: what stood there, first: how it stood when the card was
+   opened): what was changed, over the card as it is now. All of it when it was meant for another card than the one that was
+   opened (no first), and when the card has gone: then it can be made again (gone: saveTask). */
+function openTyped(id,typed,first){
+  const here=cardOn(typed.who,id,true);
+  if(here)openEdit(typed.who,id);
+  else{
+    openAdd(typed.who);
+    modalState.gone=id;
+    MarcomDraft.hideOffer();
+  }
+  MarcomDraft.put(here&&first?MarcomDraft.changes(first,typed):typed);
+}
 function saveTask(){
   const topic=document.getElementById('m-topic').value.trim();
   if(!topic){document.getElementById('m-topic').focus();return;}
-  const _prev=modalState.editId?((tasksOf(modalState.who)).find(t=>t.id===modalState.editId)||(eventTasks||[]).find(t=>t.id===modalState.editId)):null;
+  const opened=modalState.editId||modalState.gone,_prev=opened?cardOn(modalState.who,opened,true):null;
+  if(modalState.editId?!_prev||_prev.planRun!==modalState.run:_prev){
+    /* It is not the card that was opened here any more: somebody has deleted it (then gone keeps its id), or it is there again,
+       by an Undo or because its plan was made again. What was typed is not lost: the next press puts it onto a new card, or onto
+       the one that is there now. */
+    window.__calAfterSave=false;
+    if(window.MarcomChecks)MarcomChecks.onto(_prev);
+    Object.assign(modalState,{first:null},_prev?{editId:opened,gone:null,run:_prev.planRun}:{editId:null,gone:opened});
+    document.getElementById('modal-title').textContent=!_prev?'Add Task':isEventTask(_prev)?'Edit Event Task':'Edit Task';
+    syncModalDelete();
+    uiToast(_prev?'This card was deleted and made again while it was open here. Save once more to put what stands here onto it.'
+      :'This card is not there any more: somebody has deleted or moved it since you opened it. Save once more to make a new one of what stands here.',{duration:9000});
+    return;
+  }
   const designRole=modalState.who==='dew'&&modalState.taskType==='role';
   const stage=document.getElementById('m-dz-status').value;
   const paused=stage==='__on-hold'||stage==='__canceled';
-  const status=designRole?(paused?stage.slice(2):dzToStatus(stage)):document.getElementById('m-status').value;
+  const status=designRole?(paused?stage.slice(2):stage==='Review'&&window.MarcomApproval&&MarcomApproval.isOpen(_prev)?'waiting':dzToStatus(stage)):document.getElementById('m-status').value;
   const data={
     topic,description:document.getElementById('m-desc').value.trim(),
     dueDate:document.getElementById('m-due').value||'',
@@ -3009,6 +3263,8 @@ function saveTask(){
     data.dzRevisions=parseInt(document.getElementById('m-dz-revisions').value||'0',10)||0;
     data.dzStart=gv('m-dz-start');data.dzEnd=gv('m-dz-end');
   }
+  if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
+  if(window.MarcomApproval)Object.assign(data,MarcomApproval.fromForm(modalState.who,_prev,data));
   const evSel=document.getElementById('m-event');
   if(evSel){
     data.eventId=evSel.value||'';
@@ -3023,6 +3279,7 @@ function saveTask(){
   const old=_prev;
   const evtOn=!!(document.getElementById('m-evt-on')||{}).checked;
   const wasEvent=isEventTask(old);
+  if(window.MarcomChecks)Object.assign(data,MarcomChecks.fromForm(old,!modalState.editId||wasEvent!==evtOn));
   if(evtOn){
     /* Step 58: the Event Board files a shared card by this name; left empty, the
        event picked above names it. */
@@ -3037,74 +3294,64 @@ function saveTask(){
   }
   if(modalState.editId){
     if(evtOn||wasEvent)data.newFor=taskReassignedNewFor(old,wasEvent?taskAssignees(old):[modalState.who],evtOn?data.assignees:[modalState.who]);
-    Object.assign(data,taskSeenFields(Object.assign({},old,data),modalState.who));
-  }else data.newFor=newForOthers(evtOn?data.assignees:[modalState.who]);
-  Object.assign(data,stampEdit());
-  const ref=evtOn?(eventTasksRef||db.collection('event_tasks')):refOf(modalState.who);
-  if(modalState.editId&&wasEvent===evtOn){
-    if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();
-    ref.doc(modalState.editId).update(data).catch(function(e){
-      console.error('[task] update failed',e);
-      dbSaveFailed(e,'your changes');
-    });
-    try{if(window.sheetSyncEdit)sheetSyncEdit(modalState.who,modalState.editId,old,Object.assign({},old||{},data),ref);}catch(e){console.error('[sheet] step failed',e);}
-    try{if(old&&old.requestId&&old.status!==data.status&&window.rcMirrorStatus)rcMirrorStatus(old.requestId,data.status);}catch(e){}
+    Object.assign(data,taskSeenFields(Object.assign({},old,data),modalState.who),stampEdit());
   }
-  else if(modalState.editId&&wasEvent!==evtOn){
+  const ref=evtOn?(eventTasksRef||db.collection('event_tasks')):refOf(modalState.who);
+  /* The form is closed, and maybe another one is open, when the answer of the database comes. */
+  const who=modalState.who,id=modalState.editId,first=modalState.first,cal=window.__calAfterSave,typed=id&&window.MarcomDraft?MarcomDraft.take():null;
+  window.__calAfterSave=false;
+  function calendar(ref,id,card){
+    if(!cal)return;
+    try{calAfterSave(ref,id,card,who);}
+    catch(e){console.error('[calendar] step failed',e);try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){}}
+  }
+  /* The Google Sheet and the calendar hear of a change once it is saved. */
+  function saved(newId,card){
+    try{if(window.sheetSyncEdit)sheetSyncEdit(who,newId,old,card,ref);}catch(e){console.error('[sheet] step failed',e);}
+    calendar(ref,newId,card);
+  }
+  /* What was typed is not lost. Another form may be open by now: when that one stays, this is said once more. */
+  function refused(e){
+    const again=typed&&function(){requestCloseModal(function(){openTyped(id,typed,first);},function(){refused(e);});};
+    console.error('[task] update failed',e);
+    if((!e||e.code!=='not-found')&&cardOn(who,id,true))return dbSaveFailed(e,'your changes',again);
+    uiToast('Somebody has deleted this card in the meantime, so your changes are not saved.',{duration:12000,action:again,actionLabel:'Open again'});
+  }
+  if(id&&wasEvent===evtOn){
+    if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();
+    ref.doc(id).update(data).then(function(){
+      saved(id,Object.assign({},old||{},data));
+      try{if(old&&old.requestId&&old.status!==data.status&&window.rcMirrorStatus)rcMirrorStatus(old.requestId,data.status);}catch(e){}
+    },refused);
+  }
+  else if(id&&wasEvent!==evtOn){
     /* Task type changed: copy across, then remove the original. Never lose data. */
-    const srcRef=wasEvent?(eventTasksRef||db.collection('event_tasks')):refOf(modalState.who);
+    const srcRef=wasEvent?(eventTasksRef||db.collection('event_tasks')):refOf(who);
     const keep={};Object.keys(old||{}).forEach(function(k){if(k!=='id'&&k!=='__src')keep[k]=old[k];});
     const merged=Object.assign(keep,data);
     if(!evtOn){delete merged.eventLabel;delete merged.owner;delete merged.assignees;}
+    /* It gets another id. The one it was made with stays on it: its rows in the Google Sheet answer to that one (idOf in
+       sheet-sync.js), and when it came with a plan, that plan gives it to no other card (place in event-plan.js). */
+    if(!merged.firstId)merged.firstId=id;
     /* Creating the shared copy: the security rules require createdBy to be the
        signed-in user, so stamp it now (an admin may share another member's task). */
     if(evtOn)merged.createdBy=meEmail();
     else if(!merged.createdBy)merged.createdBy=meEmail();
-    const thatWho=modalState.who,thatId=modalState.editId;
-    ref.add(merged).then(function(newDoc){
-      try{if(window.sheetSyncEdit)sheetSyncEdit(thatWho,newDoc.id,old,merged,ref);}catch(e){console.error('[sheet] step failed',e);}
-      return srcRef.doc(thatId).delete();
-    })
-      .then(function(){try{uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');}catch(e){}})
-      .catch(function(e){console.error(e);try{uiToast('Could not change the task type: '+((e&&e.message)||''));}catch(_){}});
+    ref.add(merged).then(function(made){
+      saved(made.id,evtOn?Object.assign({__src:'event'},merged):merged); /* as a shared one it is for nobody else than its people */
+      (function leave(){
+        srcRef.doc(id).delete().then(function(){uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');},function(e){
+          console.error('[task] old copy not removed',e);
+          uiToast('The card is on '+(evtOn?'the shared Event Board':'your own board')+' now, but it still stands in its old place, too: '+((e&&e.message)||'unknown error'),{duration:12000,action:leave,actionLabel:'Try again'});
+        });
+      })();
+    },refused);
   }
   else{
-    data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
-    if(window.MarcomDraft)MarcomDraft.clear(modalState.who);
-    data.createdBy=meEmail();
-    if(evtOn&&!data.owner)data.owner='';
-    /* The id is generated locally, so the calendar step can run at once
-       instead of waiting for the server. No silent failures. */
-    const newRef=ref.doc();
-    const wantCal=!!window.__calAfterSave, whoNow=modalState.who;
-    newRef.set(data).catch(function(e){
-      console.error('[task] save failed',e);
-      dbSaveFailed(e,'the task');
-    });
-    try{if(window.sheetSyncNew)sheetSyncNew(whoNow,newRef.id,evtOn?Object.assign({__src:'event'},data):data,ref);}catch(e){console.error('[sheet] step failed',e);}
-    /* Step 60: say what was added and for whom, with a way to see it. */
-    try{
-      var _ppl2=evtOn?(data.assignees||[]):[whoNow];
-      var _due=data.dueDate?(' \u00b7 due '+fmtDate(data.dueDate)):'';
-      var _msg=(evtOn&&!_ppl2.length)?('Added to the Event Board'+_due):('Added for '+_ppl2.map(memberName).join(', ')+_due);
-      var _nid=newRef.id;
-      uiToast(_msg,{actionLabel:'Show',action:function(){
-        if(_ppl2.length)showTask(_ppl2[0],_nid);
-        else{switchTab('overview');var b=document.getElementById('evb-card');if(b)try{b.scrollIntoView({behavior:motionBehavior(),block:'start'});}catch(e){}}
-      }});
-    }catch(e){}
-    if(wantCal){
-      try{ calAfterSave(ref,newRef.id,data,whoNow); }
-      catch(e){ console.error('[calendar] step failed',e); try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){} }
-    }
+    if(window.MarcomDraft&&!modalState.gone)MarcomDraft.clear(who);
+    addCard(data,who,evtOn,calendar);
   }
-  if(window.__calAfterSave&&modalState.editId&&wasEvent===evtOn){
-    try{calAfterSave(ref,modalState.editId,Object.assign({},old||{},data),modalState.who);}
-    catch(e){console.error('[calendar] step failed',e);try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){}}
-  }
-  window.__calAfterSave=false;
-  window.__sopSaving=true;closeModal();window.__sopSaving=false;
-  if(window.__sopBatch&&window.__sopOpenNext)window.__sopOpenNext();
+  closeModal();
 }
 /* Is this card in the Google Sheet? Understands the per-person rows (sheetRows)
    and the older single row (sheetRow). */
@@ -3114,7 +3361,7 @@ function hasSheetLink(t){
   return !!(t.sheetRows&&typeof t.sheetRows==='object'&&Object.keys(t.sheetRows).length);
 }
 function deleteTask(who,id){
-  var t=(tasksOf(who)||[]).find(function(x){return x.id===id;})||(eventTasks||[]).find(function(x){return x.id===id;});
+  var t=cardOn(who,id,true);
   if(!t)return Promise.resolve(false);
   var _shared=isEventTask(t);
   var _msg=_shared
@@ -3135,13 +3382,16 @@ function deleteTask(who,id){
   });
 }
 function duplicateTask(who,id){
-  const task=(tasksOf(who)).find(t=>t.id===id);if(!task)return;
+  let task=cardOn(who,id);if(!task)return;
+  if(window.MarcomApproval)task=MarcomApproval.unasked(task);
   openAdd(who);
   document.getElementById('modal-title').textContent='Duplicate Task';
   document.getElementById('m-topic').value=(task.topic||task.title||'')+' (copy)';
   document.getElementById('m-desc').value=task.description||'';
   document.getElementById('m-due').value=task.dueDate||'';
   document.getElementById('m-status').value=task.status||'pending';
+  if(window.MarcomWait)MarcomWait.fillForm(task,true);
+  if(window.MarcomChecks)MarcomChecks.fillForm(task,true);
   document.getElementById('m-cat').value=task.category||'';
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';document.getElementById('m-priority').value=_pr;
   document.getElementById('m-assignedby').value=task.assignedBy||'';
@@ -3172,6 +3422,7 @@ function duplicateTask(who,id){
   if(who==='o')_mode=(task.mdCategory||task.mdUpload||task.mdEvent||task.mdFile||task.mdLocation||task.mdTaken||task.mdStart||task.mdEnd||task.mdWatermark||task.mdMailSent)?'role':'standard';
   else if(who==='dew')_mode=(task.dzType||task.dzBrand||task.dzRequestor||task.dzFile||(task.dzRevisions>0)||(task.dzStatus&&task.dzStatus!=='Brief Received'))?'role':'standard';
   if(who==='o'||who==='dew')setTaskType(_mode);
+  tfSync();
   autoGrowDesc();
 }
 
@@ -3225,7 +3476,7 @@ function taskDoneFields(t,done){
   return {status:['pending','in-progress','waiting','on-hold'].includes(t.statusBefore)?t.statusBefore:'pending',done:false,doneOn:null};
 }
 function toggleTaskDone(who,id){
-  const t=(tasksOf(who)).find(x=>x.id===id);
+  const t=cardOn(who,id);
   if(!t)return;
   const completing=t.status!=='done',fields=taskDoneFields(t,completing);
   const rf=taskRef(t,who); if(!rf)return;
@@ -3255,11 +3506,11 @@ function tcShown(id){
     return card.dataset.id===id&&card.getClientRects().length;
   });
 }
-function tcLinger(who,id,from){
+function tcLinger(who,id,from,h){
   /* A second tick inside the moment (an undo) keeps the card where it is shown.
      The card also keeps its height, so nothing under it moves until it leaves. */
-  var k=who+'_'+id,prev=window.__tcLinger[k],el=tcShown(id)[0];
-  var rec={from:prev?prev.from:from,h:prev?prev.h:(el?Math.round(el.getBoundingClientRect().height):0)};
+  var k=who+'_'+id,prev=window.__tcLinger[k],el=tcShown(id)[0],held=window.MarcomWait&&MarcomWait.heldFrom({id:id,status:'waiting'},who);
+  var rec={from:prev?prev.from:held||from,h:prev?prev.h:h!==undefined?h:(el?Math.round(el.getBoundingClientRect().height):0)};
   window.__tcLinger[k]=rec;
   setTimeout(function(){
     if(window.__tcLinger[k]!==rec)return;
@@ -3284,7 +3535,11 @@ function tcMomentGoOn(box){
     if(card.dataset.id===__tcMoment.id)MarcomMotion.finish(card.querySelector('.task-head'),performance.now()-__tcMoment.at);
   });
 }
-function tcLingerRec(t,who){return (window.__tcLinger&&window.__tcLinger[who+'_'+t.id])||null;}
+/* A card that has just been moved to Waiting with its menu stays too, while it asks for whom (step 132). */
+function tcLingerRec(t,who){
+  var held=window.MarcomWait&&MarcomWait.heldFrom(t,who);
+  return held?{from:held,h:0}:(window.__tcLinger&&window.__tcLinger[who+'_'+t.id])||null;
+}
 function tcLingerFrom(t,who){var L=tcLingerRec(t,who);return L?L.from:'';}
 const KB_STATUS_ORDER=['pending','in-progress','waiting','on-hold','done','canceled'];
 var _taskDrag={who:null,id:null};
@@ -3322,7 +3577,7 @@ function taskColOver(e){
   hint.style.top=Math.max(8,Math.min(e.clientY+18,window.innerHeight-hint.offsetHeight-8))+'px';
 }
 function taskColLeave(e){var c=e.currentTarget;if(c&&c.classList&&!c.contains(e.relatedTarget)){c.classList.remove('kb-over');taskDropHintHide();}}
-function taskColDrop(e,who,status){e.preventDefault();taskDropHintHide();var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-over');var d=_taskDrag;if(!d.id||d.who!==who)return;var t=(tasksOf(who)).find(function(x){return x.id===d.id;});if(t&&(t.status||'pending')===status)return;taskDropped(who,d.id,status);}
+function taskColDrop(e,who,status){e.preventDefault();taskDropHintHide();var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-over');var d=_taskDrag;if(!d.id||d.who!==who)return;var t=(tasksOf(who)).find(function(x){return x.id===d.id;});if(t&&(t.status||'pending')===status){if(window.MarcomWait)MarcomWait.release(d.id);return;}taskDropped(who,d.id,status);}
 /* It waits where it was let go until the board is drawn again; on Done with the moment of a tick. */
 function taskDropped(who,id,status){
   if(window.MarcomMotion){
@@ -3511,7 +3766,7 @@ function taskCardHTML(task,who,from){
     +(detHtml?'':'<div class="tc-body">')
     +'<div class="task-meta">'+newBadge+statusSelectHTML(who,task)+dueLabel+prBadge+evBadge+reqBadge+byBadge
       +(task.category?'<span class="'+catClass+'">'+escHtml(task.category)+'</span>':'')
-    +'</div>'+(detHtml?'':barHTML)+roleHtml
+    +'</div>'+(detHtml?'':barHTML)+(window.MarcomWait?MarcomWait.cardHTML(task,who,from):'')+(window.MarcomApproval?MarcomApproval.cardHTML(was,who):'')+(window.MarcomChecks?MarcomChecks.cardHTML(task,who):'')+roleHtml
     +'<i class="ti ti-arrow-up-right tc-open-hint" aria-hidden="true"></i>'
     +(detHtml?barHTML:'')
     +(detHtml?'':'</div>')
@@ -3557,7 +3812,7 @@ function kbSearchPass(task,text){
   var words=String(text||'').toLocaleLowerCase().normalize('NFC').trim().split(/\s+/).filter(Boolean);
   if(!words.length)return true;
   task=task||{};
-  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,task.assignedBy];
+  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,task.assignedBy,task.status==='waiting'&&task.waitFor,task.checks&&window.MarcomChecks&&MarcomChecks.words(task)];
   if(Array.isArray(task.links))task.links.forEach(function(link){if(link)fields.push(link.title);});
   fields=fields.map(function(value){return String(value==null?'':value).toLocaleLowerCase().normalize('NFC');});
   return words.every(function(word){return fields.some(function(field){return field.includes(word);});});
@@ -3723,6 +3978,7 @@ const BOARD_GLIDE={
     return col.appendChild(shell);
   },
   numbers:'.kb-col-count',numberKey:boardStatusOf,
+  bars:'.tc-checks-fill',
   around:'.side-col>*'
 };
 /* Step 121: only the cards that changed are made anew. The others stay the very same elements, so a
@@ -3735,6 +3991,15 @@ function boardSameCard(card,html){
       return s.selectedIndex===Math.max(0,Array.prototype.findIndex.call(s.options,function(o){return o.defaultSelected;}));
     });
 }
+/* Step 134: a card that was changed in its place, such as a step ticked on it, already is what would be
+   drawn. It stays, and what moves on it moves on. */
+function boardPainted(card,html){
+  if(!card||!card.__painted)return false;
+  var fresh=document.createElement('template');fresh.innerHTML=html;
+  if(!fresh.content.firstElementChild.isEqualNode(card))return false;
+  card.__html=html;card.__class=card.className;
+  return boardSameCard(card,html);
+}
 /* Puts these nodes in the parent in this order, and moves only those that stand somewhere else. */
 function boardArrange(parent,nodes){
   Array.from(parent.childNodes).forEach(function(n){if(nodes.indexOf(n)<0)n.remove();});
@@ -3746,7 +4011,7 @@ function boardPatch(list,html,made){
   if(!board)return false;
   list.querySelectorAll('.task-card[data-id]').forEach(function(card){cards[card.dataset.id]=card;});
   made.forEach(function(card){
-    if(!boardSameCard(cards[card.id],card.html))return;
+    if(!boardSameCard(cards[card.id],card.html)&&!boardPainted(cards[card.id],card.html))return;
     var at=html.indexOf(card.html,from);
     text+=html.slice(from,at)+'<i data-kept="'+(kept.push(cards[card.id])-1)+'"></i>';from=at+card.html.length;
     delete cards[card.id]; /* one element stands in one place, even if a card were listed twice */
@@ -3768,15 +4033,18 @@ function setBoardHTML(list,html,still,made){
   /* Keep existing controls and animation state when a snapshot changes nothing. */
   if(list.__boardHTML===html)return;
   function draw(){
-    var patched=false,tick=document.activeElement,held=tick&&tick.closest&&tick.closest('.task-check')&&list.contains(tick)?tick.closest('.task-card'):null;
-    var column=held&&boardStatusOf(held);
+    /* The button that has the keyboard has it on the new card too, as long as the card stays in its column: so the
+       same key takes a tick back (step 122), and a teammate's change does not carry it away (step 134). */
+    var patched=false,at=document.activeElement,held=at&&at.localName==='button'&&list.contains(at)?at.closest('.task-card'):null;
+    var column=held&&boardStatusOf(held),does=held&&at.getAttribute('onclick');
     if(made)try{patched=boardPatch(list,html,made);}catch(e){console.error('[board] drawn again in full',e);}
     if(!patched)list.innerHTML=html;
     list.__boardHTML=html;
     if(made)list.querySelectorAll('.task-card[data-id]').forEach(function(card,i){
       if(card.__html===undefined){card.__html=made[i].html;card.__class=card.className;}
-      /* Step 122: a card ticked with the keyboard keeps it while it waits, so the same key takes it back. */
-      if(held&&!held.isConnected&&card.dataset.id===held.dataset.id&&boardStatusOf(card)===column)card.querySelector('.task-check').focus({preventScroll:true});
+      if(!held||held.isConnected||card.dataset.id!==held.dataset.id||boardStatusOf(card)!==column)return;
+      at=Array.from(card.querySelectorAll('button')).find(function(b){return b.getAttribute('onclick')===does;});
+      if(at)at.focus({preventScroll:true});
     });
   }
   if(still||!window.MarcomMotion)draw();else MarcomMotion.glide(list,draw,BOARD_GLIDE);
@@ -3799,6 +4067,7 @@ function drawBoard(listId,still){
   var made=[];
   setBoardHTML(list,kanbanHTML(pool,a.who,a.filter,made),still,made);
   tcMomentGoOn(list);
+  if(window.MarcomWait)MarcomWait.drawn(list);
   kbSearchNote(a.who,list.querySelectorAll('.task-card[data-id]').length,a.filter);
 }
 function renderList(tasks,who,listId,emptyId,filter){
@@ -4588,7 +4857,7 @@ function renderClockOff(){
   const cur=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   const dismissed=localStorage.getItem('bb_co_dismissed')===todayStr();
   if(!isOff&&cur>=t&&!dismissed){
-    document.getElementById('cob-title').textContent='It is past '+t+' \u2014 time to clock off';
+    document.getElementById('cob-title').textContent='It is past '+t+', time to clock off';
     document.getElementById('cob-sub').textContent='Workday finished. Step away, rest, and take care of yourself. \uD83D\uDE0A';
     banner.style.display='flex';
   }else{
@@ -4984,7 +5253,7 @@ function renderAllMeetings(){MEMBER_ORDER.forEach(w=>renderMeeting(w));}
 function openMeetingCal(){window.open('https://calendar.google.com/','_blank');}
 
 /* ===== EVENT HUB ===== */
-let evTimelineMode=false,evHubCollapsed=false,eventEditId=null,eventModalWho='boss';
+let evTimelineMode=false,evHubCollapsed=false,eventEditId=null,eventModalWho='boss',eventWas={}; /* eventWas: what its form showed when it was opened */
 var evPastOpen={},evAllOpen={};
 /* Step 127: one measure on every page: whole days by the calendar. 0 is the day itself, whatever the
    hour, so an event is over when its day is. null without a date. */
@@ -5001,6 +5270,9 @@ function evByTime(a,b){
   return x<y?-1:x>y?1:0;
 }
 function evSorted(who){return [...eventsOf(who)].sort(evByTime);}
+/* A shared card belongs to the event picked for it. Only without one, or when that one has been deleted, it goes by the
+   name it carries: two Open Days in one year stay apart (step 141). */
+function evKnown(){return new Set(schoolEvents.concat(teamEvents()).map(e=>e.id));}
 /* How much of each event's work is finished: the tasks its own page shows, each once. What is cancelled
    is no work any more, so it counts only as linked. All events in one go. */
 function evWork(evs){
@@ -5018,10 +5290,10 @@ function evWork(evs){
     if(t.status==='done')work.done++;
   }
   MEMBER_ORDER.forEach(w=>(ownTasksOf(w)||[]).forEach(t=>add(t.eventId,t)));
-  /* A shared card also belongs to the event whose name it carries. */
+  const known=evKnown();
   eventTasks.forEach(function(t){
     const label=plain(window.MarcomEventBoard?MarcomEventBoard.labelOf(t):(t.eventLabel||t.eventName));
-    new Set([t.eventId].concat(label&&named[label]||[])).forEach(id=>add(id,t));
+    (known.has(t.eventId)?[t.eventId]:label&&named[label]||[]).forEach(id=>add(id,t));
   });
   return out;
 }
@@ -5347,19 +5619,31 @@ function updateEvPreview(){
     +'<span class="mb mb-event mb-event-filled" style="background:'+tile.fill+';color:'+tile.text+';">'+escHtml(nm)+'</span>'
     +'<span class="ev-preview-lbl">On cards</span>'+evLabelHTML(nm,c);
 }
-function openEventModal(id,who){
+/* The event as it stands in its form. */
+function eventFields(){
+  const v=id=>document.getElementById(id).value||'';
+  return {name:v('ev-name').trim(),date:v('ev-date'),time:v('ev-time'),category:v('ev-category'),notes:v('ev-notes').trim(),color:v('ev-color'),textColor:v('ev-tcolor')};
+}
+/* typed: what could not be saved a moment ago comes back over the event as it is now (step 142). */
+function openEventModal(id,who,typed){
   eventModalWho=who||curTab();
-  eventEditId=id||null;
   const ev=id?eventsOf(eventModalWho).find(e=>e.id===id):null;
+  eventEditId=ev?id:null;
   document.getElementById('event-modal-title').textContent=(ev?'Edit Event':'Add Event')+' \u00b7 '+(memberName(eventModalWho)||eventModalWho);
-  document.getElementById('ev-name').value=ev?(ev.name||''):'';
-  document.getElementById('ev-date').value=ev?(ev.date||''):'';
-  document.getElementById('ev-time').value=ev?(ev.time||''):'';t24Set('ev-time',ev?(ev.time||''):'');
-  document.getElementById('ev-category').value=ev?(ev.category||''):'';
-  document.getElementById('ev-notes').value=ev?(ev.notes||''):'';
-  renderEvColorRow(ev?(ev.color||''):'');
-  renderEvTColorRow(ev?(ev.textColor||''):'');
-  updateEvPreview();
+  function fill(x){
+    document.getElementById('ev-name').value=x.name||'';
+    document.getElementById('ev-date').value=x.date||'';
+    document.getElementById('ev-time').value=x.time||'';t24Set('ev-time',x.time||'');
+    document.getElementById('ev-category').value=x.category||'';
+    document.getElementById('ev-notes').value=x.notes||'';
+    renderEvColorRow(x.color||'');
+    renderEvTColorRow(x.textColor||'');
+    updateEvPreview();
+  }
+  fill(ev||{});
+  eventWas=eventFields();
+  if(ev&&window.MarcomCards)MarcomCards.opened(eventModalWho,ev);
+  if(typed)fill(Object.assign({},ev,typed));
   document.getElementById('ev-delete-btn').style.display=ev?'inline-flex':'none';
   const rel=document.getElementById('ev-related');
   if(ev){
@@ -5377,17 +5661,30 @@ function openEventModal(id,who){
     rel.innerHTML=r;
   }else rel.innerHTML='';
   document.getElementById('event-modal').classList.add('open');
+  if(typed)Promise.resolve().then(function(){MarcomDialogs.markDirty(document.getElementById('event-modal'));}); /* once it is open */
 }
 function closeEventModal(){document.getElementById('event-modal').classList.remove('open');}
+/* Only what was changed is written: what somebody else has changed since the form was opened stays. On another day, its
+   open cards may move along (step 142). */
 function saveEvent(){
-  const name=document.getElementById('ev-name').value.trim();
-  const date=document.getElementById('ev-date').value;
-  if(!name||!date){uiToast('Please enter an event name and a date.');return;}
-  const data={name:name,date:date,time:document.getElementById('ev-time').value||'',category:document.getElementById('ev-category').value||'',notes:document.getElementById('ev-notes').value.trim(),color:((document.getElementById('ev-color')||{value:''}).value||''),textColor:((document.getElementById('ev-tcolor')||{value:''}).value||'')};
-  const ref=eventsRefOf(eventModalWho);if(!ref){closeEventModal();return;}
-  if(eventEditId)(eventRefById(eventEditId)||eventsRefOf(eventModalWho)).doc(eventEditId).update(data);
-  else{data.createdAt=firebase.firestore.FieldValue.serverTimestamp();ref.add(data);}
+  const now=eventFields(),id=eventEditId,who=eventModalWho,changed={};
+  if(!now.name||!now.date){uiToast('Please enter an event name and a date.');return;}
+  Object.keys(now).forEach(function(name){if(!id||now[name]!==eventWas[name])changed[name]=now[name];});
+  const ref=eventRefById(id)||eventsRefOf(who),ev=(eventsOf(who)||[]).find(x=>x.id===id);
   closeEventModal();
+  if(!ref||!Object.keys(changed).length)return;
+  const saved=id?ref.doc(id).update(changed):ref.add(Object.assign({createdAt:firebase.firestore.FieldValue.serverTimestamp()},changed));
+  saved.catch(function say(e){
+    /* Another event may stand in the form by now; when that one stays, this is said once more. Without the event itself it can
+       be made again; whether it is there is looked up at that very moment, for somebody may have taken it back. */
+    const again=()=>MarcomDialogs.requestClose('event-modal','Discard your changes?',function(){
+      const here=(eventsOf(who)||[]).some(x=>x.id===id);
+      openEventModal(here?id:null,who,here?changed:now);
+    },()=>say(e));
+    if(!e||e.code!=='not-found')return dbSaveFailed(e,'the event',again);
+    uiToast('Somebody has deleted this event in the meantime, so your changes are not saved.',{duration:12000,action:again,actionLabel:'Open again'});
+  });
+  if(ev&&changed.date&&window.MarcomCards)MarcomCards.moved(who,ev,Object.assign({},ev,changed),ref,saved);
 }
 function deleteEvent(){
   if(!eventEditId)return;
@@ -5591,6 +5888,7 @@ setInterval(function(){renderAllMeetings();renderAllUpcoming();},30000);
     document.getElementById('m-more-toggle').setAttribute('aria-expanded', String(open));
     root.tfSummary();
     if(hasDesc && typeof autoGrowDesc === 'function')autoGrowDesc();
+    if(root.MarcomWait)root.MarcomWait.formSync();
   };
   var body = document.getElementById('m-more-body');
   body.addEventListener('input', root.tfSummary);
@@ -5789,6 +6087,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
    +      '</div>'
    +      '<div class="ov-ann-list" id="ov-ann-list" tabindex="-1"></div>'
    +    '</div>'
+   +    '<section class="ov-card" id="ov-approve" aria-labelledby="ov-approve-title" hidden><div class="ov-card-head"><div class="ov-card-title" id="ov-approve-title">To approve</div></div><div id="ov-approve-list"></div></section>'
    +'</div>'
    +'<div class="ov-first">'
    +  '<section class="ov-card" id="ov-dl-card" aria-labelledby="ov-dl-title">'
@@ -5834,7 +6133,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
 
   /* ---------- layout: one order for every card, wherever a script added it ---------- */
   var LAYOUT={
-    top:['ov-ann-card'],
+    top:['ov-ann-card','ov-approve'],
     main:['evb-card','ov-rc-card'],
     side:['ov-wm-card','ov-cal-card'],
     more:['ov-resx-card','ov-menu-card','ov-act-card','sscal-card']
@@ -6377,7 +6676,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     q=(q||'').trim().toLowerCase();
     var res=[]; if(q.length<2)return res;
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:nm(w)}); });
+      tOf(w).forEach(function(t){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:nm(w)}); });
       eOf(w).forEach(function(e){ if(((e.name||'')+' '+(e.notes||'')+' '+(e.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'event',w:w,id:e.id,ic:'ti-confetti',label:e.name||'Event',sub:'Team event'+(e.date?' · '+fdt(e.date):'')}); });
       nOf(w).forEach(function(n){ if(((n.title||'')+' '+(n.content||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'note',w:w,id:n.id,ic:'ti-notes',label:n.title||'Untitled note',sub:nm(w)}); });
       lkOf(w).forEach(function(l){ if(((l.title||'')+' '+(l.url||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'link',w:w,id:l.id,ic:'ti-link',label:l.title||l.url||'Link',sub:nm(w)}); });
@@ -6388,6 +6687,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   /* ---------- master render ---------- */
   function renderOverview(){
     if(!document.getElementById('panel-overview'))return;
+    if(window.MarcomApproval)MarcomApproval.overview();
     renderWeek(); renderTeam(); calFilters(); renderCal();
     renderCountdown(); renderActivity(); renderWM(); renderRes(); ovLayout();
     try{ if(window.ovDaily)window.ovDaily(); }catch(e){}
@@ -7367,7 +7667,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     var bid='rov-banner-'+who, b=document.getElementById(bid);
     if(on){
       if(!b){ b=document.createElement('div'); b.id=bid; b.className='rov-banner';
-        b.innerHTML='<i class="ti ti-eye"></i> Read Only View \u2014 you are viewing '+(mn(who)||who)+'\u2019s workspace. You can see this information but cannot make changes.';
+        b.innerHTML='<i class="ti ti-eye"></i> Read Only View: you are viewing '+escHtml(mn(who)||who)+'\u2019s workspace. You can see this information but cannot make changes.';
         p.insertBefore(b,p.firstChild); }
     } else if(b&&b.parentNode){ b.parentNode.removeChild(b); }
   }
@@ -7936,7 +8236,9 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
 /* ===== GOOGLE SHEET LINK (linked cards, team-wide Settings) ===== */
 (function(){
   if(window.__sheetInit)return; window.__sheetInit=true;
-  var CFG=null, unsub=null;
+  var CFG=null, unsub=null, known;
+  /* Its settings are here, or were refused. */
+  window.sheetReady=new Promise(function(done){known=done;});
   function FS(){ try{return firebase.firestore();}catch(e){return null;} }
   function isAdmin(){ var c=window.__cur; return !!(c&&c.role==='admin'); }
   window.sheetConfigured=function(){ return !!(CFG&&CFG.url); };
@@ -7992,7 +8294,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       var members=MarcomSheet.membersFor(task,who), links=[], failures=[], first;
       for(var i=0;i<members.length;i++){
         var row=MarcomSheet.rowFor(task,who,members[i]);
-        var res=await window.sheetCall({action:'append',who:row.member,cardId:id,values:MarcomSheet.forAppend(row.values)});
+        var res=await window.sheetCall({action:'append',who:row.member,cardId:MarcomSheet.idOf(task,id),values:MarcomSheet.forAppend(row.values)});
         if(i===0)first=res;
         if(res&&res.ok)links.push({member:row.member,tab:res.tab||row.tab,row:res.row||0,title:row.values.task||''});
         else failures.push({tab:row.tab,reason:window.sheetReason(res,row.tab)});
@@ -8004,6 +8306,264 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       await sheetSaveLinks(task,id,colRef,links);
       return first;
     }catch(e){console.error('[sheet] step failed',e);}
+  };
+  /* What has become of these cards of a plan: each as it is now, null when it is gone, nothing when that cannot be found out.
+     One whose type was changed lives on in another list, under another id (firstId): it is looked for before a card counts as
+     gone. */
+  async function sheetPlanNow(cards){
+    var now=await Promise.all(cards.map(async function(card){
+      try{
+        var doc=await card.ref.doc(card.id).get();
+        return doc.exists?{who:card.who,id:card.id,task:Object.assign(doc.data(),{__src:card.task.__src}),ref:card.ref}:null;
+      }catch(e){console.error('[sheet] could not read plan card',card.id,e);}
+    }));
+    var runs=cards.map(function(card,i){return now[i]===null&&card.task.planRun;}).filter(function(run,i,all){return run&&all.indexOf(run)===i;});
+    if(!runs.length)return now;
+    try{
+      var heirs=new Map(), lists=[{ref:eventTasksRef,src:'event'}].concat(MEMBER_ORDER.map(function(w){return {ref:refOf(w),who:w};}));
+      await Promise.all(lists.map(function(list){return Promise.all(runs.map(async function(run){
+        (await list.ref.where('planRun','==',run).get()).docs.forEach(function(doc){
+          var task=Object.assign(doc.data(),{__src:list.src});
+          if(task.firstId)heirs.set(task.firstId,{who:list.who,id:doc.id,task:task,ref:list.ref});
+        });
+      }));}));
+      return now.map(function(card,i){
+        var heir=card===null&&heirs.get(MarcomSheet.idOf(cards[i].task,cards[i].id));
+        return heir?Object.assign({},heir,{who:heir.who||cards[i].who}):card;
+      });
+    }catch(e){
+      console.error('[sheet] could not look for the cards of a plan',e);
+      return now.map(function(card){return card||undefined;});
+    }
+  }
+  /* For many rows at once: what went wrong is said in one message, with the tabs and the reasons. */
+  function sheetFailures(){
+    var n=0, tabs=[], reasons=[];
+    function once(list,x){if(list.indexOf(x)<0)list.push(x);}
+    return {
+      add:function(tab,reason){n++;once(tabs,tab);once(reasons,reason);},
+      say:function(words){
+        if(n)uiToast(words(n+(n===1?' row':' rows'),'the Google Sheet ('+tabs.join(', ')+')',n===1?' was':' were')+': '+reasons.join('; ')+'.',{duration:9000});
+      }
+    };
+  }
+  async function sheetPlanRows(list,cancel){
+    await window.sheetReady;
+    if(!list||!list.length||!window.sheetConfigured()||!window.MarcomSheet)return;
+    var entries=[], lost=sheetFailures(), older=false, lastCard, unheard=[];
+    var accepted=cancel?['updated','unchanged']:['added','updated','unchanged','linked'];
+    var incomplete={error:'the script returned incomplete card results'};
+    function fail(item,res){
+      var tab=MarcomSheet.TABS[item.who], reason=window.sheetReason(res,tab);
+      lost.add(tab,reason==='ambiguous'?'several rows have the same title':reason);
+    }
+    // Without an answer nobody knows what was written: such a row is looked for once more before it counts as lost.
+    function missed(entry,res){
+      if(!unheard||older||res&&!res.ok&&res.error!=='network')return fail(entry.item,res&&res.ok?incomplete:res);
+      delete entry.item.force; // else the look would not say what stands there
+      unheard.push(entry);
+    }
+    // The row is there, so only the answer to our own writing got lost. What somebody has changed in it since stays. One that
+    // still says Canceled has not heard of us.
+    function written(entry,res){
+      return !cancel&&entry.sent&&res.result!=='added'&&!(res.conflicts||[]).some(function(c){
+        return c.key==='status'&&c.sheet===MarcomSheet.cancelWord(entry.item.who);
+      });
+    }
+    async function call(payload){
+      try{return await window.sheetCall(payload);}
+      catch(e){return {ok:false,error:'network'};}
+    }
+    function keep(entry,res){
+      var item=entry.item, task=entry.card.task;
+      if(!Number.isInteger(res.row)||res.row<1){fail(item,incomplete);return;}
+      if(cancel)return;
+      if(!task.sheetRows)task.sheetRows={};
+      task.sheetRows[item.who]={tab:res.tab||MarcomSheet.TABS[item.who],row:res.row,title:item.values.task};
+    }
+    async function writeOne(entry,action){
+      var item=entry.item;
+      var payload=action==='append'?
+        {action:'append',who:item.who,cardId:item.cardId,values:MarcomSheet.forAppend(item.values)}:
+        Object.assign({action:'update',tabOnly:true},item);
+      entry.sent=true;
+      var res=await call(payload);
+      if(res&&res.ok)keep(entry,res);
+      else missed(entry,res);
+    }
+    async function sync(batch,check){
+      var items=batch.map(function(entry){return entry.item;});
+      var reply=older?null:await call({action:'sync',check:check,cards:items});
+      if(older||(reply&&reply.error==='unknown action')){
+        older=true;
+        for(var i=0;i<batch.length;i++){
+          if(!cancel){await writeOne(batch[i],'append');continue;}
+          // A shared card can span two portions. Cancel all its rows just once.
+          var card=batch[i].card;
+          if(card===lastCard||!MarcomSheet.linksOf(card.task).length)continue;
+          lastCard=card;
+          try{await window.sheetSyncCancel(card.who,card.id,card.task);}
+          catch(e){console.error('[sheet] step failed',e);}
+        }
+        return;
+      }
+      var results=reply&&Array.isArray(reply.results)?reply.results:[];
+      if(!reply||!reply.ok||results.some(function(r){return !r;})||!sheetCompleteResults(items,results)){
+        batch.forEach(function(entry){missed(entry,reply);});
+        return;
+      }
+      var write=[];
+      for(var j=0;j<batch.length;j++){
+        var entry=batch[j], item=entry.item;
+        var res=results.find(function(r){return sheetSameEntry(item,r);});
+        // A missing row has nothing to cancel. Never send it for insertion.
+        if(cancel&&res.result==='added')continue;
+        if(!cancel&&check&&(res.result==='linked'||res.result==='ambiguous')){
+          // A title alone might belong to last year's plan.
+          await writeOne(entry,'append');
+        }else if(accepted.indexOf(res.result)<0){
+          fail(item,{error:res.error||res.result});
+        }else if(!check||written(entry,res))keep(entry,res);
+        else{
+          // A tagged row may still say Canceled after Undo.
+          if(res.result!=='added'){
+            entry.item=Object.assign({},item,{force:Object.keys(item.values)});
+            // Only update can clear old values. Target the tag on this tab alone.
+            if(Object.values(item.values).includes('')){
+              await writeOne(entry,'update');
+              continue;
+            }
+          }
+          write.push(entry);
+        }
+      }
+      write.forEach(function(entry){entry.sent=true;});
+      if(write.length)await sync(write,false);
+    }
+    /* links: those that the card has got here. */
+    async function keepLinks(card,links){
+      try{await sheetSaveLinks(card.task,card.id,card.ref,links);}
+      catch(e){if(!e||e.code!=='not-found')console.error('[sheet] could not save row links',e);}
+    }
+    list.forEach(function(card){
+      MarcomSheet.membersFor(card.task,card.who).forEach(function(member){
+        // A lost reply can hide a tagged row. Check every member without a title match.
+        var item={cardId:MarcomSheet.idOf(card.task,card.id),who:member};
+        if(cancel){
+          item.values={status:MarcomSheet.cancelWord(member)};
+          item.force=['status'];
+        }else item.values=MarcomSheet.rowFor(card.task,card.who,member).values;
+        entries.push({card:card,item:item});
+      });
+    });
+    for(var i=0;i<entries.length;i+=30)await sync(entries.slice(i,i+30),true);
+    entries=unheard;
+    unheard=null;
+    for(i=0;i<entries.length;i+=30)await sync(entries.slice(i,i+30),true);
+    lost.say(function(rows,sheet,were){
+      return cancel?'The plan was taken back, but '+rows+' in '+sheet+were+' not marked Canceled':
+        'The cards were saved, but '+rows+were+' not added to '+sheet;
+    });
+    if(!cancel)await Promise.all(list.map(function(card){return keepLinks(card,MarcomSheet.linksOf(card.task));}));
+
+    // Read together, then finish any changes in this turn, ahead of a queued Undo. What this page has made again comes next anyway:
+    // here it only matters who does not have it any more.
+    var next=list.map(function(card){return sheetPlanNext.get(card.id);}), gone=[];
+    var read=list.filter(function(card,i){return !next[i];}), found=await sheetPlanNow(read);
+    var current=list.map(function(card,i){return next[i]?(cancel?undefined:next[i]):found[read.indexOf(card)];});
+    if(cancel){
+      // Another page may have made the plan again while we were cancelling it.
+      var remade=current.filter(Boolean);
+      if(remade.length)await sheetPlanRows(remade,false);
+      return;
+    }
+    for(var j=0;j<list.length;j++){
+      var card=list[j], now=current[j];
+      if(now===null){
+        gone.push(card);
+        sheetPlanCancelled.add(card);
+      }else if(now){
+        // A partial reply can leave a member unlinked. Do not append again for an unchanged card.
+        var before=MarcomSheet.membersFor(card.task,card.who), after=MarcomSheet.membersFor(now.task,now.who);
+        // It stands in another list by now, and does not know its rows yet.
+        if(now.id!==card.id)await keepLinks(now,MarcomSheet.linksOf(card.task));
+        if(before.length!==after.length||after.some(function(member){
+          return before.indexOf(member)<0||now!==next[j]&&Object.keys(MarcomSheet.changes(card.task,now.task,member)).length;
+        }))await window.sheetSyncEdit(now.who,now.id,card.task,now.task,now.ref);
+      }
+    }
+    if(gone.length)await sheetPlanRows(gone,true);
+  }
+  // Keep each plan's writes and link saves ahead of its Undo and any remake.
+  var sheetPlanQueue=Promise.resolve(), sheetPlanNext=new Map(), sheetPlanCancelled=new WeakSet();
+  window.sheetSyncMany=function(cards){
+    var list=[];
+    (cards||[]).forEach(function(card){sheetPlanNext.set(card.id,card);});
+    sheetPlanQueue=sheetPlanQueue.then(async function(){
+      list=(cards||[]).map(function(card){
+        return {who:card.who,id:card.id,task:Object.assign({},card.task),ref:card.ref};
+      });
+      list.forEach(function(card){sheetPlanNext.delete(card.id);});
+      await sheetPlanRows(list,false);
+    }).catch(function(e){console.error('[sheet] step failed',e);});
+    return sheetPlanQueue.then(function(){return list;});
+  };
+  window.sheetCancelMany=function(sent,ids){
+    // Reserve this turn now, even if the earlier sync has not returned its list.
+    var ready=Promise.resolve(sent).catch(function(e){console.error('[sheet] step failed',e);return [];});
+    sheetPlanQueue=sheetPlanQueue.then(async function(){
+      var list=await ready;
+      list=list.filter(function(card){return !sheetPlanCancelled.has(card)&&(!ids||ids.indexOf(card.id)!==-1);});
+      await sheetPlanRows(list,true);
+    }).catch(function(e){console.error('[sheet] step failed',e);});
+    return sheetPlanQueue;
+  };
+  /* The cards of an event that moved along (step 142): up to 30 rows in one message, so that nothing is lost when the app is put
+     away right after. First the dates they had are held against the sheet: a row that still has them, or none, gets the new
+     ones; any other one goes by itself, where a question can be asked. A row is found by its card alone, never by its old
+     number and title: another card may stand there by now. */
+  window.sheetMoveMany=function(cards){
+    sheetPlanQueue=sheetPlanQueue.then(async function(){
+      await window.sheetReady;
+      if(!window.sheetConfigured()||!window.MarcomSheet)return;
+      var rows=[], alone=[], lost=sheetFailures();
+      cards.forEach(function(card){
+        var members=MarcomSheet.membersFor(card.after,card.who);
+        MarcomSheet.linksOf(card.before).forEach(function(link){
+          var now=MarcomSheet.changes(card.before,card.after,link.member), old=MarcomSheet.rowFor(card.before,card.who,link.member).values, was={};
+          Object.keys(now).forEach(function(key){was[key]=old[key];});
+          if(members.indexOf(link.member)>=0&&Object.keys(now).length)rows.push({id:MarcomSheet.idOf(card.after,card.id),who:link.member,was:was,now:now});
+        });
+      });
+      /* Answers with the rows for which it went well. */
+      async function send(list,check){
+        var reply=await window.sheetCall({action:'sync',check:check,cards:list.map(function(r){
+          return check?{cardId:r.id,who:r.who,values:r.was}:{cardId:r.id,who:r.who,values:r.now,force:Object.keys(r.now)};
+        })});
+        var there=!!(reply&&reply.ok), older=!there&&!!reply&&reply.error==='unknown action';
+        return list.filter(function(r){
+          var res=there&&(reply.results||[]).find(function(x){return x&&x.cardId===r.id&&x.who===r.who;});
+          if(res&&(res.result==='unchanged'||res.result==='updated')&&!(res.conflicts||[]).length)return true;
+          if(!there&&!older)lost.add(MarcomSheet.TABS[r.who],window.sheetReason(reply,MarcomSheet.TABS[r.who]));
+          else alone.push(r);
+          return false;
+        });
+      }
+      for(var i=0;i<rows.length;i+=30){
+        var same=await send(rows.slice(i,i+30),true);
+        if(same.length)await send(same,false);
+      }
+      for(var j=0;j<alone.length;j++){
+        var r=alone[j], row={tab:MarcomSheet.TABS[r.who]};
+        var res=await window.sheetCall({action:'update',who:r.who,cardId:r.id,tabOnly:true,values:r.now,expect:r.was});
+        /* No row answers to this card: it was deleted by hand, or the card got a new id before rows kept to the first one. None is
+           added, but it is said, for the old day may stand there still. */
+        if(res&&res.error==='not found')lost.add(row.tab,'not found there');
+        else sheetUpdateError(await sheetResolveUpdate(res,r.who,r.id,row,r.now),r.id,row,'',lost.add);
+      }
+      lost.say(function(count,sheet,were){return 'The cards were moved, but '+count+' in '+sheet+were+' not changed';});
+    }).catch(function(e){console.error('[sheet] step failed',e);});
+    return sheetPlanQueue;
   };
   var sheetConflictQueue=Promise.resolve();
   window.sheetAskConflicts=function(tab,row,conflicts){
@@ -8034,15 +8594,15 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   }
   window.sheetCardButton=async function(who,id){
     try{
-      var card=(tasksOf(who)||[]).find(t=>t.id===id); if(!card)return;
-      var colRef=taskRef(card,who);
+      var card=cardOn(who,id); if(!card)return;
+      var colRef=taskRef(card,who), sheetId=MarcomSheet.idOf(card,id);
       function toast(message){uiToast(message,{duration:6000});}
       if(!window.sheetConfigured()){toast('The Google Sheet link is off.');return;}
       var members=MarcomSheet.membersFor(card,who), rows=MarcomSheet.linksOf(card);
       var removed=rows.filter(function(row){return members.indexOf(row.member)<0;});
       if(!members.length&&!removed.length){toast('This card has nobody assigned, so it has no tab in the Google Sheet.');return;}
       var items=members.map(function(member){
-        var item={cardId:id,who:member,values:MarcomSheet.rowFor(card,who,member).values};
+        var item={cardId:sheetId,who:member,values:MarcomSheet.rowFor(card,who,member).values};
         if(card.status==='done'||card.done===true)item.force=['status'];
         return item;
       });
@@ -8122,7 +8682,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       }
       for(var j=0;j<removed.length;j++){
         var row=removed[j];
-        var canceled=await window.sheetCall({action:'update',who:row.member,cardId:id,tabOnly:true,row:row.row,title:row.title,
+        var canceled=await window.sheetCall({action:'update',who:row.member,cardId:sheetId,tabOnly:true,row:row.row,title:row.title,
           values:{status:MarcomSheet.cancelWord(row.member)},force:['status']});
         if(!canceled||!canceled.ok){failure(canceled,row.tab);continue;}
         var cancelLink={member:row.member,tab:canceled.tab||row.tab,row:canceled.row||row.row,title:row.title};
@@ -8148,16 +8708,18 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     if(reply&&reply.ok)uiToast('Updated the Google Sheet ('+(reply.tab||tab)+', row '+(reply.row||rowNumber)+').',{duration:6000});
     return reply;
   }
-  function sheetUpdateError(res,id,row,prefix){
+  /* fail: for many cards at once, which are said together. */
+  function sheetUpdateError(res,id,row,prefix,fail){
     if(res&&res.ok)return;
     if(res&&res.error==='not found')console.info('[sheet] row not found',id,row.tab);
+    else if(fail)fail(row.tab,window.sheetReason(res,row.tab));
     else uiToast(prefix+window.sheetReason(res,row.tab)+'.',{duration:9000});
   }
-  window.sheetSyncEdit=async function(who,id,before,after,colRef){
+  window.sheetSyncEdit=async function(who,id,before,after,colRef,fail){
     try{
       if(!window.sheetConfigured()||!window.MarcomSheet)return;
       var rows=MarcomSheet.linksOf(before); if(!rows.length)return;
-      var previous=MarcomSheet.membersFor(before,who), members=MarcomSheet.membersFor(after,who), links=[];
+      var previous=MarcomSheet.membersFor(before,who), members=MarcomSheet.membersFor(after,who), links=[], sheetId=MarcomSheet.idOf(after,id);
       var wasDone=before.status==='done'||before.done===true, isDone=after.status==='done'||after.done===true;
       var completing=isDone&&!wasDone, reopening=wasDone&&!isDone;
       for(var i=0;i<rows.length;i++){
@@ -8167,12 +8729,13 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         }else if(previous.indexOf(member)<0){
           values={status:MarcomSheet.statusWord(after,member)}; force=['status'];
         }else{
-          values=MarcomSheet.changes(before,after,member); if(!Object.keys(values).length)continue;
+          values=MarcomSheet.changes(before,after,member);
+          if(!Object.keys(values).length)continue;
           var oldValues=MarcomSheet.rowFor(before,who,member).values;
           Object.keys(values).forEach(function(key){expect[key]=oldValues[key];});
           if((completing||reopening)&&Object.prototype.hasOwnProperty.call(values,'status'))force=['status'];
         }
-        var payload={action:'update',who:member,cardId:id,tabOnly:true,row:row.row,title:row.title,values:values};
+        var payload={action:'update',who:member,cardId:sheetId,tabOnly:true,row:row.row,title:row.title,values:values};
         if(Object.keys(expect).length)payload.expect=expect;
         if(force)payload.force=force;
         var res=await window.sheetCall(payload);
@@ -8181,20 +8744,20 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
             title:values.task!==undefined&&values.task!==null?values.task:row.title};
           // Keep location hints even if the later conflict update fails.
           if(link.tab!==row.tab||link.row!==row.row||link.title!==row.title)links.push(link);
-          res=await sheetResolveUpdate(res,member,id,row,values);
+          res=await sheetResolveUpdate(res,member,sheetId,row,values);
           if(res&&res.ok){
             link.tab=res.tab||link.tab; link.row=res.row||link.row;
             if(links.indexOf(link)<0&&(link.tab!==row.tab||link.row!==row.row))links.push(link);
           }
         }
-        sheetUpdateError(res,id,row,'The change was saved, but the Google Sheet ('+row.tab+') was not updated: ');
+        sheetUpdateError(res,id,row,'The change was saved, but the Google Sheet ('+row.tab+') was not updated: ',fail);
       }
       for(var j=0;j<members.length;j++){
         var added=members[j]; if(MarcomSheet.linkFor(before,added))continue;
         var fresh=MarcomSheet.rowFor(after,who,added);
-        var appended=await window.sheetCall({action:'append',who:added,cardId:id,values:MarcomSheet.forAppend(fresh.values)});
+        var appended=await window.sheetCall({action:'append',who:added,cardId:sheetId,values:MarcomSheet.forAppend(fresh.values)});
         if(appended&&appended.ok)links.push({member:added,tab:appended.tab||fresh.tab,row:appended.row||0,title:fresh.values.task||''});
-        sheetUpdateError(appended,id,fresh,'The change was saved, but the Google Sheet ('+fresh.tab+') was not updated: ');
+        sheetUpdateError(appended,id,fresh,'The change was saved, but the Google Sheet ('+fresh.tab+') was not updated: ',fail);
       }
       await sheetSaveLinks(before,id,colRef,links);
     }catch(e){console.error('[sheet] step failed',e);}
@@ -8205,7 +8768,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       var rows=MarcomSheet.linksOf(card);
       for(var i=0;i<rows.length;i++){
         var row=rows[i], values={status:MarcomSheet.cancelWord(row.member)};
-        var res=await window.sheetCall({action:'update',who:row.member,cardId:id,tabOnly:true,row:row.row,title:row.title,values:values,force:['status']});
+        var res=await window.sheetCall({action:'update',who:row.member,cardId:MarcomSheet.idOf(card,id),tabOnly:true,row:row.row,title:row.title,values:values,force:['status']});
         sheetUpdateError(res,id,row,'The card was deleted, but its row in the Google Sheet ('+row.tab+') was not marked Canceled: ');
       }
     }catch(e){console.error('[sheet] step failed',e);}
@@ -8216,7 +8779,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       var rows=MarcomSheet.linksOf(card);
       for(var i=0;i<rows.length;i++){
         var row=rows[i], values={status:MarcomSheet.statusWord(card,row.member)};
-        var res=await window.sheetCall({action:'update',who:row.member,cardId:id,tabOnly:true,row:row.row,title:row.title,values:values,force:['status']});
+        var res=await window.sheetCall({action:'update',who:row.member,cardId:MarcomSheet.idOf(card,id),tabOnly:true,row:row.row,title:row.title,values:values,force:['status']});
         sheetUpdateError(res,id,row,'The card was restored, but its status in the Google Sheet ('+row.tab+') was not put back: ');
       }
     }catch(e){console.error('[sheet] step failed',e);}
@@ -8236,12 +8799,23 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     if(!MEMBER_ORDER.every(loadedOf)||!eventTasksLoaded){refreshMessage("Still loading the team's cards. Try again in a moment.");return false;}
     return true;
   }
+  /* sheetId: the id to which its rows answer. When a card that went onto another list could not be taken off the old one, both
+     are there: then the second one keeps to its own id, for a row belongs to one card. */
   function refreshCards(){
-    var cards=[];
+    var cards=[], taken=new Set();
     MEMBER_ORDER.forEach(function(w){(ownTasksOf(w)||[]).forEach(function(card){cards.push({card:card,who:w,ref:refOf(w)});});});
     eventTasks.forEach(function(card){cards.push({card:card,who:MarcomSheet.memberFor(card,''),ref:eventTasksRef});});
+    cards.forEach(function(x){taken.add(x.card.id);});
+    cards.forEach(function(x){
+      var first=MarcomSheet.idOf(x.card,x.card.id);
+      x.sheetId=taken.has(first)?x.card.id:first;
+      taken.add(first);
+    });
     return cards;
   }
+  /* A row can carry the id that a card has now, too, from the time before rows kept to the first one. */
+  function refreshIds(x){return [x.card.id,MarcomSheet.idOf(x.card,x.card.id)];}
+  function refreshAllIds(cards){return Array.from(new Set(cards.reduce(function(all,x){return all.concat(refreshIds(x));},[])));}
   function refreshCounts(results){
     var counts={added:0,linked:0,updated:0,unchanged:0,ambiguous:0,protected:0,error:0};
     results.forEach(function(r){if(Object.prototype.hasOwnProperty.call(counts,r.result))counts[r.result]++;});
@@ -8257,7 +8831,9 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   }
   function refreshMembers(cards){
     var members=Object.create(null);
-    cards.forEach(function(x){members[x.card.id]=MarcomSheet.membersFor(x.card,x.who);});
+    cards.forEach(function(x){refreshIds(x).forEach(function(id){
+      members[id]=Array.from(new Set((members[id]||[]).concat(MarcomSheet.membersFor(x.card,x.who))));
+    });});
     return members;
   }
   function refreshSummary(preview){
@@ -8320,15 +8896,15 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       refreshPreview=null;
       if(!refreshReady())return;
       refreshButtons(true);
-      var cards=refreshCards(), preview={entries:[],allIds:cards.map(function(x){return x.card.id;}),members:refreshMembers(cards),titles:Object.create(null),cancel:{},results:[],rows:[],config:JSON.stringify(CFG)};
+      var cards=refreshCards(), preview={entries:[],allIds:refreshAllIds(cards),members:refreshMembers(cards),titles:Object.create(null),cancel:{},results:[],rows:[],config:JSON.stringify(CFG)};
       MEMBER_ORDER.forEach(function(w){preview.cancel[w]=MarcomSheet.cancelWord(w);});
       cards.forEach(function(x){
         var card=x.card;
-        preview.titles[card.id]=card.topic||card.title||card.id;
+        refreshIds(x).forEach(function(id){preview.titles[id]=card.topic||card.title||card.id;});
         if(!MarcomSheet.linksOf(card).length&&(card.done||['pending','in-progress','waiting','on-hold'].indexOf(card.status)<0))return;
         MarcomSheet.membersFor(card,x.who).forEach(function(member){
           var row=MarcomSheet.rowFor(card,x.who,member);
-          preview.entries.push({card:card,ref:x.ref,done:card.status==='done'||card.done===true,item:{cardId:card.id,who:member,values:row.values}});
+          preview.entries.push({card:card,ref:x.ref,done:card.status==='done'||card.done===true,item:{cardId:x.sheetId,who:member,values:row.values}});
         });
       });
       for(var i=0;i<preview.entries.length;i+=25){
@@ -8336,7 +8912,11 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         refreshMessage('Checking '+Math.min(i+25,preview.entries.length)+' of '+preview.entries.length+'...');
         preview.results=preview.results.concat(await refreshCall({action:'sync',check:true,cards:batch.map(function(x){return x.item;})}));
       }
-      preview.rows=await refreshCall({action:'sweep',check:true,cardIds:preview.allIds,members:preview.members,cancel:preview.cancel});
+      /* A row in which a living card stands is none to cancel, though it may carry the id of another card as well: that of a card
+         whose type was changed before rows kept to the first id, for example. */
+      preview.rows=(await refreshCall({action:'sweep',check:true,cardIds:preview.allIds,members:preview.members,cancel:preview.cancel})).filter(function(r){
+        return !preview.results.some(function(x){return x.row&&x.tab===r.tab&&x.row===r.row;});
+      });
       refreshSummary(preview);refreshPreview=preview;
     }catch(e){refreshMessage('Stopped: '+(e&&e.message||window.sheetReason(null,''))+'. Nothing was changed.');}
     finally{refreshButtons(false);}
@@ -8370,13 +8950,13 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           group.remaining--;
           if(!group.remaining){
             pending.delete(r.cardId);
-            await sheetSaveLinks(x.card,r.cardId,x.ref,group.links);
+            await sheetSaveLinks(x.card,x.card.id,x.ref,group.links);
           }
         }
       }
       // Include cards arriving while Boss reviews the preview, too.
       if(!MEMBER_ORDER.every(loadedOf)||!eventTasksLoaded)throw new Error("the team's cards are still loading; the sweep was not run");
-      var liveCards=refreshCards(), liveIds=Array.from(new Set(preview.allIds.concat(liveCards.map(function(x){return x.card.id;}))));
+      var liveCards=refreshCards(), liveIds=Array.from(new Set(preview.allIds.concat(refreshAllIds(liveCards))));
       var rows=await refreshCall({action:'sweep',check:false,cardIds:liveIds,members:refreshMembers(liveCards),cancel:preview.cancel,apply:apply});
       var counts=refreshCounts(results), left=results.reduce(function(n,r){return n+(r.conflicts||[]).length;},0);
       var message='Done: added '+counts.added+', linked '+counts.linked+', updated '+counts.updated+', already matching '+counts.unchanged+
@@ -8387,7 +8967,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     }catch(e){
       // A card can span batches; preserve successful rows if a later batch fails.
       if(pending)for(var group of pending.values()){
-        try{await sheetSaveLinks(group.entry.card,group.entry.item.cardId,group.entry.ref,group.links);}
+        try{await sheetSaveLinks(group.entry.card,group.entry.card.id,group.entry.ref,group.links);}
         catch(saveError){console.error('[sheet] link save failed',saveError);}
       }
       refreshPreview=null;refreshMessage('Stopped after '+done+' of '+total+' rows: '+(e&&e.message||window.sheetReason(null,''))+'. The rows before that were done; nothing after it was changed.');
@@ -8455,9 +9035,10 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     try{unsub=d.collection('dept_settings').doc('sheetsync').onSnapshot(function(doc){
       var data=(doc&&doc.exists)?doc.data():null;
       CFG=data?{url:data.url||'',secret:data.secret||''}:null;
+      known();
       if(document.body)document.body.classList.toggle('sheet-link-on',window.sheetConfigured());
       var section=document.getElementById('sheet-cfg'); if(section&&!isAdmin())section.textContent=memberLine();
-    },function(e){console.error(e);});}catch(e){console.error(e);}
+    },function(e){console.error(e);known();});}catch(e){console.error(e);}
   }
   var _os=window.openSettings; window.openSettings=function(){try{if(_os)_os();}catch(e){} setTimeout(inject,80);};
   var __g=function(){whenAuthed(watch);};
@@ -8482,6 +9063,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     catch(e){ return (Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).slice(0,36); }
   }
   function tbMsg(t,bad){ var o=document.getElementById('tbs-out'); if(!o)return; o.style.color=bad?'#b91c1c':'#147c3b'; o.textContent=t||''; }
+  window.tbShareOn=function(){ return !!(CFG&&CFG.enabled!==false&&CFG.token); };
   window.tbShareCreate=function(){
     if(!isAdmin())return; var d=FS(); if(!d)return;
     var reset=!!(CFG&&CFG.token);
@@ -8504,7 +9086,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   };
   function tbPaint(){
     var wrap=document.getElementById('tbs-linkwrap'), input=document.getElementById('tbs-link'), state=document.getElementById('tbs-state');
-    var on=!!(CFG&&CFG.enabled!==false&&CFG.token);
+    var on=tbShareOn();
     if(input)input.value=on?linkFor(CFG.token):'';
     if(wrap)wrap.style.display=on?'flex':'none';
     if(state)state.textContent=on?'Sharing is on. Anyone with this link can view the team board, read only. Reset it to revoke the old link.':'Create a private link to share every member’s ongoing tasks with the Director. No login needed to view it.';
@@ -8561,7 +9143,10 @@ html.dark .dirq-ok{color:#f0b95f;}
    assignee on its own.
    This block shows every open request on the owner's card, counts them in the
    notification bell for the owner and the admin, and lets either of them close
-   one once it has been actioned. */
+   one once it has been actioned.
+   The Director's answer to a card that asks for approval comes the same way. The
+   app puts it on the card (MarcomApproval.hear); it is shown as a request only
+   when the card does not ask any more. */
 (function(){
   if(window.__dirqInit)return; window.__dirqInit=true;
   var NOTES=[], unsub=null, busy={};
@@ -8576,10 +9161,12 @@ html.dark .dirq-ok{color:#f0b95f;}
   function requestText(n){
     return n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||'')
       ?(n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value)
-      :(n.sentence||n.actionLabel||'Request');
+      :(n.sentence||n.actionLabel||'Request')+(n.question&&whyNot(n)||'');
   }
   /* The admin sees every request; a member sees only the ones addressed to them. */
-  function visible(n){ if(isAdmin())return true; var w=myWs(); return !!(w&&(n.owners||[]).indexOf(w)>=0); }
+  function whyNot(n){ return window.MarcomApproval?MarcomApproval.whyNot(n):undefined; }
+  function mine(n){ if(isAdmin())return true; var w=myWs(); return !!(w&&(n.owners||[]).indexOf(w)>=0); }
+  function visible(n){ return mine(n)&&whyNot(n)!==''; }
   function keyOf(task,who){
     var shared=false;
     try{ shared=(typeof isEventTask==='function')&&isEventTask(task); }catch(e){}
@@ -8655,6 +9242,7 @@ html.dark .dirq-ok{color:#f0b95f;}
         NOTES=s.docs.map(function(d){ return Object.assign({id:d.id},d.data()||{}); })
           .sort(function(a,b){ return String(b.createdAtIso||'').localeCompare(String(a.createdAtIso||'')); });
         answered('director');
+        if(window.MarcomApproval)NOTES.filter(mine).forEach(function(n){ MarcomApproval.hear(n,repaint); });
         repaint();
       },function(e){ refused('director',e); });
     }catch(e){ console.error(e); }
@@ -8903,31 +9491,39 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 .sop-search-wrap i{position:absolute;left:10px;color:var(--muted);font-size:15px;pointer-events:none;}
 .sop-search{border:1.5px solid var(--border);border-radius:9px;padding:7px 12px 7px 31px;font-size:13px;font-family:inherit;background:var(--surface);color:var(--text);outline:none;min-width:210px;}
 .sop-search:focus{border-color:var(--navy);}
-.sop-body{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:start;}
-@media(max-width:720px){.sop-body{grid-template-columns:1fr;}}
-.sop-left{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px;}
+/* The events and their tasks stand side by side only where both have room for their words. */
+.sop-body{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;}
+.sop-left{flex:1 1 300px;min-width:0;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px;}
 .sop-term{margin-bottom:3px;}
 .sop-term-head{display:flex;align-items:center;gap:7px;padding:9px;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;color:var(--text);}
 .sop-term-head:hover{background:var(--surface);}
+.sop-term-main,.sop-event-main{display:flex;align-items:center;gap:7px;flex:1;min-width:0;font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;}
+/* Its button covers the whole row, with the small ones above it. */
+.sop-term-head,.sop-event,.sop-term-actions,.sop-event-actions{position:relative;}
+.sop-term-main::after,.sop-event-main::after{content:"";position:absolute;inset:0;}
+@media(max-width:600px),(pointer:coarse){
+.sop-term-head,.sop-event{min-height:40px;}
+}
 .sop-caret{font-size:15px;color:var(--muted);flex:0 0 auto;}
-.sop-term-name{flex:1;}
+.sop-term-name{flex:1;overflow-wrap:anywhere;}
 .sop-term-count{font-size:11px;font-weight:700;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:1px 8px;}
 .sop-term-actions,.sop-event-actions{display:inline-flex;gap:1px;}
 .sop-ib{background:none;border:none;cursor:pointer;color:var(--muted);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0;flex:0 0 auto;}
+@media(hover:hover){
 .sop-ib:hover{background:var(--navy-light);color:var(--navy-ink);}
 .sop-ib.del:hover{background:var(--danger-light);color:var(--danger);}
+}
 .sop-events{padding:2px 0 6px 12px;display:flex;flex-direction:column;gap:3px;}
 .sop-event{display:flex;align-items:center;gap:5px;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text);border:1px solid transparent;}
 .sop-event:hover{background:var(--surface);}
 .sop-event.active{background:var(--navy-light);border-color:var(--navy);color:var(--navy-ink);font-weight:700;}
-.sop-event-main{display:flex;align-items:center;gap:7px;flex:1;min-width:0;}
 .sop-event-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sop-event-count{font-size:11px;font-weight:700;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:99px;padding:1px 7px;flex:0 0 auto;}
 .sop-event.active .sop-event-count{background:var(--surface);}
 .sop-add-event{background:none;border:1px dashed var(--border);border-radius:8px;color:var(--muted);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;padding:6px;margin-top:3px;display:flex;align-items:center;justify-content:center;gap:4px;width:100%;}
 .sop-add-event:hover{border-color:var(--navy);color:var(--navy-ink);}
 .sop-empty-mini{font-size:12px;color:var(--muted);padding:6px 9px;opacity:.7;}
-.sop-right{min-width:0;}
+.sop-right{flex:99 1 420px;min-width:0;}
 .sop-right-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
 .sop-rh-name{font-size:16px;font-weight:800;color:var(--text);}
 .sop-rh-sub{font-size:12px;color:var(--muted);margin-top:2px;}
@@ -8961,17 +9557,19 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   ]};
 
   var WHO=['boss','dew','o','junior'];
-  var sopData=null, sel={termId:null,eventId:null}, expanded={}, search={}, docRef=null;
+  var sopData=null, shown=null, sel={termId:null,eventId:null}, expanded={}, search={}, docRef=null;
 
   function esc(s){ try{return escHtml(s);}catch(e){return (s==null?'':String(s)).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});} }
   function uid(p){ return (p||'s')+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36); }
-  function data(){ return sopData||DEFAULT_SOP; }
-  /* They are saved as one piece, so they can only be changed once they are here. */
+  /* What the database holds, with the changes on their way to it (step 140). */
+  function data(){ return shown||sopData||DEFAULT_SOP; }
+  /* They can only be changed once they are here. */
   function canEdit(){ var c=window.__cur; return !!(answers.sop&&c&&(c.role==='admin'||c.workspace==='boss'||c.workspace==='junior')); }
-  function save(){ try{ if(!docRef)docRef=db.collection('sop_templates').doc('main'); docRef.set(JSON.parse(JSON.stringify(data()))).catch(function(){}); }catch(e){} }
-  function findTerm(id){ return data().terms.find(function(t){return t.id===id;}); }
-  function findEvent(tid,eid){ var t=findTerm(tid); return t?(t.events||[]).find(function(e){return e.id===eid;}):null; }
-  function findEventById(eid){ var r=null; data().terms.forEach(function(t){ (t.events||[]).forEach(function(e){ if(e.id===eid)r=e; }); }); return r; }
+  function byId(list,id){ return (list||[]).find(function(x){return x.id===id;}); }
+  function eventIn(terms,eid){ var r; terms.forEach(function(t){ r=r||byId(t.events,eid); }); return r; }
+  function findTerm(id){ return byId(data().terms,id); }
+  function findEvent(tid,eid){ var t=findTerm(tid); return t?byId(t.events,eid):null; }
+  function findEventById(eid){ return eventIn(data().terms,eid); }
   function selectedEvent(){ return (sel.termId&&sel.eventId)?findEvent(sel.termId,sel.eventId):null; }
 
   function ensureShell(who){
@@ -8984,6 +9582,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
         +'<div class="sop-tools"><div class="sop-search-wrap"><i class="ti ti-search"></i>'
           +'<input class="sop-search" id="sop-'+who+'-search" placeholder="Search events or tasks..." oninput="window.__sopSearch(\''+who+'\',this.value)"></div></div>'
       +'</div>'
+      +'<div class="sop-lists" id="sop-'+who+'-lists" role="group" aria-labelledby="sop-'+who+'-lists-name"></div>'
       +'<div class="sop-body"><div class="sop-left" id="sop-'+who+'-left"></div><div class="sop-right" id="sop-'+who+'-right"></div></div>';
     return true;
   }
@@ -8992,34 +9591,36 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
 
   function renderLeft(who){
     var el=document.getElementById('sop-'+who+'-left'); if(!el)return;
-    if(!answers.sop){ el.innerHTML=whenHere(['sop'],'templates',''); return; }
+    if(!answers.sop){ MarcomUI.setHTML(el,whenHere(['sop'],'templates','')); return; }
     var q=(search[who]||'').trim(); var ed=canEdit(); var html='';
     data().terms.forEach(function(t){
       var events=(t.events||[]).filter(function(e){return matchEvent(e,q);});
-      var open=q?true:(expanded[t.id]!==false);
-      html+='<div class="sop-term"><div class="sop-term-head" onclick="window.__sopToggleTerm(\''+t.id+'\')">'
-        +'<i class="ti ti-chevron-'+(open?'down':'right')+' sop-caret"></i>'
-        +'<span class="sop-term-name">'+esc(t.name)+'</span>'
-        +'<span class="sop-term-count">'+(t.events||[]).length+'</span>'
-        +(ed?'<span class="sop-term-actions" onclick="event.stopPropagation()">'
-            +'<button class="sop-ib" title="Rename term" onclick="window.__sopRenameTerm(\''+t.id+'\')"><i class="ti ti-pencil"></i></button>'
-            +'<button class="sop-ib" title="Move up" onclick="window.__sopMoveTerm(\''+t.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
-            +'<button class="sop-ib" title="Move down" onclick="window.__sopMoveTerm(\''+t.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
-            +'<button class="sop-ib del" title="Delete term" onclick="window.__sopDelTerm(\''+t.id+'\')"><i class="ti ti-trash"></i></button>'
+      var open=q?true:(expanded[t.id]!==false), termName=esc(t.name);
+      html+='<div class="sop-term"><div class="sop-term-head">'
+        +'<button type="button" class="sop-term-main" aria-expanded="'+open+'" onclick="window.__sopToggleTerm(\''+t.id+'\')">'
+          +'<i class="ti ti-chevron-'+(open?'down':'right')+' sop-caret" aria-hidden="true"></i>'
+          +'<span class="sop-term-name">'+termName+'</span>'
+          +'<span class="sop-term-count">'+(t.events||[]).length+'</span></button>'
+        +(ed?'<span class="sop-term-actions">'
+            +'<button class="sop-ib" title="Rename term" aria-label="Rename term '+termName+'" onclick="window.__sopRenameTerm(\''+t.id+'\')"><i class="ti ti-pencil"></i></button>'
+            +'<button class="sop-ib" title="Move up" aria-label="Move up '+termName+'" onclick="window.__sopMoveTerm(\''+t.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
+            +'<button class="sop-ib" title="Move down" aria-label="Move down '+termName+'" onclick="window.__sopMoveTerm(\''+t.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
+            +'<button class="sop-ib del" title="Delete term" aria-label="Delete term '+termName+'" onclick="window.__sopDelTerm(\''+t.id+'\')"><i class="ti ti-trash"></i></button>'
           +'</span>':'')
       +'</div>';
       if(open){
         html+='<div class="sop-events">';
         if(!events.length){ html+='<div class="sop-empty-mini">'+(q?'No matches':'No events yet')+'</div>'; }
         events.forEach(function(e){
-          var active=(sel.termId===t.id&&sel.eventId===e.id);
+          var active=(sel.termId===t.id&&sel.eventId===e.id), eventName=esc(e.name);
           html+='<div class="sop-event'+(active?' active':'')+'">'
-            +'<span class="sop-event-main" onclick="window.__sopSelect(\''+t.id+'\',\''+e.id+'\')"><span class="sop-event-name">'+esc(e.name)+'</span><span class="sop-event-count">'+(e.tasks||[]).length+'</span></span>'
+            +'<button type="button" class="sop-event-main"'+(active?' aria-current="true"':'')+' onclick="window.__sopSelect(\''+t.id+'\',\''+e.id+'\')">'
+              +'<span class="sop-event-name">'+eventName+'</span><span class="sop-event-count">'+(e.tasks||[]).length+'</span></button>'
             +(ed?'<span class="sop-event-actions">'
-                +'<button class="sop-ib" title="Rename" onclick="window.__sopRenameEvent(\''+t.id+'\',\''+e.id+'\')"><i class="ti ti-pencil"></i></button>'
-                +'<button class="sop-ib" title="Move up" onclick="window.__sopMoveEvent(\''+t.id+'\',\''+e.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
-                +'<button class="sop-ib" title="Move down" onclick="window.__sopMoveEvent(\''+t.id+'\',\''+e.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
-                +'<button class="sop-ib del" title="Delete" onclick="window.__sopDelEvent(\''+t.id+'\',\''+e.id+'\')"><i class="ti ti-trash"></i></button>'
+                +'<button class="sop-ib" title="Rename" aria-label="Rename '+eventName+'" onclick="window.__sopRenameEvent(\''+t.id+'\',\''+e.id+'\')"><i class="ti ti-pencil"></i></button>'
+                +'<button class="sop-ib" title="Move up" aria-label="Move up '+eventName+'" onclick="window.__sopMoveEvent(\''+t.id+'\',\''+e.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
+                +'<button class="sop-ib" title="Move down" aria-label="Move down '+eventName+'" onclick="window.__sopMoveEvent(\''+t.id+'\',\''+e.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
+                +'<button class="sop-ib del" title="Delete" aria-label="Delete '+eventName+'" onclick="window.__sopDelEvent(\''+t.id+'\',\''+e.id+'\')"><i class="ti ti-trash"></i></button>'
               +'</span>':'')
           +'</div>';
         });
@@ -9029,14 +9630,14 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       html+='</div>';
     });
     if(ed){ html+='<button class="sop-add-event" style="margin-top:8px;" onclick="window.__sopAddTerm()"><i class="ti ti-plus"></i> Add term</button>'; }
-    el.innerHTML=html;
+    MarcomUI.setHTML(el,html);
   }
 
   function renderRight(who){
     var el=document.getElementById('sop-'+who+'-right'); if(!el)return;
-    if(!answers.sop){ el.innerHTML=answers.sop===false?'':whenHere(['sop'],'templates',''); return; }
+    if(!answers.sop){ MarcomUI.setHTML(el,answers.sop===false?'':whenHere(['sop'],'templates','')); return; }
     var ev=selectedEvent(); var ed=canEdit();
-    if(!ev){ el.innerHTML='<div class="sop-right-empty"><i class="ti ti-clipboard-text"></i><p>Select an event on the left to see its template tasks.</p></div>'; return; }
+    if(!ev){ MarcomUI.setHTML(el,'<div class="sop-right-empty"><i class="ti ti-clipboard-text"></i><p>Select an event on the left to see its template tasks.</p></div>'); return; }
     var q=(search[who]||'').trim().toLowerCase();
     var tasks=(ev.tasks||[]);
     var nameMatch=(ev.name||'').toLowerCase().indexOf(q)>=0;
@@ -9045,28 +9646,33 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       +'<div><div class="sop-rh-name">'+esc(ev.name)+'</div><div class="sop-rh-sub">'+tasks.length+' template task'+(tasks.length===1?'':'s')+'</div></div>'
       +'<div class="sop-rh-actions">'
         +(ed?'<button class="btn btn-ghost btn-sm" onclick="window.__sopAddTask(\''+ev.id+'\')"><i class="ti ti-plus"></i> Template task</button>':'')
-        +(tasks.length?'<button class="btn btn-navy btn-sm" onclick="window.__sopAddAll(\''+who+'\',\''+sel.termId+'\',\''+ev.id+'\')"><i class="ti ti-stack-2"></i> Add All Tasks</button>':'')
+        +(tasks.length&&window.MarcomPlan&&MarcomPlan.may()?'<button class="btn btn-navy btn-sm" onclick="MarcomPlan.make(\''+who+'\',\'\','+esc(JSON.stringify(ev.id))+')"><i class="ti ti-timeline"></i> Make the plan</button>':'')
       +'</div></div>';
     if(!tasks.length){
       html+='<div class="sop-right-empty"><i class="ti ti-list-check"></i><p>No template tasks yet.'+(ed?' Add one to get started.':'')+'</p></div>';
     } else {
       html+='<div class="sop-tasks">';
       shown.forEach(function(k){
-        html+='<div class="sop-task"><span class="sop-task-title">'+esc(k.title)+'</span><span class="sop-task-actions">'
-          +'<button class="btn btn-navy btn-sm" onclick="window.__sopGenTask(\''+who+'\',\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-plus"></i> Add Task</button>'
-          +(ed?'<button class="sop-ib" title="Edit" onclick="window.__sopEditTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-pencil"></i></button>'
-              +'<button class="sop-ib" title="Move up" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
-              +'<button class="sop-ib" title="Move down" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
-              +'<button class="sop-ib del" title="Delete" onclick="window.__sopDelTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-trash"></i></button>':'')
+        var name=esc(k.title);
+        html+='<div class="sop-task"><span class="sop-task-title">'+name+(window.MarcomPlan?MarcomPlan.marksHTML(k):'')+'</span><span class="sop-task-actions">'
+          +'<button class="btn btn-navy btn-sm" aria-label="Add Task '+name+'" onclick="window.__sopGenTask(\''+who+'\',\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-plus"></i> Add Task</button>'
+          +(ed?'<button class="sop-ib" title="Edit" aria-label="Edit '+name+'" onclick="window.__sopEditTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-pencil"></i></button>'
+              +'<button class="sop-ib" title="Move up" aria-label="Move up '+name+'" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',-1)"><i class="ti ti-chevron-up"></i></button>'
+              +'<button class="sop-ib" title="Move down" aria-label="Move down '+name+'" onclick="window.__sopMoveTask(\''+ev.id+'\',\''+k.id+'\',1)"><i class="ti ti-chevron-down"></i></button>'
+              +'<button class="sop-ib del" title="Delete" aria-label="Delete '+name+'" onclick="window.__sopDelTask(\''+ev.id+'\',\''+k.id+'\')"><i class="ti ti-trash"></i></button>':'')
           +'</span></div>';
       });
       if(q&&!shown.length){ html+='<div class="sop-empty-mini">No matching tasks.</div>'; }
       html+='</div>';
     }
-    el.innerHTML=html;
+    MarcomUI.setHTML(el,html);
   }
 
-  function renderAll(){ WHO.forEach(function(who){ if(ensureShell(who)){ renderLeft(who); renderRight(who); } }); }
+  function renderLists(who){ if(window.MarcomLists)MarcomUI.setHTML(document.getElementById('sop-'+who+'-lists'),MarcomLists.barHTML(who)); }
+  function renderAll(){ WHO.forEach(function(who){ if(ensureShell(who)){ renderLists(who); renderLeft(who); renderRight(who); } }); }
+  window.__sopDraw=renderAll;
+  /* How many template tasks bring this checklist along. */
+  window.__sopUses=function(list){ var n=0; data().terms.forEach(function(t){ (t.events||[]).forEach(function(e){ (e.tasks||[]).forEach(function(k){ if(k.list===list)n++; }); }); }); return n; };
 
   function ensureDefaultSelection(){
     if(sel.termId&&findEvent(sel.termId,sel.eventId))return;
@@ -9080,48 +9686,162 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   window.__sopToggleTerm=function(id){ expanded[id]=(expanded[id]===false); renderAll(); };
   window.__sopSelect=function(tid,eid){ sel={termId:tid,eventId:eid}; renderAll(); };
 
-  /* ---- editing (owner/admin) ---- */
-  window.__sopAddTerm=function(){ if(!canEdit())return; uiPrompt({title:'New term',label:'Term name',value:'Term '+(data().terms.length+1)}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(DEFAULT_SOP)); sopData.terms.push({id:uid('t'),name:n,events:[]}); save(); renderAll(); }); };
-  window.__sopRenameTerm=function(id){ if(!canEdit())return; var t=findTerm(id); if(!t)return; uiPrompt({title:'Rename term',label:'Term name',value:t.name}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); findTerm(id).name=n; save(); renderAll(); }); };
-  window.__sopDelTerm=function(id){ if(!canEdit())return; var t=findTerm(id); if(!t)return; uiConfirm({title:'Delete term',message:'Term "'+t.name+'" and all of its events will be deleted.',okLabel:'Delete',danger:true}).then(function(ok){ if(!ok)return; var prev=JSON.parse(JSON.stringify(data())); if(!sopData)sopData=JSON.parse(JSON.stringify(data())); sopData.terms=sopData.terms.filter(function(x){return x.id!==id;}); if(sel.termId===id)sel={termId:null,eventId:null}; save(); ensureDefaultSelection(); renderAll(); uiToast('Term deleted',{undo:function(){ sopData=prev; save(); ensureDefaultSelection(); renderAll(); }}); }); };
-  window.__sopMoveTerm=function(id,dir){ if(!canEdit())return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var a=sopData.terms,i=a.findIndex(function(x){return x.id===id;}),j=i+dir; if(i<0||j<0||j>=a.length)return; var tmp=a[i];a[i]=a[j];a[j]=tmp; save(); renderAll(); };
-  window.__sopAddEvent=function(tid){ if(!canEdit())return; uiPrompt({title:'New event',label:'Event name',value:''}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var t=findTerm(tid); if(!t)return; t.events=t.events||[]; var id=uid('e'); t.events.push({id:id,name:n,tasks:[]}); sel={termId:tid,eventId:id}; save(); renderAll(); }); };
-  window.__sopRenameEvent=function(tid,eid){ if(!canEdit())return; var e=findEvent(tid,eid); if(!e)return; uiPrompt({title:'Rename event',label:'Event name',value:e.name}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); findEvent(tid,eid).name=n; save(); renderAll(); }); };
-  window.__sopDelEvent=function(tid,eid){ if(!canEdit())return; var e=findEvent(tid,eid); if(!e)return; uiConfirm({title:'Delete event',message:'Event "'+e.name+'" and its template tasks will be deleted.',okLabel:'Delete',danger:true}).then(function(ok){ if(!ok)return; var prev=JSON.parse(JSON.stringify(data())); if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var t=findTerm(tid); t.events=(t.events||[]).filter(function(x){return x.id!==eid;}); if(sel.eventId===eid)sel={termId:null,eventId:null}; save(); ensureDefaultSelection(); renderAll(); uiToast('Event deleted',{undo:function(){ sopData=prev; save(); ensureDefaultSelection(); renderAll(); }}); }); };
-  window.__sopMoveEvent=function(tid,eid,dir){ if(!canEdit())return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var t=findTerm(tid); var a=t.events||[],i=a.findIndex(function(x){return x.id===eid;}),j=i+dir; if(i<0||j<0||j>=a.length)return; var tmp=a[i];a[i]=a[j];a[j]=tmp; save(); renderAll(); };
-  window.__sopAddTask=function(eid){ if(!canEdit())return; uiPrompt({title:'New template task',label:'Task title',value:''}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var e=findEventById(eid); if(!e)return; e.tasks=e.tasks||[]; e.tasks.push({id:uid('k'),title:n}); save(); renderAll(); }); };
-  window.__sopEditTask=function(eid,kid){ if(!canEdit())return; var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; uiPrompt({title:'Edit template task',label:'Task title',value:k.title}).then(function(n){ if(n==null)return; n=n.trim(); if(!n)return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); findEventById(eid).tasks.find(function(x){return x.id===kid;}).title=n; save(); renderAll(); }); };
-  window.__sopDelTask=function(eid,kid){ if(!canEdit())return; var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; uiConfirm({title:'Delete template task',message:'"'+k.title+'" will be deleted from this event template.',okLabel:'Delete',danger:true}).then(function(ok){ if(!ok)return; var prev=JSON.parse(JSON.stringify(data())); if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var ee=findEventById(eid); ee.tasks=(ee.tasks||[]).filter(function(x){return x.id!==kid;}); save(); renderAll(); uiToast('Template task deleted',{undo:function(){ sopData=prev; save(); renderAll(); }}); }); };
-  window.__sopMoveTask=function(eid,kid,dir){ if(!canEdit())return; if(!sopData)sopData=JSON.parse(JSON.stringify(data())); var e=findEventById(eid); var a=e.tasks||[],i=a.findIndex(function(x){return x.id===kid;}),j=i+dir; if(i<0||j<0||j>=a.length)return; var tmp=a[i];a[i]=a[j];a[j]=tmp; save(); renderAll(); };
+  /* ---- Changing them (step 140). Boss and Eye may both be at it, so what is saved is not the page as it stands here, but
+     one small change in what the database holds at that moment. A change finds its thing by its id, says false when that
+     is not there any more, and does nothing when it is made already: the page shows it at once and makes it again with
+     every answer until it is saved, and one that was refused can be made again just as it is. ---- */
+  var onWay=[], line=Promise.resolve();
+  function copy(v){ return JSON.parse(JSON.stringify(v)); }
+  function draw(){
+    shown=null;
+    if(onWay.length){ shown=copy(data()); onWay.forEach(function(x){ x.change(shown.terms); }); }
+    ensureDefaultSelection(); renderAll();
+  }
+  /* One after the other. When one is refused, all that came after it waits with it: a task may hang on its new event, a
+     move on its neighbour. It all leaves the page, and "Try again" makes it in the same order. saving: this is the
+     database, not the page. rev counts what was saved, so that an answer from before is known. words: what was typed;
+     say: a message that goes with it, whenever it is made; done: what comes once it is saved. */
+  function save(change,words,say,done){
+    var way={change:change,words:words,say:say,done:done};
+    onWay.push(way); draw();
+    if(say)say();
+    line=line.then(function(){
+      return !way.off&&db.runTransaction(function(turn){
+        return turn.get(docRef).then(function(doc){
+          var d=doc.exists&&doc.data()||{}, terms=copy(Array.isArray(d.terms)?d.terms:DEFAULT_SOP.terms);
+          if(change(terms,'saving')===false)throw {gone:true};
+          way.rev=(d.rev||0)+1;
+          turn.set(docRef,{terms:terms,rev:way.rev},{merge:true});
+        });
+      });
+    }).then(function(){ way.saved=true; if(done&&!way.off)done(); },function(e){
+      var gone=e&&e.gone, wait=onWay.splice(onWay.indexOf(way),gone?1:onWay.length);
+      wait.forEach(function(x){ x.off=true; });
+      draw();
+      if(gone)return uiToast('Nothing was changed: somebody has deleted it in the meantime.'+(words?' You had written: '+words:''),{duration:words?12000:5000});
+      dbSaveFailed(e,'the templates',function(){ wait.forEach(function(x){ save(x.change,x.words,x.say,x.done); }); },'Try again');
+    });
+  }
+  /* Where something stands: among the terms, the events of a term, or the tasks of an event. */
+  function inTerms(terms){ return terms; }
+  function inTerm(tid){ return function(terms){ var t=byId(terms,tid); return t&&(t.events=t.events||[]); }; }
+  function inEvent(eid){ return function(terms){ var e=eventIn(terms,eid); return e&&(e.tasks=e.tasks||[]); }; }
+  function add(where,thing,at){ return function(terms){ var l=where(terms); if(!l)return false; if(!byId(l,thing.id))l.splice(at==null?l.length:at,0,copy(thing)); }; }
+  function edit(where,id,how){ return function(terms){ var x=byId(where(terms),id); if(!x)return false; how(x); }; }
+  /* Up or down: to the other side of the one it stands beside now. */
+  function move(where,id,dir){
+    if(!canEdit())return;
+    var l=where(data().terms)||[], i=l.indexOf(byId(l,id)), other=i<0?null:l[i+dir];
+    if(!other)return;
+    save(function(terms){
+      var l=where(terms), x=byId(l,id), i, to;
+      if(!x)return false;
+      i=l.indexOf(x); l.splice(i,1); to=l.indexOf(byId(l,other.id));
+      l.splice(to<0?i:dir<0?to:to+1,0,x);
+    });
+  }
+  function drop(where,id,title,message,said){
+    var l=where(data().terms), was=byId(l,id), at=l.indexOf(was), undone;
+    uiConfirm({title:title,message:message,okLabel:'Delete',danger:true}).then(function(ok){
+      if(!ok)return;
+      /* Undo puts back what the database held, which may be newer than what stood on the page. It also calls off a
+         deletion that was refused and waits. */
+      save(function(terms,saving){ var l=where(terms)||[], x=byId(l,id), i=l.indexOf(x); if(!x||undone)return; if(saving){ was=x; at=i; } l.splice(i,1); },'',function(){
+        if(!undone)uiToast(said,{undo:function(){ if(undone)return; undone=true; save(add(where,was,at)); }});
+      });
+    });
+  }
+  function askName(title,label,value,then){ uiPrompt({title:title,label:label,value:value}).then(function(n){ n=(n||'').trim(); if(n)then(n); }); }
+
+  window.__sopAddTerm=function(){ if(!canEdit())return; askName('New term','Term name','Term '+(data().terms.length+1),function(n){ save(add(inTerms,{id:uid('t'),name:n,events:[]}),n); }); };
+  window.__sopRenameTerm=function(id){ var t=findTerm(id); if(!canEdit()||!t)return; askName('Rename term','Term name',t.name,function(n){ if(n!==t.name)save(edit(inTerms,id,function(x){x.name=n;}),n); }); };
+  window.__sopDelTerm=function(id){ var t=findTerm(id); if(canEdit()&&t)drop(inTerms,id,'Delete term','Term "'+t.name+'" and all of its events will be deleted.','Term deleted'); };
+  window.__sopMoveTerm=function(id,dir){ move(inTerms,id,dir); };
+  window.__sopAddEvent=function(tid){ if(!canEdit()||!findTerm(tid))return; askName('New event','Event name','',function(n){ var id=uid('e'); sel={termId:tid,eventId:id}; save(add(inTerm(tid),{id:id,name:n,tasks:[]}),n); }); };
+  window.__sopRenameEvent=function(tid,eid){ var e=findEvent(tid,eid); if(!canEdit()||!e)return; askName('Rename event','Event name',e.name,function(n){ if(n!==e.name)save(edit(inTerm(tid),eid,function(x){x.name=n;}),n); }); };
+  window.__sopDelEvent=function(tid,eid){ var e=findEvent(tid,eid); if(canEdit()&&e)drop(inTerm(tid),eid,'Delete event','Event "'+e.name+'" and its template tasks will be deleted.','Event deleted'); };
+  window.__sopMoveEvent=function(tid,eid,dir){ move(inTerm(tid),eid,dir); };
+  /* The dialog is in event-plan.js. Only what was changed in it is saved. A task that somebody has deleted since comes
+     back with everything that stands in the dialog. Without its event it has no place: then the dialog stays open. */
+  function askTask(eid,kid){
+    var e=findEventById(eid), k=e&&byId(e.tasks,kid);
+    if(!canEdit()||!e||kid&&!k)return;
+    MarcomPlan.open(k?'Edit template task':'New template task',k||{},function(changed,now){
+      var id=kid||uid('k'), here=findEventById(eid);
+      if(!here){ uiToast('Its event is not there any more, so this task cannot be saved.'); return false; }
+      if(k&&!byId(here.tasks,id))uiToast('Somebody has deleted this task in the meantime. It is back, with your changes.');
+      save(function(terms){
+        var l=inEvent(eid)(terms), x=byId(l,id);
+        if(!l)return false;
+        if(!x)l.push(MarcomPlan.put({id:id},now)); else if(k)MarcomPlan.put(x,changed,k);
+      },now.title);
+    });
+  }
+  window.__sopAddTask=function(eid){ askTask(eid); };
+  window.__sopEditTask=function(eid,kid){ askTask(eid,kid); };
+  window.__sopDelTask=function(eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(canEdit()&&k)drop(inEvent(eid),kid,'Delete template task','"'+k.title+'" will be deleted from this event template.','Template task deleted'); };
+  window.__sopMoveTask=function(eid,kid,dir){ move(inEvent(eid),kid,dir); };
 
   /* ---- generation (everyone) ---- */
-  function openForm(who,title,eventName){
-    window.__sopBatchOpening=true;
-    try{ openAdd(who); }catch(e){}
-    window.__sopBatchOpening=false;
+  function openForm(who,title,eventName,k){
+    var team=window.MarcomPlan?MarcomPlan.peopleOf(k):[];
+    /* For one other person the form is that person's: without sharing, the card would go to that board. */
+    var to=team.length===1&&(window.__cur||{}).role==='admin'?team[0]:who;
+    try{ openAdd(to); }catch(e){}
     var tf=document.getElementById('m-topic'); if(tf)tf.value=title;
+    var pf=document.getElementById('m-priority'); if(pf&&/^(high|low)$/.test(k.priority))pf.value=k.priority;
+    if(k.list&&window.MarcomChecks)MarcomChecks.useList(k.list,true);
     /* SOP tasks belong to the shared Event Board, labelled with their event. */
     if(eventName){
       var cb=document.getElementById('m-evt-on'); if(cb)cb.checked=true;
       var lb=document.getElementById('m-evt-label'); if(lb)lb.value=eventName;
-      try{ if(window.evtPeopleSet)evtPeopleSet((who&&who!=='unassigned')?[who]:[]); }catch(e){}
+      try{ if(window.evtPeopleSet)evtPeopleSet(team.length?team:(who&&who!=='unassigned')?[who]:[]); }catch(e){}
+      var fr=document.getElementById('m-for'); if(fr&&team.length>1)fr.value='__shared';
+      if(to!==who)setTaskType('standard');
       try{evtToggle();}catch(e){}
     }
   }
-  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid); if(!e)return; var k=(e.tasks||[]).find(function(x){return x.id===kid;}); if(!k)return; window.__sopBatch=null; openForm(who,e.name+': '+k.title,e.name||''); };
-  window.__sopOpenNext=function(){
-    var b=window.__sopBatch;
-    if(!b||b.idx>=b.items.length){ window.__sopBatch=null; return; }
-    var item=b.items[b.idx]; b.idx++;
-    openForm(b.who,item,b.eventName||'');
-    var mt=document.getElementById('modal-title'); if(mt)mt.textContent='Add Task ('+b.idx+' of '+b.items.length+')';
+  window.__sopGenTask=function(who,eid,kid){ var e=findEventById(eid), k=e&&byId(e.tasks,kid); if(!k||window.MarcomLists&&MarcomLists.wait(k.list))return; openForm(who,e.name+': '+k.title,e.name||'',k); };
+  /* The cards of an event that is over, as a template (assets/event-cards.js, step 142). One of that name in the term that has
+     no tasks yet is filled, or else it is a new one. Undo takes away only what is still as it was put there. */
+  window.__sopKeep=function(tid,name,tasks){
+    var eid=uid('e'), key=uid('k'), stays;
+    tasks=tasks.map(function(k,i){ return MarcomPlan.put({id:key+'_'+i},k); });
+    function ours(k){ return k.id.indexOf(key+'_')===0; }
+    function holding(terms){ return (inTerm(tid)(terms)||[]).find(function(x){ return (x.tasks||[]).some(ours); }); }
+    function words(k){ return JSON.stringify(['title','day','who','priority','list'].map(function(n){ return k[n]; })); }
+    save(function(terms){
+      var l=inTerm(tid)(terms), e;
+      if(!l)return false;
+      if(holding(terms))return;
+      e=l.find(function(x){ return MarcomPlan.plain(x.name)===MarcomPlan.plain(name)&&!(x.tasks||[]).length; });
+      if(!e)l.push(e={id:eid,name:name});
+      e.tasks=copy(tasks);
+    },name,function(){
+      var made=holding(data().terms);
+      if(made)window.__sopShow(made.id); /* else its term has gone: that is said by save */
+    },function(){
+      uiToast('Saved as a template: '+name,{duration:10000,undo:function(){
+        save(function(terms,saving){
+          var l=inTerm(tid)(terms), e=holding(terms), own;
+          if(!e)return;
+          e.tasks=e.tasks.filter(function(k){ return !ours(k)||words(k)!==words(byId(tasks,k.id)); });
+          own=e.id===eid;
+          if(own&&!e.tasks.length&&e.name===name)l.splice(l.indexOf(e),1);
+          if(saving)stays=own?l.indexOf(e)>=0:e.tasks.length;
+        },'',null,function(){
+          if(stays)uiToast('Somebody has worked on this template in the meantime, so what they did stays.',{duration:8000});
+        });
+      }});
+    });
   };
-  window.__sopAddAll=function(who,tid,eid){
-    var e=findEvent(tid,eid)||findEventById(eid); if(!e)return;
-    var items=(e.tasks||[]).map(function(k){return e.name+': '+k.title;});
-    if(!items.length)return;
-    window.__sopBatch={who:who,items:items,idx:0,eventName:e.name||''};
-    window.__sopOpenNext();
+  /* For the plan of an event (assets/event-plan.js): the templates, and the way to one of them. */
+  window.__sopTerms=function(){ return data().terms; };
+  window.__sopShow=function(eid){
+    var w=myBoardKey(), t=data().terms.find(function(x){return byId(x.events,eid);}), tab=document.querySelector('#panel-'+w+' .st-sop');
+    if(!t||!tab)return;
+    switchTab(w); switchSub(w,'sop',tab); search[w]=''; document.getElementById('sop-'+w+'-search').value='';
+    window.__sopSelect(t.id,eid);
   };
 
   /* ---- data + boot ---- */
@@ -9130,9 +9850,10 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     try{
       docRef=db.collection('sop_templates').doc('main');
       listen('sop',docRef,function(snap){
-        if(snap&&snap.exists){ var d=snap.data(); sopData=(d&&Array.isArray(d.terms))?d:null; }
-        else sopData=null;
-      },function(){ ensureDefaultSelection(); renderAll(); });
+        var d=snap.exists&&snap.data()||{};
+        sopData=Array.isArray(d.terms)?d:null;
+        onWay=onWay.filter(function(x){return !x.saved||x.rev>(d.rev||0);}); /* the others are in the answer */
+      },draw);
     }catch(e){ ensureDefaultSelection(); renderAll(); }
   }
   function boot(){
@@ -10049,10 +10770,11 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
   function evArr(w){try{return (typeof evSorted==='function')?evSorted(w):[];}catch(e){return [];}}
   function evById(w,id){return evArr(w).find(function(e){return e.id===id;})||null;}
-  function tasksFor(w,id){
+  /* as: the event as it was, for a card that knows only its old name (step 142). */
+  function tasksFor(w,id,as){
     try{
       var out=[], seen=Object.create(null);
-      var event=evById(w,id);
+      var event=as||evById(w,id);
       function norm(s){return String(s||'').trim().replace(/\s+/g,' ').toLowerCase();}
       WS.forEach(function(m){
         (tasksOf(m)||[]).forEach(function(t){
@@ -10069,15 +10791,20 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
           var c=Object.assign({},t);c.__own=m;out.push(c);
         });
       });
+      function label(t){return window.MarcomEventBoard?MarcomEventBoard.labelOf(t):(t.eventLabel||t.eventName||'');}
+      var known=evKnown();
       (eventTasks||[]).forEach(function(t){
-        var label=window.MarcomEventBoard?MarcomEventBoard.labelOf(t):(t.eventLabel||t.eventName||'');
-        if(t.eventId!==id&&!(event&&norm(event.name)&&norm(label)===norm(event.name)))return;
+        if(t.eventId!==id&&(known.has(t.eventId)||!(event&&norm(event.name)&&norm(label(t))===norm(event.name))))return;
         if(seen[t.id])return;seen[t.id]=1;
         var c=Object.assign({},t);c.__own=(typeof taskCanonicalWs==='function'&&taskCanonicalWs(t))||w;out.push(c);
       });
+      /* The name of the event stands in front of the cards of a plan. Here, on its own page, they do without, also when the
+         event has another name by now. */
+      if(window.MarcomPlan)out.forEach(function(c){c.topic=MarcomPlan.bare(c,[label(c),event&&event.name]);});
       return out;
     }catch(e){return [];}
   }
+  window.evwsCards=tasksFor;
   function nmW(m){try{return tabLabel(m)||m;}catch(e){return m;}}
   function accBtn(w){return 'btn-accent';}
   function saveField(w,id,field,arr){
@@ -10105,7 +10832,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     clearTimeout(ST[w].wait);
     if(busy)ST[w].wait=setTimeout(function(){if(evOpenTab()===w)evwsRefresh(w,true);else evStale[w]=true;},150);
     if(!busy||!again)renderPanel(w,busy);
-    if(!busy)tcMomentGoOn(box);
+    if(!busy){tcMomentGoOn(box);if(window.MarcomWait)MarcomWait.drawn(box);}
     updateGtHint(w);
   };
   /* Step 121: the cards of an event's own board travel too, each with the name above it. */
@@ -10285,6 +11012,14 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   }
 
   /* ---------- event workspace ---------- */
+  /* Step 141: for those who look after the templates. */
+  function planBtn(w,ev){
+    return window.MarcomPlan&&MarcomPlan.may()?'<button type="button" class="btn btn-ghost btn-sm" onclick="MarcomPlan.make(\''+w+'\','+escHtml(JSON.stringify(ev.id))+')"><i class="ti ti-timeline" aria-hidden="true"></i> Make the plan</button>':'';
+  }
+  /* The cards of a plan are saved: its run-up is shown, unless the board of the event is open, or something half written. */
+  window.evwsPlanned=function(w,id){
+    if(ST[w].open===id&&ST[w].tab!=='tasks'&&!ST[w].form&&!inUse(document.getElementById(w+'-sub-events')))evwsTab(w,'timeline');
+  };
   function wsHeadHTML(w,ev){
     var days=evDays(ev);
     var clr=(ev.color&&/^#[0-9a-fA-F]{6}$/.test(ev.color))?ev.color:'';
@@ -10297,6 +11032,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
       +'</div></div>'
       +'<div class="ews-head-actions">'
       +'<button class="btn '+accBtn(w)+' btn-sm" onclick="evwsAddTask(\''+w+'\',\''+ev.id+'\')"><i class="ti ti-plus"></i> Add Task</button>'
+      +planBtn(w,ev)
       +'<button class="btn btn-ghost btn-sm" onclick="openEventModal(\''+ev.id+'\',\''+w+'\')"><i class="ti ti-edit"></i> Edit Event</button>'
       +'<button type="button" class="btn btn-ghost btn-sm ews-del" onclick="quickDeleteEvent('+escHtml(JSON.stringify(ev.id))+','+escHtml(JSON.stringify(w))+').then(function(deleted){if(deleted)evwsBack('+escHtml(JSON.stringify(w))+');})"><i class="ti ti-trash"></i> Delete</button>'
       +'</div></div>';
@@ -10326,6 +11062,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-progress-check"></i> Preparation Progress</div>'
       +'<div class="ews-prog-row"><div class="ews-prog-pct">'+pct+'%</div><div class="ews-prog-bar"><div class="ews-prog-fill" style="width:'+pct+'%;"></div></div></div>'
       +'<div class="ews-prog-note">'+(work.all?work.done+' of '+work.all+' event tasks completed':'Link tasks to this event to track preparation progress')+'</div></div>';
+    if(window.MarcomCards)h+=MarcomCards.offerHTML(w,ev,ts);
     if(ev.notes)h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-note"></i> Event Brief</div><div class="ews-desc">'+esc(ev.notes)+'</div></div>';
     h+=wsBudgetSummaryHTML(w,ev);
     h+='<div class="ews-card"><div class="ews-card-h"><i class="ti ti-calendar-time"></i> Meetings</div>'
@@ -10336,7 +11073,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   /* The run-up: every task on its day, and the event itself after the tasks of its own day. */
   function wsTimelineHTML(w,ev){
     var ts=tasksFor(w,ev.id),day=evDays(ev);
-    if(!ts.length)return '<div class="ews-card"><div class="ews-empty"><i class="ti ti-timeline"></i>No tasks on this event’s timeline yet.<br>Add tasks with due dates to build the run-up plan.</div></div>';
+    if(!ts.length)return '<div class="ews-card"><div class="ews-empty"><i class="ti ti-timeline"></i>No tasks on this event’s timeline yet.<br>Add tasks with due dates to build the run-up plan.'+planBtn(w,ev)+'</div></div>';
     var rows=ts.map(function(t){
       var d=evDays({date:t.dueDate}),s=SC[t.status]?t.status:'pending',over=s==='done'||s==='canceled',late=!over&&d!==null&&d<0;
       var own=t.__own||w,people=t.__src==='event'?taskAssignees(t):[own],name=t.topic||t.title||'Untitled';
@@ -10356,7 +11093,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var h='<div style="display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:11px;flex-wrap:wrap;">'
       +'<div class="ews-card-h" style="margin:0;"><i class="ti ti-clipboard-list"></i> Event Task Board</div>'
       +'<button class="btn '+accBtn(w)+' btn-sm" onclick="evwsAddTask(\''+w+'\',\''+ev.id+'\')"><i class="ti ti-plus"></i> Add Task</button></div>';
-    if(!ts.length)return h+'<div class="ews-card"><div class="ews-empty"><i class="ti ti-clipboard-list"></i>No tasks linked to this event yet.<br>New tasks added here are automatically linked.</div></div>';
+    if(!ts.length)return h+'<div class="ews-card"><div class="ews-empty"><i class="ti ti-clipboard-list"></i>No tasks linked to this event yet.<br>New tasks added here are automatically linked.'+planBtn(w,ev)+'</div></div>';
     try{h+=sharedKanbanHTML(ts,w);}catch(e){h+='<div class="ews-empty">Could not render board.</div>';}
     return h;
   }
@@ -10639,8 +11376,8 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     var c=e.currentTarget;if(c&&c.classList)c.classList.remove('kb-over');
     var d=(typeof _taskDrag!=='undefined')?_taskDrag:null;
     if(!d||!d.id||!d.who)return;
-    var t=(tasksOf(d.who)||[]).find(function(x){return x.id===d.id;});
-    if(t&&(t.status||'pending')===status)return;
+    var t=cardOn(d.who,d.id);
+    if(t&&(t.status||'pending')===status){if(window.MarcomWait)MarcomWait.release(d.id);return;}
     taskDropped(d.who,d.id,status);
   };
   function wsBodyHTML(w,ev){
@@ -10655,10 +11392,12 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     if(!hold&&at&&box.contains(at)&&FIELD.test(at.tagName))at.blur();
     var ev=ST[w].open?evById(w,ST[w].open):null;
     if(!ev){ST[w].open=null;MarcomUI.setHTML(box,gridHTML(w));return;}
-    MarcomUI.setHTML(box,'<div class="ews" data-page="'+esc(ev.id)+' '+ST[w].tab+'"><div class="ews-top"></div><div class="ews-body"></div></div>');
-    var page=box.firstElementChild;
-    MarcomUI.setHTML(page.firstElementChild,wsHeadHTML(w,ev)+wsTabsHTML(w,ev));
-    if(!hold)MarcomUI.setHTML(page.lastElementChild,wsBodyHTML(w,ev),ST[w].tab==='tasks'&&EWS_GLIDE);
+    MarcomUI.keepFocus(box,function(){
+      MarcomUI.setHTML(box,'<div class="ews" data-page="'+esc(ev.id)+' '+ST[w].tab+'"><div class="ews-top"></div><div class="ews-body"></div></div>');
+      var page=box.firstElementChild;
+      MarcomUI.setHTML(page.firstElementChild,wsHeadHTML(w,ev)+wsTabsHTML(w,ev));
+      if(!hold)MarcomUI.setHTML(page.lastElementChild,wsBodyHTML(w,ev),ST[w].tab==='tasks'&&EWS_GLIDE);
+    });
   }
 
   /* ---------- one-time migration: junior's old events join the shared store ---------- */
@@ -11433,7 +12172,7 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
         if(Array.isArray(v))v=v.join(', ');
         if(v)body.push(f.l.replace(/ \(.*?\)/,'')+': '+v);
       });
-      if(body.length){lines.push('— '+s.t+' —');lines.push.apply(lines,body);lines.push('');}
+      if(body.length){lines.push(s.t.toUpperCase());lines.push.apply(lines,body);lines.push('');}
     });
     return lines.join('\n').trim();
   }
@@ -12175,7 +12914,7 @@ html.dark .rc-review-sec-h .rc-review-edit{color:#93b8e8;}
   function decorate(){
     var panel=document.getElementById('panel-overview'); if(!panel)return;
     panel.querySelectorAll('.ov-card').forEach(function(card){
-      if(card.id==='ov-ann-card'||card.id==='ov-dl-card'){card.classList.remove('uxp-collapsed');return;}
+      if(card.id==='ov-ann-card'||card.id==='ov-approve'||card.id==='ov-dl-card'){card.classList.remove('uxp-collapsed');return;}
       if(card.id==='uxp-today-card')return;
       var head=card.querySelector(':scope>.ov-card-head'); if(!head)return;
       if(head.querySelector('.uxp-col-btn'))return;
@@ -12283,13 +13022,16 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     if(c.role==='admin')return true;
     return c.workspace===ws;
   }
-  /* The lists the bell speaks for. */
-  function bellLists(){return scopeWs().map(function(w){return w+' tasks';}).concat('shared','requests','director');}
+  /* The lists the bell speaks for: everybody's tasks, as any card may wait for the person who has signed in. */
+  function bellLists(){return members().map(function(w){return w+' tasks';}).concat('shared','requests','director');}
   /* k: what the item is, the same at every drawing. */
   function items(){
-    var out=[],today=tdy();
+    var out=window.MarcomApproval?MarcomApproval.bellItems(myBoardKey()):[],today=tdy();
     /* Requests the Director raised on the shared board (see the dirq block). */
     try{ (window.dirqItems?window.dirqItems():[]).forEach(function(x){out.push(x);}); }catch(e){}
+    (window.MarcomWait?MarcomWait.forYou(myBoardKey()):[]).forEach(function(x){
+      out.push({k:'waited '+x.key,g:'Waiting for you',cls:'warn',ic:'ti-hourglass',t:x.name,s:x.sub,go:x.who,id:x.card.id});
+    });
     var rc=window.__rcCounts||{};
     (rc.unreadList||[]).forEach(function(r){
       if(!reqVisible(r.ws))return;
@@ -12325,14 +13067,14 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
         :ghosts('notifications',['64%','48%','56%'].map(function(w){return '<div class="uxp-nt">'+ghost('16px','16px')+'<span>'+ghost(w)+'<br>'+ghost('36%')+'</span></div>';}).join(''))));
       return p;
     }
-    var groups=['Director requests','Overdue','Due today','New requests','Waiting / needs clarification'];
+    var groups=['To approve','Your approvals','Director requests','Waiting for you','Overdue','Due today','New requests','Waiting / needs clarification'];
     var html='';
     groups.forEach(function(g){
       var all=list.filter(function(x){return x.g===g;}),gi=all.slice(0,6);
       if(!gi.length)return;
-      html+='<div class="uxp-nt-h">'+esc(g)+'</div>'+gi.map(function(x){
-        return '<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\')"><i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span></span></button>';
-      }).join('')+(all.length>6?'<div class="uxp-nt-more">and '+(all.length-6)+' more</div>':'');
+      html+='<div class="uxp-nt-h">'+esc(g)+'</div>'+(gi[0].x?MarcomApproval.rowsHTML(all.map(function(x){return x.x;}),'uxpBellGo','bell'):gi.map(function(x){
+        return '<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\''+(x.id?',\''+esc(x.id)+'\'':'')+')"><i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span></span></button>';
+      }).join('')+(all.length>6?'<div class="uxp-nt-more">and '+(all.length-6)+' more</div>':''));
     });
     MarcomUI.setHTML(p,lost+html);
     return p;
@@ -12362,8 +13104,9 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
   function badgeSoon(){
     if(!badgeAt)badgeAt=setTimeout(function(){badgeAt=0;badge();},300);
   }
-  window.uxpBellGo=function(w){
+  window.uxpBellGo=function(w,id){
     uxpBellToggle(true);
+    if(id)return MarcomWait.go(w,id);
     try{ if(typeof switchTab==='function')switchTab(w); }catch(e){}
   };
   window.uxpBellToggle=function(forceClose){
@@ -13080,13 +13823,16 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
     var rows=(overdue.length||dueToday.length)?'<div class="myday-columns">'
       +'<div class="myday-column myday-overdue"><div class="myday-label">Overdue</div>'+(overdueRows||'<div class="myday-empty">'+(lost?'Not loaded':'Nothing overdue')+'</div>')+'</div>'
       +'<div class="myday-column myday-today"><div class="myday-label">Due today</div>'+(todayRows||'<div class="myday-empty">'+(lost?'Not loaded':'Nothing due today')+'</div>')+'</div></div>':'';
+    if(window.MarcomApproval)rows=MarcomApproval.dayHTML(w)+rows;
+    if(window.MarcomWait)rows+=MarcomWait.dayHTML(w); /* step 133: what others wait for from this person */
     evToday.slice(0,1).forEach(function(e){
       rows+='<button type="button" class="myday-row info" onclick="uxpGoto(\'#'+w+'-evhub-body\')"><i class="ti ti-confetti"></i>'+esc(e.name||'Event')+'<span class="md-sub">event today</span></button>';
     });
     var rf=roleFocus(w);
     if(rf)rows+='<div class="myday-row '+rf.cls+'" style="cursor:default;"><i class="ti '+rf.ic+'"></i>'+esc(rf.txt)+'</div>';
-    if(away){
-      chips=ghost('92px','32px')+ghost('104px','32px');
+    if(away)chips=ghost('92px','32px')+ghost('104px','32px');
+    /* Nothing of their own, and the other boards may still bring something that waits for them. */
+    if(away||(!rows&&!tasksAnswered())){
       rows=ghosts('today','<div class="myday-columns">'
         +['56%','64%'].map(function(size){return '<div class="myday-column"><div class="myday-label">'+ghost('62px')+'</div><div class="myday-row">'+ghost('16px','16px')+ghost(size)+'</div></div>';}).join('')+'</div>');
     }else if(!rows){
@@ -13109,8 +13855,8 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
   }
   /* Step 121: when this section grows or shrinks, what is below it follows instead of jumping. */
   var DAY_GLIDE={
-    items:'.myday-label,.myday-row',
-    key:function(el){return el.getAttribute('onclick')||el.textContent;},
+    items:'.myday-label,.myday-row,.ap-row',
+    key:function(el){return el.getAttribute('onclick')||el.dataset.key||el.textContent;},
     around:'.main-col>*,.side-col>*'
   };
   function mountMyDay(){
@@ -13125,6 +13871,7 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
     });
   }
   function renderAllMyDay(){members().forEach(renderMyDay);}
+  window.renderMyDay=renderMyDay;
 
   /* ---------- widget reorder (drag + keyboard), remembered per workspace ---------- */
   function slug(t){return (t||'w').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40);}
@@ -13257,6 +14004,9 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
       window.renderBoss=function(){var r=_rb.apply(this,arguments);try{renderMyDay('boss');}catch(e){}return r;};
     }
     window.addEventListener('uxp-rccounts',renderAllMyDay);
+    /* Step 133: a card on any board may wait for somebody, or no longer. Once for several lists. */
+    var soon=0;
+    window.addEventListener('marcom-answer',function(){if(!soon)soon=setTimeout(function(){soon=0;renderAllMyDay();},300);});
     setInterval(function(){renderAllMyDay();decorateWidgets();},60000);
   }
   function start(){ whenAuthed(boot); }
@@ -13273,8 +14023,8 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
 .tc-open-hint{position:absolute;right:12px;bottom:11px;font-size:15px;color:var(--muted);opacity:0;transform:translate(-2px,2px);transition:opacity var(--m-small) var(--m-enter),transform var(--m-small) var(--m-enter);pointer-events:none;}
 .task-card:hover .tc-open-hint,.task-card:focus-within .tc-open-hint{opacity:.62;transform:translate(0,0);}
 html.dark .tc-open-hint{color:#9fb2c9;}
-/* keyboard users get the same visible boundary the grid list gives via focus-within */
-.task-card:focus-within{box-shadow:0 0 0 2px var(--accent,#2563eb),0 16px 34px -16px rgba(20,28,42,.26);}
+/* keyboard users get the same visible boundary the grid list gives; a press with a finger or the mouse draws none */
+.task-card:has(:focus-visible){box-shadow:0 0 0 2px var(--accent,#2563eb),0 16px 34px -16px rgba(20,28,42,.26);}
 .task-topic{text-wrap:balance;}
 .task-desc{text-wrap:pretty;}
 @media(max-width:640px){.tc-open-hint{display:none;}}
@@ -13416,7 +14166,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var pplBox=document.getElementById('m-evt-people');
     if(pplBox){
       var chosen=task?taskAssignees(task):[];
-      if(!chosen.length&&who)chosen=[who];
+      if(!chosen.length&&who&&!on)chosen=[who]; /* a shared one that nobody has yet stays so (step 141) */
       pplBox.innerHTML=order().map(function(w){
         var on=chosen.indexOf(w)>=0;
         var ic=(typeof iconOf==='function')?iconOf(w):'ti-user';
@@ -13834,7 +14584,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
 /* ===== Linking an existing task to Google Calendar (consent-first) ===== */
 (function(){
   if(window.__uxpCal2)return; window.__uxpCal2=true;
-  function taskOf(who,id){ try{return (tasksOf(who)||[]).find(function(t){return t.id===id;});}catch(e){return null;} }
+  function taskOf(who,id){ try{return cardOn(who,id);}catch(e){return null;} }
   function payload(t,who){
     if(!t)return null;
     if(window.taskCalendarPayload)return taskCalendarPayload(t,who);
@@ -13951,6 +14701,33 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     return call(w,{action:'status'}).then(function(res){ return (res&&res.ok)?res:null; });
   };
 
+  /* The entries of an event's cards that moved along (step 142), one after the other, an Undo behind the move. Only their day
+     changes: a title or a place that was written there by hand stays. Only what stayed behind is said. */
+  var moving=Promise.resolve();
+  window.gcsMoveMany=function(cards){
+    var left=0;
+    cards.forEach(function(card){
+      var was=card.before, old=taskCalendarPayload(was,card.who).date, o=taskCalendarPayload(card.after,card.who), target;
+      if(!(was.gcalEventId||was.calendarAddedAt)||o.date===old)return;
+      /* In a calendar that is not connected here nothing can be looked for. */
+      target=!was.gcalOwner?gcsTargetWs(card.who):gcsConfigured(was.gcalOwner)?was.gcalOwner:'';
+      moving=moving.then(function(){
+        return card.ref.doc(card.id).get().catch(function(){return null;}); /* no connection: it stays as it was moved */
+      }).then(function(doc){
+        if(doc&&!doc.exists)return {ok:true}; /* deleted while it waited here */
+        var now=doc&&taskCalendarPayload(doc.data(),card.who);
+        if(now&&now.date)o=now; /* it may have been given another day since, also the old one */
+        return target?call(target,{action:'update',taskId:card.id,eventId:was.gcalEventId||'',date:o.date,startTime:o.startTime,endTime:o.endTime}):null;
+      }).then(function(res){
+        /* One that was taken out of the calendar by hand is on no wrong day. */
+        if(!(res&&(res.ok||res.error==='not found'&&was.gcalEventId)))left++;
+      });
+    });
+    moving=moving.then(function(){
+      if(left)uiToast((left===1?'1 of these cards is':left+' of these cards are')+' still on the old day in the Google Calendar. Please move '+(left===1?'it':'them')+' there by hand.',{duration:9000});
+    }).catch(function(e){console.error('[gcs]',e);});
+    return moving;
+  };
   /* Move an existing event to the new date, time, title and location. */
   window.gcsUpdateFor=function(targetWs,task,id,o,taskWs){
     var owner=taskWs||targetWs;
@@ -15184,6 +15961,13 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/task-draft.js"></script>
 <script src="assets/sheet-sync.js"></script>
 <script src="assets/widget-summary.js"></script>
+<script src="assets/work-days.js"></script>
+<script src="assets/waiting.js"></script>
+<script src="assets/checklist.js"></script>
+<script src="assets/ready-lists.js"></script>
+<script src="assets/approval.js"></script>
+<script src="assets/event-plan.js"></script>
+<script src="assets/event-cards.js"></script>
 <script>
 /* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
 MarcomMotion.swipe(document,{

@@ -200,11 +200,10 @@ test('source wires only the four new-card paths and places the module after phot
   assert.match(source,/<script src="assets\/task-draft.js"><\/script>\s*<script src="assets\/sheet-sync.js"><\/script>/);
   const phoStart=source.indexOf('<script id="pho-script">');
   assert.equal(source.slice(source.indexOf('</script>',phoStart)+9,source.indexOf(marker)).trim(),'');
-  const save=source.slice(source.indexOf('function saveTask(){'),source.indexOf('  window.__calAfterSave=false;',source.indexOf('function saveTask(){')));
-  const newStart=save.indexOf('const newRef=ref.doc();');
-  assert.doesNotMatch(save.slice(0,newStart),/sheetSyncNew\(/);
-  assert.match(save.slice(newStart,save.indexOf('if(wantCal)',newStart)),/if\(window.sheetSyncNew\)sheetSyncNew\(whoNow,newRef.id,evtOn\?Object.assign\(\{__src:'event'\},data\):data,ref\)/);
+  const save=source.slice(source.indexOf('function saveTask(){'),source.indexOf('/* Is this card in the Google Sheet?'));
+  assert.doesNotMatch(save,/sheetSyncNew\(/);assert.equal((save.match(/addCard\(/g)||[]).length,1);
   for(const [from,to,call] of [
+    ['function addCard(','function saveTask(){','sheetSyncNew(who,made.id,card,ref)'],
     ['window.rcCreateTask=function','window.rcDelete=function',"sheetSyncNew(w,tr.id,task,f.collection(w+'_tasks'))"],
     ['window.tplUse=function','/* ---------- open-app auto-create',"sheetSyncNew('o',doc.id,task,ref)"],
     ['function generate(){','function startTpl(){',"sheetSyncNew('o',docId,task,ref)"]

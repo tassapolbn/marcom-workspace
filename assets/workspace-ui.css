@@ -338,7 +338,8 @@ html.dark #panel-overview .ov-dl-more:hover,html.dark #panel-overview .ov-dl-mor
 #panel-overview #ov-wm-card[hidden]{display:none!important;}
 /* App feedback, now inside Settings. */
 #settings-modal #trq-card{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:14px;box-shadow:none;background:var(--surface);}
-#settings-modal #trq-card .trq-hint{font-size:12px;color:var(--muted);margin:-4px 0 12px;}
+#settings-modal #trq-card .ov-card-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;}
+#settings-modal #trq-card .trq-hint{font-size:12px;color:var(--muted);margin:4px 0 12px;}
 @media(prefers-reduced-motion:reduce){#panel-overview .ov-more-chev{transition:none;}}
 
 /* Compact Overview cards. */
@@ -2713,9 +2714,8 @@ html.dark .tl{--goal-mix:55%;}
 /* So does the Templates page. Names are not cut there: they take a second line, and on the narrowest
    phones the four small buttons go under them. */
 @media(max-width:720px){
-  .sop-body{grid-template-columns:minmax(0,1fr);}
   .sop-term-head,.sop-event{flex-wrap:wrap;}
-  .sop-term-name{flex:1 1 70px;}
+  .sop-term-main{flex:1 1 125px;}
   .sop-event-main{flex:1 1 120px;}
   .sop-event-name{white-space:normal;overflow-wrap:anywhere;}
   .sop-term-actions,.sop-event-actions{margin-left:auto;}
@@ -2780,3 +2780,385 @@ html:not(.dark) .member-head .mh-stat .mh-l{color:#465369;}
   #lunch-cfg .lc-days{display:grid;grid-template-columns:repeat(7,1fr);}
   #lunch-cfg .lc-day{min-height:36px;padding:0;}
 }
+
+/* Step 132: who a card waits for, and since when. The question stands in the place of the answer. Quiet for
+   two working days, pale amber from the third; never red. */
+.task-card :is(.tc-wait,.tc-ask){margin-top:10px;border-radius:12px;background:var(--row);}
+.tc-wait-line{
+  display:flex;align-items:flex-start;width:100%;padding:8px 10px 8px 0;border:0;border-radius:12px;background:transparent;
+  color:var(--text);font-family:inherit;font-size:13px;line-height:1.4;text-align:left;cursor:pointer;
+}
+/* The hourglass stands under the tick, its words under the title. */
+.tc-wait-line>i{flex:0 0 var(--tc-name-inset);padding-right:9px;margin-top:1px;font-size:16px;text-align:center;color:var(--muted);}
+.tc-wait-line b{display:block;font-weight:600;overflow-wrap:anywhere;}
+.tc-wait-line small{display:block;font-size:12.5px;color:var(--muted);}
+.task-card .tc-wait-long{background:var(--amber-light);}
+.tc-wait-long :is(b,small,i){color:var(--st-waiting-ink,var(--st-waiting));}
+.task-card .tc-ask{padding:9px 10px 10px;scroll-margin:84px 0 calc(var(--dock-h) + 90px);cursor:default;}
+@media(prefers-reduced-motion:no-preference){.tc-ask{animation:tc-ask-in var(--m-move) var(--m-enter);}}
+@keyframes tc-ask-in{from{opacity:0;transform:translateY(-6px);}}
+.tc-ask-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;font-size:13px;color:var(--text);}
+.tc-ask-head b{font-weight:700;}
+.tc-ask-later{min-height:28px;padding:0;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;cursor:pointer;}
+.tc-ask-names{display:flex;flex-wrap:wrap;gap:6px;}
+.tc-ask-name{
+  min-height:var(--hs-pill-h);max-width:100%;padding:4px 11px;border:1px solid var(--hs-btn-line);border-radius:999px;
+  background:var(--surface);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;cursor:pointer;
+}
+.tc-ask-name[aria-pressed="true"]{border-color:transparent;background:var(--hs-btn-main);color:#fff;}
+html.dark .tc-ask-name[aria-pressed="true"]{background:var(--hs-blue-strong);}
+@media(hover:hover){
+  :is(.tc-wait-line,.tc-ask-name:not([aria-pressed="true"])):hover{background:var(--hs-btn-hover);}
+  .tc-ask-later:hover{color:var(--text);text-decoration:underline;}
+}
+.tc-ask .tc-ask-names{margin-top:6px;}
+.tc-ask-other{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+html body .tc-ask-other .form-input{flex:1 1 110px;width:0;min-width:0;height:36px;padding-inline:11px;font-size:13px;}
+/* The arrow of the list would take the room of the words; typing opens the list. */
+.tc-ask-other .form-input::-webkit-calendar-picker-indicator{display:none!important;}
+.tc-ask-other .btn{flex:0 0 auto;height:36px;}
+#m-wait-group{flex-wrap:wrap;}
+#m-wait-group[hidden]{display:none;}
+#m-wait-picks{flex:1 0 100%;margin:-4px 0 14px;}
+@media(max-width:600px),(pointer:coarse){
+  .tc-wait-line{min-height:44px;padding-block:11px;}
+  .tc-ask-name{min-height:40px;padding-inline:14px;}
+  .tc-ask-later{min-height:40px;margin:-8px 0 -6px;padding:0 4px;}
+  html body .tc-ask-other .form-input{height:44px;font-size:16px;}
+  .tc-ask-other .btn{height:44px;}
+}
+
+/* Step 132: the closed days in Settings. */
+#closed-days{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
+#closed-days .cd-hint{margin-bottom:8px;font-size:12px;line-height:1.5;color:var(--muted);}
+.cd-row{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px 4px 2px 12px;border-radius:10px;background:var(--row);font-size:13.5px;font-weight:600;color:var(--text);}
+.cd-row+.cd-row{margin-top:5px;}
+.cd-row small{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--muted);}
+.cd-none{font-size:13px;line-height:1.5;color:var(--st-waiting-ink,var(--st-waiting));}
+#closed-days .form-row{margin-top:12px;}
+#cd-msg{margin-top:6px;font-size:12.5px;color:var(--st-waiting-ink,var(--st-waiting));}
+
+/* Step 132: the sign-in card is white in both themes, so its fields keep the light frame. */
+.auth-gate{--hs-btn-line:#cfd8e3;}
+
+/* Step 133: a polite reminder. The button stands beside the words, or under them where a column is narrow. */
+.tc-wait{display:flex;flex-wrap:wrap;align-items:center;container-type:inline-size;}
+.tc-wait-line{flex:1 1 190px;}
+.tc-remind{
+  display:inline-flex;align-items:center;gap:6px;min-height:30px;margin:8px;padding:0 11px;border:1px solid var(--hs-btn-line);
+  border-radius:999px;background:var(--surface);color:var(--text);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.tc-remind i{font-size:15px;}
+@container (max-width:290px){.tc-remind{margin:0 8px 8px var(--tc-name-inset);}} /* it stands under the words */
+#remind-langs{margin-bottom:10px;}
+html body #remind-text{min-height:200px;max-height:46vh;font-size:14.5px;line-height:1.6;field-sizing:content;}
+#remind-hint{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--muted);}
+#remind-modal .modal-footer .btn{flex:1 1 0;justify-content:center;text-decoration:none;}
+#remind-share[hidden]{display:none;}
+@media(hover:hover){.tc-remind:hover{background:var(--hs-btn-hover);}}
+@media(max-width:600px),(pointer:coarse){
+  .tc-remind{min-height:40px;padding:0 14px;font-size:13px;}
+  html body #remind-text{min-height:250px;font-size:16px;}
+}
+/* Step 133: "Waiting for you" in Today. Its heading is there on a phone too: the rows alone would not say it. */
+.md-wait{display:grid;gap:8px;}
+.md-wait .myday-label{display:block;margin:4px 2px 0;}
+.tab-panel .myday-row.md-long{background:var(--amber-light);}
+.myday-row.md-long :is(.md-sub,i){color:var(--st-waiting-ink,var(--st-waiting));}
+.md-wait-all{justify-self:start;min-height:32px;padding:0 4px;border:0;background:transparent;color:var(--navy-ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+@media(max-width:600px),(pointer:coarse){.md-wait-all{min-height:44px;}}
+
+/* Step 134: the small steps of a job. On the card a bar that fills; a press opens the steps to tick. */
+.tc-checks{margin-top:10px;border-radius:12px;background:var(--row);cursor:default;}
+.tc-checks-head{
+  display:flex;align-items:center;width:100%;min-height:36px;padding:6px 10px 6px 0;border:0;border-radius:12px;background:transparent;
+  color:var(--text);font-family:inherit;font-size:13px;line-height:1.4;text-align:left;cursor:pointer;
+}
+.tc-checks-head>i{color:var(--muted);font-size:16px;}
+.tc-checks-head>i:first-child{flex:0 0 var(--tc-name-inset);padding-right:9px;text-align:center;}
+.tc-checks-head>i:last-child{transition:transform var(--m-small) var(--m-enter);}
+.tc-checks-head[aria-expanded="true"]>i:last-child{transform:rotate(180deg);}
+.tc-checks-head b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.tc-checks-track{flex:1 1 30px;height:7px;margin:0 9px;border-radius:99px;background:color-mix(in oklab,var(--text) 14%,transparent);overflow:hidden;}
+.tc-checks-fill{display:block;height:100%;border-radius:99px;background:var(--st-progress);transform:translateX(calc((var(--done) - 1)*100%));transition:transform var(--m-fill) var(--m-enter),background-color var(--m-fill) var(--m-enter);}
+.tc-checks-full .tc-checks-fill{background:var(--st-done);}
+.tc-checks:not(.open)>.tc-checks-list{display:none;}
+.tc-step{
+  display:flex;align-items:flex-start;width:100%;padding:5px 10px 5px 0;border:0;border-radius:10px;background:transparent;
+  color:var(--text);font-family:inherit;font-size:13.5px;line-height:1.45;text-align:left;cursor:pointer;
+}
+.tc-step-box{
+  display:grid;place-items:center;flex:0 0 auto;width:20px;height:20px;border:2px solid var(--hs-ring);border-radius:7px;background:var(--surface);
+  color:transparent;font-size:14px;-webkit-text-stroke:.7px currentColor;transition:background-color var(--m-small) var(--m-enter),border-color var(--m-small) var(--m-enter);
+}
+.tc-step .tc-step-box{margin:0 calc((var(--tc-name-inset) - 11px)/2) 0 calc((var(--tc-name-inset) - 29px)/2);}
+.tc-step-box i{transform:scale(.3);transition:transform var(--m-move) var(--m-spring);}
+[aria-checked="true"]>.tc-step-box{border-color:#077a58;background:#077a58;color:#fff;}
+[aria-checked="true"]>.tc-step-box i{transform:none;}
+/* Who ticked it stands beside the words, or under them where the column is narrow. */
+.tc-step-words{display:flex;flex-wrap:wrap;flex:1 1 0;min-width:0;gap:0 10px;}
+.tc-step-words>span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;transition:color var(--m-small) var(--m-enter);}
+.tc-step-words small{color:var(--muted);font-size:12px;line-height:1.65;}
+.tc-step[aria-checked="true"] .tc-step-words>span{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px;}
+.tc-step-add{display:flex;align-items:center;padding:3px 10px 10px 0;}
+.tc-step-add>i{flex:0 0 var(--tc-name-inset);padding-right:9px;font-size:16px;text-align:center;color:var(--muted);}
+html body .tc-step-add .form-input{flex:1 1 0;width:0;min-width:0;height:36px;padding-inline:11px;font-size:13px;}
+.tc-checks-all{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:2px 10px 10px var(--tc-name-inset);font-size:13px;font-weight:600;color:var(--st-done);}
+.tc-checks-all button{
+  display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border:1px solid var(--hs-btn-line);border-radius:999px;
+  background:var(--surface);color:var(--text);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.tc-checks-all button i{font-size:15px;color:var(--st-done);}
+@media(hover:hover){
+  :is(.tc-checks-head,.tc-step,.tc-checks-all button):hover{background:var(--hs-btn-hover);}
+  :is(.tc-step,.ck-tick):not([aria-checked="true"]):hover .tc-step-box{border-color:#077a58;}
+}
+
+/* In the form: a row for each step, with a grip to drag it. The offer to add one stands beside "Add description". */
+#m-desc-group{display:flex;flex-wrap:wrap;gap:6px 20px;}
+#m-desc-group>:is(.tf-desc-wrap,.tf-checks-wrap){flex:1 0 100%;min-width:0;}
+#m-desc-wrap{order:-1;}
+#ck-rows{position:relative;}
+#ck-count{margin-left:4px;font-size:12px;text-transform:none;font-variant-numeric:tabular-nums;}
+#modal #ck-more[hidden]{display:none;}
+.ck-row{position:relative;display:flex;align-items:flex-start;margin-bottom:6px;border-radius:12px;background:var(--surface);}
+.ck-row :is(.ck-grip,.ck-tick,.ck-del){flex:0 0 auto;display:grid;place-items:center;width:30px;height:36px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--muted);}
+.ck-row .ck-grip{width:24px;margin-left:-6px;font-size:16px;cursor:grab;touch-action:none;}
+.ck-row .ck-tick{width:34px;cursor:pointer;}
+.ck-row .ck-del{width:34px;font-size:15px;}
+html body .ck-row .ck-text{flex:1 1 0;width:0;min-width:0;min-height:36px;height:36px;padding:7px 11px;font-size:14px;line-height:1.45;resize:none;overflow:hidden;field-sizing:content;}
+@supports(field-sizing:content){html body .ck-row .ck-text{height:auto;}}
+.ck-row:has([aria-checked="true"]) .ck-text{color:var(--muted)!important;}
+.ck-held{z-index:2;box-shadow:var(--hs-shadow-lift);}
+.ck-held .ck-grip{cursor:grabbing;}
+.ck-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+@media(hover:hover){.ck-row :is(.ck-grip,.ck-del):hover{background:var(--hs-btn-hover);color:var(--text);}}
+@media(max-width:600px),(pointer:coarse){
+  .tc-checks-head{min-height:44px;}
+  .tc-step{min-height:44px;padding-block:9px;font-size:14px;}
+  .tc-step-box{width:22px;height:22px;}
+  .tc-step .tc-step-box{margin:0 calc((var(--tc-name-inset) - 13px)/2) 0 calc((var(--tc-name-inset) - 31px)/2);}
+  html body .tc-step-add .form-input{height:44px;font-size:16px;}
+  .tc-checks-all button{min-height:40px;padding:0 14px;font-size:13px;}
+  .ck-row :is(.ck-grip,.ck-tick,.ck-del){height:44px;}
+  .ck-row .ck-grip{width:32px;margin-left:-10px;}
+  .ck-row :is(.ck-tick,.ck-del){width:40px;}
+  html body .ck-row .ck-text{min-height:44px;height:44px;padding-block:9px;font-size:16px;}
+  @supports(field-sizing:content){html body .ck-row .ck-text{height:auto;}}
+}
+
+/* Step 135: ready-made lists. The same small buttons name them on the Templates page and in the form. */
+.sop-lists{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;}
+.sop-lists-name{display:inline-flex;align-items:center;gap:7px;margin-right:6px;font-size:13.5px;font-weight:700;color:var(--text);}
+.sop-lists-name i{font-size:16px;color:var(--muted);}
+.sop-lists small{margin-left:2px;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;}
+.sop-list-new{border-style:dashed;}
+#ck-lists{align-items:center;margin-top:8px;font-size:13px;color:var(--muted);}
+#ck-lists span{margin-right:4px;}
+#modal #ck-use{margin-left:18px;}
+:is(#ck-use,#ck-lists,#list-save)[hidden]{display:none;}
+/* While the keyboard of a phone is there, the offer under the first field stays in view with it. */
+#m-checks-wrap:has(#ck-lists:not([hidden])) .ck-text{scroll-margin-bottom:128px;}
+html body #list-steps{min-height:170px;max-height:46vh;font-size:14px;line-height:1.7;field-sizing:content;}
+#list-count{margin-left:4px;font-size:12px;text-transform:none;font-variant-numeric:tabular-nums;}
+#list-hint{font-size:12.5px;line-height:1.5;color:var(--muted);}
+#list-modal .modal-footer>#list-save{flex:1;justify-content:center;}
+#list-modal .modal-footer>#list-cancel{flex:0 0 auto;}
+@media(max-width:600px),(pointer:coarse){
+  html body #list-name{font-size:16px;}
+  html body #list-steps{min-height:210px;font-size:16px;}
+}
+/* What a message offers is not broken into two lines. */
+.uxp-undo{flex:0 0 auto;white-space:nowrap;}
+/* One line to push along on a phone, like the filters of the board, from edge to edge of the card. A template has the
+   whole line for its words there, and its buttons under them. */
+@media(max-width:600px){
+  .sop-task{flex-wrap:wrap;}
+  .sop-task-title,.sop-task-actions{flex:1 0 100%;}
+  .sop-task-actions>.btn{margin-right:auto;}
+  .sop-lists{flex-wrap:nowrap;margin-inline:calc(var(--hs-pad-card)*-1);padding-inline:var(--hs-pad-card);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;}
+  .sop-lists::-webkit-scrollbar{display:none;}
+  .sop-lists>*{flex:0 0 auto;}
+}
+
+/* Step 136: a long name makes the heading of a dialog longer, never its × smaller. */
+.modal-header{gap:14px;}
+.modal-title{min-width:0;overflow-wrap:anywhere;}
+.modal-close{flex:0 0 auto;}
+
+/* Step 138: the approval. On the card it is the line of a wait, with a stamp; a press opens what was said so far.
+   Amber is a long wait, or changes that are wanted. */
+.tc-appr-ask{
+  display:flex;align-items:center;width:100%;min-height:32px;margin-top:8px;padding:0 10px 0 0;border:0;border-radius:12px;background:transparent;
+  color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;line-height:1.4;text-align:left;cursor:pointer;
+}
+.tc-appr-ask i{flex:0 0 var(--tc-name-inset);padding-right:9px;font-size:16px;text-align:center;}
+.tc-appr>.tc-wait-line{flex-basis:100%;}
+.tc-appr>.tc-remind{margin:0 10px 10px var(--tc-name-inset);}
+.tc-appr .tc-wait-line b{white-space:pre-line;}
+.tc-appr:not(.open) .tc-wait-line b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;}
+.tc-appr .tc-wait-line>i:last-child{flex:0 0 auto;margin:2px 0 0 auto;padding:0;transition:transform var(--m-small) var(--m-enter);}
+.tc-appr .tc-wait-line>span{padding-right:6px;}
+.tc-wait-line[aria-expanded="true"]>i:last-child{transform:rotate(180deg);}
+.tc-appr-yes .tc-wait-line :is(b,i:first-child){color:var(--st-done);}
+.tc-appr>:is(.ap-say,.ap-acts,.tc-appr-more){flex:1 0 100%;min-width:0;padding:0 10px 10px var(--tc-name-inset);}
+.tc-appr:not(.open)>.tc-appr-more{display:none;}
+.ap-say{margin:0;font-size:13px;line-height:1.5;color:var(--text);white-space:pre-line;overflow-wrap:anywhere;}
+.ap-said{margin:0;padding:0;list-style:none;font-size:12.5px;line-height:1.5;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;}
+.ap-said li+li{margin-top:3px;}
+.tc-appr-more>:is(.ap-say,.ap-link)+*{margin-top:6px;}
+.ap-link{display:inline-flex;align-items:center;gap:6px;min-height:30px;color:var(--navy-ink);font-size:13px;font-weight:600;text-decoration:none;}
+.ap-link i,.ap-yes i,.ap-back i{font-size:15px;}
+.ap-back{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0;border:0;background:transparent;color:var(--text);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;}
+.ap-acts{display:flex;flex-wrap:wrap;align-items:center;gap:7px;}
+.ap-acts .ap-link{margin-right:7px;}
+.ap-acts .tc-remind{margin:0;justify-content:center;}
+.ap-yes{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:0 13px;border:1px solid transparent;border-radius:999px;
+  background:#077a58;color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+}
+:is(.ap-yes,.ap-back,.modal-footer .btn)[aria-busy="true"]{opacity:.55;pointer-events:none;}
+.tc-ask>.tc-ask-later{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;}
+@media(hover:hover){
+  .tc-appr-ask:hover{background:var(--hs-btn-hover);color:var(--text);}
+  .ap-yes:hover{background:#066a4d;}
+  :is(.ap-link,.ap-back):hover{text-decoration:underline;}
+}
+
+/* Step 138: "To approve", in Today, on the Overview and on the bell: the task, who asks, the draft, and the two answers. */
+.ap-list{display:grid;gap:8px;container-type:inline-size;}
+.ap-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;padding:7px 10px 7px 13px;border-radius:14px;background:var(--row);}
+.ap-row.ap-long{background:var(--amber-light);}
+.ap-long :is(.ap-name small,.ap-name i){color:var(--st-waiting-ink,var(--st-waiting));}
+.ap-name{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:32px;padding:4px 0;border:0;background:transparent;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
+.ap-name i{flex:0 0 auto;margin-top:2px;font-size:17px;color:var(--muted);}
+.ap-name span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0;}
+.ap-name b{font-size:14.5px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;}
+.ap-name small{font-size:13px;color:var(--muted);}
+.ap-row .ap-say{grid-row:2;padding:0 0 5px 27px;color:var(--muted);}
+.ap-row .ap-acts{flex-wrap:nowrap;white-space:nowrap;}
+.ap-list .md-wait-all{justify-self:start;}
+@container (max-width:680px){
+  .ap-row{grid-template-columns:minmax(0,1fr);padding-block:9px 11px;}
+  .ap-row .ap-say{grid-row:auto;}
+  .ap-row .ap-acts{flex-wrap:wrap;padding-left:27px;}
+}
+@container (max-width:430px){ /* the link, and under it the two answers side by side */
+  .ap-acts .ap-link{flex:1 0 100%;margin:-3px 0;}
+  .ap-acts button{flex:1 1 auto;}
+  .ap-row{padding-right:13px;}
+  .ap-row .ap-acts{padding-left:0;}
+  .ap-row .ap-link{padding-left:27px;}
+}
+@container (min-width:290px) and (max-width:430px){
+  .tc-appr>.ap-acts{padding-left:10px;}
+  .tc-appr>.ap-acts>.ap-link{padding-left:calc(var(--tc-name-inset) - 10px);}
+}
+@media(hover:hover){.ap-name:hover b{text-decoration:underline;text-underline-offset:3px;}}
+#panel-overview #ov-approve{margin:var(--hs-gap) 0 0;padding-top:14px;} /* its head stands as the one of "The week ahead" below */
+#panel-overview #ov-approve[hidden]{display:none;}
+#panel-overview #ov-approve :is(.ov-card-head,.ov-card-title){min-height:36px;margin:0 0 8px;}
+#panel-overview #ov-approve .ov-card-title{margin-bottom:0;}
+#uxp-bell-panel .ap-list{margin:2px 10px 6px;}
+.uxp-nt.ok i{color:var(--st-done);}
+.modal .ap-for{margin:0 0 14px;font-size:15px;font-weight:600;line-height:1.45;color:var(--text);overflow-wrap:anywhere;}
+:is(#ask-modal,#change-modal) .modal-footer .btn{flex:1 1 0;justify-content:center;}
+#ask-boss[hidden]{display:none;}
+@media(max-width:600px),(pointer:coarse){
+  .tc-appr-ask{min-height:44px;margin-top:2px;}
+  .ap-name{padding-block:10px;}
+  .ap-row{padding-top:4px;}
+  :is(.ap-yes,.ap-acts .tc-remind){min-height:44px;padding-inline:16px;font-size:13.5px;}
+  :is(.ap-link,.ap-back){min-height:40px;}
+  .tc-ask>.tc-ask-later{margin:2px 0 -4px;}
+  html body :is(#ask-modal,#change-modal) :is(.form-input,.form-textarea){font-size:16px;}
+  /* The cross of every dialog looks as before; a finger finds it 45 px wide. */
+  .modal-close{position:relative;}
+  .modal-close::after{content:"";position:absolute;inset:-6px;}
+}
+
+/* Step 140: a task of a template says when it is due, who does it, how urgent it is and which checklist it brings, in
+   one quiet line under its title. The dialog asks for the day as it is said: 3, weeks before the event. */
+.sop-marks{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;}
+.sop-mark{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--muted);}
+.ep-day{display:flex;gap:10px;}
+.ep-day>.form-select{flex:1 1 0;min-width:0;}
+.ep-day>.form-input{flex:0 0 84px;}
+:is(#ep-n,#ep-list-group)[hidden]{display:none;}
+#ep-hint{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted);}
+#ep-hint:empty{display:none;}
+#ep-modal .form-row{flex-direction:row;gap:10px;} /* side by side on a phone too */
+#ep-modal .form-row>.form-group{min-width:0;}
+#ep-modal .modal-footer>.btn-navy{flex:1;justify-content:center;}
+#ep-modal .modal-footer>.btn-ghost{flex:0 0 auto;}
+@media(max-width:600px),(pointer:coarse){
+  html body #ep-modal :is(.form-input,.form-select){font-size:16px;}
+  .ep-day{gap:8px;}
+  .ep-day>.form-input{flex-basis:64px;}
+  #ep-people .evt-chip{min-height:40px;}
+}
+
+/* Step 141: the plan of an event, a row for each card: on the left it is ticked or left out, on the right stands its day,
+   and a press on the row opens its fields. The event is there in its own colour. */
+#plan-modal .modal{max-width:640px;}
+:is(#plan-body,#plan-days,#plan-every)[hidden]{display:none;}
+.pl-for{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin-bottom:16px;padding:12px 16px;border-radius:12px;background:var(--ev);font-size:13px;font-weight:600;}
+.pl-for b{font-size:15.5px;font-weight:700;overflow-wrap:anywhere;}
+#plan-body>.form-group{margin-bottom:10px;}
+#plan-body[inert]{opacity:.65;}
+#plan-hint{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--muted);}
+#plan-hint:empty{display:none;}
+#plan-every{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:var(--text);cursor:pointer;}
+#plan-days+#plan-every{margin-top:6px;}
+:is(.pl-tick input,#plan-all){flex:none;width:20px;height:20px;margin:0;cursor:pointer;}
+.pl-row{display:grid;grid-template-columns:auto minmax(0,1fr);border-bottom:1px solid var(--border);}
+.pl-row:last-child{border-bottom:0;}
+.pl-tick{display:flex;width:44px;margin-left:-12px;padding:12px 12px 0;box-sizing:border-box;cursor:pointer;}
+.pl-there .pl-tick{color:var(--st-done);font-size:17px;cursor:default;}
+.pl-line{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-content:center;gap:3px 10px;width:100%;min-height:44px;padding:11px 0;border:0;background:none;font:inherit;text-align:left;color:var(--text);}
+button.pl-line{cursor:pointer;}
+.pl-name{font-size:14px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;}
+.pl-date{grid-column:2;justify-self:end;font-size:13.5px;font-weight:700;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.pl-caret{align-self:center;font-size:16px;color:var(--muted);transition:transform var(--m-move) var(--m-enter);}
+.pl-open .pl-caret{transform:rotate(180deg);}
+.pl-line .sop-marks{grid-column:1;margin:0;}
+.pl-note{grid-column:2;justify-self:end;font-size:12px;line-height:1.5;color:var(--muted);}
+.pl-passed{font-weight:700;color:var(--st-waiting-ink,var(--st-waiting));}
+:is(.pl-off,.pl-there) :is(.pl-name,.pl-date){font-weight:500;color:var(--muted);}
+.pl-row:not(.pl-open) .pl-more{display:none;}
+.pl-more{grid-column:2;display:grid;grid-template-columns:170px minmax(0,1fr);gap:0 18px;padding:2px 0 4px;}
+.pl-more .form-group{margin-bottom:12px;}
+#plan-modal .modal-footer>.btn-navy{flex:1;justify-content:center;}
+#plan-modal .modal-footer>.btn-ghost{flex:0 0 auto;}
+.ews-empty>.btn{margin-top:12px;}
+@media(hover:hover){button.pl-line:hover .pl-name{color:var(--accent-ink);}}
+@media(max-width:600px),(pointer:coarse){
+  html body #plan-modal :is(.form-input,.form-select){font-size:16px;}
+  #plan-modal .evt-chip{min-height:40px;}
+  #plan-days{min-height:40px;}
+}
+@media(max-width:600px){
+  .pl-note{grid-column:1/-1;justify-self:start;}
+  .pl-more{grid-template-columns:minmax(0,1fr);}
+}
+@media(prefers-reduced-motion:reduce){.pl-caret{transition:none;}}
+
+/* Step 142: the cards of an event, to move along with it or to keep as a template, look like those of its plan. A press
+   anywhere on a row ticks it. */
+#cards-modal .modal{max-width:640px;}
+:is(#cards-body,#cards-fields)[hidden]{display:none;}
+#cards-body[inert]{opacity:.65;}
+#cards-fields .form-group{margin-bottom:12px;}
+#cards-hint{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--muted);}
+#cards-hint:empty{display:none;}
+#cards-every{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:var(--text);cursor:pointer;}
+#cards-all{flex:none;width:20px;height:20px;margin:0;cursor:pointer;}
+#cards-list>.pl-row{cursor:pointer;}
+#cards-list .pl-line{grid-template-columns:minmax(0,1fr) auto;}
+.cards-marks{display:flex;flex-wrap:wrap;gap:3px 12px;}
+.cards-marks>.sop-marks{margin:0;}
+#cards-modal .modal-footer>.btn-navy{flex:1;justify-content:center;}
+#cards-modal .modal-footer>.btn-ghost{flex:0 0 auto;}
+.ews-keep{margin-bottom:12px;}
+@media(hover:hover){#cards-list>.pl-row:hover .pl-name{color:var(--accent-ink);}}
+@media(max-width:600px),(pointer:coarse){html body #cards-modal :is(.form-input,.form-select){font-size:16px;}}

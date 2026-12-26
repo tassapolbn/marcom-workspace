@@ -62,9 +62,9 @@ function page({ phone = false, reduced = false } = {}) {
     closeModal: () => h.shut('modal'), closeEventModal: () => h.shut('event-modal') });
   c.window = c;
   document.body.innerHTML = '<div class="tab-panel active" id="panel-boss"><div class="task-card" data-id="a" onclick="openEdit(a)" id="card"><div class="task-topic" id="topic">A</div><button id="more" onclick="more()"></button></div>'
-    + '<button id="add" onclick="openAdd()">Add Task</button><button id="row" onclick="openEdit(a)">A row of Today</button><button id="note" onclick="openNote()"></button><button id="event" onclick="openEvent()"></button><div id="plain"></div></div>'
+    + '<button id="add" onclick="openAdd()">Add Task</button><button id="row" onclick="openEdit(a)">A row of Today</button><button id="note" onclick="openNote()"></button><button id="event" onclick="openEvent()"></button><button id="list" onclick="openList()"></button><div id="plain"></div></div>'
     + '<div class="tab-panel" id="panel-dew"><div class="task-card" data-id="a" id="hidden"></div></div>'
-    + dialog('modal', 'Edit Task', '<input id="m-topic"><textarea id="m-desc"></textarea><select id="m-priority"></select>') + dialog('note-modal', 'Add Note', '<textarea id="nm-content"></textarea>') + dialog('event-modal', 'Add Event', '<input id="ev-name">') + dialog('settings-modal', 'Team Settings', '<input id="set-name">')
+    + dialog('modal', 'Edit Task', '<input id="m-topic"><textarea id="m-desc"></textarea><select id="m-priority"></select>') + dialog('note-modal', 'Add Note', '<textarea id="nm-content"></textarea>') + dialog('event-modal', 'Add Event', '<input id="ev-name">') + dialog('list-modal', 'Checklist', '<input id="list-name">') + dialog('settings-modal', 'Team Settings', '<input id="set-name">')
     + '<div class="modal-overlay" id="uxp-modal"><div class="modal"><div class="modal-header"><button class="modal-close"></button></div><button id="uxp-ok"></button></div></div><div class="cmdk-overlay" id="cmdk"><button id="found"></button></div><div id="uxp-toasts"></div>';
   const el = id => { const found = document.getElementById(id); assert.ok(found, id); return found; };
   const flush = () => { while (records.length) { const list = records.splice(0); watch(list); } };
@@ -72,9 +72,9 @@ function page({ phone = false, reduced = false } = {}) {
     api: () => c.MarcomDialogs, box: id => el(id || 'modal').querySelector('.modal'), at: () => (document.activeElement.id || document.activeElement.className), open: () => document.querySelectorAll('.modal-overlay.open').map(o => o.id).join('+') || '-',
     moves: id => h.box(id).animations, running: id => h.box(id).getAnimations(),
     show(id) { el(id).classList.add('open'); flush(); return h; }, shut(id) { el(id).classList.remove('open'); flush(); return h; },
-    does: { more() { h.does.openEdit(); }, openEdit() { c.modalState = { who: 'boss', editId: 'a' }; el('modal').classList.add('open'); }, openNote() { el('note-modal').classList.add('open'); }, openEvent() { el('event-modal').classList.add('open'); },
+    does: { more() { h.does.openEdit(); }, openEdit() { c.modalState = { who: 'boss', editId: 'a' }; el('modal').classList.add('open'); }, openNote() { el('note-modal').classList.add('open'); }, openEvent() { el('event-modal').classList.add('open'); }, openList() { el('list-modal').classList.add('open'); },
       openAdd() { c.modalState = { who: 'boss', editId: null }; el('modal').classList.add('open'); const first = el('m-topic'); first.focus({ preventScroll: true }); h.said.push('asked for the cursor'); if (document.activeElement !== first) c.MarcomDialogs.enter(el('modal'), first); },
-      cross(code) { h.said.push(code); if (/\(modal/.test(code)) c.requestCloseModal(); else if (/event/.test(code)) c.requestCloseEventModal(); else el(code.slice(6, -1)).classList.remove('open'); } },
+      cross(code) { h.said.push(code); if (/\(modal/.test(code)) c.requestCloseModal(); else if (/event/.test(code)) c.requestCloseEventModal(); else if (/list/.test(code)) c.MarcomDialogs.requestClose('list-modal', 'Discard your changes?', () => h.shut('list-modal')); else el(code.slice(6, -1)).classList.remove('open'); } },
     send(type, target, extra) {
       const event = { type, target, isTrusted: true, defaultPrevented: false, cancelable: true, timeStamp: clock, ...extra, preventDefault() { if (this.cancelable) this.defaultPrevented = true; }, stopImmediatePropagation() { this.stopped = true; } };
       const path = []; for (let on = target; on && on !== document; on = on.parentNode) path.push(on); if (target !== view) path.push(document, c);
@@ -209,6 +209,18 @@ test('the keyboard goes along into the dialog and back to what opened it', () =>
   h.press('card'); h.shut('modal'); assert.ok(h.document.activeElement === h.document.body, 'a card has no place for the keyboard');
 });
 
+test('it goes back to the same button when the page was drawn again in the meantime', () => {
+  const h = page().press('note'), old = h.el('note'), drawn = old.cloneNode(); drawn.id = 'drawn'; old.replaceWith(drawn); h.shut('note-modal'); assert.equal(h.at(), 'drawn');
+  const gone = page().press('note'); gone.el('note').remove(); gone.shut('note-modal'); assert.ok(gone.document.activeElement === gone.document.body, 'and to nothing when there is none any more');
+});
+
+test('a dialog that follows another one goes back to where that one came from', () => {
+  const h = page(), next = h => { h.el('event-modal').querySelector('.save').focus(); h.does.after = () => { h.el('event-modal').classList.remove('open'); h.el('list-modal').classList.add('open'); }; h.el('event-modal').querySelector('.save').setAttribute('onclick', 'after()'); h.press(h.el('event-modal').querySelector('.save')); return h; };
+  h.places.set(h.el('event'), { left: 100, top: 300, width: 200, height: 40 }); h.el('event').focus(); next(h.press('event')); assert.equal(h.open(), 'list-modal'); assert.ok(h.el('list-modal').classList.contains('m-home'), 'it comes out of the same button'); h.shut('list-modal'); assert.equal(h.at(), 'event');
+  const drawn = page(); drawn.press('event'); next(drawn); const old = drawn.el('event'), again = old.cloneNode(); again.id = 'again'; old.replaceWith(again); drawn.shut('list-modal'); assert.equal(drawn.at(), 'again', 'also when the page was drawn again');
+  const over = page().press('event'); over.el('event-modal').querySelector('.save').focus(); over.key('n'); over.show('list-modal'); over.shut('list-modal'); assert.equal(over.at(), 'save', 'one on top of another gives it back to that one'); over.shut('event-modal'); assert.equal(over.at(), 'event');
+});
+
 test('it does not go back to a field, nor away from where somebody put it since', () => {
   const h = page(); h.el('panel-boss').innerHTML += '<input id="search">'; h.el('search').focus(); h.key('n'); h.show('note-modal'); h.shut('note-modal');
   assert.ok(h.document.activeElement === h.document.body, 'on a phone a field would open the keyboard again');
@@ -279,10 +291,10 @@ test('a pull never loses what was typed: a new task keeps its draft, anything el
   const empty = page({ phone: true }).press('add'); pull(empty); assert.deepEqual([empty.open(), empty.toasts.length, empty.asked.length], ['-', 0, 0], 'nothing typed, nothing said');
   const only = page({ phone: true }).press('add'); only.send('change', only.el('m-priority')); pull(only); assert.deepEqual([only.open(), only.asked, only.toasts.length], ['modal', ['Discard this task?'], 0], 'no draft is kept of a priority alone, so it asks');
   const older = h => { h.store.set('marcom_task_draft_v1_boss', fresh.store.get('marcom_task_draft_v1_boss')); return h; }; /* a draft from before must not be taken for what was typed now */
-  const sop = older(page({ phone: true })); sop.c.__sopBatch = true; sop.press('add').type('m-topic', 'x'); pull(sop); assert.deepEqual([sop.open(), sop.asked.length], ['modal', 1]);
   const card = older(page({ phone: true })).press('card').type('m-topic', 'Changed'); pull(card); assert.deepEqual([card.open(), card.asked, kept(card)], ['modal', ['Discard your changes?'], 'A poster']);
   card.reply(false); await tick(); assert.equal(card.open(), 'modal'); pull(card); assert.equal(card.asked.length, 2); card.reply(true); await tick(); assert.equal(card.open(), '-');
-  for (const [press, id, field, title] of [['note', 'note-modal', 'nm-content', 'Discard your changes?'], ['event', 'event-modal', 'ev-name', 'Discard this event?']]) {
+  const gone = older(page({ phone: true })).press('card').type('m-topic', 'Changed'); Object.assign(gone.c.modalState, { editId: null, gone: true }); gone.type('m-topic', 'Changed again'); pull(gone); assert.deepEqual([gone.open(), gone.asked, kept(gone)], ['modal', ['Discard your changes?'], 'A poster'], 'deleted while it was open: as any other card, and the draft from before stays');
+  for (const [press, id, field, title] of [['note', 'note-modal', 'nm-content', 'Discard your changes?'], ['event', 'event-modal', 'ev-name', 'Discard this event?'], ['list', 'list-modal', 'list-name', 'Discard your changes?']]) {
     const h = page({ phone: true }).press(press); pull(h, id); assert.deepEqual([h.open(), h.asked.length], ['-', 0], id);
     h.press(press).type(field, 'x'); pull(h, id); assert.deepEqual([h.open(), h.asked], [id, [title]], 'asked once'); h.reply(true); await tick(); assert.equal(h.open(), '-');
   }
@@ -304,7 +316,16 @@ test('a message stands above the buttons of a sheet, not on them', () => {
   const h = page({ phone: true }), at = () => h.el('uxp-toasts').style.bottom;
   h.api().placeToasts(); assert.equal(at(), ''); h.press('note'); assert.equal(at(), '84px'); h.keyboard(508); assert.equal(at(), '420px'); h.keyboard(844); assert.equal(at(), '84px'); h.shut('note-modal'); assert.equal(at(), '', 'and goes back to its place');
   h.show('settings-modal'); assert.equal(at(), '10px', 'the buttons of Team Settings are not at the bottom');
-  const pc = page().press('note'); assert.equal(pc.el('uxp-toasts').style.bottom, '');
+  /* Step 138: a low sheet, on a page 844 high: the message stands over it, where nothing is covered. */
+  for (const [top, pushed, bottom] of [[494, 0, '360px'], [111, 0, '743px'], [110, 0, '84px'], [494, 400, '84px'], [494, 336, '360px']]) {
+    const low = page({ phone: true }); Object.defineProperty(low.box('note-modal'), 'offsetTop', { value: top }); low.press('note'); if (pushed) low.keyboard(844 - pushed, pushed); assert.equal(low.el('uxp-toasts').style.bottom, bottom, top + ' ' + pushed);
+  }
+  /* On a computer, 800 high: only a long dialog reaches down to the messages. */
+  for (const [top, height, bottom] of [[200, 400, ''], [60, 650, ''], [60, 651, '173px'], [20, 760, '104px']]) {
+    const pc = page(), box = pc.box('note-modal'); Object.defineProperties(box, { offsetTop: { value: top }, offsetHeight: { value: height } }); pc.press('note'); assert.equal(pc.el('uxp-toasts').style.bottom, bottom, top + ' ' + height);
+    pc.shut('note-modal'); assert.equal(pc.el('uxp-toasts').style.bottom, '');
+  }
+  const settings = page().show('settings-modal'); assert.equal(settings.el('uxp-toasts').style.bottom, '');
   const toast = between('function uiToast(', 'function deleteWithUndo('); assert.ok(toast.indexOf('host.appendChild(t);') < toast.indexOf('MarcomDialogs.placeToasts()'));
 });
 

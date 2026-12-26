@@ -434,15 +434,15 @@ for(const calendar of [false,true]){
 }
 
 test('edit, move, menu and done hooks stay in the requested paths and preserve existing behavior',()=>{
-  const edit=between('  if(modalState.editId&&wasEvent===evtOn){','  else if(modalState.editId&&wasEvent!==evtOn){');
-  assert.match(edit,/update\(data\)[\s\S]*sheetSyncEdit\(modalState.who,modalState.editId,old,Object.assign\(\{\},old\|\|\{\},data\),ref\)/);
-  assert.doesNotMatch(edit,/sheetSyncNew\(/);
-  const move=between('  else if(modalState.editId&&wasEvent!==evtOn){','    data.createdAt=firebase.firestore.FieldValue.serverTimestamp();');
-  assert.match(move,/const thatWho=modalState.who,thatId=modalState.editId;\s*ref.add\(merged\).then\(function\(newDoc\)/);
-  assert.match(move,/sheetSyncEdit\(thatWho,newDoc.id,old,merged,ref\)[\s\S]*srcRef.doc\(thatId\).delete\(\)/);
+  /* The form is closed when the answer comes: what is needed then is kept before. */
+  const form=between('  const who=modalState.who,id=modalState.editId,','/* Is this card in the Google Sheet?');
+  assert.match(form,/sheetSyncEdit\(who,newId,old,card,ref\)/);
+  assert.match(form,/update\(data\).then\(function\(\)\{\s*saved\(id,Object.assign\(\{\},old\|\|\{\},data\)\);/);
+  assert.match(form,/ref.add\(merged\).then\(function\(made\)\{\s*saved\(made.id,[\s\S]*srcRef.doc\(id\).delete\(\)/);
+  assert.doesNotMatch(form,/sheetSyncNew\(/);
   for(const [from,to] of [['function setTaskStatus(','function setDesignStatus('],['function setDesignStatus(','\n']]){
     const block=between(from,to);
-    assert.match(block,/const card=\(tasksOf\(who\)\|\|\[\]\).find\(x=>x.id===id\)/);
+    assert.match(block,/const card=cardOn\(who,id\)/);
     assert.match(block,/const fields=/);
     assert.match(block,/update\(fields\)[\s\S]*sheetSyncEdit\(who,id,card,Object.assign\(\{\},card,fields\),ref\)/);
     assert.match(block,/rcMirrorStatus\(/);
@@ -451,7 +451,7 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
   assert.equal((done.match(/sheetSyncEdit\(/g)||[]).length,2);
   assert.match(done,/sheetSyncEdit\(who,id,t,Object.assign\(\{\},t,fields\),rf\)/);
   assert.match(done,/sheetSyncEdit\(who,id,Object.assign\(\{\},t,fields\),Object.assign\(\{\},t,taskDoneFields\(previous,false\)\),rf\)/);
-  for(const block of [edit,move,done]){
+  for(const block of [form,done]){
     assert.equal((block.match(/sheetSyncEdit\(/g)||[]).length,
       (block.match(/try\{if\(window.sheetSyncEdit\)sheetSyncEdit\([^\n]+catch\(e\)\{console.error\('\[sheet\] step failed',e\);\}/g)||[]).length);
   }
