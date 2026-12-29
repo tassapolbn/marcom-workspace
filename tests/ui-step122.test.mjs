@@ -34,7 +34,7 @@ function page({ reduced = false, open = 'boss', events = false } = {}) {
     __cur: { role: 'admin', email: 'boss@example.test' }, MEMBER_ORDER: ['boss', 'dew'], DZ_STATUSES: [],
     SC: Object.fromEntries(Object.entries(statuses).map(([key, l]) => [key, { l, i: 'ti-circle' }])), scColors: () => ['#fff', '#000'],
     tasksOf: w => tasks[w], eventTasks: [], taskRef: () => ({ doc: id => ({ update(change) { h.said.push('saved'); writes.push([id, plain(change)]); return h.refuse ? Promise.reject(new Error('no')) : Promise.resolve(); } }) }),
-    stampEdit: () => ({}), dbSaveFailed(error, what) { errors.push('not saved: ' + what); }, uiToast(text, options) { toasts.push({ text, ...options }); }, todayStr: () => '2026-12-25',
+    stampEdit: () => ({}), firebase: { firestore: { FieldValue: { serverTimestamp: () => null } } }, dbSaveFailed(error, what) { errors.push('not saved: ' + what); }, uiToast(text, options) { toasts.push({ text, ...options }); }, todayStr: () => '2026-12-25',
     daysUntil: day => (Date.parse(day) - Date.parse('2026-12-25')) / 864e5, fmtDate: day => 'on ' + day, fmtDue: () => 'soon', skeletonHTML: () => '',
     dueSortValue: t => t.dueDate, isAutoArchived: () => false, eventsOf: () => [], evOkClr: () => false, isEventTask: () => false, taskAssignees: () => [], memberName: w => w, esc: x => x, nmW: w => w,
     escHtml: text => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), safeUrl: url => url, isUrl: () => false,

@@ -281,7 +281,8 @@ once. Google Sheet, request form and Team Chat follow as always.
 - The heading has the person's colour and a ring with the share of the board that
   is done. Its numbers (active, due soon, done) filter the board.
 - Today, the Event Hub (tiles or a time line) and the board follow. Finished and
-  canceled cards start folded.
+  canceled cards start folded. A finished one leaves the board after a week; the
+  search and the page of its event still find it.
 - Side widgets start folded on a first visit. Each header shows its key
   number, so the list fits on one screen.
 - On desktop the sidebar slides away to an icon rail. On tablets and phones it
@@ -453,6 +454,7 @@ columns of the Google Sheet stay as they are.
 |---|---|
 | Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
 | The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
+| When a card was finished | On the card: `doneOn` (the day) and `doneAt` (the moment, as the database says it), with `statusBefore` and, for a design, `stageBefore`: what it goes back to when it is opened again. All of it is written together with the new status, on own and on shared cards alike. A card that was finished before that (December 2026) and has neither counts from its last change |
 | An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40) |
 | The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
 | Closed days | `dept_settings/closed_days`, field `days` |

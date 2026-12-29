@@ -1789,8 +1789,11 @@ function meName(){
     return (c.email||'').split('@')[0];
   }catch(e){return '';}
 }
-function stampEdit(){
+/* card: the card as it is after this edit. One that was finished before step 144 may have no day of its own; it gets that of
+   its last change now, before this edit takes its place. */
+function stampEdit(card){
   var o={lastEditedBy:meEmail(),lastEditedByName:meName()};
+  if(card&&card.status==='done'&&!card.doneOn)o.doneOn=doneDay(card);
   try{o.lastEditedAt=firebase.firestore.FieldValue.serverTimestamp();}catch(e){}
   return o;
 }
@@ -1820,7 +1823,7 @@ function taskMarkSeen(who,id){
   if(!taskIsNewFor(task,who))return;
   var ref=taskRef(id,who);if(!ref)return;
   var doc=ref.doc(id);
-  doc.update(Object.assign(taskSeenFields(task,who),stampEdit())).catch(function(e){
+  doc.update(Object.assign(taskSeenFields(task,who),stampEdit(task))).catch(function(e){
     function say(now){if(!now||now.exists)dbSaveFailed(e,'the new label');}
     return doc.get().then(say,function(){say();}); /* one that was deleted at this very moment has no label any more */
   });
@@ -2059,7 +2062,7 @@ function renderOWidgets(){
   }
 }
 function renderDewWidgets(){
-  const tasks=tasksOf('dew');
+  const tasks=tasksOf('dew').filter(t=>t.status!=='done'&&t.status!=='canceled'); /* one that was ticked may have any stage */
   const rq=document.getElementById('dew-review-body');
   if(rq){
     const items=tasks.filter(t=>t.dzStatus==='Review');
@@ -2240,7 +2243,7 @@ try{
   sickRef=db.collection('sick_leave');
   eventsRef=db.collection('school_events');
   const rows=(s,src)=>s.docs.map(d=>({id:d.id,...src,...d.data()}));
-  listen('boss tasks',bossRef.orderBy('createdAt','desc'),s=>{bossTasks=rows(s,{__src:'own'});bossLoaded=true;reconcileDoneAt('boss');syncOk();},()=>renderBoss());
+  listen('boss tasks',bossRef.orderBy('createdAt','desc'),s=>{bossTasks=rows(s,{__src:'own'});bossLoaded=true;syncOk();},()=>renderBoss());
   /* Shared central board: every event task for the whole team. */
   eventTasksRef=db.collection('event_tasks');
   listen('shared',eventTasksRef,s=>{eventTasks=rows(s,{__src:'event'});eventTasksLoaded=true;},()=>{
@@ -2266,7 +2269,7 @@ try{
     DATA[k].eventsRef=db.collection(k+'_events');
     DATA[k].sickRef=db.collection(k+'_sick');
     DATA[k].lieuRef=db.collection(k+'_lieu');
-    listen(k+' tasks',DATA[k].ref.orderBy('createdAt','desc'),s=>{DATA[k].tasks=rows(s,{__src:'own'});DATA[k].loaded=true;reconcileDoneAt(k);},()=>renderMember(k));
+    listen(k+' tasks',DATA[k].ref.orderBy('createdAt','desc'),s=>{DATA[k].tasks=rows(s,{__src:'own'});DATA[k].loaded=true;},()=>renderMember(k));
     listen(k+' links',DATA[k].linksRef.orderBy('createdAt','asc'),s=>{DATA[k].links=rows(s);},()=>renderLinks(k));
     listen(k+' notes',DATA[k].notesRef.orderBy('createdAt','desc'),s=>{DATA[k].notes=rows(s);},()=>renderNotes(k));
     listen(k+' events',DATA[k].eventsRef,s=>{DATA[k].events=rows(s);DATA[k].eventsLoaded=true;},()=>{renderAllEvHubs();evRedrawCards(k);});
@@ -2480,6 +2483,7 @@ function showTask(who,id,opts){
     var card=null;
     panel.querySelectorAll('.task-card[data-id]').forEach(function(c){ if(!card&&c.getAttribute('data-id')===String(id))card=c; });
     if(!card){
+      if(opts.open&&isAutoArchived(cardOn(who,id,true)))return openEdit(who,id); /* it has left the Done shelf: no board shows it */
       if(!reset&&filterOf(who)!=='all'){
         reset=true;var all=document.querySelector('.fpill[data-who="'+who+'"][data-f="all"]');
         if(all)setFilter(who,'all',all);
@@ -2582,8 +2586,8 @@ function dzColors(s){const m={'Waiting for Brief':['var(--purple-light)','var(--
    column immediately instead of waiting for a click elsewhere. */
 function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
 function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function setTaskStatus(who,id,val){const card=cardOn(who,id);const ref=taskRef(id,who);if(!ref)return;const fields=Object.assign(val==='done'?taskDoneFields(card||{},true):{status:val,done:false},window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the status change');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const _t=cardOn(who,id);if(_t&&_t.requestId&&window.rcMirrorStatus)rcMirrorStatus(_t.requestId,val);}catch(e){}}
-function setDesignStatus(who,id,val){const card=cardOn(who,id);const ref=taskRef(id,who);if(!ref)return;const status=dzToStatus(val);const fields=Object.assign({dzStatus:val,status:status,done:status==='done'},window.MarcomWait&&MarcomWait.begin(who,card,status));Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who),stampEdit());ref.doc(id).update(fields).catch(e=>{dbSaveFailed(e,'the design status');});try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,card,Object.assign({},card,fields),ref);}catch(e){console.error('[sheet] step failed',e);}try{const task=cardOn(who,id);if(task&&task.requestId&&window.rcMirrorStatus)rcMirrorStatus(task.requestId,status);}catch(e){}}
+function setTaskStatus(who,id,val){const card=cardOn(who,id);if(card)saveStatus(who,card,Object.assign(statusFields(card,val),window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id)),'the status change');}
+function setDesignStatus(who,id,val){const card=cardOn(who,id),status=dzToStatus(val);if(card)saveStatus(who,card,Object.assign(statusFields(card,status),{dzStatus:val},window.MarcomWait&&MarcomWait.begin(who,card,status)),'the design status');}
 function moveSelectHTML(who,task){
   if(!(window.__cur&&window.__cur.role==='admin'))return '';
   var opts=MEMBER_ORDER.filter(function(w){return w!==who;});
@@ -2605,7 +2609,7 @@ function moveCardTo(fromWho,taskId,target){
       okLabel:'Reassign'}).then(function(ok){
       if(!ok)return;
       var er=eventTasksRef||db.collection('event_tasks');
-      er.doc(taskId).update(Object.assign({owner:target,assignees:[target],newFor:taskReassignedNewFor(t,taskAssignees(t),[target])},stampEdit()))
+      er.doc(taskId).update(Object.assign({owner:target,assignees:[target],newFor:taskReassignedNewFor(t,taskAssignees(t),[target])},stampEdit(t)))
         .then(function(){try{uiToast('Reassigned to '+memberName(target));}catch(e){}})
         .catch(function(e){console.error(e);try{uiToast('Could not reassign: '+((e&&e.message)||''));}catch(_){}});
     });
@@ -2621,7 +2625,7 @@ function moveCardTo(fromWho,taskId,target){
      event id is dropped, because each workspace keeps its own event store. */
   if(!_sharedPair){data.eventId='';}
   if(!data.firstId)data.firstId=taskId; /* its rows in the Google Sheet answer to that one: see saveTask */
-  Object.assign(data,{newFor:newForOthers([target])},stampEdit());
+  Object.assign(data,{newFor:newForOthers([target])},stampEdit(data));
   try{
     var newRef=dstRef.doc();
     var batch=db.batch();
@@ -2916,7 +2920,7 @@ function deleteWithUndo(colRef,id,item,label,afterUndo){
      history until this edit). */
   if(data&&item&&item.__src==='event'){
     var _me=meEmail();
-    if(_me){ data.createdBy=_me; Object.assign(data,stampEdit()); }
+    if(_me){ data.createdBy=_me; Object.assign(data,stampEdit(data)); }
   }
   return colRef.doc(id).delete().then(function(){
     if(data)uiToast(label||'Deleted',{undo:function(){ colRef.doc(id).set(data).then(function(){if(typeof afterUndo==='function')afterUndo();}).catch(function(e){ console.error(e); dbSaveFailed(e,'the restored item'); }); }});
@@ -3263,12 +3267,13 @@ function saveTask(){
   if(modalState.who==='dew'&&modalState.taskType==='role'){
     data.dzType=gv('m-dz-type');data.dzRequestor=gv('m-dz-requestor');data.dzBrand=gv('m-dz-brand');
     data.assignedBy=data.dzRequestor;
-    data.dzFile=gv('m-dz-file');data.dzStatus=paused?((_prev&&_prev.dzStatus)||'Brief Received'):stage;
+    data.dzFile=gv('m-dz-file');data.dzStatus=!paused?stage:statusFields(_prev||{},status).dzStatus||(_prev&&_prev.dzStatus)||'Brief Received';
     data.dzRevisions=parseInt(document.getElementById('m-dz-revisions').value||'0',10)||0;
     data.dzStart=gv('m-dz-start');data.dzEnd=gv('m-dz-end');
   }
   if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
   if(window.MarcomApproval)Object.assign(data,MarcomApproval.fromForm(modalState.who,_prev,data));
+  Object.assign(data,Object.assign(statusFields(_prev||{},data.status),data));
   const evSel=document.getElementById('m-event');
   if(evSel){
     data.eventId=evSel.value||'';
@@ -3298,7 +3303,8 @@ function saveTask(){
   }
   if(modalState.editId){
     if(evtOn||wasEvent)data.newFor=taskReassignedNewFor(old,wasEvent?taskAssignees(old):[modalState.who],evtOn?data.assignees:[modalState.who]);
-    Object.assign(data,taskSeenFields(Object.assign({},old,data),modalState.who),stampEdit());
+    const now=Object.assign({},old,data);
+    Object.assign(data,taskSeenFields(now,modalState.who),stampEdit(now));
   }
   const ref=evtOn?(eventTasksRef||db.collection('event_tasks')):refOf(modalState.who);
   /* The form is closed, and maybe another one is open, when the answer of the database comes. */
@@ -3309,10 +3315,11 @@ function saveTask(){
     try{calAfterSave(ref,id,card,who);}
     catch(e){console.error('[calendar] step failed',e);try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){}}
   }
-  /* The Google Sheet and the calendar hear of a change once it is saved. */
+  /* The Google Sheet, the calendar and the request of the card hear of a change once it is saved. */
   function saved(newId,card){
     try{if(window.sheetSyncEdit)sheetSyncEdit(who,newId,old,card,ref);}catch(e){console.error('[sheet] step failed',e);}
     calendar(ref,newId,card);
+    if(old&&old.status!==card.status)tellRequest(old,card.status);
   }
   /* What was typed is not lost. Another form may be open by now: when that one stays, this is said once more. */
   function refused(e){
@@ -3331,7 +3338,6 @@ function saveTask(){
     if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();
     ref.doc(id).update(data).then(function(){
       saved(id,Object.assign({},old||{},data));
-      try{if(old&&old.requestId&&old.status!==data.status&&window.rcMirrorStatus)rcMirrorStatus(old.requestId,data.status);}catch(e){}
     },refused);
   }
   else if(id&&wasEvent!==evtOn){
@@ -3474,32 +3480,49 @@ function moveTask(who,id,dir){
     console.error('[task] reorder failed',e);
     if(!_mtToldUser){_mtToldUser=true;dbSaveFailed(e,'the new order');}
   };
-  if(ra)ra.doc(a.id).update(Object.assign({sortOrder:taskOrder(b)},stampEdit())).catch(_mtFail);
-  if(rb)rb.doc(b.id).update(Object.assign({sortOrder:taskOrder(a)},stampEdit())).catch(_mtFail);
+  if(ra)ra.doc(a.id).update(Object.assign({sortOrder:taskOrder(b)},stampEdit(a))).catch(_mtFail);
+  if(rb)rb.doc(b.id).update(Object.assign({sortOrder:taskOrder(a)},stampEdit(b))).catch(_mtFail);
 }
 function taskDoneFields(t,done){
-  if(done&&t.status==='done')return {status:'done',done:true};
-  if(done)return {status:'done',done:true,statusBefore:t.status||'pending',doneOn:todayStr()};
-  return {status:['pending','in-progress','waiting','on-hold'].includes(t.statusBefore)?t.statusBefore:'pending',done:false,doneOn:null};
+  return statusFields(t,done?'done':['pending','in-progress','waiting','on-hold'].includes(t.statusBefore)?t.statusBefore:'pending');
+}
+/* What a card gets with a new status, whichever way it is given (step 144). A finished one keeps what it was before, and when it was
+   finished: the day (doneOn), and the moment as soon as the database has said it (doneAt). One that is open again has neither, and
+   a design is no longer Delivered. */
+function statusFields(card,status){
+  const was=card.status==='done';
+  if(status==='done')return Object.assign({status:'done',done:true},was?{}:{statusBefore:card.status||'pending',doneOn:todayStr(),doneAt:firebase.firestore.FieldValue.serverTimestamp()},
+    !was&&card.dzStatus?{stageBefore:card.dzStatus}:{});
+  return Object.assign({status:status,done:false},card.doneOn||card.doneAt?{doneOn:null,doneAt:null}:{},
+    was&&card.dzStatus==='Delivered'?{dzStatus:status===card.statusBefore&&card.stageBefore||statusToDz(status,card.stageBefore)}:{});
+}
+/* Saves it, for the tick, the menus, a drag and Undo alike, and gives back the card as it is then. The Google Sheet and the request
+   of the card hear of it once it is saved, as from the form. */
+function saveStatus(who,card,fields,what){
+  const ref=taskRef(card,who),now=Object.assign({},card,Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who)));
+  if(ref)ref.doc(card.id).update(Object.assign(fields,stampEdit(now))).then(function(){
+    try{if(window.sheetSyncEdit)sheetSyncEdit(who,card.id,card,now,ref);}catch(e){console.error('[sheet] step failed',e);}
+    tellRequest(card,now.status);
+  },function(e){dbSaveFailed(e,what);});
+  return now;
+}
+/* The person who made a request sees what becomes of its card. */
+function tellRequest(card,status){
+  try{if(card&&card.requestId&&window.rcMirrorStatus)rcMirrorStatus(card.requestId,status,card.status==='done'&&status===card.statusBefore);}catch(e){}
 }
 function toggleTaskDone(who,id){
   const t=cardOn(who,id);
-  if(!t)return;
-  const completing=t.status!=='done',fields=taskDoneFields(t,completing);
-  const rf=taskRef(t,who); if(!rf)return;
+  if(!t||!taskRef(t,who))return;
+  const completing=t.status!=='done';
   tcLinger(who,id,t.status||'pending');
   tcMoment(id,completing);
-  rf.doc(id).update(Object.assign({},fields,taskSeenFields(t,who),stampEdit()))
-    .catch(function(e){dbSaveFailed(e,completing?'the completed task':'the reopened task');});
-  try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,t,Object.assign({},t,fields),rf);}catch(e){console.error('[sheet] step failed',e);}
+  const done=saveStatus(who,t,taskDoneFields(t,completing),completing?'the completed task':'the reopened task');
   if(completing){
-    const title=t.topic||t.title||'Task',previous={statusBefore:fields.statusBefore};
+    const title=t.topic||t.title||'Task';
     uiToast('Done: '+(title.length>40?title.slice(0,40)+'…':title),{undo:function(){
       tcLinger(who,id,'done');
       tcMoment(id,false);
-      rf.doc(id).update(Object.assign(taskDoneFields(previous,false),stampEdit()))
-        .catch(function(e){dbSaveFailed(e,'the reopened task');});
-      try{if(window.sheetSyncEdit)sheetSyncEdit(who,id,Object.assign({},t,fields),Object.assign({},t,taskDoneFields(previous,false)),rf);}catch(e){console.error('[sheet] step failed',e);}
+      saveStatus(who,done,taskDoneFields(done,false),'the reopened task');
     },duration:6000});
   }
 }
@@ -3644,47 +3667,20 @@ function kbFilterPass(t,filter){
   return true;
 }
 const DONE_ARCHIVE_DAYS=7;
-function doneDaysAgo(t){
-  if(!t||!t.doneAt)return null;
-  var ms=null;
-  if(typeof t.doneAt.toMillis==='function')ms=t.doneAt.toMillis();
-  else if(t.doneAt.seconds)ms=t.doneAt.seconds*1000;
-  else if(typeof t.doneAt==='number')ms=t.doneAt;
-  if(ms==null)return null;
-  return (Date.now()-ms)/86400000;
+/* When a card was finished; null as long as it is not. The moment of the database is there a little after the press, and until then
+   the day counts. A card that was finished before step 144 and has neither counts from its last change. */
+function doneMs(t){
+  function ms(x){return !x?0:typeof x.toMillis==='function'?x.toMillis():x.seconds?x.seconds*1000:typeof x==='number'?x:0;}
+  if(!t||t.status!=='done')return null;
+  return ms(t.doneAt)||(t.doneOn?new Date(t.doneOn+'T12:00').getTime():ms(t.lastEditedAt)||ms(t.createdAt))||null;
 }
-function isAutoArchived(t){ if(!t||t.status!=='done')return false; var d=doneDaysAgo(t); return d!==null&&d>DONE_ARCHIVE_DAYS; }
-/* reconcileDoneAt runs inside the task snapshot handlers. If its write is
-   refused by the server, the SDK's local-cache apply + rollback fires the
-   listener again and, unguarded, this retries forever: an unbounded
-   write-and-redraw loop that shakes the board and blocks every interaction.
-   Each task id therefore gets ONE attempt at a time, and after a refusal it
-   is left alone for the rest of the session. */
-var __doneAtPending={}, __doneAtFailed={}, __doneAtWarned=false;
-function reconcileDoneAt(who){
-  try{
-    var ref=refOf(who); if(!ref)return;
-    var list=(ownTasksOf(who)||[]); var batch=null,keys=[];
-    list.forEach(function(t){
-      var done=t.status==='done';
-      if(done===!!t.doneAt)return;
-      var key=who+'/'+t.id;
-      if(__doneAtPending[key]||__doneAtFailed[key])return;
-      if(!batch)batch=db.batch();
-      batch.update(ref.doc(t.id),done
-        ?{doneAt:firebase.firestore.FieldValue.serverTimestamp()}
-        :{doneAt:firebase.firestore.FieldValue.delete()});
-      __doneAtPending[key]=1; keys.push(key);
-    });
-    if(batch&&keys.length)batch.commit().then(function(){
-      keys.forEach(function(k){delete __doneAtPending[k];});
-    }).catch(function(e){
-      keys.forEach(function(k){delete __doneAtPending[k];__doneAtFailed[k]=1;});
-      console.error('[tasks] completion-timestamp update refused; will not retry this session',e);
-      if(!__doneAtWarned){__doneAtWarned=true;dbSaveFailed(e,'a completion timestamp');}
-    });
-  }catch(e){console.error(e);}
+/* The day of it, as '2026-12-25'; '' as long as there is none. */
+function doneDay(t){
+  const ms=doneMs(t),d=new Date(ms);
+  return ms?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):'';
 }
+/* It leaves the Done shelf after a week. The search and the page of its event still find it. */
+function isAutoArchived(t){var ms=doneMs(t);return ms!==null&&Date.now()-ms>DONE_ARCHIVE_DAYS*86400000;}
 /* One event label wherever a task shows its event: the event's colour, pale, with a
    readable shade of it as the letters (step 125; the strong colour is for its tile).
    An event without a colour gets the quiet label. */
@@ -6313,9 +6309,9 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   }
   function renderTeam(){
     var el=document.getElementById('team-list'); if(!el)return;
-    /* Work finished in the last 7 days, kept from the old "Due today" tile. */
-    var doneWk=0,wkAgo=new Date(Date.now()-7*86400000);
-    MORDER.forEach(function(w){ tOf(w).forEach(function(x){ if(x.status!=='done')return; var dd=tsToDate(x.doneAt); if(dd&&dd>=wkAgo)doneWk++; }); });
+    /* Work finished in the last 7 days, as the Done shelves show it; a shared card counts once. */
+    var doneWk=0;
+    MORDER.forEach(function(w){ tOf(w).forEach(function(x){ if(x.status==='done'&&!isAutoArchived(x))doneWk++; }); });
     var html=MORDER.map(function(w){
       var mine=tReal(w).filter(isActive),late=mine.filter(function(t){ return t.dueDate&&dU(t.dueDate)<0; }).length,done=tReal(w).filter(function(t){ return t.status==='done'&&!isAutoArchived(t); }).length;
       var wait=mine.filter(function(t){ return t.status==='waiting'; }).length;
@@ -7292,7 +7288,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     /* Save where the card lives: a card shared by Boss and Dew is in event_tasks,
        whose rules need the editor recorded, as for every other card control. */
     var ref=taskRef(t,who); if(!ref)return;
-    ref.doc(id).update(Object.assign({dzRevisions:n,updatedAt:ts()},stampEdit()))
+    ref.doc(id).update(Object.assign({dzRevisions:n,updatedAt:ts()},stampEdit(t)))
       .catch(function(e){ dbSaveFailed(e,'the revision count'); }); };
 
   /* ---------- Sick leave: editable + last modified (override) ---------- */
@@ -8290,25 +8286,25 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   async function sheetSaveLinks(asked,id,colRef,links,alone){
     if(!links.length)return;
     var ref=colRef.doc(id);
-    function change(rows,each){
+    function change(rows,each,card){
       var map={}, parts={};
       rows.forEach(function(link){
         map[link.member]={tab:link.tab,row:link.row,title:link.title};
         parts['sheetRows.'+link.member]=map[link.member];
       });
-      return Object.assign(each?parts:{sheetRows:map},alone?{firstId:null,sheetRow:null}:null,colRef.id==='event_tasks'?stampEdit():null);
+      return Object.assign(each?parts:{sheetRows:map},alone?{firstId:null,sheetRow:null}:null,colRef.id==='event_tasks'?stampEdit(card):null);
     }
     try{
       await FS().runTransaction(async function(turn){
         var doc=await turn.get(ref), now=doc.exists?doc.data():null;
         if(!now||(!alone&&MarcomSheet.idOf(now,id)!==asked))return;
-        turn.update(ref,change((alone?[]:MarcomSheet.linksOf(now)).concat(links)));
+        turn.update(ref,change((alone?[]:MarcomSheet.linksOf(now)).concat(links),false,now));
       });
     }catch(e){
       if(/^(permission-denied|not-found)$/.test((e||{}).code))throw e;
       /* The connection is down, so the card cannot be read first. Then these rows go onto it by themselves: this page knows them at
          once, and the database gets them as soon as it can be reached. Without them no later change would reach the Sheet. */
-      ref.update(change(links,!alone)).catch(function(again){
+      ref.update(change(links,!alone,eventTasks.find(function(t){return t.id===id;}))).catch(function(again){
         if((again||{}).code!=='not-found')dbSaveFailed(again,'the link between a card and its row in the Google Sheet',function(){
           sheetSaveLinks(asked,id,colRef,links,alone).catch(function(e){console.error('[sheet] could not save row links',e);});
         },'Try again');
@@ -11413,10 +11409,11 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
     return h+'</div>';
   }
 
+  /* What was done for an event stays here, whenever that was: its ring counts it, too. */
   function sharedKanbanHTML(tasks,w){
     return '<div class="kanban-board">'+KB_STATUS_ORDER.map(function(S){
       var sc=SC[S],col=scColors(S);
-      var cards=tasks.filter(function(t){return (tcLingerFrom(t,t.__own||w)||t.status||'pending')===S;}).filter(function(t){try{return !isAutoArchived(t);}catch(e){return true;}});
+      var cards=tasks.filter(function(t){return (tcLingerFrom(t,t.__own||w)||t.status||'pending')===S;});
       if(S==='canceled'&&!cards.length)return '';
       cards.sort(function(a,b){try{return dueSortValue(a)-dueSortValue(b);}catch(e){return 0;}});
       var head='<div class="kb-col-head"><span class="kb-col-ic" style="background-color:'+col[0]+';color:'+col[1]+';"><i class="ti '+sc.i+'"></i></span><span class="kb-col-name">'+sc.l+'</span><span class="kb-col-count">'+cards.length+'</span></div>';
@@ -12498,14 +12495,19 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
   function wsType(w){return RC_TYPES.find(function(t){return t.ws===w;});}
   function reqsFor(w){return reqs.filter(function(r){return r.assignedTo===w;});}
   function unreadFor(w){return reqsFor(w).filter(function(r){return !r.readByAssignee;}).length;}
-  window.rcMirrorStatus=function(reqId,taskStatus){
+  /* The request follows its card. When that is open again the request is, too: a completed one would be deleted after a week
+     (rcCleanup). back: the card is what it was before it was finished, and so the request becomes what it was then. */
+  var rcBefore={};
+  window.rcMirrorStatus=function(reqId,taskStatus,back){
     var map={'in-progress':'In Progress','done':'Completed','canceled':'Rejected','waiting':'Awaiting Approval'};
-    var st=map[taskStatus];if(!st)return;
-    var r=reqs.find(function(x){return x.id===reqId;});
-    if(r&&r.status===st)return;
+    var r=reqs.find(function(x){return x.id===reqId;}),now=r?r.status:'',over=now==='Completed'||now==='Rejected';
+    var st=back&&over&&rcBefore[reqId]||map[taskStatus]||(over?rcBefore[reqId]||'Accepted':'');
+    if(!st||now===st)return;
+    if(now&&!over)rcBefore[reqId]=now;
     var f=FS();if(!f)return;
     var patch={status:st};
     patch.completedAtIso=(st==='Completed')?new Date().toISOString():'';
+    if(r)r.status=st; /* an Undo right after it finds this one; the list says it a moment later */
     f.collection('requests').doc(reqId).update(patch).catch(function(){});
   };
   window.rcSetStatus=function(id,val){
@@ -14331,7 +14333,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     if(!er)return;
     var task=evtList().find(function(t){return t.id===id;});if(!task)return;
     var people=owner?[owner]:[];
-    er.doc(id).update(Object.assign({owner:owner||'',assignees:people,newFor:taskReassignedNewFor(task,taskAssignees(task),people)},stampEdit()))
+    er.doc(id).update(Object.assign({owner:owner||'',assignees:people,newFor:taskReassignedNewFor(task,taskAssignees(task),people)},stampEdit(task)))
       .then(function(){try{uiToast(owner?('Assigned to '+nm(owner)):'Set to unassigned');}catch(e){}})
       .catch(function(e){console.error(e);try{uiToast('Could not assign: '+((e&&e.message)||''));}catch(_){}});
   };
@@ -14766,7 +14768,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   function link(ref,id,card,target,entry,when){
     made[id]={gcalEventId:entry,gcalOwner:target};
     made[id][when]=new Date().toISOString();
-    return ref.doc(id).update(Object.assign({},made[id],card.calendarAskedAt?{calendarAskedAt:null}:null,stampEdit()));
+    return ref.doc(id).update(Object.assign({},made[id],card.calendarAskedAt?{calendarAskedAt:null}:null,stampEdit(card)));
   }
   /* A card that was deleted in the meantime, or that this person may not change any more, cannot take its link. Then the entry goes
      again, unless the card is there and had it before (fresh: it was made just now). True when the link is saved. */
@@ -14819,7 +14821,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
               if(found&&found.ok)return added(found);
               var asked=made[id]={gcalOwner:target,calendarAskedAt:new Date().toISOString()};
               delete gone[id];
-              ref.doc(id).update(Object.assign({},asked,stampEdit())).catch(function(e){console.error('[calendar] note write failed',e);});
+              ref.doc(id).update(Object.assign({},asked,stampEdit(card))).catch(function(e){console.error('[calendar] note write failed',e);});
               notDone('created',res,mayCome(asked,id));
             });
           });
@@ -14912,7 +14914,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
        document, and event_tasks requires createdBy to be the signed-in user. */
     if(data&&item.__src==='event'){
       var _me=meEmail();
-      if(_me){data.createdBy=_me;Object.assign(data,stampEdit());}
+      if(_me){data.createdBy=_me;Object.assign(data,stampEdit(data));}
     }
     colRef.doc(id).delete().then(function(){
       uiToast(label||'Deleted',{undo:function(){

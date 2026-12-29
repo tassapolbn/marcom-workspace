@@ -1219,7 +1219,7 @@ test('showTask opens the person\'s tab at the task, marks it, and resets a filte
   const panel={classList:{contains:()=>false},querySelectorAll:()=>filtered?[]:[card]};
   const c=vm.createContext({document:{getElementById:id=>id==='panel-dew'?panel:null,querySelector:s=>s==='.fpill[data-who="dew"][data-f="all"]'?{all:1}:null},
     switchTab:w=>calls.push('tab:'+w),filterOf:()=>filtered?'pending':'all',setFilter:(w,f)=>{calls.push('filter:'+w+':'+f);filtered=false;},
-    openEdit:(w,id)=>calls.push('edit:'+w+':'+id),motionBehavior:()=>'auto',setTimeout:f=>f()});
+    openEdit:(w,id)=>calls.push('edit:'+w+':'+id),motionBehavior:()=>'auto',setTimeout:f=>f(),cardOn:()=>null,isAutoArchived:()=>false});
   vm.runInContext(slice('function showTask(who,id,opts){','\ndocument.addEventListener'),c);
   c.showTask('dew','t1',{open:true});
   assert.deepEqual(calls,['tab:dew','filter:dew:all','scroll:center','edit:dew:t1']);
@@ -1627,7 +1627,7 @@ test('a task ticked done stays in its column for a moment, at its height, then m
   timers[0].fn();assert.deepEqual(redraws,[],'the first timer no longer owns it');
   timers[1].fn();assert.deepEqual(redraws,['boss'],'then the board redraws');
   assert.equal(c.tcLingerFrom(t,'boss'),'','and the card goes to its column');
-  assert.match(source,/  tcLinger\(who,id,t\.status\|\|'pending'\);\n  tcMoment\(id,completing\);\n  rf\.doc\(id\)\.update/,'the tick starts it');
+  assert.match(source,/  tcLinger\(who,id,t\.status\|\|'pending'\);\n  tcMoment\(id,completing\);\n  const done=saveStatus\(who,t,/,'the tick starts it');
   const kb=slice('function kanbanHTML(','function renderList(');
   assert.match(kb,/tasks\.filter\(function\(t\)\{return \(tcLingerFrom\(t,who\)\|\|t\.status\|\|'pending'\)===S;\}\)/);
   assert.match(kb,/filter\(function\(t\)\{return !!tcLingerFrom\(t,who\)\|\|\(kbFilterPass\(t,filter\)&&kbSearchPass\(t,search\)\);\}\)/,'a filter does not drop it mid-moment');
@@ -1651,6 +1651,7 @@ function doneFixture(task){
   const writes=[],toasts=[],lingers=[],moments=[];
   const c=vm.createContext({tasksOf:()=>[task],eventTasks:[],taskRef:()=>({doc:()=>({update:fields=>{writes.push({...fields});return Promise.resolve();}})}),
     window:{},todayStr:()=> '2026-10-26',stampEdit:()=>({edited:true}),dbSaveFailed:()=>{},
+    firebase:{firestore:{FieldValue:{serverTimestamp:()=>'now'}}},
     tcLinger:(...args)=>lingers.push(args),tcMoment:(...args)=>moments.push(args),uiToast:(msg,opts)=>toasts.push({msg,...opts})});
   vm.runInContext(slice('function cardOn(','/* Own tasks plus shared cards')+slice('function myBoardKey(', 'function refOf(')+slice('function taskDoneFields(','/* Step 65: a task ticked done')+'\n'+slice('function setTaskStatus(','\n'),c);
   return {c,writes,toasts,lingers,moments};
@@ -1659,11 +1660,11 @@ test('completion saves the earlier status and Undo restores it before or after t
   const task={id:'a',status:'waiting',topic:'x'.repeat(41)};
   const {c,writes,toasts,lingers,moments}=doneFixture(task);
   c.toggleTaskDone('dew','a');
-  assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'waiting',doneOn:'2026-10-26',edited:true});
+  assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'waiting',doneOn:'2026-10-26',doneAt:'now',edited:true});
   assert.equal(toasts[0].msg,'Done: '+'x'.repeat(40)+'…');
   assert.equal(toasts[0].duration,6000);
   toasts[0].undo();
-  assert.deepEqual(writes[1],{status:'waiting',done:false,doneOn:null,edited:true});
+  assert.deepEqual(writes[1],{status:'waiting',done:false,doneOn:null,doneAt:null,edited:true});
   Object.assign(task,writes[0]);
   toasts[0].undo();
   assert.deepEqual(writes[2],writes[1]);
@@ -1672,17 +1673,17 @@ test('completion saves the earlier status and Undo restores it before or after t
 });
 test('un-ticking restores a valid earlier status or pending without a toast',()=>{
   for(const statusBefore of ['pending','in-progress','waiting','on-hold',undefined,'canceled','done']){
-    const {c,writes,toasts,moments}=doneFixture({id:'a',status:'done',statusBefore});
+    const {c,writes,toasts,moments}=doneFixture({id:'a',status:'done',statusBefore,doneOn:'2026-10-20'});
     c.toggleTaskDone('dew','a');
     assert.deepEqual(moments,[['a',false]],'reopening is quiet');
-    assert.deepEqual(writes[0],{status:['pending','in-progress','waiting','on-hold'].includes(statusBefore)?statusBefore:'pending',done:false,doneOn:null,edited:true});
+    assert.deepEqual(writes[0],{status:['pending','in-progress','waiting','on-hold'].includes(statusBefore)?statusBefore:'pending',done:false,doneOn:null,doneAt:null,edited:true});
     assert.equal(toasts.length,0);
   }
 });
 test('the status menu saves completion metadata from in-progress',()=>{
   const {c,writes}=doneFixture({id:'a',status:'in-progress'});
   c.setTaskStatus('dew','a','done');
-  assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'in-progress',doneOn:'2026-10-26',edited:true});
+  assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'in-progress',doneOn:'2026-10-26',doneAt:'now',edited:true});
   const already=doneFixture({id:'a',status:'done'});
   already.c.setTaskStatus('dew','a','done');
   assert.deepEqual(already.writes[0],{status:'done',done:true,edited:true},'selecting done again keeps existing completion metadata');

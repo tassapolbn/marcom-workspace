@@ -17,7 +17,7 @@ const statuses=['pending','in-progress','waiting','on-hold','done','canceled'];
 const fresh=(id,status='pending',extra={})=>({id,status,topic:id,newFor:['dew'],...extra});
 function helpers(c){
   vm.runInContext(source('function myBoardKey(','function refOf(')
-    +source('const DONE_ARCHIVE_DAYS=','/* reconcileDoneAt'),c);
+    +source('const DONE_ARCHIVE_DAYS=','/* One event label wherever'),c);
 }
 
 test('taskNewCount counts only this recipient, including Done, and excludes automatic archives',()=>{

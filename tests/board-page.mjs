@@ -21,7 +21,7 @@ export const people = ['boss', 'dew', 'o', 'junior'], names = { boss: 'Boss', de
 export const nameOf = w => { assert.ok(names[w], 'memberName was asked for ' + w); return names[w]; };
 const code = [between('const MONTHS=', 'function getPayday('), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'), between('function safeUrl(', '\n}') + '\n}',
   between('function taskAssignees(t){', '/* Own tasks plus shared cards'), between('function taskRef(', '/* Identity for change'), between('function myBoardKey(', 'function refOf('),
-  between('function dbErrIsPerm(', '// SALARY'), between('function editable(', '/* An empty list'), between('function taskDoneFields(', 'const DONE_ARCHIVE_DAYS='), between('function evLabelHTML(', '/* The board is rebuilt'),
+  between('function dbErrIsPerm(', '// SALARY'), between('function editable(', '/* An empty list'), between('function taskDoneFields(', '/* One event label wherever'), between('function evLabelHTML(', '/* The board is rebuilt'),
   between('var __boardArgs=', 'function isUrl('), between('function oCardExtra(', 'function dewCardExtra('), between('function dewCardExtra(', '\n}') + '\n}',
   between('function openAdd(', 'function styleModal('), between('function setTaskType(', 'function calcWatermarkDate('), between('function closeModal(){', '/* Is this card in the Google Sheet?'), between('function duplicateTask(', '// TASK RENDERING')];
 /* What the form also calls and what is not looked at here. */
@@ -84,7 +84,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
       return result;
     } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
     ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: nameOf, evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
-    isAutoArchived: () => false, dueSortValue: t => t.dueDate || '9', showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
+    dueSortValue: t => t.dueDate || '9', showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
     evRedrawCards(w) { h.draw(w); }, MarcomDialogs: { markDirty() { h.dirty++; }, clearDirty() { h.dirty = 0; }, enter(box, el) { el.focus(); }, requestClose(id, title, close) { if (h.dirty) h.asked.push(title); else close(); } }, ...Object.fromEntries(quiet.map(name => [name, () => {}])) });
   c.window = c;

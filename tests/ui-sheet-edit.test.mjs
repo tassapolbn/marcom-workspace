@@ -440,17 +440,16 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
   assert.match(form,/update\(data\).then\(function\(\)\{\s*saved\(id,Object.assign\(\{\},old\|\|\{\},data\)\);/);
   assert.match(form,/ref.add\(merged\).then\(function\(made\)\{\s*saved\(made.id,[\s\S]*srcRef.doc\(id\).delete\(\)/);
   assert.doesNotMatch(form,/sheetSyncNew\(/);
-  for(const [from,to] of [['function setTaskStatus(','function setDesignStatus('],['function setDesignStatus(','\n']]){
+  /* Step 144: the menus, the tick and its Undo save in one place, which tells the Sheet and the request afterwards. */
+  for(const [from,to,times] of [['function setTaskStatus(','function setDesignStatus(',1],['function setDesignStatus(','\n',1],['function toggleTaskDone(','/* Step 65:',2]]){
     const block=between(from,to);
-    assert.match(block,/const card=cardOn\(who,id\)/);
-    assert.match(block,/const fields=/);
-    assert.match(block,/update\(fields\)[\s\S]*sheetSyncEdit\(who,id,card,Object.assign\(\{\},card,fields\),ref\)/);
-    assert.match(block,/rcMirrorStatus\(/);
+    assert.equal((block.match(/saveStatus\(who,/g)||[]).length,times);
+    assert.doesNotMatch(block,/\.update\(|sheetSyncEdit|rcMirrorStatus/);
   }
-  const done=between('function toggleTaskDone(','/* Step 65:');
-  assert.equal((done.match(/sheetSyncEdit\(/g)||[]).length,2);
-  assert.match(done,/sheetSyncEdit\(who,id,t,Object.assign\(\{\},t,fields\),rf\)/);
-  assert.match(done,/sheetSyncEdit\(who,id,Object.assign\(\{\},t,fields\),Object.assign\(\{\},t,taskDoneFields\(previous,false\)\),rf\)/);
+  const done=between('function saveStatus(','function toggleTaskDone(');
+  assert.match(done,/update\(Object.assign\(fields,stampEdit\(now\)\)\).then\(function\(\)\{\s*try\{if\(window.sheetSyncEdit\)sheetSyncEdit\(who,card.id,card,now,ref\)/);
+  assert.match(done,/tellRequest\(card,now.status\);\s*\},function\(e\)\{dbSaveFailed\(e,what\);\}\)/);
+  assert.match(done,/rcMirrorStatus\(card.requestId/);
   for(const block of [form,done]){
     assert.equal((block.match(/sheetSyncEdit\(/g)||[]).length,
       (block.match(/try\{if\(window.sheetSyncEdit\)sheetSyncEdit\([^\n]+catch\(e\)\{console.error\('\[sheet\] step failed',e\);\}/g)||[]).length);

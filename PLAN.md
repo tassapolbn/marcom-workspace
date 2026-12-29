@@ -5123,6 +5123,28 @@ stuck, ready to paste.
     change.
   - Test: every way to finish and to reopen; own and shared cards; the numbers
     on the Overview against the boards.
+  - Result (29 Dec 2026, built by Claude): the tick, its Undo, the menus, a drag, the
+    swipe and the form all go through one function now (`statusFields`,
+    `saveStatus`). A finished card keeps the day, the moment, and what it was before;
+    one that is open again has none of it. Nothing is written any more just because
+    somebody opens the app, and a member is no longer told of a "completion
+    timestamp" that could not be saved on the board of somebody else.
+  - What follows from it: a shared card leaves the Done shelf after a week like any
+    other, and the numbers of the Overview are those of the shelves, a shared card
+    counted once. On the page of its event a finished card stays, whenever that was,
+    because the ring of the event counts it, too. The request of the school hears of
+    the tick as well, and goes off "Completed" when its card is opened again (a
+    completed one is deleted after a week). A design that was Delivered and is opened
+    again stands in its former stage, or the Google Sheet would go on saying that it
+    is completed. Dew's lists beside the board leave out what is finished or canceled.
+  - Cards that were finished before this step are not touched. They count from their
+    last change, and the next edit writes that day onto them, so that it is kept.
+  - The search still finds a card that has left the shelf, and opens it at once. Until
+    now it first looked for the card on the board for more than a second.
+  - Checked: 1,707 tests; 65 deliberate small faults in the new lines, each noticed by
+    a test; a real browser, light and dark, on a computer, a tablet and a phone (1,392
+    single checks); the real database engine with the real rules as Boss, Eye and Dew
+    (71 single checks).
 - [ ] **145. The report**
   - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.
@@ -5430,6 +5452,10 @@ report, the planner and the posts all show names.
 - **A saved draft remembers a date too.** Today a draft of a new card is kept only
   when words were typed; one in which only a date was set is lost.
 - **"Reminded on ..." on a card that waits**, so that nobody is reminded twice.
+- **The stage of a design follows its column.** Today a design that is dragged to
+  another column, or gets another status from the menu, keeps its stage, so Dew's
+  board can say "In Progress" in one place and "Review" in the other. Only opening a
+  delivered one again puts its stage back (step 144).
 - **"Refresh all" leaves out rows that say Canceled already.** Today it lists the row
   of a deleted card, or of a person who was taken off a card, each time again, also
   when its status is the cancel word by now. Nothing goes wrong with it, but the list

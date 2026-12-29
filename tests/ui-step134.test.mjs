@@ -102,7 +102,7 @@ test('when all are ticked the app offers "Mark as done", and never does it by it
   h.press(rows(h)[1]).answer(); assert.equal(h.text(offer(h)), 'All steps are ticked.Mark as done'); assert.ok(box(h).classList.contains('tc-checks-full')); assert.equal(h.find('x').status, 'in-progress');
   h.press(rows(h)[1]).answer(); assert.ok(!offer(h)); assert.ok(!box(h).classList.contains('tc-checks-full')); h.press(rows(h)[1]).answer();
   h.press(offer(h).querySelector('button')); same(h.document.activeElement, h.card('x').querySelector('.task-check'), 'the same key takes it back');
-  assert.deepEqual(h.writes, [['boss_tasks', 'x', { status: 'done', done: true, statusBefore: 'in-progress', doneOn: '2026-12-17' }]]); assert.match(h.toasts.at(-1).text, /^Done: /); assert.ok(h.toasts.at(-1).undo);
+  assert.deepEqual(h.writes, [['boss_tasks', 'x', { status: 'done', done: true, statusBefore: 'in-progress', doneOn: '2026-12-17', doneAt: 'now' }]]); assert.match(h.toasts.at(-1).text, /^Done: /); assert.ok(h.toasts.at(-1).undo);
   const all = { a: step('Shoot', 1, 'o', '2026-12-16') }; for (const [status, there] of [['pending', true], ['waiting', true], ['on-hold', true], ['done', false], ['canceled', false]]) assert.equal(!!offer(boardPage().put('boss', 'x', status, { checks: all }).draw()), there, status);
 });
 

@@ -113,7 +113,7 @@
     now = byMe(!was.done);
     keep(card, item, Object.assign({}, step, now));
     paint(button, card, who);
-    ref.doc(id).update(Object.assign(parts(item, now), taskSeenFields(card, who), stampEdit())).catch(function(e){
+    ref.doc(id).update(Object.assign(parts(item, now), taskSeenFields(card, who), stampEdit(card))).catch(function(e){
       card = cardOn(who, id, true) || card;
       keep(card, item, Object.assign({}, (card.checks || {})[item], was));
       paint(button, card, who);
@@ -136,7 +136,7 @@
       added.push(key);
     });
     paint(form, card, who);
-    ref.doc(id).update(Object.assign(change, taskSeenFields(card, who), stampEdit())).catch(function(e){
+    ref.doc(id).update(Object.assign(change, taskSeenFields(card, who), stampEdit(card))).catch(function(e){
       var at = form.isConnected ? form : tcShown(id).map(function(el){return el.querySelector('.tc-step-add');}).find(Boolean), field = at && at.querySelector('input');
       card = cardOn(who, id, true) || card;
       added.forEach(function(key){keep(card, key);});

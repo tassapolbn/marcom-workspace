@@ -268,6 +268,12 @@ test('a card is deleted while its entry may still come: it is looked for, and wh
 test('without a connection nothing was sent: that is said, and the next press makes the entry at once', async () => {
   let off = true; const h = own(form((m, script) => off ? { ok: false, lost: false, offline: true, error: 'this device is offline' } : script())); await h.edit('2027-02-05'); assert.deepEqual([acts(h).length, h.asked, written(h).calendarAskedAt], [1, [['This device is offline', 'Nothing was sent to the calendar. Please press the calendar button on the card again when there is a connection.']], undefined]); off = false; assert.deepEqual([await press(h), h.google.size], [[['create', undefined]], 1]);
 });
+/* Step 144: a card that was finished long ago has its day from its last change. So whoever writes onto it hands it to the stamp, which keeps that day. */
+test('the note, the link and the new day of an entry are stamped with the card they are written on', async () => {
+  let out = true; const h = own(form((m, script) => { if (out) { if (m.action === 'create') script(); return LOST; } return script(); }), { status: 'done' }), kinds = []; h.c.stampEdit = card => { kinds.push(card && card.status); return {}; };
+  await press(h); assert.deepEqual(kinds.splice(0), ['done'], 'the note'); out = false; await press(h); assert.deepEqual(kinds.splice(0), ['done'], 'the link'); await press(h); assert.deepEqual(kinds.splice(0), ['done'], 'the entry as it is now');
+  h.share('t', 'done', ['boss'], { topic: 'Poster', dueDate: '2027-02-01', ...linked, createdBy: 'x' }); h.google.set('g0', { card: 't' }); h.c.meEmail = () => 'admin@example.test'; h.c.deleteWithUndo(h.c.eventTasksRef, 't', h.find('t'), 'Task deleted'); await h.settle(); assert.deepEqual(kinds, ['done'], 'and one that comes back');
+});
 test('the copy of a card keeps a category that is not in the menu any more', () => {
   const h = boardPage({ templates: true }), { c } = h; vm.runInContext(between('function setTaskCategory(', 'function designEventName('), c); c.duplicateTask ||= vm.runInContext('(' + between('function duplicateTask(', '\n// TASK RENDERING') + ')', c); h.put('boss', 's', 'pending', { topic: 'Poster', category: 'Home' }); c.duplicateTask('boss', 's'); assert.deepEqual([h.field('m-topic').value, h.field('m-cat').value], ['Poster (copy)', 'Home']);
 });

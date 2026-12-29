@@ -142,6 +142,10 @@ test('the connection is lost right after a row was added: the card gets its link
     h.down = null; const was = { ...src, ...plain(h.db.get(list + '/a')) }, now = { ...was, dueDate: '2027-02-08' }; await h.w.sheetMoveMany([{ id: 'a', who: 'boss', ref: c.ref, before: was, after: now }]); assert.deepEqual([new Date(h.f.cell('Boss', 5, 4).v).getTime(), h.toasts], [Date.parse('2027-02-08T00:00:00+07:00'), []]);
   }
 });
+/* Step 144: a shared card that was finished long ago keeps its day, so the card is handed to the stamp. */
+test('the link of a shared card is stamped with the card it is written on, with and without a connection', async t => {
+  for (const down of [null, 'unavailable']) { const h = line(settings(t)), kinds = []; h.w.stampEdit = card => { kinds.push(card && card.status); return {}; }; h.down = down; await h.made('a', 'boss', { __src: 'event', assignees: ['boss'], status: 'done' }); assert.deepEqual([kinds, h.links('event_tasks/a')], [['done'], { boss: 5 }], String(down)); }
+});
 test('and when the database refuses the link in the end, that is said and can be tried again; of a card that has gone nothing is said', async t => {
   const h = line(settings(t)), said = []; h.w.dbSaveFailed = (e, what, again, label) => said.push([e.message, what, again, label]); h.down = 'unavailable'; h.save = async () => { throw new Error('refused'); }; await h.made('a', 'boss'); await tick(); assert.deepEqual([said.map(x => [x[0], x[1], x[3]]), h.links('boss_tasks/a')], [[['refused', 'the link between a card and its row in the Google Sheet', 'Try again']], {}]);
   h.down = h.save = null; said[0][2](); await tick(); await tick(); await tick(); assert.deepEqual([h.links('boss_tasks/a'), said.length], [{ boss: 5 }, 1]);
