@@ -5143,19 +5143,37 @@ moves by itself.
     database has answered (about half a second; up to ten on a dead connection). What
     somebody else has deleted or moved a moment before is said to be gone already, and no
     Undo is offered: that Undo would have made a second card.
+  - Codex's closing look (29 Dec 2026), at steps 141, 142 and 144 together, signed off
+    this step. In the other two it found three rare points, all right and mended:
+    - Somebody deletes a card in the very moment in which a colleague moves it to another
+      list. The database then lets the deletion begin again, and by that time the card has
+      gone: the app offered an Undo that would have made a second card. Now it looks on
+      the lists first. When the card has only moved, it says that it was gone already.
+    - Two people delete the two cards that share one entry, within a few seconds. Each
+      app took the other card for one that is still there, and the entry stayed for ever.
+      Now the app looks at the other card once more when the time for Undo is over.
+    - "Add manually", pressed while the card had just gone to another list: that was noted
+      nowhere, and later the app could make a second entry. Now it is noted on the card
+      where it stands. When that cannot be saved, the app says so.
+  - Found on the way by ourselves, and mended: the second of those two people presses Undo
+    in its last second; Undo is refused while the other card still shares the entry; and
+    a page that waits for a colleague's Undo goes on waiting when another app comes to
+    the front.
   - Checked with a small world of several computers, one database and the calendar's
-    real script (`tests/calendar-world.mjs`): 55 stories, and courses that chance makes
+    real script (`tests/calendar-world.mjs`): 56 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
     apps that are closed and answers that get lost. The tests play 900 of them each time.
     60,000 were played once on the final state, and 59,998 ended right. The other two are
-    the limit named above: Google was still at work on an older request, for more than half
-    a minute, after the app that had asked was closed. 116 deliberate small faults in these
-    lines are each noticed by a test. The checks on the real database engine are listed in
-    step 143.
-  - How many looks it took is said plainly: ten by Codex and as many by ourselves. Nearly
+    limits that the README names: Google was still at work on an older request after the
+    app that had asked was closed, and a card was deleted without a connection while a
+    colleague put it into the calendar. 142 deliberate small faults in these lines are each
+    noticed by a test. The checks on the real database engine are listed in step 143.
+  - How many looks it took is said plainly: eleven by Codex and as many by ourselves. Nearly
     all of them were about one thing, two computers and a slow or lost answer of Google in
     the same few seconds. What the last looks found is rare, and most of it is put right by
-    one more press of the button. That is why the closing look has a threshold.
+    one more press of the button. That is why the closing look had a threshold: a point
+    counts when it can happen in ordinary use, something is lost, doubled or stays wrong,
+    and nobody is told of it.
   - Left as they are, with the reasons: when Boss and Eye save a template under the
     same name within the same second and one of them opens a task of it before the
     answer is there, that task has to be opened again; both templates are kept. And

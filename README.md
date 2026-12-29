@@ -445,8 +445,9 @@ columns of the Google Sheet stay as they are.
   also when the card goes to another list. When a card is deleted, its entry stays
   as long as Undo is offered, with all that was written on it, and goes then. It goes
   at once when the app is closed or another one is opened before that; Undo makes it
-  anew then. An entry that two cards share stays as it is when one of them is deleted.
-  When the other card has another day, time, title or place, the app says so.
+  anew then. An entry that two cards share stays as it is when one of them is deleted,
+  and goes with the second one. When the other card has another day, time, title or
+  place, the app says so.
 - A card, a link or an event is deleted as it stands in the database at that moment,
   with what somebody else has written on it just before, and Undo brings all of that
   back. Until the database has answered, a card or a link is pale. When somebody else

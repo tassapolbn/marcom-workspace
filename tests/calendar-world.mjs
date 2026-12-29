@@ -102,9 +102,11 @@ export function world(seed = 1) {
     /* A plain write is seen here at once, and waits for the connection. */
     const write = (id, how, data) => new Promise((yes, no) => { assert.ok(!Object.values(data || {}).includes(undefined), 'the database takes no undefined'); const w = { id, how, data: data && { ...data }, yes, no }; pending.push(w); see(id); push(w); });
     const shot = data => ({ exists: !!data, data: () => data && { ...data } });
-    const doc = (id = 'new' + ++count) => ({ id, update: data => write(id, 'update', data), set: data => write(id, 'set', data), delete: () => work(write(id, 'delete')),
+    const doc = (id = 'new' + ++count) => ({ id, path: 'event_tasks/' + id, update: data => write(id, 'update', data), set: data => write(id, 'set', data), delete: () => work(write(id, 'delete')),
       /* Without a connection a card that is listened to is still answered, out of what this page knows; any other one is not. */
       get: () => work(new Promise((yes, no) => at(W.some(20, 300), () => reach(() => { if (P.spent) return no(fail('resource-exhausted')); if (there()) see(id); else if (!view.has(id)) return no(fail('unavailable')); yes(shot(view.get(id))); })))) });
+    /* All cards of which this is true, as the server has them. */
+    const where = (name, is, value) => ({ get: () => work(new Promise((yes, no) => at(W.some(20, 300), () => reach(() => { assert.equal(is, '=='); if (P.spent || !there()) return no(fail('unavailable')); yes({ docs: [...W.db].filter(([, data]) => data[name] === value).map(([id, data]) => ({ id, ...shot(data) })) }); })))) });
     /* A transaction reads the server only, comes again when somebody else was quicker, and gives up without a connection after a while. */
     const runTransaction = fn => work(new Promise((yes, no) => {
       let tries = 0;
@@ -124,7 +126,7 @@ export function world(seed = 1) {
       })();
     }));
     const settings = w => ({ doc: () => ({ onSnapshot(fn) { fn({ exists: !!W.calendars[w], data: () => ({ url: w, secret: 's' }) }); return () => {}; } }) });
-    const db = { runTransaction, collection: list => /_settings$/.test(list) ? settings(list.replace('_settings', '')) : { id: list, doc } }, ref = db.collection('event_tasks');
+    const db = { runTransaction, collection: list => /_settings$/.test(list) ? settings(list.replace('_settings', '')) : { id: list, doc, where } }, ref = db.collection('event_tasks');
     const send = (whose, body) => new Promise((yes, no) => {
       const m = JSON.parse(body), plan = W.treat(m); let given = false; if (P.closed && (plan.refuse || plan.never)) W.closedAtWork = true; /* nobody is there any more to hear of it */
       const lost = () => { if (!given) { given = true; reach(() => { log(P.name, 'has no answer to', m.action); no(new Error('Failed to fetch')); }); } };
@@ -141,9 +143,9 @@ export function world(seed = 1) {
     const box = vm.createContext({ Date: clockOf(() => W.now), console: { error() {} }, MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], memberName: w => w, escHtml: x => x, __cur: { role: who === 'boss' ? 'admin' : 'member', workspace: who === 'boss' ? '' : who }, meEmail: () => who + '@example.test',
       navigator: { get onLine() { return P.online; } }, document: { hidden: false, readyState: 'complete', getElementById: () => null, querySelector: () => null, addEventListener: hear,
         querySelectorAll: which => [{ classList: { toggle: (name, on) => { pale[on ? 'add' : 'delete'](/"(.*)"/.exec(which)[1]); } } }] /* a card that is being deleted is pale, and nobody can press it */ }, addEventListener: hear, setTimeout(fn, ms = 0, ...a) { if (ms < SEC) work(new Promise(over => at(ms, over))); at(ms, () => reach(() => fn(...a))); }, /* the longer ones are those of a note and of Undo */ clearTimeout() {}, whenAuthed: fn => fn(), openSettings() {},
-      db, firebase: { firestore: () => db }, fetch(url, options) { if (options.keepalive) W.kept.push(JSON.parse(options.body).action); return work(send(url, options.body)); }, taskRef: () => ref, isEventTask: () => true, ownTasksOf: () => [], taskAssignees: t => t.assignees, cardOn: (w, id) => P.card(id), stampEdit: () => ({ lastEditedBy: who + '@example.test' }),
+      db, firebase: { firestore: () => db }, fetch(url, options) { if (options.keepalive) W.kept.push(JSON.parse(options.body).action); return work(send(url, options.body)); }, taskRef: () => ref, refOf: () => ref, eventTasksRef: ref, isEventTask: () => true, ownTasksOf: () => [], taskAssignees: t => t.assignees, cardOn: (w, id) => P.card(id), stampEdit: () => ({ lastEditedBy: who + '@example.test' }),
       dbSaveFailed: (e, what) => tell('refused', 'Could not save ' + what + ': ' + e.code), taskCalendarPayload: t => ({ title: t.topic, date: t.dueDate || '', startTime: t.mdStart || '', endTime: t.mdEnd || '', location: t.mdLocation || '', notes: '' }),
-      uiToast(text, options) { tell('note', text); if (options && options.undo) undo = { until: W.now + 5 * SEC, go: options.undo }; }, uiConfirm(question) { if (question.okLabel === 'Delete') return Promise.resolve(true); tell('dialog', question.title + ': ' + question.message); const yes = W.answer(question); return yes === undefined ? new Promise(() => {}) : Promise.resolve(yes); } });
+      uiToast(text, options) { tell('note', text); if (options && options.undo) { undo = { until: W.now + 5 * SEC, go: options.undo }; P.offered = W.now; } }, uiConfirm(question) { if (question.okLabel === 'Delete') return Promise.resolve(true); tell('dialog', question.title + ': ' + question.message); const yes = W.answer(question); return yes === undefined ? new Promise(() => {}) : Promise.resolve(yes); } });
     box.window = box; Object.defineProperty(box, 'eventTasks', { get: () => [...view.keys()].map(P.card) });
     P.card = id => view.has(id) ? { id, __src: 'event', ...view.get(id) } : null;
     APP.forEach(code => code.runInContext(box));
@@ -165,14 +167,14 @@ export function world(seed = 1) {
       },
       /* The card goes to another list, where it gets another id (W.carried). */
       carry(id = 'c') { if (does('moves to another list', id)) box.carryCard(ref, ref, id, card => card).then(gone => { W.carried = gone.id; }, () => {}); return P; },
-      connect(on) { P.online = on; log(P.name, on ? 'is connected' : 'HAS NO CONNECTION'); if (on) { pending.forEach(push); P.sync(); } return P; },
+      connect(on) { if (!on && pale.size) W.offlineDelete = true; P.online = on; log(P.name, on ? 'is connected' : 'HAS NO CONNECTION'); if (on) { pending.forEach(push); P.sync(); } return P; },
       /* Only the database does not answer this page. */
       database(on) { P.asked = on; if (on) { pending.forEach(push); P.sync(); } return P; },
       /* Another app or another tab lies over it, and it comes back. */
       hide() { log(P.name, 'is out of sight'); box.document.hidden = true; happens('visibilitychange'); return P; },
       show() { box.document.hidden = false; happens('visibilitychange'); return P; },
       sleep(ms) { P.asleep = W.now + ms; log(P.name, 'sleeps until', new Date(P.asleep).toISOString().slice(11, 19)); return P; },
-      close() { happens('pagehide'); if (P.busy || pending.length || !P.online && P.removed > W.now - 7 * SEC) W.closedAtWork = true; P.closed = true; W.pages.splice(W.pages.indexOf(P), 1); log(P.name, 'is closed'); return P; } });
+      close() { happens('pagehide'); if (P.busy || pending.length || !P.online && Math.max(P.removed || 0, P.offered || 0) > W.now - 7 * SEC) W.closedAtWork = true; P.closed = true; W.pages.splice(W.pages.indexOf(P), 1); log(P.name, 'is closed'); return P; } });
     P.sync();
     return P;
   };

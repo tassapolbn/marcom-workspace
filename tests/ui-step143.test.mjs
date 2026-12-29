@@ -97,6 +97,19 @@ test('a card that is being deleted is pale until the database has answered; it g
   const h = form(), { c } = h; h.put('boss', 's', 'pending', { topic: 'Poster' }); h.draw(); c.db.runTransaction = fn => fn({ get: async () => ({ exists: false, data: () => undefined }), delete: () => assert.fail('nothing is there') }); assert.equal(await c.deleteWithUndo(c.refOf('boss'), 's', h.find('s'), 'Task deleted'), false);
   assert.deepEqual([h.toasts.map(t => [t.text || t.msg || t.message, !!t.undo]), h.card('s').classList.contains('is-going')], [[['It was gone already: somebody else has deleted it, or moved it to another list.', false]], false]);
 });
+test('asked a second time for a deletion, the app looks on every list for a card that somebody has moved meanwhile', async () => {
+  const LISTS = ['boss_tasks', 'dew_tasks', 'o_tasks', 'junior_tasks', 'event_tasks'];
+  /* was: the card as it stood when it was asked the first time. there: what stands on the lists by the second time. */
+  const ask = async (was, there = [], item = was) => {
+    const asked = [], list = id => ({ where: (name, is, value) => ({ get: async () => { asked.push([id, name, is, value]); return { docs: there.filter(d => d.on === id && d.firstId === value).map(d => ({ data: () => d })) }; } }) }); let turns = 0;
+    const run = async fn => fn({ get: async () => ({ exists: !turns++, data: () => was }), delete() {} }), c = vm.createContext({ window: { navigator: {} }, MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], refOf: w => list(w + '_tasks'), eventTasksRef: list('event_tasks'), db: { runTransaction: async fn => { await run(fn); await run(fn); } } });
+    vm.runInContext(between('function takeAway(', '// TASK MODAL'), c); return [await c.takeAway({ id: 'c', path: 'dew_tasks/c' }, item), asked.map(a => a.join(' ')).sort()];
+  };
+  const card = { topic: 'Poster' }, all = first => LISTS.map(on => on + ' firstId == ' + first).sort();
+  for (const on of LISTS) for (const more of [{}, { firstId: 'x' }, { planRun: 'one' }]) { const was = { ...card, ...more }, [answer, asked] = await ask(was, [{ ...was, on, firstId: more.firstId || 'c' }]); assert.deepEqual([answer, asked], [null, all(more.firstId || 'c')], on); }
+  /* Nothing of it is there; or a copy of it, or the card of another run of its plan. A link or a note is on no other list. */
+  for (const [was, there, item] of [[card], [card, [{ on: 'o_tasks', firstId: 'c', migratedFrom: 'dew_tasks/c' }]], [{ ...card, planRun: 'two' }, [{ on: 'o_tasks', firstId: 'c', planRun: 'one' }]], [{ title: 'Link' }, [], undefined]]) assert.ok((await ask(was, there, item))[0] === was, JSON.stringify(there));
+});
 test('the copy of a card keeps a category that is not in the menu any more', () => {
   const h = boardPage({ templates: true }), { c } = h; vm.runInContext(between('function setTaskCategory(', 'function designEventName('), c); c.duplicateTask ||= vm.runInContext('(' + between('function duplicateTask(', '\n// TASK RENDERING') + ')', c); h.put('boss', 's', 'pending', { topic: 'Poster', category: 'Home' }); c.duplicateTask('boss', 's'); assert.deepEqual([h.field('m-topic').value, h.field('m-cat').value], ['Poster (copy)', 'Home']);
 });
