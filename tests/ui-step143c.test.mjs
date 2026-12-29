@@ -121,11 +121,11 @@ test('an answer of the Sheet that comes only after two cards were separated does
   await h.w.sheetSyncEdit('boss', 'b', plain(b()), { ...plain(b()), notes: 'More' }, h.w.refOf('boss')); await wait(); assert.deepEqual(dew(), [['Ready to do!', 'a']]);
 });
 
-test('two answers of the Sheet for one card, whichever comes first: the card knows all its rows', async t => {
+test('two answers of the Sheet for one card, that of this computer and that of another one, whichever comes first: the card knows all its rows', async t => {
   for (const late of [1, 2]) {
     const h = settings(t), waits = [], wait = async () => { for (let i = 0; i < 6; i++) await tick(); }; await h.made('a', 'boss', { __src: 'event', assignees: ['boss'] }); const was = { __src: 'event', ...plain(h.db.get('event_tasks/a')) }, ref = h.w.eventTasksRef; h.answer = async body => { const reply = await h.f.post(body); await new Promise(yes => { waits.push(yes); }); return reply; };
-    /* Dew comes in, and right after that O, before Google has answered. */
-    const one = h.w.sheetSyncEdit('boss', 'a', was, { ...was, assignees: ['boss', 'dew'] }, ref), two = h.w.sheetSyncEdit('boss', 'a', { ...was, assignees: ['boss', 'dew'] }, { ...was, assignees: ['boss', 'dew', 'o'] }, ref); await wait(); for (const [i, done] of late === 1 ? [[1, two], [0, one]] : [[0, one], [1, two]]) { const before = waits.length; waits[i](); await wait(); for (let k = before; k < waits.length; k++) { waits[k](); await wait(); } await done; }
+    /* Dew comes in here, and right after that O on another computer, before Google has answered. */
+    const one = h.w.sheetSyncEdit('boss', 'a', was, { ...was, assignees: ['boss', 'dew'] }, ref), there = page(body => h.answer(body), h.db), two = there.w.sheetSyncEdit('boss', 'a', { ...was, assignees: ['boss', 'dew'] }, { ...was, assignees: ['boss', 'dew', 'o'] }, there.w.eventTasksRef); await wait(); for (const [i, done] of late === 1 ? [[1, two], [0, one]] : [[0, one], [1, two]]) { const before = waits.length; waits[i](); await wait(); for (let k = before; k < waits.length; k++) { waits[k](); await wait(); } await done; }
     assert.deepEqual(Object.keys(h.links('event_tasks/a')).sort(), ['boss', 'dew', 'o'], 'late: ' + late);
   }
 });
@@ -182,4 +182,18 @@ test('a row that has come to belong to a card again while Boss reads the preview
 
 test('with nothing ticked to cancel, the Sheet is not asked to cancel anything', async t => {
   const h = settings(t); await h.made('z', 'boss'); h.db.delete('boss_tasks/z'); h.card('p', 'boss'); await h.check(); h.no = ['sheet-refresh-row-0']; h.calls.length = 0; assert.match((await h.apply())[0], /^Done: added 1, .* marked Canceled 0\./); assert.deepEqual([h.calls.map(c => c.action), h.rows('Task z')[0][2]], [['sync'], 'Not started']);
+});
+
+/* ---- Step 144: what the Sheet hears of one card ---- */
+test('a tick and its Undo right after it: the Sheet hears of them one after the other, and every row of the card is back where it was', async t => {
+  const h = settings(t), wait = async () => { for (let i = 0; i < 8; i++) await tick(); }; await h.made('a', 'boss', { __src: 'event', assignees: ['boss', 'o'], status: 'in-progress' }); await h.made('b', 'boss', { __src: 'event', assignees: ['boss'] }); const of = id => ({ __src: 'event', ...plain(h.db.get('event_tasks/' + id)) }), words = () => h.rows('Task a').map(r => [r[0], r[2]]), was = words(); h.calls.length = 0;
+  /* Google takes its time with the first row only. */
+  let go; h.answer = async body => { if (!go) await new Promise(yes => { go = yes; }); return h.f.post(body); };
+  const open = of('a'), done = { ...open, status: 'done', done: true }, ref = h.w.eventTasksRef, tick1 = h.w.sheetSyncEdit('boss', 'a', open, done, ref), undo = h.w.sheetSyncEdit('boss', 'a', done, open, ref), other = h.w.sheetSyncEdit('boss', 'b', of('b'), { ...of('b'), notes: 'New' }, ref); await wait();
+  assert.deepEqual(h.calls.map(c => [c.cardId, c.who]), [['a', 'boss'], ['b', 'boss']], 'another card does not wait'); await other; go(); await tick1; assert.deepEqual(words().map(r => r[1]), ['Completed', 'COMPLETED'].map((word, i) => words()[i][1]), 'the tick is through'); await undo; assert.deepEqual(words(), was);
+  /* Three at once, and a fourth when the first is through: each waits for the one before it. */
+  h.calls.length = 0; const held = []; h.answer = async body => { await new Promise(yes => held.push(yes)); return h.f.post(body); }; const send = (from, to) => h.w.sheetSyncEdit('boss', 'a', from, to, ref), line = [send(open, done), send(done, open), send(open, done)];
+  for (let n = 1; n <= 8; n++) { await wait(); assert.equal(h.calls.length, n, 'one at a time'); if (n === 3) { line.push(send(done, open)); await wait(); assert.equal(h.calls.length, n, 'also one that comes later'); } held.shift()(); } await Promise.all(line); h.answer = null; assert.deepEqual(words(), was);
+  /* After that nothing is left in the way: the next one is sent at once, and one that failed holds nobody up. */
+  h.answer = null; h.calls.length = 0; const last = h.w.sheetSyncEdit('boss', 'a', open, done, ref); assert.equal(h.calls.length, 1, 'at once'); await last; h.w.sheetCall = () => { throw new Error('broken'); }; await h.w.sheetSyncEdit('boss', 'a', done, open, ref); h.w.sheetCall = async body => h.f.post(plain(body)); await h.w.sheetSyncEdit('boss', 'a', done, open, ref); assert.deepEqual(words(), was);
 });

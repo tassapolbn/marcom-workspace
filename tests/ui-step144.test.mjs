@@ -10,6 +10,7 @@ import { eventPage } from './event-page.mjs';
 import { miniDom } from './mini-dom.mjs';
 import { overview } from './overview-page.mjs';
 
+process.env.TZ = 'Asia/Bangkok'; /* the school's: its day begins seven hours before that of Greenwich */
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const TODAY = '2026-12-17', at = day => ({ seconds: Date.parse(day + 'T15:00') / 1000 });
 const SHELF = between('const DONE_ARCHIVE_DAYS=7;', '/* One event label wherever');
@@ -121,9 +122,10 @@ test('the moment of the database counts, else the day, else the last change; it 
   const { c } = page(), done = more => ({ status: 'done', ...more }), day = more => c.doneDay(done(more));
   assert.equal(day({ doneAt: at('2026-12-14'), doneOn: '2026-12-13', lastEditedAt: at('2026-12-16') }), '2026-12-14'); assert.equal(day({ doneAt: 'now', doneOn: '2026-12-17' }), '2026-12-17', 'its moment is still on the way'); assert.equal(day({ doneAt: null, doneOn: '2026-12-13', lastEditedAt: at('2026-12-16') }), '2026-12-13');
   assert.equal(day({ lastEditedAt: at('2026-12-16'), createdAt: at('2026-12-01') }), '2026-12-16'); assert.equal(day({ createdAt: at('2026-12-01') }), '2026-12-01'); assert.equal(day({}), ''); assert.equal(day({ doneAt: { toMillis: () => Date.parse('2026-12-09T23:30') } }), '2026-12-09'); assert.equal(day({ doneAt: Date.parse('2026-12-09T00:10') }), '2026-12-09');
-  for (const status of ['pending', 'in-progress', 'waiting', 'on-hold', 'canceled', undefined]) assert.deepEqual([c.doneMs({ status, doneOn: '2026-12-01', doneAt: at('2026-12-01') }), c.isAutoArchived({ status, doneOn: '2026-12-01' })], [null, false], 'open: ' + status);
-  assert.equal(c.doneMs(null), null); assert.ok(!c.isAutoArchived(null)); assert.ok(!c.isAutoArchived(done({})), 'nobody knows when');
-  const gone = (more, now) => c.isAutoArchived.call(null, done(more)), ago = ms => ({ doneAt: Date.parse('2026-12-17T10:00') - ms }), WEEK = 7 * 864e5; assert.deepEqual([gone(ago(WEEK - 1000)), gone(ago(WEEK + 1000)), gone(ago(0))], [false, true, false]);
+  for (const status of ['pending', 'in-progress', 'waiting', 'on-hold', 'canceled', undefined]) assert.deepEqual([c.doneDay({ status, doneOn: '2026-12-01', doneAt: at('2026-12-01') }), c.isAutoArchived({ status, doneOn: '2026-12-01' })], ['', false], 'open: ' + status);
+  assert.equal(c.doneDay(null), ''); assert.ok(!c.isAutoArchived(null)); assert.ok(!c.isAutoArchived(done({})), 'nobody knows when');
+  /* Whole days: it is there through the seventh one, whatever the hour was, and leaves overnight. */
+  const gone = more => c.isAutoArchived(done(more)); for (const hour of ['00:05', '09:00', '12:00', '23:55']) assert.deepEqual(['2026-12-10', '2026-12-09', '2026-12-17'].map(day => gone({ doneAt: Date.parse(day + 'T' + hour) })), [false, true, false], hour);
   assert.deepEqual([gone({ doneOn: '2026-12-10' }), gone({ doneOn: '2026-12-09' }), gone({ doneOn: '2026-12-17' }), gone({ lastEditedAt: at('2026-12-01') }), gone({ lastEditedAt: at('2026-12-16'), createdAt: at('2026-06-01') })], [false, true, false, true, false]);
 });
 test('a finished card leaves the Done shelf after a week, a shared one too, and nothing is written for that', () => {
@@ -162,7 +164,7 @@ test('the Google Sheet and the request hear of a new status once it is saved, an
 });
 /* The part of the Request Centre that follows a card, with a database that says each change at once. */
 function requests(status) {
-  const h = { sent: [] }, c = vm.createContext({ Date, reqs: [{ id: 'r', status }], FS: () => ({ collection: () => ({ doc: id => ({ update(change) { h.sent.push([id, change.status, typeof change.completedAtIso === 'string' ? !!change.completedAtIso : 'not said']); c.reqs = c.reqs.map(r => ({ ...r, ...change })); return Promise.resolve(); } }) }) }) }); c.window = c;
+  const h = { sent: [] }, c = vm.createContext({ Date, answers: { requests: true }, reqs: [{ id: 'r', status }], FS: () => ({ collection: () => ({ doc: id => ({ update(change) { h.sent.push([id, change.status, typeof change.completedAtIso === 'string' ? !!change.completedAtIso : 'not said']); c.reqs = c.reqs.map(r => ({ ...r, ...change })); return Promise.resolve(); } }) }) }) }); c.window = c;
   vm.runInContext(between('  /* The request follows its card.', '  window.rcSetStatus=function'), c); h.c = c; h.tell = (...args) => { c.rcMirrorStatus('r', ...args); return h.sent.at(-1); }; return h;
 }
 test('the request follows its card, also when that is opened again: it would be deleted a week after "Completed"', () => {
@@ -179,7 +181,7 @@ test('the request follows its card, also when that is opened again: it would be 
   /* An open one is left alone by a card that waits for its turn or is put on hold, and nothing is written twice. */
   for (const status of ['pending', 'on-hold']) { const h = requests('Needs Clarification'); h.tell(status, false); assert.deepEqual(h.sent, []); } const h = requests('In Progress'); h.tell('in-progress', false); assert.deepEqual(h.sent, []);
   /* The list of the requests is not here yet: what is certain is told all the same. */
-  const none = requests('In Progress'); none.c.reqs = []; none.tell('done', false); none.tell('pending', true); assert.deepEqual(none.sent, [['r', 'Completed', true]]);
+  const none = requests('In Progress'); none.c.reqs = []; none.c.answers = {}; none.tell('done', false); none.tell('pending', true); assert.deepEqual(none.sent, [['r', 'Completed', true]]);
 });
 test('an Undo finds the request also before the list has said its new status', () => {
   const h = requests('Under Review'); h.c.FS = () => ({ collection: () => ({ doc: id => ({ update(change) { h.sent.push([id, change.status]); return Promise.resolve(); } }) }) }); h.tell('done', false); h.tell('pending', true); assert.deepEqual(h.sent, [['r', 'Completed'], ['r', 'Under Review']]);
@@ -187,4 +189,66 @@ test('an Undo finds the request also before the list has said its new status', (
 test('a question for approval is still open after a tick and its Undo', async () => {
   const asked = { state: 'asked', of: 'director', by: 'boss', rev: 'q1', on: '2026-12-16' }, h = one(true, 'waiting', { approval: asked, waitWho: 'director', waitSince: '2026-12-16' }); h.c.toggleTaskDone('boss', 'x'); await h.settle(); assert.ok(!('approval' in h.writes[0][2])); said(h); h.toasts.at(-1).undo(); await h.settle(); assert.ok(!('approval' in h.writes[0][2])); said(h);
   assert.deepEqual(plain([h.find('x').approval, h.find('x').waitWho, h.find('x').waitSince]), [asked, 'director', '2026-12-16']); assert.ok(h.c.MarcomApproval.isOpen(h.find('x')));
+});
+
+/* ---- Codex's first look ---- */
+const mover = (...args) => { const h = one(...args), yes = []; vm.runInContext(between('function moveCardTo(', 'function openLinksHub('), h.c); h.c.uiConfirm = () => new Promise(go => yes.push(() => { go(true); return h.settle(); })); h.yes = () => yes.shift()(); return h; };
+test('a card moves to another board as it is when Boss says yes: what was done on it while the question stood there goes along', async () => {
+  const h = mover(false, 'in-progress', { notes: 'old' }); h.c.moveCardTo('boss', 'x', 'dew'); h.ahead.x = { notes: 'typed meanwhile', status: 'done', done: true, doneOn: '2026-12-16' }; await h.yes(); await h.settle(); const made = h.writes.find(w => w[0] === 'dew_tasks');
+  assert.deepEqual([made[2].notes, kept(made[2]), made[2].firstId, made[2].newFor, made[2].lastEditedAt, made[3]], ['typed meanwhile', { status: 'done', done: true, doneOn: '2026-12-16' }, 'x', ['dew'], 'now', 'set']); assert.deepEqual(h.writes.filter(w => w !== made), [['boss_tasks', 'x', null, 'delete']]); assert.equal(h.toasts.at(-1).text, 'Task moved to Dew');
+  /* One that was deleted meanwhile does not come back, and without a connection nothing is moved. */
+  const gone = mover(false, 'pending'); gone.c.moveCardTo('boss', 'x', 'dew'); gone.ahead.x = null; await gone.yes(); await gone.settle(); assert.deepEqual([gone.writes, gone.toasts.at(-1).text], [[], 'Somebody has deleted this card in the meantime.']);
+  const off = mover(false, 'pending'); off.c.db.runTransaction = () => Promise.reject(Object.assign(new Error('offline'), { code: 'unavailable' })); off.c.moveCardTo('boss', 'x', 'dew'); await off.yes(); await off.settle(); assert.deepEqual([off.writes, off.toasts.at(-1).text], [[], 'Move failed. Please try again.']);
+  /* A shared one only gets other people. One from before this step gets its day with that, and one that was opened again meanwhile none. */
+  const old = mover(true, 'done', { done: true }); old.c.moveCardTo('boss', 'x', 'o'); await old.yes(); assert.deepEqual([old.writes[0][2].assignees, old.writes[0][2].doneOn], [['o'], '2026-12-10']);
+  const open = mover(true, 'done', { done: true }); open.c.moveCardTo('boss', 'x', 'o'); open.c.eventTasks[0] = { ...open.c.eventTasks[0], status: 'pending', done: false }; await open.yes(); assert.ok(!('doneOn' in open.writes[0][2]));
+});
+test("a colleague's own card on the page of an event is not copied when it is shared there, for the original could not be taken away", async () => {
+  const share = async role => { const h = page({ open: 'junior', role }); h.put('dew', 'x', 'done', { done: true, doneOn: '2026-12-01', createdBy: 'dew@example.test' }); h.c.openEdit('dew', 'x'); h.field('m-evt-on').checked = true; h.c.evtPeopleGet = () => ['dew', 'junior']; h.field('m-status').value = 'pending'; h.c.saveTask(); await h.settle(); await h.settle(); return h; };
+  const eye = await share('junior'); assert.deepEqual([eye.writes, eye.told], [[], []]); assert.match(eye.toasts.at(-1).text, /^Could not save your changes: .*A card on somebody's own board can only be changed by that person and by Boss\./);
+  const back = page({ open: 'o', role: 'o' }); back.share('x', 'pending', ['dew', 'o'], { createdBy: 'o@example.test' }); back.c.openEdit('dew', 'x'); back.field('m-evt-on').checked = false; back.c.saveTask(); await back.settle(); await back.settle(); assert.deepEqual(back.writes, [], 'nor the other way, onto the own board of somebody else');
+  for (const role of ['admin', 'dew']) assert.deepEqual((await share(role)).writes.map(w => [w[0], w[3]]), [['event_tasks', 'add'], ['dew_tasks', 'delete']], role);
+});
+test('the card of a request is found again when it stands on another board or is shared: no second one is made of it', () => {
+  const find = (cards, request = { id: 'r', taskId: 'old' }) => { const did = [], c = vm.createContext({ reqs: [request], MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], tasksOf: w => cards[w] || [], switchTab: w => did.push(w), openEdit: (w, id) => did.push(w + ' ' + id), rcCreateTask: () => did.push('new'), rcFindClash: () => null }); c.window = c;
+    vm.runInContext(between('  window.rcOpenTask=function(w,id){', '  /* Returns the label of an existing commitment'), c); c.rcOpenTask('dew', 'r'); return did; };
+  assert.deepEqual(find({ dew: [{ id: 'z', requestId: 'other' }, { id: 'old', requestId: 'r' }] }), ['dew', 'dew old']); assert.deepEqual(find({ dew: [{ id: 'b', requestId: 'r', __src: 'event' }], boss: [{ id: 'b', requestId: 'r', __src: 'event' }] }), ['dew', 'dew b'], 'shared, and Dew is one of its people'); assert.deepEqual(find({ dew: [{ id: 'old' }] }), ['dew', 'dew old'], 'one that does not know its request'); assert.deepEqual(find({ o: [{ id: 'b', requestId: 'r' }] }), ['o', 'o b'], 'moved to O');
+  assert.deepEqual(find({ boss: [{ id: 'z' }], dew: [{ id: 'y', requestId: 'other' }] }), ['new']); assert.deepEqual(find({ dew: [{ id: 'y' }] }, { id: 'r' }), ['new'], 'a request without a card');
+});
+test('Undo of a tick gives back what the card was, also when that was canceled; the tick taken off later opens it', async () => {
+  for (const shared of [false, true]) { const h = one(shared, 'canceled'); h.c.toggleTaskDone('boss', 'x'); await h.settle(); said(h); h.toasts.at(-1).undo(); await h.settle(); assert.deepEqual(kept(h.writes[0][2]), { status: 'canceled', done: false, doneOn: null, doneAt: null }); }
+  const h = one(false, 'canceled'); h.c.toggleTaskDone('boss', 'x'); await h.settle(); said(h); h.c.toggleTaskDone('boss', 'x'); await h.settle(); assert.equal(h.writes[0][2].status, 'pending');
+});
+test('the request of a canceled card is rejected, whatever it was before', () => {
+  const h = requests('Under Review'); assert.equal(h.tell('canceled', false)[1], 'Rejected'); assert.equal(h.tell('done', false)[1], 'Completed'); assert.deepEqual(h.tell('canceled', true), ['r', 'Rejected', false], 'Undo of the tick on a canceled card'); assert.equal(h.tell('pending', false)[1], 'Under Review');
+});
+test('a card is opened again before the list of the requests is here: the request hears of it when the list comes, before anything is deleted', () => {
+  const load = status => { const h = requests(status), list = h.c.reqs; h.c.reqs = []; h.c.answers = {}; h.come = () => { h.c.reqs = list.map(r => ({ ...r, status: (h.sent.at(-1) || [])[1] || r.status })); h.c.answers.requests = true; vm.runInContext(between('        Object.keys(rcLater)', '\n'), h.c); return h.sent; }; /* what was sent already is in the list */ return h; };
+  for (const [status, now] of [['pending', 'Accepted'], ['on-hold', 'Accepted'], ['in-progress', 'In Progress']]) { const h = load('Completed'); h.tell(status, false); assert.deepEqual(h.come().at(-1), ['r', now, false], status); assert.equal(h.sent.length, 1, 'once'); h.come(); assert.equal(h.sent.length, 1); }
+  /* A tick and its Undo in that time end as they should, too, and an open request is left alone. */
+  const both = load('In Progress'); both.tell('done', false); both.tell('waiting', true); assert.deepEqual(both.come().map(x => x[1]), ['Completed', 'Awaiting Approval']); const still = load('Needs Clarification'); still.tell('pending', false); assert.deepEqual(still.come(), []);
+  /* It is heard once: what somebody sets by hand after that stays, and a request that is gone is not told again. */
+  const hand = load('Completed'); hand.tell('pending', false); hand.come(); hand.sent.push(['r', 'Completed', true]); hand.come(); assert.equal(hand.sent.at(-1)[1], 'Completed'); const gone = requests('Accepted'); gone.c.reqs = []; gone.tell('done', false); vm.runInContext(between('        Object.keys(rcLater)', '\n'), gone.c); assert.equal(gone.sent.length, 1);
+  assert.ok(between("        answered('requests');", 'rcCleanup();').includes('Object.keys(rcLater)'), 'the list clears up only after that');
+});
+test('a design from before that is open and yet says Delivered gets a stage that suits it when it is ticked and opened again', async () => {
+  for (const [status, stage] of [['pending', 'Brief Received'], ['in-progress', 'In Progress'], ['waiting', 'Waiting for Brief']]) {
+    const h = design(status, 'Delivered'); h.c.toggleTaskDone('dew', 'x'); await h.settle(); assert.ok(!('stageBefore' in h.writes[0][2])); said(h); h.c.toggleTaskDone('dew', 'x'); await h.settle(); assert.deepEqual([h.writes[0][2].status, h.writes[0][2].dzStatus], [status, stage]);
+  }
+});
+test('the tool that moves old event cards onto the Event Board keeps the day on which they were finished', async () => {
+  const made = [], old = { topic: 'Old', status: 'done', done: true, lastEditedAt: at('2026-12-01'), createdBy: 'dew@example.test' }, fs = { collection: () => ({ add: data => { made.push(data); return Promise.resolve(); }, get: () => Promise.resolve({ docs: [] }) }) };
+  const h = page(), c = h.c; Object.assign(c, { FS: () => fs, panel() {}, plan: { fresh: [{ id: 'x', from: 'dew_tasks', owner: 'dew', eventLabel: 'Fair', data: old }, { id: 'y', from: 'dew_tasks', owner: 'dew', eventLabel: 'Fair', data: { topic: 'Open', status: 'pending', createdBy: 'dew@example.test' } }], leftover: [] } });
+  vm.runInContext(between('  window.evtMigCopy=function(){', '  window.evtMigCleanup=function'), c); c.evtMigCopy(); for (let i = 0; i < 4; i++) await h.settle();
+  assert.deepEqual(made.map(d => [d.topic, d.doneOn, d.createdBy, d.lastEditedBy, d.lastEditedAt, d.migratedFrom]), [['Old', '2026-12-01', 'admin@example.test', 'admin@example.test', 'now', 'dew_tasks/x'], ['Open', undefined, 'admin@example.test', 'admin@example.test', 'now', 'dew_tasks/y']]);
+});
+test('an old card stays where it is when it is edited, whatever the hour of its last change was', async () => {
+  for (const hour of ['00:30', '09:00', '16:00', '23:30']) for (const [day, there] of [['2026-12-10', true], ['2026-12-09', false]]) {
+    const h = one(false, 'done', { done: true, lastEditedAt: { seconds: Date.parse(day + 'T' + hour) / 1000 } }), shown = () => h.field('boss-list').querySelectorAll('.task-card').length === 1; assert.equal(shown(), there, day + ' ' + hour); form(h, 'boss', { 'm-notes': 'typed' }); await h.settle(); said(h); assert.equal(shown(), there, 'edited: ' + day + ' ' + hour);
+  }
+});
+test('the boards are drawn again when a new day begins, and only then', () => {
+  const every = [], drawn = [], c = vm.createContext({ setInterval: (fn, ms) => every.push([fn, ms]), todayStr: () => c.now, now: '2026-12-17', members: () => ['boss', 'dew'], renderBoss: () => drawn.push('boss'), renderMember: w => drawn.push(w), renderAllMyDay: () => drawn.push('today'), decorateWidgets() {} });
+  vm.runInContext(between('    var day=todayStr();', '  }\n  function start(){ whenAuthed(boot); }'), c); assert.deepEqual(every.map(e => e[1]), [60000]); const minute = () => { drawn.length = 0; every[0][0](); return drawn.join(); };
+  assert.equal(minute(), 'today'); c.now = '2026-12-18'; assert.equal(minute(), 'boss,dew,today'); assert.equal(minute(), 'today');
 });

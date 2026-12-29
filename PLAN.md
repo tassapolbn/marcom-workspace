@@ -5141,10 +5141,32 @@ stuck, ready to paste.
     last change, and the next edit writes that day onto them, so that it is kept.
   - The search still finds a card that has left the shelf, and opens it at once. Until
     now it first looked for the card on the board for more than a second.
-  - Checked: 1,707 tests; 65 deliberate small faults in the new lines, each noticed by
-    a test; a real browser, light and dark, on a computer, a tablet and a phone (1,392
+  - Codex's first look (29 Dec 2026) found ten things, and all ten are put right:
+    - The week on the Done shelf counts in whole days. What was finished on the 10th is
+      there through the 17th, on the board, in the numbers of the Overview, and also
+      after an edit. The boards are drawn again when a new day begins.
+    - "Move to" takes the card as it is when Boss says yes, with what somebody did on it
+      while the question stood there. A card that was deleted meanwhile does not come
+      back, and without a connection nothing is moved.
+    - Undo of a tick on a canceled card makes it canceled again, and its request stays
+      rejected.
+    - A card that is opened again before the list of the requests has come: its request
+      hears of it as soon as the list is there, before anything is deleted.
+    - "Open task" at a request finds its card also when that was moved to another board or
+      shared. No second one is made.
+    - The Google Sheet hears of one card one thing after the other. An Undo right after a
+      tick cannot overtake it any more.
+    - A design from before this step that stood at Delivered although it was open gets a
+      stage that suits it.
+    - The tool that moves old event cards onto the Event Board keeps the day on which
+      they were finished.
+    - On the page of an event a colleague's own card can be looked at but not saved. When
+      it was shared there, a copy came into being beside it. Now nothing is copied, and
+      the message says who may change it.
+  - Checked: 1,718 tests; 107 deliberate small faults in the new lines, each noticed by
+    a test; a real browser, light and dark, on a computer, a tablet and a phone (1,560
     single checks); the real database engine with the real rules as Boss, Eye and Dew
-    (71 single checks).
+    (90 single checks).
 - [ ] **145. The report**
   - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.
@@ -5461,6 +5483,10 @@ report, the planner and the posts all show names.
   when its status is the cancel word by now. Nothing goes wrong with it, but the list
   gets longer than it has to be. The Google Sheet's own script would have to be pasted
   again for that, or the app leaves them out by itself.
+
+- **A colleague's own card on the page of an event is shown to read only.** Today it
+  opens in the form like any other, and only on saving does the app say that this card
+  can be changed by its owner and by Boss alone.
 
 ## The decisions Boss was asked for (plans 17 to 26)
 

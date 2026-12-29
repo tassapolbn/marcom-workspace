@@ -52,7 +52,7 @@ test('the done number beside a name counts what the Done column shows: the last 
   const now = Date.now(), ago = days => ({ status: 'done', done: true, doneAt: { toMillis: () => now - days * 864e5, toDate: () => new Date(now - days * 864e5) } });
   const tasks = [ago(0), ago(3), ago(20), ago(400), { status: 'pending' }, { status: 'canceled' }];
   const c = vm.createContext({ Date, Math, tasks, all: tasks, t: tasks });
-  vm.runInContext(between('const DONE_ARCHIVE_DAYS', 'function isAutoArchived(') + between('function isAutoArchived(', '\n'), c);
+  vm.runInContext(between('const DONE_ARCHIVE_DAYS', '/* One event label wherever'), c);
   const lines = [between("  set(who+'-s-done',", ';').replace(/^.*?,/, '').replace(/\)$/, ''), between("  document.getElementById('bs-done').textContent=", ';').replace(/^.*?textContent=/, '')];
   for (const line of lines) assert.equal(vm.runInContext(line, c), 2, line);
   assert.match(html, /data-f="done" title="Show tasks finished in the last 7 days"/);

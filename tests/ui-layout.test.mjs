@@ -1627,7 +1627,7 @@ test('a task ticked done stays in its column for a moment, at its height, then m
   timers[0].fn();assert.deepEqual(redraws,[],'the first timer no longer owns it');
   timers[1].fn();assert.deepEqual(redraws,['boss'],'then the board redraws');
   assert.equal(c.tcLingerFrom(t,'boss'),'','and the card goes to its column');
-  assert.match(source,/  tcLinger\(who,id,t\.status\|\|'pending'\);\n  tcMoment\(id,completing\);\n  const done=saveStatus\(who,t,/,'the tick starts it');
+  assert.match(source,/  tcLinger\(who,id,was\);\n  tcMoment\(id,completing\);\n  const done=saveStatus\(who,t,/,'the tick starts it');
   const kb=slice('function kanbanHTML(','function renderList(');
   assert.match(kb,/tasks\.filter\(function\(t\)\{return \(tcLingerFrom\(t,who\)\|\|t\.status\|\|'pending'\)===S;\}\)/);
   assert.match(kb,/filter\(function\(t\)\{return !!tcLingerFrom\(t,who\)\|\|\(kbFilterPass\(t,filter\)&&kbSearchPass\(t,search\)\);\}\)/,'a filter does not drop it mid-moment');

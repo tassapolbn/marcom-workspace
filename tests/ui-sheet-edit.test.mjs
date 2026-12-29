@@ -212,7 +212,7 @@ test('concurrent conflicting changes show one notice at a time',async()=>{
   const answers=[];
   const h=sheet({reply:{ok:true,conflicts:[{key:'status',sheet:'External status',card:'Waiting for approval'}]},
     confirm:()=>new Promise(resolve=>answers.push(resolve))});
-  const first=sync(h,'sheetSyncEdit',card(),{...card(),status:'waiting'}),second=sync(h,'sheetSyncEdit',card(),{...card(),status:'waiting'});
+  const edit=id=>h.context.sheetSyncEdit('o',id,card(),{...card(),status:'waiting'},h.colRef),first=edit('card-1'),second=edit('card-2');
   await flush();
   assert.equal(h.calls.length,2);assert.equal(h.notices.length,1);assert.equal(answers.length,1);
   answers[0](false);
@@ -221,6 +221,8 @@ test('concurrent conflicting changes show one notice at a time',async()=>{
   answers[1](false);
   await Promise.all([first,second]);
   assert.equal(h.calls.length,2);assert.equal(h.toasts.length,2);
+  /* Two changes of one card: the second is sent when the first is through, with its question. */
+  const one=[edit('card-1'),edit('card-1')];await flush();assert.equal(h.calls.length,3);answers[2](false);await one[0];await flush();assert.equal(h.calls.length,4);answers[3](false);await one[1];
 });
 
 test('unexpected helper and metadata-write failures are caught and logged',async()=>{

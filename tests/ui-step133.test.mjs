@@ -186,7 +186,7 @@ test('it swings when somebody begins to wait, once, and again when a card waits 
 });
 test('Today follows the lists of the others, once for all that answer together', () => {
   const heard = [], timers = [], drawn = [], c = vm.createContext({ window: { addEventListener: (type, fn) => heard.push([type, fn]) }, setTimeout: (fn, ms) => timers.push([fn, ms]), renderAllMyDay: () => drawn.push(1) });
-  vm.runInContext(between('    var soon=0;', '    setInterval(function(){renderAllMyDay();decorateWidgets();},60000);'), c); assert.equal(heard[0][0], 'marcom-answer');
+  vm.runInContext(between('    var soon=0;', '    var day=todayStr();'), c); assert.equal(heard[0][0], 'marcom-answer');
   heard[0][1](); heard[0][1](); heard[0][1](); assert.deepEqual(timers.map(t => t[1]), [300]); timers[0][0](); assert.equal(drawn.length, 1); heard[0][1](); assert.equal(timers.length, 2);
 });
 
