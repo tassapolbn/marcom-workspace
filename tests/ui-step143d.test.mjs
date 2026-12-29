@@ -269,6 +269,7 @@ const open = (opened, late = 0) => {
   const W = world().card('c'), A = W.page('boss'), O = W.page('o'), target = A.box.gcsTargetWs; A.late = late; Object.assign(A.box, { uxpCalendarUrl: () => 'by hand', open: url => opened.push(url), gcsTargetWs: () => '' }); A.free = () => { A.box.gcsTargetWs = target; };
   W.answer = question => question.okLabel === 'Add manually' ? new Promise(yes => { A.yes = yes; }) : undefined; A.box.calOfferForTask('boss', 'c', A.card('c'), {}); return [W, A, O];
 };
+const DELETED = 'This card has been deleted in the meantime. Please do not save the entry that has just been opened for you.';
 const MEANWHILE = 'Somebody else has put this card into a calendar in the meantime. Please do not save the entry that has just been opened for you, or there will be two.', NONOTE = 'The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.';
 test('no calendar is connected, and somebody adds the card by hand: it says so from then on, and once a calendar is connected the app asks before it makes an entry of its own', async () => {
   const W = world().card('c', { assignees: ['dew'], owner: 'dew' }), mine = W.calendars.boss, opened = []; W.calendars.boss = null; let A = W.page('boss'); Object.assign(A.box, { uxpCalendarUrl: o => 'calendar?' + o.title, open: url => opened.push(url) });
@@ -282,7 +283,7 @@ test('no calendar is connected, and somebody adds the card by hand: it says so f
   /* It went to another list while the question stood there: the card says it there. Or it has gone altogether. */
   for (const meanwhile of ['carry', 'remove']) {
     const [Y, B, O] = open(opened); O[meanwhile](); await Y.wait(15 * SEC); const was = Y.told.length; B.yes(true); await Y.wait(MIN);
-    assert.deepEqual([opened.pop(), Y.told.length - was], ['by hand', 0], meanwhile); if (meanwhile === 'carry') assert.deepEqual(says(Y, Y.carried), [null, null, true, null, null]); else assert.equal(Y.db.size, 0);
+    assert.deepEqual([opened.pop(), Y.told.slice(was).map(t => t.text)], ['by hand', meanwhile === 'carry' ? [] : [DELETED]], meanwhile); if (meanwhile === 'carry') assert.deepEqual(says(Y, Y.carried), [null, null, true, null, null]); else assert.equal(Y.db.size, 0);
   }
   /* On the card of somebody else the database takes no such note: the calendar opens all the same, and it is said what to look out for. */
   const X = world().card('c'); X.calendars.boss = null; X.rules = () => false; A = X.page('boss'); Object.assign(A.box, { uxpCalendarUrl: () => 'there', open: url => opened.push(url) }); X.answer = () => true; A.box.calOfferForTask('boss', 'c', A.card('c'), {}); await X.wait(MIN); assert.deepEqual([opened.at(-1), X.read().slice(1), says(X)], ['there', [NONOTE], [null, null, false, null, null]]);
@@ -306,6 +307,19 @@ test('the question whether to add it by hand stands there for a while: what some
   /* It is just going to another list, or is deleted and comes back, and this page has not heard of it yet: the card says it all the same. */
   for (const back of [false, true]) {
     const [W, A, O] = open(opened, 4500); await W.wait(3 * SEC); O[back ? 'remove' : 'carry'](); await W.wait(2500); A.yes(true); await W.wait(back ? 2200 : 0); if (back) assert.ok(O.undo()); await W.wait(MIN); assert.deepEqual([opened.pop(), says(W, back ? 'c' : W.carried)], ['by hand', [null, null, true, null, null]], back);
+  }
+  /* Somebody else has given it another day, or another place: the entry is opened as the card is now. When it has no date any more there is none to open. */
+  for (const to of [{ dueDate: '2027-02-15', mdLocation: 'Hall' }, { dueDate: '' }]) {
+    const [W, A, O] = open(opened); A.box.uxpCalendarUrl = o => [o.date, o.location].join(' '); O.edit(to); await W.wait(SEC); const told = since(W); A.yes(true); await W.wait(MIN);
+    assert.deepEqual([opened.splice(0), told().map(text => text.split('.')[0]), says(W)[2]], to.dueDate ? [['2027-02-15 Hall'], [], true] : [[], ['This task has no date yet, so it cannot go in the calendar'], false]);
+  }
+  /* It is just being deleted, and the answer of the database to that got lost: it is asked again, and Undo comes later than usual. By then nobody can tell any more, so it is said not to save it. */
+  { const [W, A, O] = open(opened); O.slow = 1200; W.google('commit', { lose: true }); O.remove(); await W.wait(2300); A.yes(true); await W.wait(6700); assert.deepEqual([opened.pop(), W.read(A).at(-1)], ['by hand', DELETED]); assert.ok(O.undo()); await W.wait(MIN); assert.deepEqual([W.db.size, says(W)[2]], [1, false]); }
+  /* It went to another list, and the look at it there gets no answer: it is noted all the same, on the card as this page knows it. When that does not go either, it is said. */
+  for (const goes of [true, false]) {
+    const [W, A, O] = open(opened, 4500), there = A.box.taskRef; await W.wait(3 * SEC); O.carry(); await W.wait(2500); A.yes(true); if (!goes) W.rules = () => false;
+    A.box.taskRef = (card, w) => card.firstId ? { doc: id => ({ ...A.ref.doc(id), get: () => Promise.reject(new Error('no answer')) }) } : there(card, w); await W.wait(MIN);
+    assert.deepEqual([opened.pop(), W.read(A).slice(1), says(W, W.carried)[2]], ['by hand', goes ? [] : [NONOTE], goes]);
   }
   /* The database cannot be asked any more when the time for that is over: that nothing could be noted is said. */
   { const [W, A, O] = open(opened, 4500); O.remove(); await W.wait(2500); A.yes(true); await W.wait(3 * SEC); A.connect(false); await W.wait(MIN); assert.deepEqual([opened.pop(), W.read(A).at(-1)], ['by hand', NONOTE]); }

@@ -74,8 +74,12 @@
     return event ? {key:event.id, name:tidy(event.name) || label, date:event.date || ''} : {key:low, name:label, date:''};
   }
   /* A card stays the same one on whichever list it goes, so what was changed here goes with it (carryCard). It is another one when
-     its plan is made again, or when it is a copy (evtMigCopy). */
-  function markOf(card){return [card.firstId || card.id, card.planRun, card.migratedFrom || card.copyOf].join(' ');}
+     its plan is made again, or when it is a copy (evtMigCopy): that one answers to where it was copied from, for its first id goes
+     once it has a row of its own in the Google Sheet. */
+  function markOf(card){
+    var copy = card.migratedFrom || card.copyOf;
+    return [copy ? 'copy of ' + copy : card.firstId || card.id, card.planRun].join(' ');
+  }
   /* Every card once. A shared one stands under its first person. */
   function linesOf(week){
     var events = teamEvents(), all = [];
@@ -159,7 +163,7 @@
   }
   /* In a sheet nothing that somebody has typed becomes a formula, a number, a date or a second cell: the apostrophe says that
      it is text, and is not shown there. A date can be written in words, too ('July 20 1969'), but it has none except these. */
-  var DATE = /^(?:[^a-z\u0e01-\u0e3a\u0e40-\u0e5b]|(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun)[a-z]*|[ap]m|st|nd|rd|th|e)(?![a-z])|(?:มกรา|มีนา|พฤษภา|กรกฎา|สิงหา|ตุลา|ธันวา)คม|(?:เมษา|มิถุนา|กันยา|พฤศจิกา)ยน|กุมภาพันธ์|(?:มี?|พ|ก|ส|ต|ธ)\.ค\.|ก\.พ\.|(?:เม|มิ|ก|พ)\.ย\.)+$/i;
+  var DATE = /^(?:[^a-z\u0e01-\u0e3a\u0e40-\u0e5b]|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|(?:nov|dec)(?:ember)?|(?:mon|fri|sun)(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|sat(?:urday)?|[ap]m|st|nd|rd|th|e)(?![a-z])|(?:มกรา|มีนา|พฤษภา|กรกฎา|สิงหา|ตุลา|ธันวา)คม|(?:เมษา|มิถุนา|กันยา|พฤศจิกา)ยน|กุมภาพันธ์|(?:มี?|พ|ก|ส|ต|ธ)\.ค\.|ก\.พ\.|(?:เม|มิ|ก|พ)\.ย\.)+$/i;
   function cell(text){
     text = tidy(text);
     return /^[=+\-@']|^(true|false)$/i.test(text) || /\d/.test(text) && DATE.test(text) ? '\'' + text : /^"/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
@@ -249,7 +253,7 @@
   function write(id, button){
     var box = button.closest('li'), line = shown.lines.find(function(one){return one.id === id;}), field;
     keep();
-    writing = {line:line, box:box};
+    writing = {line:line, box:box, was:tidy(saidOf(line))};
     box.innerHTML = (before(line) ? '<b>' + escHtml(before(line)) + '</b>' : '') + '<textarea class="form-textarea rep-field" rows="1" maxlength="400" enterkeyhint="done" lang="' + how.lang
       + '" aria-label="The words of this line" oninput="MarcomReport.grow(this)" onblur="MarcomReport.keep()" onkeydown="MarcomReport.key(event)">' + escHtml(saidOf(line)) + '</textarea>';
     field = box.querySelector('textarea');
@@ -262,16 +266,18 @@
     field.style.height = 'auto';
     field.style.height = field.scrollHeight + 2 + 'px';
   }
-  /* The words are taken over. An empty field brings back those of the app. */
+  /* The words are taken over. An empty field brings back those of the app. Where nothing was changed nothing is kept: a line
+     without words of its own goes on following its card, also when the field stood open over night. */
   function keep(asBefore){
-    var line, box, text;
+    var line, box, text, was;
     if(!writing)return;
     line = writing.line;
     box = writing.box;
+    was = writing.was;
     writing = null;
     text = tidy(box.querySelector('textarea').value);
     calm();
-    if(!asBefore)own[placeOf(line)] = text === wordsOf(line) ? '' : text; /* what has no words of its own goes on following the card */
+    if(!asBefore && text !== was)own[placeOf(line)] = text === wordsOf(line) ? '' : text;
     box.innerHTML = lineHTML(line);
     drawSoon(); /* what has changed on the boards meanwhile */
     return box;

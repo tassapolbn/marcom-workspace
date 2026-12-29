@@ -14930,14 +14930,14 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   }
   /* A card, and where it stands (at): whose board, which list, which id, and the card as it was. As it is now, null when it has gone:
      here, or on another list (carryCard), where it has another id and still the mark of its entry. unsure: the answer when the
-     database cannot be asked. */
+     database cannot be asked; on the other list the card is then as this page knows it. */
   function nowOf(at,unsure){
     function read(at,unsure){
       return at.ref.doc(at.id).get().then(function(doc){return doc.exists&&isIt(doc.data(),at)?Object.assign({},at,{card:doc.data()}):null;},function(){return unsure||null;});
     }
     return read(at,unsure).then(function(here){
-      var twin=here?null:twinOf(at.card,at.id);
-      return twin&&isIt(twin.card,at)?read({who:twin.who,ref:taskRef(twin.card,twin.who),id:twin.card.id,card:twin.card}):here;
+      var twin=here?null:twinOf(at.card,at.id),there=twin&&{who:twin.who,ref:taskRef(twin.card,twin.who),id:twin.card.id,card:twin.card};
+      return twin&&isIt(twin.card,at)?read(there,there):here;
     });
   }
   /* A plan that is made again makes another card in the same place (event-plan.js). */
@@ -15158,8 +15158,8 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   window.gcsByHand=function(who,id,task){
     var at={who:who,ref:taskRef(task,who),id:id,card:task};
     return orBack(at,true,at).then(function(here){
-      if(!here||!placeOf(here.card))return !here||note(here,{calendarAddedAt:new Date().toISOString()});
-      uiToast('Somebody else has put this card into a calendar in the meantime. Please do not save the entry that has just been opened for you, or there will be two.',{duration:10000});
+      if(here&&!placeOf(here.card))return note(here,{calendarAddedAt:new Date().toISOString()});
+      uiToast((here?'Somebody else has put this card into a calendar in the meantime.':'This card has been deleted in the meantime.')+' Please do not save the entry that has just been opened for you'+(here?', or there will be two.':'.'),{duration:10000});
       return true;
     }).catch(function(e){console.error('[calendar] note write failed',e);}).then(function(ok){
       if(!ok)uiToast('The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.',{duration:10000});
@@ -15421,9 +15421,9 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
       }).then(function(ok){
         if(!ok)return;
         /* This may have stood there for long. When the card has got an entry since, or a calendar is connected now, it is asked anew. */
-        var here=cardOn(who,id,true), twin=here?null:twinOf(task,id), now=here||(twin||{}).card||task, by=twin?twin.who:who;
-        if(gcsTargetWs(by,now)||!known&&inOne(now)){calOfferForTask(by,twin?twin.card.id:id,now,{ask:true});return;}
-        var url=(window.uxpCalendarUrl?uxpCalendarUrl(o):'');
+        var here=cardOn(who,id,true), twin=here?null:twinOf(task,id), now=here||(twin||{}).card||task, by=twin?twin.who:who, says=taskCalendarPayload(now,by);
+        if(gcsTargetWs(by,now)||!known&&inOne(now)||!says.date){calOfferForTask(by,twin?twin.card.id:id,now,{ask:true});return;}
+        var url=(window.uxpCalendarUrl?uxpCalendarUrl(says):''); /* with the day that it has now */
         if(!known)gcsByHand(who,id,task);
         if(url){try{window.open(url,'_blank','noopener');}catch(e){location.href=url;}}
       });

@@ -5178,15 +5178,24 @@ moves by itself.
     a new entry while this computer was still busy with the first one, and then the card was
     deleted here. The first entry was taken out and the new one was forgotten. Now it goes
     as well.
+  - Codex's thirteenth look (29 Dec 2026), three points at "Add manually", all right and
+    mended: Google's page opens with the day and the place that the card has when it is
+    confirmed, and no longer with those of the moment in which the question came up; when
+    the card has been deleted by then, it is said not to save that entry; and when the list
+    to which the card went gives no answer, the note goes onto the card as this computer
+    knows it. Not taken up, for it needs four things within seconds: two cards that share
+    one entry are both deleted by two people, the database's answer to one of them gets
+    lost, the other computer is out of sight, and Undo is pressed at its very end. Then the
+    card is back without its entry, and with it goes what was typed there by hand.
   - Checked with a small world of several computers, one database and the calendar's
     real script (`tests/calendar-world.mjs`): 60 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
     apps that are closed and answers that get lost. The tests play 900 of them each time.
     80,000 were played once on the final state, and 79,998 ended right. The other two are
     a limit that the README names: Google finished an older request minutes after its answer
-    had been lost. 167 deliberate small faults in these lines are each noticed by a test.
+    had been lost. 173 deliberate small faults in these lines are each noticed by a test.
     The checks on the real database engine are listed in step 143.
-  - How many looks it took is said plainly: twelve by Codex and as many by ourselves. Nearly
+  - How many looks it took is said plainly: thirteen by Codex and as many by ourselves. Nearly
     all of them were about one thing, two computers and a slow or lost answer of Google in
     the same few seconds. What the last looks found is rare, and most of it is put right by
     one more press of the button. That is why the closing look had a threshold: a point
@@ -5367,7 +5376,12 @@ stuck, ready to paste.
       except for somebody who is just writing a request.
     - A screen reader hears which line a button belongs to; closing the report never asks
       about "unsaved changes"; and an unusual id of a card cannot break its line.
-  - Checked: 24 tests; 142 deliberate small faults, each noticed by a test; a real
+  - Codex read these answers once more (29 Dec 2026): two points and a small one, all right
+    and mended. The changed words of a copy (migration tool) stay with it also when it gets
+    a row of its own in the Google Sheet. A line that was opened and not changed goes on
+    following its card, also over night: before, it kept the "2 working days" of the evening.
+    And "Marketing 2027" is no date, though it begins like March.
+  - Checked: 24 tests; 155 deliberate small faults, each noticed by a test; a real
     browser, light and dark, at four widths from a computer to a small phone (1,290 single
     checks in each), with the real clipboard. How it looks in a real e-mail and a real
     Google Sheet can only be tried by Boss.
