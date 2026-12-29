@@ -99,6 +99,13 @@ test('Undo on another computer, while the entry of the card is just coming, or w
   for (const hides of [true, false]) { const W = world().card('c'), A = W.page('boss'), O = W.page('o'); W.google('create', { run: 3 * SEC, back: 100 }); A.press(); await W.wait(2500); O.remove(); await W.wait(4500); if (hides) O.undo(); await W.wait(SEC); if (hides) A.hide(); else A.close(); await W.wait(MIN); if (hides) one(W, 'boss', FEB10); assert.deepEqual([W.entries().length, W.sent.slice(1).map(x => [x[0], x[2].action, x[2].eventId || ''])], hides ? [1, []] : [0, [['boss1', 'delete', 'g1'], ['o1', 'delete', '']]]); }
   /* Nobody takes it back: then it goes, and in good time when the page is left. */
   for (const hides of [false, true]) { const W = world().card('c'), A = W.page('boss'), O = W.page('o'); W.google('create', { run: 3 * SEC, back: 100 }); A.press(); await W.wait(2500); O.remove(); await W.wait(4 * SEC); if (hides) A.hide(); await W.wait(SEC); assert.equal(acts(W), hides ? 'create delete' : 'create'); await W.wait(MIN); assert.deepEqual([W.entries(), W.read(A)], [[], ['The card has been deleted in the meantime, so its calendar entry was taken out again.']]); }
+  /* That Undo came after the entry had been taken out, so it got a new one, which the page that has asked for the first one does not know. Then it is deleted there: the new one goes, too. */
+  for (const linked of [true, false]) {
+    const W = world().card('c'), A = W.page('boss'), O = W.page('o'); A.late = 100; O.slow = 100; W.google('create', { run: 1200, back: 50 }, { run: linked ? 300 : 3 * SEC, back: 50 }).google('delete', { run: SEC, back: 50 }); A.press(); await W.wait(900); O.remove(); await W.wait(700); O.hide(); await W.wait(500); O.show(); assert.ok(O.undo()); await W.wait(2500);
+    assert.deepEqual([says(W)[0], !!says(W)[3]], linked ? ['g2', false] : [null, true], 'it has a new one, or that is just being made'); A.remove(); await W.wait(MIN); assert.deepEqual([W.entries(), W.db.size], [[], 0]);
+  }
+  /* Somebody else has found it there and linked it, while its answer was still on the way to the page that has asked for it: it is one entry, and it is taken out and spoken of once. */
+  { const W = world().card('c'), A = W.page('boss'), O = W.page('o'); W.google('create', { run: 300, back: 5 * SEC }); A.press(); await W.wait(1500); O.press(); await W.wait(2500); assert.equal(says(W)[0], 'g1'); A.remove(); await W.wait(MIN); assert.deepEqual([W.entries(), acts(W), W.read(A)], [[], 'create update delete', ['Task deleted', 'The card has been deleted in the meantime, so its calendar entry was taken out again.']]); }
 });
 test('a plan is made again right after its card was deleted: the new one is another card, though it stands in the same place, and each entry belongs to one', async () => {
   for (const wait of [200, 4400]) {
@@ -177,7 +184,7 @@ test('somebody deletes a card while another one is just moving it: it stands on 
     await W.wait(MIN); assert.deepEqual([W.db.size, W.read(), W.sent], [1, [GONE], []], seed + ' ' + mark); one(W, 'boss', FEB10, { id: W.carried, mark });
   }
   /* Only the answer of the database was lost: that was us, and Undo brings it back. So it is beside a copy of it, beside the moved card of an older run of its plan, and when the other lists cannot be asked. */
-  for (const [other, mine] of [[null, {}], [{ migratedFrom: 'event_tasks/c', firstId: 'c' }, {}], [{ firstId: 'c', planRun: 'one' }, { planRun: 'two' }], [{ firstId: 'c' }, { firstId: 'x' }], ['spent', {}]]) {
+  for (const [other, mine] of [[null, {}], [{ migratedFrom: 'event_tasks/c', firstId: 'c' }, {}], [{ migratedFrom: '', copyOf: 'event_tasks/c', firstId: 'c' }, {}], [{ firstId: 'c', planRun: 'one' }, { planRun: 'two' }], [{ firstId: 'c' }, { firstId: 'x' }], ['spent', {}]]) {
     const W = world().card('c', { ...LINK, ...mine }).write('boss', 'g1', FEB10, 'c'), A = W.page('boss'); if (other && other !== 'spent') W.card('k', { topic: 'Other', ...other }); W.google('commit', { lose: true }); A.remove(); await W.wait(2 * SEC); if (other === 'spent') A.box.eventTasksRef = { where: () => ({ get: () => Promise.reject(new Error('no')) }) };
     await W.wait(3 * SEC); assert.equal(W.db.has('c'), false); assert.ok(A.undo(), JSON.stringify(other)); await W.wait(MIN); assert.ok(W.db.has('c')); assert.equal(says(W)[0], 'g1');
   }
@@ -257,6 +264,12 @@ test('a card from the time before the link, whose entry is only known by its mar
   /* Nobody of these has a calendar that is connected. */
   [W, A] = start('', { assignees: ['dew'], owner: 'dew' }); W.calendars.boss = null; const N = W.page('boss'); N.remove('c', 'dew'); await W.wait(MIN); assert.deepEqual([W.sent, W.read(N).at(-1)], [[], BYHAND]);
 });
+/* Boss is asked whether to put the card into the calendar by hand, for none is connected there (until free). yes: the answer. */
+const open = (opened, late = 0) => {
+  const W = world().card('c'), A = W.page('boss'), O = W.page('o'), target = A.box.gcsTargetWs; A.late = late; Object.assign(A.box, { uxpCalendarUrl: () => 'by hand', open: url => opened.push(url), gcsTargetWs: () => '' }); A.free = () => { A.box.gcsTargetWs = target; };
+  W.answer = question => question.okLabel === 'Add manually' ? new Promise(yes => { A.yes = yes; }) : undefined; A.box.calOfferForTask('boss', 'c', A.card('c'), {}); return [W, A, O];
+};
+const MEANWHILE = 'Somebody else has put this card into a calendar in the meantime. Please do not save the entry that has just been opened for you, or there will be two.', NONOTE = 'The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.';
 test('no calendar is connected, and somebody adds the card by hand: it says so from then on, and once a calendar is connected the app asks before it makes an entry of its own', async () => {
   const W = world().card('c', { assignees: ['dew'], owner: 'dew' }), mine = W.calendars.boss, opened = []; W.calendars.boss = null; let A = W.page('boss'); Object.assign(A.box, { uxpCalendarUrl: o => 'calendar?' + o.title, open: url => opened.push(url) });
   const offer = (yes, ask = true) => { W.answer = () => yes; A.box.calOfferForTask('dew', 'c', A.card('c'), { ask }); return W.wait(MIN); }, HOW = 'so the event could not be created automatically. Open Settings (gear icon), section Google Calendar sync, paste the Web app URL and secret, then press Save. Or add this one manually now.', NONE = 'No Google Calendar is connected: ';
@@ -266,13 +279,36 @@ test('no calendar is connected, and somebody adds the card by hand: it says so f
   /* Boss connects a calendar, in which it was saved. */
   W.calendars.boss = mine; W.write('boss', 'hand', FEB10, ''); A = W.page('boss'); W.answer = () => false; A.press('c', 'dew'); await W.wait(MIN); assert.deepEqual([[...mine.keys()], acts(W)], [['hand'], 'update']); assert.match(W.read().at(-1), /^Which entry is that of this card\?/);
   A.remove('c', 'dew'); await W.wait(MIN); assert.deepEqual([[...mine.keys()], W.read().at(-1)], [['hand'], BYHAND]);
-  /* It went to another list while the question stood there: the card says it there. Or it has gone altogether, or has an entry by now. */
-  for (const meanwhile of ['carry', 'remove', 'press']) {
-    const Y = world().card('c'), B = Y.page('boss'), O = Y.page('o'); Object.assign(B.box, { uxpCalendarUrl: () => 'by hand', open: url => opened.push(url), gcsTargetWs: () => '' }); Y.answer = () => new Promise(yes => { B.yes = yes; }); B.box.calOfferForTask('boss', 'c', B.card('c'), {}); await Y.wait(SEC); O[meanwhile](); await Y.wait(15 * SEC); const was = Y.told.length, since = (Y.db.get('c') || {}).calendarAddedAt; B.yes(true); await Y.wait(MIN);
-    assert.deepEqual([opened.pop(), Y.told.length - was], ['by hand', 0], meanwhile); if (meanwhile === 'press') { one(Y, 'o', FEB10); assert.equal(Y.db.get('c').calendarAddedAt, since); } else if (meanwhile === 'carry') assert.deepEqual(says(Y, Y.carried), [null, null, true, null, null]); else assert.equal(Y.db.size, 0);
+  /* It went to another list while the question stood there: the card says it there. Or it has gone altogether. */
+  for (const meanwhile of ['carry', 'remove']) {
+    const [Y, B, O] = open(opened); O[meanwhile](); await Y.wait(15 * SEC); const was = Y.told.length; B.yes(true); await Y.wait(MIN);
+    assert.deepEqual([opened.pop(), Y.told.length - was], ['by hand', 0], meanwhile); if (meanwhile === 'carry') assert.deepEqual(says(Y, Y.carried), [null, null, true, null, null]); else assert.equal(Y.db.size, 0);
   }
   /* On the card of somebody else the database takes no such note: the calendar opens all the same, and it is said what to look out for. */
-  const X = world().card('c'); X.calendars.boss = null; X.rules = () => false; A = X.page('boss'); Object.assign(A.box, { uxpCalendarUrl: () => 'there', open: url => opened.push(url) }); X.answer = () => true; A.box.calOfferForTask('boss', 'c', A.card('c'), {}); await X.wait(MIN); assert.deepEqual([opened.at(-1), X.read().slice(1), says(X)], ['there', ['The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.'], [null, null, false, null, null]]);
+  const X = world().card('c'); X.calendars.boss = null; X.rules = () => false; A = X.page('boss'); Object.assign(A.box, { uxpCalendarUrl: () => 'there', open: url => opened.push(url) }); X.answer = () => true; A.box.calOfferForTask('boss', 'c', A.card('c'), {}); await X.wait(MIN); assert.deepEqual([opened.at(-1), X.read().slice(1), says(X)], ['there', [NONOTE], [null, null, false, null, null]]);
+});
+test('the question whether to add it by hand stands there for a while: what somebody else has done in the meantime counts, and there is never a second entry', async () => {
+  const opened = [], WAS = ' It was added to a calendar before: if its entry is there, please change that one instead, or there will be two.';
+  /* Somebody has put it into a calendar, and this page knows it: nothing is opened, and the question comes again with what is true now. So it does when nobody knows whether that has worked. */
+  for (const lost of [false, true]) {
+    const [W, A, O] = open(opened); if (lost) W.google('create', { never: true }).google('update', { never: true }); O.press(); await W.wait(15 * SEC); const told = since(W); A.yes(true); await W.wait(SEC); assert.deepEqual([opened, told().length], [[], 1]); assert.match(told()[0], /^No Google Calendar is connected: No calendar /); assert.ok(told()[0].endsWith(WAS));
+    const says1 = says(W); A.yes(true); await W.wait(MIN); assert.deepEqual([opened.pop(), says(W), told().length], ['by hand', says1, 1], 'by hand all the same: it was read, and the card says it already'); if (!lost) one(W, 'o', FEB10);
+  }
+  /* Also on the list to which it went. */
+  { const [W, A, O] = open(opened); O.carry(); await W.wait(2 * SEC); O.press(W.carried); await W.wait(15 * SEC); const told = since(W); A.yes(true); await W.wait(SEC); assert.deepEqual([opened, told().length], [[], 1]); assert.ok(told()[0].endsWith(WAS)); one(W, 'o', FEB10, { id: W.carried, mark: 'c' }); }
+  /* A calendar has been connected: then the app does it, once that is confirmed. It is in there already, or not yet. */
+  for (const already of [true, false]) {
+    const [W, A, O] = open(opened); if (already) { O.press(); await W.wait(15 * SEC); } A.free(); W.answer = () => true; const told = since(W); A.yes(true); await W.wait(MIN);
+    assert.deepEqual([opened, told()[0].split('?')[0], told().at(-1)], [[], already ? 'Update the calendar event' : 'Add this task to the calendar', already ? 'Calendar event updated' : 'Added to Marcom']); one(W, already ? 'o' : 'boss', FEB10);
+  }
+  /* This page has not heard yet that it has an entry: the way to do it by hand is open already, so it is said that there is one. */
+  { const [W, A, O] = open(opened, 4500); O.press(); await W.wait(3 * SEC); const told = since(W); A.yes(true); await W.wait(MIN); assert.deepEqual([opened.pop(), told()], ['by hand', [MEANWHILE]]); one(W, 'o', FEB10); }
+  /* It is just going to another list, or is deleted and comes back, and this page has not heard of it yet: the card says it all the same. */
+  for (const back of [false, true]) {
+    const [W, A, O] = open(opened, 4500); await W.wait(3 * SEC); O[back ? 'remove' : 'carry'](); await W.wait(2500); A.yes(true); await W.wait(back ? 2200 : 0); if (back) assert.ok(O.undo()); await W.wait(MIN); assert.deepEqual([opened.pop(), says(W, back ? 'c' : W.carried)], ['by hand', [null, null, true, null, null]], back);
+  }
+  /* The database cannot be asked any more when the time for that is over: that nothing could be noted is said. */
+  { const [W, A, O] = open(opened, 4500); O.remove(); await W.wait(2500); A.yes(true); await W.wait(3 * SEC); A.connect(false); await W.wait(MIN); assert.deepEqual([opened.pop(), W.read(A).at(-1)], ['by hand', NONOTE]); }
 });
 
 test('the card says that it is in the calendar, and nobody finds its entry: the app asks before it makes one', async () => {
@@ -422,6 +458,12 @@ test('one of two cards that have one entry is deleted: it stays as it is, with t
     const W = world().card('c', LINK).card('twin', { ...LINK, ...more }).write('boss', 'g1', FEB10, 'c'), A = W.page('boss'), O = W.page('o'); A.late = O.late = 4500; A.remove('c'); await W.wait(2900); O.remove('twin'); if (back) { await W.wait(back); assert.ok(O.undo()); } await W.wait(MIN);
     assert.deepEqual([W.db.size, W.entries().map(e => e.id), W.told.some(t => /could not|may still/.test(t.text))], back ? [1, ['g1'], false] : [0, [], false], JSON.stringify([more, back])); if (back) assert.equal(says(W, 'twin')[0], 'g1');
   }
+  /* Whoever deleted the first one turns to another tab while the second one can still come back: that has its time, and the entry stays with everything that somebody has written on it. When it does not come
+     back the entry goes all the same; and at once when the page is closed, for nobody is there after that. */
+  for (const [how, back] of [['hide', true], ['hide', false], ['close', false]]) {
+    const W = world().card('c', LINK).card('twin', { ...LINK, firstId: 'c' }).write('boss', 'g1', FEB10, 'c', { place: 'Written by hand' }), A = W.page('boss'), O = W.page('o'); A.remove('c'); await W.wait(4 * SEC); O.remove('twin'); await W.wait(2800); A[how](); await W.wait(2200); assert.equal(W.entries().length, how === 'hide' ? 1 : 0); if (back) assert.ok(O.undo()); await W.wait(MIN);
+    assert.deepEqual([W.entries().map(e => [e.id, W.calendars.boss.get(e.id).place]), acts(W), W.db.size], back ? [[['g1', 'Written by hand']], '', 1] : [[], acts(W), 0]); if (!back) assert.match(acts(W), /^delete/);
+  }
   /* The Undo is refused: it stays with the other one, too. */
   { const W = world().card('c', LINK).card('twin', { ...LINK, firstId: 'c' }).write('boss', 'g1', FEB10, 'c'), A = W.page('boss'); A.remove('c'); await W.wait(2 * SEC); W.rules = (id, how) => how !== 'set'; A.undo(); await W.wait(MIN); assert.deepEqual([[...W.db.keys()], W.entries().length, acts(W)], [['twin'], 1, '']); }
   /* The page is left, or the database cannot be asked: it stays with the other one. */
@@ -449,7 +491,7 @@ export async function course(seed, kind) {
   /* The script finds a mark 400 days around: an entry whose id no card knows stays within reach here. */
   const near = () => { const e = mine()[0]; let to = day(); while ((lossy || known) && e && !(card() || {}).gcalEventId && Math.abs(Date.parse(to) - Date.parse(e.day)) > 390 * DAY) to = day(); return to; };
   W.card('c', { dueDate: day(), ...(known ? { calendarAddedAt: 'then', gcalOwner: 'boss' } : {}) }); if (known) W.write('boss', 'old', card().dueDate, 'c');
-  let rest = false, late = 0, last = null, again = 0, edited = 0; W.treat = m => {
+  let rest = false, late = 0, last = null, again = 0, edited = 0, undone = 0; W.treat = m => {
     if (!lossy || rest) return {}; if (m.action === 'commit') return { lose: rough && chance(.03) };
     const r = roll(), long = m.action === 'create' ? 5.9 * MIN : MIN, run = chance(.15) ? some(5 * SEC, long) : undefined;
     const plan = r < .06 ? { refuse: 'busy' } : r < .09 ? { breaks: true } : r < .14 ? { never: true, lostAt: some(200, 40 * SEC) } : r < .26 ? { run, lose: true } : r < .36 ? { run: some(3 * SEC, long), lostAt: some(500, 30 * SEC) } : { run, back: chance(.05) ? some(SEC, 3 * MIN) : undefined };
@@ -458,12 +500,12 @@ export async function course(seed, kind) {
   /* Some computers hear late of what the others do, and some are slow to save. */
   const open = () => Object.assign(W.page(chance(.7) ? 'boss' : 'o'), { late: chance(.2) ? some(0, 5 * SEC) : 0, slow: chance(.2) ? some(0, 4 * SEC) : 0 }); open(); open();
   for (let steps = 3 + Math.floor(roll() * 9); steps--;) {
-    const awake = W.pages.filter(p => p.asleep <= W.now), P = awake.length ? pick(awake) : open(), id = on(P), board = () => P.who === 'boss' ? pick(['boss', 'o']) : 'o', asked = (go, change) => { const has = P.card(id); last = has && P.online ? { at: W.now, told: W.told.length, run: has.planRun, saw: W.now - edited < SEC + P.late && has } : null; go(); }, press = () => asked(() => P.press(id, board())), r = roll();
+    const awake = W.pages.filter(p => p.asleep <= W.now), P = awake.length ? pick(awake) : open(), id = on(P), board = () => P.who === 'boss' ? pick(['boss', 'o']) : 'o', asked = (go, change) => { const has = P.card(id); last = has && P.online && !P.pale(id) ? { at: W.now, told: W.told.length, run: has.planRun, saw: W.now - edited < SEC + P.late && has } : null; go(); }, press = () => asked(() => P.press(id, board())), r = roll();
     if (P.box.document.hidden && !(r >= .94 && r < .96)) P.show(); /* who does something there has it before them */
-    if (r < .36) press(); else if (r < .51) { last = null; P.remove(id, board()); } else if (r < .66) { if (P.undo()) { last = null; if (P.removed < again) W.over = true; if (chance(.3)) { await W.wait(some(0, 2 * SEC)); P.hide(); } } else press(); } else if (r < .73) { last = null; P.move(near(), id); } else if (r < .8) { const change = what(); if (chance(.7)) asked(() => P.save(change, id, board())); else { last = null; edited = W.now + P.slow; P.edit(change, id); } }
+    if (r < .36) press(); else if (r < .51) { last = null; P.remove(id, board()); } else if (r < .66) { if (P.undo()) { last = null; undone = W.now; if (P.removed < again) W.over = true; if (chance(.3)) { await W.wait(some(0, 2 * SEC)); P.hide(); } } else press(); } else if (r < .73) { last = null; P.move(near(), id); } else if (r < .8) { const change = what(); if (chance(.7)) asked(() => P.save(change, id, board())); else { last = null; edited = W.now + P.slow; P.edit(change, id); } }
     else if (r < .85) { last = null; P.carry(id); } else if (r < .89 && rough) { last = null; P.connect(!P.online); } else if (r < .92 && rough) { last = null; P.close(); open(); } else if (r < .94 && rough) { last = null; P.sleep(some(SEC, 9 * MIN)); } else if (r < .96) { P.box.document.hidden ? P.show() : P.hide(); } else if (r < .98) { last = null; const list = pick(Object.values(W.calendars)), e = [...list.keys()][0]; if (e) { list.delete(e); W.log.push('somebody takes ' + e + ' out by hand'); } } else press();
     /* The card has gone, and its plan is made again: another one stands in its place. */
-    if (!card() && chance(.2)) { last = null; again = W.now; W.card('c', { dueDate: day(), planRun: 'run ' + steps }); W.log.push('the plan is made again'); }
+    if (!card() && chance(.2)) { last = null; again = W.now; if (again < undone + 5 * SEC) W.over = true; W.card('c', { dueDate: day(), planRun: 'run ' + steps }); W.log.push('the plan is made again'); }
     await W.wait(chance(.6) ? some(100, 5 * SEC) : chance(.7) ? some(5 * SEC, 90 * SEC) : some(MIN, 9 * MIN)); if (mine().length > 1) return [W, 'two entries'];
   }
   /* All are there again, and Google is through with what it was asked for. */

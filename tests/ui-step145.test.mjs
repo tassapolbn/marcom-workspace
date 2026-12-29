@@ -9,7 +9,7 @@ import { between, boardPage, css, html, plain } from './board-page.mjs';
 import { overview } from './overview-page.mjs';
 
 const asset = name => readFileSync(new URL('../assets/' + name, import.meta.url), 'utf8') + '\n', words = asset('weekly-report.js');
-const LISTS = ['boss tasks', 'dew tasks', 'o tasks', 'junior tasks', 'shared', 'events'], here = Object.fromEntries(LISTS.map(l => [l, true]));
+const LISTS = ['boss tasks', 'dew tasks', 'o tasks', 'junior tasks', 'shared', 'events', 'closed days'], here = Object.fromEntries(LISTS.map(l => [l, true]));
 const nasty = '<img src="x" onerror="alert(1)"> & "co"';
 /* The page of Boss; saved: the last choice on this device; answers: what each list has said so far. */
 function page({ now = '2026-12-30T10:00:00', role = 'admin', saved, answers, events = [] } = {}) {
@@ -85,15 +85,18 @@ test('the lines go by their day, the people as the team does, and the events by 
 });
 
 /* ---- The week ---- */
-test('a week goes from Monday to Sunday, also over New Year, and its name says from Monday to Friday', () => {
+test('a week goes from Monday to Sunday, also over New Year, and so says its name', () => {
   const done = d => ({ status: 'done', doneAt: new Date(d + 'T23:30:00').getTime() });
   for (const [now, week, before, first] of [
-    ['2026-12-28T00:10:00', '28 December 2026 to 1 January 2027', '21 to 25 December 2026', 'last'], ['2027-01-01T10:00:00', '28 December 2026 to 1 January 2027', '21 to 25 December 2026', 'this'], ['2027-01-03T23:50:00', '28 December 2026 to 1 January 2027', '21 to 25 December 2026', 'this'],
-    ['2027-01-04T08:00:00', '4 to 8 January 2027', '28 December 2026 to 1 January 2027', 'last'], ['2026-12-01T10:00:00', '30 November to 4 December 2026', '23 to 27 November 2026', 'this'], ['2027-02-28T10:00:00', '22 to 26 February 2027', '15 to 19 February 2027', 'this'],
+    ['2026-12-28T00:10:00', '28 December 2026 to 3 January 2027', '21 to 27 December 2026', 'last'], ['2027-01-01T10:00:00', '28 December 2026 to 3 January 2027', '21 to 27 December 2026', 'this'], ['2027-01-03T23:50:00', '28 December 2026 to 3 January 2027', '21 to 27 December 2026', 'this'],
+    ['2027-01-04T08:00:00', '4 to 10 January 2027', '28 December 2026 to 3 January 2027', 'last'], ['2026-12-01T10:00:00', '30 November to 6 December 2026', '23 to 29 November 2026', 'this'], ['2027-02-28T10:00:00', '22 to 28 February 2027', '15 to 21 February 2027', 'this'],
   ]) { const h = page({ now }).open(); assert.equal(h.title(), 'Marcom weekly report, ' + (first === 'last' ? before : week), now); assert.equal(h.chosen()[0], first === 'last' ? '1' : '0', 'on a Monday the week that is over'); h.choose(0); assert.equal(h.title(), 'Marcom weekly report, ' + week); h.choose(1); assert.equal(h.title(), 'Marcom weekly report, ' + before); }
   /* On the Monday after New Year: finished on the Sunday before belongs to the old week, and next is what is due in the new one. */
   const h = page({ now: '2027-01-04T08:00:00' }); for (const [id, more] of Object.entries({ sun: done('2027-01-03'), mon: done('2027-01-04'), old: done('2026-12-27'), next: { status: 'pending', dueDate: '2027-01-10' }, later: { status: 'pending', dueDate: '2027-01-11' } })) h.put('dew', id, more.status, more);
   assert.deepEqual(h.open().shows(), { Dew: { done: ['Task sun'], next: ['Task next (due Sun 10 Jan)'] } }); h.choose(0); assert.deepEqual(h.shows(), { Dew: { done: ['Task mon'], next: ['Task next (due Sun 10 Jan)', 'Task later (due Mon 11 Jan)'] } });
+  /* It is open while a new week begins: the same one stays there, with what was left out of it, and is the last one from then on. */
+  const n = page({ now: '2027-01-03T23:50:00' }).put('dew', 'a', 'done', done('2027-01-02')).put('dew', 'b', 'on-hold').open(); assert.equal(n.chosen()[0], '0'); n.press(n.line('Task b').querySelector('.rep-out')); n.clock.now = '2027-01-04T00:10:00'; n.answered();
+  assert.deepEqual([n.title(), n.chosen()[0], n.shows()], ['Marcom weekly report, 28 December 2026 to 3 January 2027', '1', { Dew: { done: ['Task a'] } }]); n.press(n.report.querySelector('.rep-back')); assert.equal(n.all().length, 2); n.choose(0); assert.deepEqual([n.title(), n.all()], ['Marcom weekly report, 4 to 10 January 2027', ['Task b (on hold)']]);
 });
 
 /* ---- Its words ---- */
@@ -104,7 +107,7 @@ test('in Thai it has Thai words, Thai dates and the Buddhist year', () => {
     ['waiting', { waitFor: 'Khun Somchai', waitSince: '2026-12-14' }, 'stuck|A (รอ Khun Somchai 6 วันทำการ)'], ['waiting', { waitFor: 'คุณสมชาย', waitSince: '2026-12-22' }, 'stuck|A (รอคุณสมชาย ตั้งแต่ 22 ธ.ค.)'], ['waiting', { waitWho: 'director', approval: { state: 'asked', of: 'director' } }, 'stuck|A (รอการอนุมัติจากท่านผู้อำนวยการ)'], ['waiting', {}, 'stuck|A (อยู่ระหว่างรอ)'], ['waiting', { dzStatus: 'Waiting for Brief' }, 'stuck|A (รอบรีฟ)'],
   ]) assert.equal(thai(status, more), is, status + ' ' + JSON.stringify(more));
   const h = page({ saved: '{"lang":"th"}', events: [{ id: 'e', name: 'Open Day', date: '2027-01-16' }] }).share('s', 'pending', ['o', 'boss', 'junior'], { dueDate: '2026-12-31', eventId: 'e' }).share('n', 'on-hold', []).open();
-  assert.equal(h.title(), 'สรุปงานประจำสัปดาห์ของทีม Marcom ระหว่างวันที่ 28 ธันวาคม 2569 ถึง 1 มกราคม 2570'); assert.equal(h.counts(), 'งานถัดไป 1 งาน, ติดขัด 1 งาน'); assert.equal(h.report.querySelector('.rep').lang, 'th');
+  assert.equal(h.title(), 'สรุปงานประจำสัปดาห์ของทีม Marcom ระหว่างวันที่ 28 ธันวาคม 2569 ถึง 3 มกราคม 2570'); assert.equal(h.counts(), 'งานถัดไป 1 งาน, ติดขัด 1 งาน'); assert.equal(h.report.querySelector('.rep').lang, 'th');
   assert.deepEqual(h.shows(), { O: { next: ['Shared s (Open Day, กำหนดส่ง 31 ธ.ค.), ร่วมกับ Boss และ Eye'] }, 'ยังไม่มีผู้รับผิดชอบ': { stuck: ['Shared n (พักงานไว้ชั่วคราว)'] } }); h.choose('event'); assert.deepEqual(Object.keys(h.shows()), ['Open Day, 16 ม.ค.', 'งานอื่น ๆ']);
 });
 
@@ -113,6 +116,8 @@ test('the event is said under the name of a person, by its name of today, unless
   h.put('boss', 'a', 'pending', { topic: 'Posters', eventId: 'e', eventLabel: 'Open Day', dueDate: '2026-12-30' }).put('boss', 'b', 'pending', { topic: 'OPEN DAY 2027: Banner', eventId: 'e', dueDate: '2026-12-31' }).put('boss', 'c', 'in-progress', { topic: 'Stalls', eventName: ' fair ' }).put('boss', 'd', 'in-progress', { topic: 'Menu', eventLabel: 'Lunch' }).put('boss', 'e', 'in-progress', { topic: '' });
   h.open(); assert.deepEqual(h.all(), ['Posters (Open Day 2027, due Wed 30 Dec)', 'OPEN DAY 2027: Banner (due Thu 31 Dec)', 'Stalls (Fair, in progress)', 'Menu (Lunch, in progress)', 'Task (in progress)']);
   h.choose('event'); assert.deepEqual(h.shows(), { 'Open Day 2027, Sat 16 Jan': { next: ['Boss: Posters (due Wed 30 Dec)', 'Boss: OPEN DAY 2027: Banner (due Thu 31 Dec)'] }, Fair: { next: ['Boss: Stalls (in progress)'] }, Lunch: { next: ['Boss: Menu (in progress)'] }, 'Everything else': { next: ['Boss: Task (in progress)'] } });
+  /* Two events have that name: the one that a card is linked to is known, for the label alone nobody knows which one is meant. */
+  const two = page({ events: [{ id: 'old', name: 'Open Day', date: '2026-01-17' }, { id: 'new', name: 'Open day', date: '2027-01-16' }] }).put('boss', 'a', 'on-hold', { eventId: 'new', eventLabel: 'Open Day' }).put('boss', 'b', 'on-hold', { eventLabel: 'Open Day' }).open(); two.choose('event'); assert.deepEqual(two.shows(), { 'Open day, Sat 16 Jan': { stuck: ['Boss: Task a (on hold)'] }, 'Open Day': { stuck: ['Boss: Task b (on hold)'] } });
 });
 
 test('a line can be put into other words: they stay for this week and this language, an empty field brings the old ones back', () => {
@@ -125,12 +130,28 @@ test('a line can be put into other words: they stay for this week and this langu
   h.find('s').assignees = ['dew', 'boss']; h.answered(); assert.deepEqual(h.shows().Dew, { stuck: ['Paused until January, with Boss'] }, 'they stay with a shared card, whoever is its first person');
 });
 
+test('what was changed on a line goes with its card to another list, and a card that is another one begins anew', () => {
+  const h = page().put('boss', 'a', 'on-hold').put('boss', 'b', 'on-hold').put('dew', 'p_e_1', 'on-hold', { planRun: 'one' }).put('dew', 'x', 'on-hold').put('dew', 'y', 'on-hold', { firstId: 'x', migratedFrom: 'dew_tasks/x' }).open(), { boss, dew } = h.own, cross = part => h.press(h.line(part).querySelector('.rep-out'));
+  const write = (part, text) => { h.press(h.line(part).querySelector('.rep-words')); h.report.querySelector('textarea').value = text; h.run(h.report.querySelector('textarea'), 'onblur'); h.wait(300); }; write('Task a', 'My words'); write('Task p_e_1', 'Of the first plan'); write('Task y', 'Of the copy'); cross('Task b');
+  assert.deepEqual(h.shows(), { Boss: { stuck: ['My words'] }, Dew: { stuck: ['Of the first plan', 'Task x (on hold)', 'Of the copy'] } }, 'an original and its copy are two');
+  /* Both go to O (carryCard gives them a new id), and one of them goes on to Eye; the original of the copy is kept, and the plan is made again. */
+  Object.assign(boss[0], { id: 'n1', firstId: 'a' }); Object.assign(boss[1], { id: 'n2', firstId: 'b' }); h.own.o.push(...boss.splice(0)); Object.assign(dew[0], { planRun: 'two' }); Object.assign(dew[2], { migratedFrom: '', copyOf: 'dew_tasks/x' }); h.answered();
+  assert.deepEqual([h.shows(), h.counts(), h.text(h.report.querySelector('.rep-back'))], [{ Dew: { stuck: ['Task p_e_1 (on hold)', 'Task x (on hold)', 'Of the copy'] }, O: { stuck: ['My words'] } }, '4 stuck', 'Bring back 1 line']); h.own.junior.push(Object.assign(h.own.o.shift(), { id: 'n3' })); h.answered(); assert.deepEqual(h.shows().Eye, { stuck: ['My words'] });
+});
+
+test('each line says which one it is, to the keyboard and to a screen reader, whatever its card is called', () => {
+  const odd = 'o\'"<b>&\\', h = page().put('boss', odd, 'on-hold', { topic: 'Posters' }).put('boss', 'z', 'on-hold').share('s', 'on-hold', ['dew', 'o']).open(), words = part => h.line(part).querySelector('.rep-words'); h.choose('event');
+  assert.deepEqual(h.report.querySelectorAll('.rep-words').map(b => b.getAttribute('aria-label')), ['Boss: Posters (on hold): change the words', 'Boss: Task z (on hold): change the words', 'Dew and O: Shared s (on hold): change the words']); assert.equal(new Set(h.field('report-page').querySelectorAll('button').map(b => b.getAttribute('onclick'))).size, 6);
+  h.press(words('Posters')); h.report.querySelector('textarea').value = 'Printed'; h.document.byMouse = false; h.run(h.report.querySelector('textarea'), 'onkeydown', { key: 'Enter', preventDefault() {}, stopPropagation() {} }); h.wait(300); assert.ok(h.document.activeElement === words('Printed')); words('Task z').focus(); h.find('s').status = 'canceled'; h.answered(); assert.ok(h.document.activeElement === words('Task z'), 'also when the page is drawn again');
+  h.press(h.line('Printed').querySelector('.rep-out')); assert.deepEqual([h.all(), h.errors], [['Boss: Task z (on hold)'], []]);
+});
+
 test('Enter and Escape are for the field alone, and nothing is asked when the report is closed', () => {
   const h = page().put('boss', 'a', 'on-hold').open(), field = () => h.report.querySelector('textarea'), write = () => { if (!field()) h.press(h.report.querySelector('.rep-words')); return field(); }; let heard = 0;
   const key = (key, more) => { h.run(field(), 'onkeydown', { key, preventDefault() {}, stopPropagation() { heard++; }, ...more }); return !!field(); };
   write().value = 'Half a word'; assert.ok(key('Enter', { isComposing: true }), 'in the middle of a word it belongs to the keyboard'); assert.ok(key('a')); assert.equal(heard, 0); assert.ok(!key('Enter')); write(); assert.ok(!key('Escape')); assert.equal(heard, 2, 'the dialog hears of neither'); assert.deepEqual(h.all(), ['Half a word']);
   /* What is typed or ticked in a dialog counts as unsaved (ui-dialogs.js), but not here. */
-  h.dirty = 1; h.run(write(), 'oninput'); assert.equal(h.dirty, 0); h.dirty = 1; h.run(h.field('report-head'), 'onchange'); assert.equal(h.dirty, 0);
+  h.dirty = 1; h.run(write(), 'oninput'); assert.equal(h.dirty, 0); h.dirty = 1; h.run(h.field('report-head'), 'onchange'); assert.equal(h.dirty, 0); h.dirty = 1; h.run(field(), 'onblur'); assert.equal(h.dirty, 0, 'a browser says once more that it was changed, just before it is left');
 });
 
 test('whatever is pressed next, the words that were being written are kept', () => {
@@ -156,8 +177,8 @@ const sample = options => page({ events: [{ id: 'e', name: 'Open Day', date: '20
 
 test('"Copy for e-mail": headings and points, and the same as plain text', async () => {
   const h = sample(), got = clipboard(h), button = h.field('report-mail'), was = button.innerHTML; h.press(button); await h.settle(); assert.equal(got.length, 1);
-  assert.equal(got[0]['text/plain'], 'Marcom weekly report, 28 December 2026 to 1 January 2027\n1 finished, 1 next, 1 stuck\n\nBoss\nFinished\n- Venue (Open Day)\n\nDew\nNext\n- Newsletter (in progress)\nStuck\n- Banner (waiting for Khun Somchai, 6 working days), with O');
-  assert.equal(got[0]['text/html'], '<p><b>Marcom weekly report, 28 December 2026 to 1 January 2027</b><br>1 finished, 1 next, 1 stuck</p><p><b>Boss</b></p><p>Finished</p><ul><li>Venue (Open Day)</li></ul><p><b>Dew</b></p><p>Next</p><ul><li>Newsletter (in progress)</li></ul><p>Stuck</p><ul><li>Banner (waiting for Khun Somchai, 6 working days), with O</li></ul>');
+  assert.equal(got[0]['text/plain'], 'Marcom weekly report, 28 December 2026 to 3 January 2027\n1 finished, 1 next, 1 stuck\n\nBoss\nFinished\n- Venue (Open Day)\n\nDew\nNext\n- Newsletter (in progress)\nStuck\n- Banner (waiting for Khun Somchai, 6 working days), with O');
+  assert.equal(got[0]['text/html'], '<p><b>Marcom weekly report, 28 December 2026 to 3 January 2027</b><br>1 finished, 1 next, 1 stuck</p><p><b>Boss</b></p><p>Finished</p><ul><li>Venue (Open Day)</li></ul><p><b>Dew</b></p><p>Next</p><ul><li>Newsletter (in progress)</li></ul><p>Stuck</p><ul><li>Banner (waiting for Khun Somchai, 6 working days), with O</li></ul>');
   assert.equal(h.text(button), 'Copied'); h.press(button); await h.settle(); got.pop(); h.wait(1800); assert.equal(button.innerHTML, was, 'also after it was pressed twice'); assert.deepEqual(h.writes, []);
   /* What is on the screen is what is copied: other words, a line left out, another order. */
   h.choose('event'); h.press(h.line('Newsletter').querySelector('.rep-out')); h.press(h.line('Banner').querySelector('.rep-words')); h.report.querySelector('textarea').value = 'Banner is late'; h.press(button); await h.settle(); assert.equal(got[1]['text/plain'].split('\n').slice(1).join('\n'), '1 finished, 1 stuck\n\nOpen Day, Sat 16 Jan\nFinished\n- Boss: Venue\n\nEverything else\nStuck\n- Dew and O: Banner is late');
@@ -172,10 +193,25 @@ test('"Copy for Google Sheets": a row for each line, with or without headings, a
   assert.deepEqual(JSON.parse(h.saved.mc_report), { by: 'person', lang: 'en', head: false }, 'the choice is kept on this device');
 });
 
+test('what is copied is what is true at that moment, and what is on the screen then', async () => {
+  const h = page().put('boss', 'a', 'on-hold').put('boss', 'b', 'on-hold').put('dew', 'c', 'pending', { dueDate: '2026-12-30' }).open(), got = clipboard(h), copy = async kind => { h.press(h.field('report-' + kind)); await h.settle(); return got.at(-1)['text/plain'].split('\n').slice(kind === 'mail' ? 3 : 1); };
+  h.press(h.line('Task b').querySelector('.rep-words')); h.report.querySelector('textarea').value = 'My words'; h.find('a').status = 'in-progress'; h.answered(); assert.match(h.report.textContent, /Task a \(on hold\)/, 'as long as somebody writes nothing moves');
+  assert.deepEqual(await copy('mail'), ['Boss', 'Next', '- Task a (in progress)', 'Stuck', '- My words', '', 'Dew', 'Next', '- Task c (due Wed 30 Dec)']); assert.deepEqual(h.shows(), { Boss: { next: ['Task a (in progress)'], stuck: ['My words'] }, Dew: { next: ['Task c (due Wed 30 Dec)'] } });
+  h.clock.now = '2026-12-31T00:10:00'; assert.deepEqual((await copy('rows')).at(-1).split('\t').slice(4), ['Stuck', '2026-12-30', '', "late, was due Wed 30 Dec"]); assert.deepEqual(h.shows().Dew, { stuck: ['Task c (late, was due Wed 30 Dec)'] });
+  /* Nothing is left of it. */
+  const n = got.length; h.own.dew.length = 0; h.find('a').status = h.find('b').status = 'canceled'; h.press(h.field('report-mail')); await h.settle(); assert.deepEqual([got.length, h.counts(), h.field('report-mail').disabled], [n, 'Nothing was finished in this week, and nothing is next or stuck.', true]);
+  /* It has stood open over night. */
+  const m = page().put('dew', 'c', 'pending', { dueDate: '2026-12-30' }).open(); m.clock.now = '2026-12-31T08:00:00'; m.hear('visibilitychange').forEach(fn => fn({})); m.wait(300); assert.deepEqual(m.all(), ['Task c (late, was due Wed 30 Dec)']);
+});
+
 test('nothing that somebody has typed becomes a formula, a date, a second cell or a part of the page', async () => {
   const titles = ['=IMPORTXML("http://x","y")', '+66 2 123', '-5', '@all', "'quoted", '12/1', '2027', '3.5 %', '"Big" banner', 'Two\nlines\tand a tab', nasty, 'Café at 9:30'], h = page(); titles.forEach((topic, i) => h.put('boss', 'c' + i, 'on-hold', { topic, eventLabel: i ? '' : '=1+1' })); h.open(); const got = clipboard(h);
   h.press(h.field('report-rows')); await h.settle(); const rows = got[0]['text/plain'].split('\n').slice(1).map(r => r.split('\t')); assert.ok(rows.every(r => r.length === 8), 'eight cells in each row'); assert.equal(rows[0][2], "'=1+1");
   assert.deepEqual(rows.map(r => r[3]), ["'" + titles[0], "'+66 2 123", "'-5", "'@all", "''quoted", "'12/1", "'2027", "'3.5 %", '"""Big"" banner"', 'Two lines and a tab', nasty, 'Café at 9:30']);
+  /* A date in words is one too, with an apostrophe before it: it has a figure and no other words than those of a date. */
+  const date = ['July 20 1969', '20-Jul-69', 'Sunday, 20 July 1969, 3:15 PM', 'dec 2026', '1st May', '5e3', '$1,200.50', '฿500', '5 มกราคม 2570', '28 ก.พ. 70', '1 มิ.ย.', 'เมษายน 2570', '12 พฤศจิกายน', '3 กุมภาพันธ์', '1 พ.ค.', '2 มี.ค. 2570', '30 พ.ย.', 'true', 'FALSE', '"5"'];
+  const not = ['Open Day 2027', '20 posters', 'Menu for May 5', 'July', 'Marketing plan 2027', 'A4 x 200', 'Room 5B', 'True colours', 'พิมพ์โปสเตอร์ 20 ใบ', 'เมนูเดือนมกราคม 2570', 'คมนาคม 5', 'ประชุม 5 ม.ค.', 'The 5', 'mar'.repeat(24) + ' 5 x'];
+  const d = page(); [...date, ...not].forEach((topic, i) => d.put('boss', 'c' + i, 'on-hold', { topic })); d.open(); const list = clipboard(d), before = Date.now(); d.press(d.field('report-rows')); await d.settle(); assert.deepEqual(list[0]['text/plain'].split('\n').slice(1).map(r => r.split('\t')[3]), [...date.map(t => "'" + t), ...not.map(t => t.trim())]); assert.ok(Date.now() - before < 1500, 'and no title is too long for that');
   assert.equal(h.report.querySelectorAll('img').length, 0); assert.ok(h.all().some(x => x.includes('<img src="x"'))); h.press(h.field('report-mail')); await h.settle(); assert.ok(got[1]['text/plain'].includes(nasty) && !/<img/.test(got[1]['text/html']) && got[1]['text/html'].includes('&lt;img'));
   h.press(h.line('<img').querySelector('.rep-words')); assert.equal(h.report.querySelectorAll('img').length, 0); assert.equal(h.report.querySelector('textarea').value, nasty + ' (on hold)'); assert.deepEqual(h.errors, []);
   /* The name of an event, and that of a person (Settings). */
@@ -200,7 +236,8 @@ test('as long as a list is on its way nothing is said about the week, and what w
   for (const list of LISTS) { Object.assign(answers, here); delete answers[list]; h.answered(); assert.doesNotMatch(at(), /Task a|Nothing was finished/, list); assert.deepEqual(off(), [true, true], list); }
   Object.assign(answers, here); h.answered(); assert.match(at(), /Task a/); assert.deepEqual(off(), [false, false]);
   answers['dew tasks'] = false; h.answered(); assert.match(at(), /The report could not be loaded/); assert.doesNotMatch(at(), /Task a/); assert.deepEqual(off(), [true, true], 'half a report is not copied');
-  Object.assign(answers, { 'dew tasks': true, events: false }); h.answered(); assert.match(at(), /Task a/, 'without the events it says of a card what its label says');
+  Object.assign(answers, { 'dew tasks': true, 'closed days': false }); h.answered(); assert.match(at(), /The report could not be loaded/, 'without them the working days are not known');
+  Object.assign(answers, { 'closed days': true, events: false }); h.answered(); assert.match(at(), /Task a/, 'without the events it says of a card what its label says');
   const none = page({ answers: { ...here } }).open(); assert.equal(none.counts(), 'Nothing was finished in this week, and nothing is next or stuck.'); assert.ok(none.field('report-mail').disabled);
 });
 

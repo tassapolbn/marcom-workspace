@@ -5159,16 +5159,34 @@ moves by itself.
     in its last second; Undo is refused while the other card still shares the entry; and
     a page that waits for a colleague's Undo goes on waiting when another app comes to
     the front.
+  - Codex read these answers once more (its twelfth look, 29 Dec 2026) and found four rare
+    points, all right and mended:
+    - The question "Add manually?" can stand there for a long time. When somebody else has
+      put the card into a calendar meanwhile, or a calendar has been connected, the app
+      now asks anew with what is true by then, so that there are not two entries.
+    - Somebody else does the same within a few seconds of that press, and this computer has
+      not heard of it yet: the app says so, and asks not to save the entry that has just
+      been opened. When the card is just going to another list, or is deleted and brought
+      back in these seconds, it is noted on the card all the same.
+    - Two cards share one entry, one of them is deleted, and the tab of the browser is left
+      at once: what somebody had written on the entry by hand could get lost, because the
+      app did not wait for the Undo of the other person any more. Now it does.
+    - (Step 144) An original and its copy that both stay are two cards. When the database
+      has to be asked twice for the deletion of one of them, the other one is no longer
+      taken for it.
+  - Found by ourselves among the courses that chance makes up: a colleague's Undo had made
+    a new entry while this computer was still busy with the first one, and then the card was
+    deleted here. The first entry was taken out and the new one was forgotten. Now it goes
+    as well.
   - Checked with a small world of several computers, one database and the calendar's
-    real script (`tests/calendar-world.mjs`): 56 stories, and courses that chance makes
+    real script (`tests/calendar-world.mjs`): 60 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
     apps that are closed and answers that get lost. The tests play 900 of them each time.
-    60,000 were played once on the final state, and 59,998 ended right. The other two are
-    limits that the README names: Google was still at work on an older request after the
-    app that had asked was closed, and a card was deleted without a connection while a
-    colleague put it into the calendar. 142 deliberate small faults in these lines are each
-    noticed by a test. The checks on the real database engine are listed in step 143.
-  - How many looks it took is said plainly: eleven by Codex and as many by ourselves. Nearly
+    80,000 were played once on the final state, and 79,998 ended right. The other two are
+    a limit that the README names: Google finished an older request minutes after its answer
+    had been lost. 167 deliberate small faults in these lines are each noticed by a test.
+    The checks on the real database engine are listed in step 143.
+  - How many looks it took is said plainly: twelve by Codex and as many by ourselves. Nearly
     all of them were about one thing, two computers and a slow or lost answer of Google in
     the same few seconds. What the last looks found is rare, and most of it is put right by
     one more press of the button. That is why the closing look had a threshold: a point
@@ -5290,6 +5308,10 @@ stuck, ready to paste.
     nothing is guessed any more: the entry in the calendar is known by its own id, and
     when an original and its copy both stay, the app tells Boss to delete one of them and
     then to press "Refresh all" and tick the status there when it is different.
+  - Together with step 142 two more things became right for every card: "Refresh all" waits
+    first for what this computer is still sending to the Google Sheet, so that no row is
+    made twice; and a card is deleted as it stands in the database at that moment, so Undo
+    brings back also what a colleague has written on it a second before.
   - In one thing we do it otherwise than Codex proposed: the moment (`doneAt`) still
     counts before the day (`doneOn`). The live version writes a new moment each time, but
     leaves the day of the first time on a card that is finished more than once.
@@ -5326,7 +5348,26 @@ stuck, ready to paste.
     each person has finished.
   - One number is meant to differ: the "done" of the Overview counts the last seven days,
     as the Done shelf does, and the report counts the calendar week.
-  - Checked: 21 tests; 102 deliberate small faults, each noticed by a test; a real
+  - Reviewed by Codex (29 Dec 2026): eight points and three small ones, all right and mended:
+    - What is copied is always what is true at that moment, also straight after a line was
+      changed or after midnight, and the page shows the same. A report that stands open
+      while a new week begins keeps its week.
+    - Words that were changed, and lines that were left out, go with a card to another list.
+      A card of a plan that was made again begins anew.
+    - The report waits until the closed days are there, because without them the working
+      days would be wrong.
+    - The heading says the whole week, from Monday to Sunday, as "Finished" counts it.
+    - When two events have the same name, a card that only has that name as a label gets
+      no date: nobody knows which of the two is meant.
+    - In the Google Sheet a title such as "July 20 1969" stays a title, in English and in
+      Thai. The formula in README.md counts by the day on which a job was finished, not by
+      its week: a job of Tuesday 1 December belongs to the week of Monday 30 November.
+    - When somebody else signs in on the same computer, in another tab, the page is loaded
+      again, so nothing of the person before stays on it. That holds for the whole app,
+      except for somebody who is just writing a request.
+    - A screen reader hears which line a button belongs to; closing the report never asks
+      about "unsaved changes"; and an unusual id of a card cannot break its line.
+  - Checked: 24 tests; 142 deliberate small faults, each noticed by a test; a real
     browser, light and dark, at four widths from a computer to a small phone (1,290 single
     checks in each), with the real clipboard. How it looks in a real e-mail and a real
     Google Sheet can only be tried by Boss.

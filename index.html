@@ -2969,8 +2969,9 @@ function takeAway(ref,item){
   const run=x=>(x||{}).planRun||'';
   const now=turn=>turn.get(ref).then(doc=>{gone=!doc.exists||run(doc.data())!==run(item);if(gone)return;was=doc.data();turn.delete(ref);});
   const blind=()=>ref.delete().then(()=>{was=was||item||{};});
+  const copy=x=>x.migratedFrom||x.copyOf||''; /* the copy that the migration tool makes of a card is another one, also when both stay (evtMigCleanup) */
   const moved=()=>Promise.all(MEMBER_ORDER.map(refOf).concat(eventTasksRef).map(list=>list.where('firstId','==',was.firstId||ref.id).get()))
-    .then(all=>all.some(found=>found.docs.some(doc=>run(doc.data())===run(item)&&doc.data().migratedFrom!==ref.path))); /* not a copy (evtMigCopy) */
+    .then(all=>all.some(found=>found.docs.some(doc=>run(doc.data())===run(item)&&copy(doc.data())===copy(was))));
   return ((window.navigator||{}).onLine===false?blind()
     :db.runTransaction(now).catch(e=>{if(e.code!=='unavailable')throw e;return blind();}))
     .then(()=>was&&gone?moved().catch(()=>false).then(on=>on?null:was):was);
@@ -7279,9 +7280,13 @@ body.auth-locked{overflow:hidden;}
        after 8 seconds, as it used to straight away. */
     if(window.__rcMode)liftCover(); else document.body.classList.add('auth-locked');
     setTimeout(function(){ if(!window.__cur)showGate(); liftCover(); },8000);
+    var whose='';
     a.onAuthStateChanged(function(user){
       if(!user){ cur=null; try{window.__cur=null; window.dispatchEvent(new Event('authchanged'));}catch(e){} showGate(); return; }
       var f=FS(), email=(user.email||'').toLowerCase();
+      /* Somebody else has signed in, in another tab: nothing of the one before stays on this page, no open dialog and no words in it. */
+      if(whose&&whose!==email&&!window.__rcMode){ location.reload(); return; }
+      whose=email;
       if(!f){ cur={email:email,role:'admin',workspace:null}; applyAccess(); return; }
       f.collection('acl').doc(email).get().then(function(doc){
         if(!doc||!doc.exists){ showGate('noaccess'); return; }
@@ -14760,7 +14765,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
               if(!was||now&&(now.migratedAt?at(was.lastEditedAt)<=at(now.migratedAt):sameWork(was,now))){turn.delete(src);return true;}
               /* Somebody has worked on it since it was copied, or its copy has been deleted: so there is more in it than anywhere
                  else. It stays, and it is shown again, for no copy names it any more (migratedFromMap). */
-              if(now)turn.update(copy,Object.assign({migratedFrom:''},stampEdit(now)));
+              if(now)turn.update(copy,Object.assign({migratedFrom:'',copyOf:r.from+'/'+r.id},stampEdit(now)));
               return false;
             });
           }).then(function(gone){if(gone)del++;else kept.push(r);}).catch(function(e){console.error(e);fail++;});
@@ -14938,10 +14943,10 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   /* A plan that is made again makes another card in the same place (event-plan.js). */
   function isIt(now,at){return (now.planRun||'')===(at.card.planRun||'');}
   /* As long as an Undo can bring it back, on whichever computer it was deleted, it has not gone. By then this page has also heard when
-     it went to another list. stay: that has time, also while this page is out of sight. */
-  function orBack(at,stay){
+     it went to another list. stay: that has time, also while this page is out of sight. unsure: as for nowOf, when it is asked again. */
+  function orBack(at,stay,unsure){
     return nowOf(at,at).then(function(here){
-      return here||(stay?new Promise(function(go){setTimeout(go,UNDO);}):hold(UNDO)).then(function(leaving){return leaving==='pagehide'?null:nowOf(at);});
+      return here||hold(UNDO,stay).then(function(leaving){return leaving==='pagehide'?null:nowOf(at,unsure);});
     });
   }
   /* What came of it: what the card says of its entry, and where it stands. sent: what the entry was given. out: it was taken out. */
@@ -15152,29 +15157,32 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
      that it may be, wherever it stands by now, and the app asks before it makes an entry of its own (gcsPut). */
   window.gcsByHand=function(who,id,task){
     var at={who:who,ref:taskRef(task,who),id:id,card:task};
-    return nowOf(at,at).then(function(here){
-      return !here||!!placeOf(here.card)||note(here,{calendarAddedAt:new Date().toISOString()});
+    return orBack(at,true,at).then(function(here){
+      if(!here||!placeOf(here.card))return !here||note(here,{calendarAddedAt:new Date().toISOString()});
+      uiToast('Somebody else has put this card into a calendar in the meantime. Please do not save the entry that has just been opened for you, or there will be two.',{duration:10000});
+      return true;
     }).catch(function(e){console.error('[calendar] note write failed',e);}).then(function(ok){
       if(!ok)uiToast('The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.',{duration:10000});
     });
   };
 
   /* As long as an Undo is offered for a deleted card its entry stays, with everything that somebody has written on it in Google. It
-     goes at once when the page is left before that (leaving: how), and without another look at the card when it is being closed. */
+     goes at once when the page is left before that (leaving: how), and without another look at the card when it is being closed.
+     stay: only when it is being closed. */
   var UNDO=6000,held=[];
-  function hold(ms){
-    var wake;
+  function hold(ms,stay){
+    var mine={stay:stay};
     return new Promise(function(go){
-      wake=go;
-      held.push(go);
+      mine.go=go;
+      held.push(mine);
       setTimeout(function(){go();},ms);
       if(document.hidden)leave({type:'hidden'});
     }).then(function(leaving){
-      held=held.filter(function(go){return go!==wake;});
+      held=held.filter(function(one){return one!==mine;});
       return leaving;
     });
   }
-  function leave(e){held.forEach(function(go){go(e.type);});}
+  function leave(e){held.forEach(function(one){if(!one.stay||e.type==='pagehide')one.go(e.type);});}
   document.addEventListener('visibilitychange',function(e){if(document.hidden)leave(e);});
   window.addEventListener('pagehide',leave);
 
@@ -15196,11 +15204,12 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     function byHand(){uiToast('The task was deleted. If it has an entry in a Google Calendar, please take that out there by hand.',{duration:10000});}
     function hasIt(here){return !!here&&shares(here.card,place.entry);}
     return {undo:function(back){undone=back;pressed();}, came:inTurn(mark,function(before){
-      if(before&&before.out&&before.at.id===id)return before; /* it came when the card had gone, and was taken out */
+      /* Its entry came when the card had gone, and was taken out. A newer one, made for an Undo on another computer, is still there. */
+      if(before&&before.out&&before.at.id===id&&(same(task,before.at.card)||task.gcalEventId===before.gcalEventId))return before;
       return Promise.race([hold(over-Date.now()),told]).then(function(leaving){
         /* It is back, or on another list by now; or the other card is still there, or may still come back. */
         return Promise.resolve(undone||!leaving&&nowOf(at).then(hasIt)).then(function(stays){
-          return stays||!!other&&orBack(other).then(hasIt);
+          return stays||!!other&&orBack(other,true).then(hasIt);
         });
       }).then(function(stays){
         if(stays)return;
@@ -15399,19 +15408,23 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
       try{uiToast('This task has no date yet, so it cannot go in the calendar. Add a due date (or a shoot date) and use the calendar button on the card.',{duration:8000});}catch(e){}
       return;
     }
-    var target=gcsTargetWs(who,task), linked=!!(task.gcalEventId||task.calendarAddedAt);
+    var target=gcsTargetWs(who,task), linked=!!(task.gcalEventId||task.calendarAddedAt), known=inOne(task);
+    function inOne(card){return !!(card.gcalEventId||card.calendarAddedAt||card.calendarAskedAt);}
     function go(){
       if(target){ gcsPut(who,id,task); return; }
       uiConfirm({
         title:'No Google Calendar is connected',
         icon:'ti-plug-x',
         message:(opts.ask?'No':'The task was saved, but no')+' calendar is connected for '+((typeof memberName==='function'&&memberName(who))||who)+' or for your own account, so the event could not be created automatically. Open Settings (gear icon), section Google Calendar sync, paste the Web app URL and secret, then press Save. Or add this one manually now.'
-          +(linked?' It was added to a calendar before: if its entry is there, please change that one instead, or there will be two.':''),
+          +(known?' It was added to a calendar before: if its entry is there, please change that one instead, or there will be two.':''),
         okLabel:'Add manually', cancelLabel:'Close'
       }).then(function(ok){
         if(!ok)return;
+        /* This may have stood there for long. When the card has got an entry since, or a calendar is connected now, it is asked anew. */
+        var here=cardOn(who,id,true), twin=here?null:twinOf(task,id), now=here||(twin||{}).card||task, by=twin?twin.who:who;
+        if(gcsTargetWs(by,now)||!known&&inOne(now)){calOfferForTask(by,twin?twin.card.id:id,now,{ask:true});return;}
         var url=(window.uxpCalendarUrl?uxpCalendarUrl(o):'');
-        if(!linked)gcsByHand(who,id,task);
+        if(!known)gcsByHand(who,id,task);
         if(url){try{window.open(url,'_blank','noopener');}catch(e){location.href=url;}}
       });
     }

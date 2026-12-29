@@ -441,7 +441,7 @@ function signInRun({ sdk = true, rcMode = false } = {}) {
     firestore: () => ({ collection: () => ({ doc: () => ({ get: () => Promise.resolve({ exists: true, data: () => ({ role: 'admin' }) }) }) }) }),
   };
   const sandbox = {
-    document, firebase, console: { warn() {}, error() {} },
+    document, firebase, location: { again: 0, reload() { this.again++; } }, console: { warn() {}, error() {} },
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {},
     Event: function (type) { this.type = type; }, dispatchEvent() {}, addEventListener() {},
     __rcMode: rcMode,
@@ -474,6 +474,13 @@ test('a signed-in person goes from the cover straight to the workspace, never pa
   assert.equal(run.gateShown(), false);
   assert.equal(run.body.classList.contains('auth-locked'), false);
   assert.equal(run.sandbox.__cur.email, 'boss@example.test');
+});
+
+test('somebody else signs in, in another tab: the page is loaded again, so that nothing of the one before stays on it', async () => {
+  const step = () => new Promise(r => setImmediate(r)), run = signInRun(), { location } = run.sandbox; run.signIn({ email: 'boss@example.test' }); await step(); run.signIn({ email: 'Boss@example.test' }); await step(); assert.equal(location.again, 0, 'the same person');
+  run.signIn(null); assert.ok(run.gateShown()); run.signIn({ email: 'boss@example.test' }); await step(); assert.deepEqual([location.again, run.gateShown(), run.sandbox.__cur.email], [0, false, 'boss@example.test'], 'the same person once more');
+  run.signIn(null); run.signIn({ email: 'dew@example.test' }); await step(); assert.deepEqual([location.again, run.gateShown(), run.sandbox.__cur], [1, true, null], 'until then the form stays before it, and nobody is signed in');
+  const rc = signInRun({ rcMode: true }); rc.signIn({ email: 'boss@example.test' }); await step(); rc.signIn({ email: 'dew@example.test' }); await step(); assert.equal(rc.sandbox.location.again, 0, 'a request that somebody is writing is not lost');
 });
 
 test('a signed-out person gets the sign-in form; a stalled check falls back to it after 8 seconds', () => {

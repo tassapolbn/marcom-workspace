@@ -147,7 +147,7 @@ export function world(seed = 1) {
       dbSaveFailed: (e, what) => tell('refused', 'Could not save ' + what + ': ' + e.code), taskCalendarPayload: t => ({ title: t.topic, date: t.dueDate || '', startTime: t.mdStart || '', endTime: t.mdEnd || '', location: t.mdLocation || '', notes: '' }),
       uiToast(text, options) { tell('note', text); if (options && options.undo) { undo = { until: W.now + 5 * SEC, go: options.undo }; P.offered = W.now; } }, uiConfirm(question) { if (question.okLabel === 'Delete') return Promise.resolve(true); tell('dialog', question.title + ': ' + question.message); const yes = W.answer(question); return yes === undefined ? new Promise(() => {}) : Promise.resolve(yes); } });
     box.window = box; Object.defineProperty(box, 'eventTasks', { get: () => [...view.keys()].map(P.card) });
-    P.card = id => view.has(id) ? { id, __src: 'event', ...view.get(id) } : null;
+    P.card = id => view.has(id) ? { id, __src: 'event', ...view.get(id) } : null; P.pale = id => pale.has(id);
     APP.forEach(code => code.runInContext(box));
     const does = (what, id) => { const card = P.card(id), no = !card ? 'has no card to ' : pale.has(id) && !/event/.test(what) ? 'cannot press a pale card to ' : ''; log(P.name, no + what, id); return no ? null : card; };
     Object.assign(P, { box, ref,

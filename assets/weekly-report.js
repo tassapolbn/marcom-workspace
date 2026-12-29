@@ -5,10 +5,10 @@
   'use strict';
   var SAVED = 'mc_report', KINDS = ['done', 'next', 'stuck'];
   var how = {by:'person', lang:'en', head:true}; /* the last choice, kept on this device */
-  var ago = 0;             /* 0: this week, 1: the one before */
+  var chosen = '';         /* the week that is shown, by its Monday: at midnight it stays the same one */
   var own = {}, out = {};  /* the words typed for a line, and the lines left out: until the page is loaded again */
-  var shown = {lines:[]};  /* what is on the screen, and so what is copied: {week, lines, more: how many were left out} */
-  var writing = null;      /* the line whose words are being changed */
+  var shown;               /* what is on the screen, and so what is copied: {week, lines, more: how many were left out} */
+  var writing = null;      /* the line whose words are being changed, and its place: {line, box} */
   var timer;
 
   function el(id){return document.getElementById(id);}
@@ -49,11 +49,13 @@
   }
 
   /* ---- What belongs into it ---- */
-  /* From Monday to Sunday. What comes next goes up to the Sunday after that. */
-  function weekOf(back){
-    var today = todayStr(), monday = MarcomDays.add(today, -((dateOf(today).getDay() + 6) % 7) - 7 * back);
-    return {from:monday, friday:MarcomDays.add(monday, 4), to:MarcomDays.add(monday, 6), next:MarcomDays.add(monday, 13)};
+  /* The Monday of this week, or of the one before (ago: 1). */
+  function monday(ago){
+    var today = todayStr();
+    return MarcomDays.add(today, -((dateOf(today).getDay() + 6) % 7) - 7 * ago);
   }
+  /* From Monday to Sunday. What comes next goes up to the Sunday after that. */
+  function weekOf(from){return {from:from, to:MarcomDays.add(from, 6), next:MarcomDays.add(from, 13)};}
   function isLate(card){return !!card.dueDate && card.dueDate < todayStr();}
   /* 'done', 'next', 'stuck', or '' when the week has nothing to say about this card. Finished counts in that week; the rest is
      as it stands today. */
@@ -64,18 +66,22 @@
     if(status === 'waiting' || status === 'on-hold' || isLate(card))return 'stuck';
     return status === 'in-progress' || card.dueDate && card.dueDate <= week.next ? 'next' : '';
   }
-  /* The event that it is linked to, or else the one with the name that its label says. */
+  /* The event that it is linked to, or else the one with the name that its label says: when several have that name, nobody
+     knows which of them is meant. */
   function eventOf(card, events){
-    var label = tidy(MarcomEventBoard.labelOf(card)), low = label.toLowerCase();
-    var event = events.find(function(e){return card.eventId && e.id === card.eventId;}) || low && events.find(function(e){return tidy(e.name).toLowerCase() === low;});
+    var label = tidy(MarcomEventBoard.labelOf(card)), low = label.toLowerCase(), named = low ? events.filter(function(e){return tidy(e.name).toLowerCase() === low;}) : [];
+    var event = events.find(function(e){return card.eventId && e.id === card.eventId;}) || named.length === 1 && named[0];
     return event ? {key:event.id, name:tidy(event.name) || label, date:event.date || ''} : {key:low, name:label, date:''};
   }
+  /* A card stays the same one on whichever list it goes, so what was changed here goes with it (carryCard). It is another one when
+     its plan is made again, or when it is a copy (evtMigCopy). */
+  function markOf(card){return [card.firstId || card.id, card.planRun, card.migratedFrom || card.copyOf].join(' ');}
   /* Every card once. A shared one stands under its first person. */
   function linesOf(week){
     var events = teamEvents(), all = [];
     MarcomWait.each('', function(card, on, names){
       var kind = kindOf(card, week);
-      if(kind)all.push({id:(isEventTask(card) ? '' : on) + '/' + card.id, card:card, kind:kind, on:names[0] || '', names:names, event:eventOf(card, events)});
+      if(kind)all.push({id:markOf(card), card:card, kind:kind, on:names[0] || '', names:names, event:eventOf(card, events)});
     });
     /* As it was finished, as it is due, and what has stood still for the longest time first. */
     function when(card){return doneDay(card) || card.status === 'waiting' && card.waitSince || card.dueDate || '9999';}
@@ -126,7 +132,7 @@
   function whole(line){return before(line) + saidOf(line) + after(line);}
 
   /* ---- The report, to be copied ---- */
-  function heading(){return say('title') + span(shown.week.from, shown.week.friday);}
+  function heading(){return say('title') + span(shown.week.from, shown.week.to);}
   function counts(){
     return KINDS.map(function(kind, i){
       var n = shown.lines.filter(function(line){return line.kind === kind;}).length;
@@ -151,11 +157,12 @@
       return '<p>' + escHtml(say(kind)) + '</p><ul>' + lines.map(function(line){return '<li>' + escHtml(whole(line)) + '</li>';}).join('') + '</ul>';
     });
   }
-  /* In a sheet nothing that somebody has typed becomes a formula, a date or a second cell: the apostrophe says that it is text,
-     and is not shown there. */
+  /* In a sheet nothing that somebody has typed becomes a formula, a number, a date or a second cell: the apostrophe says that
+     it is text, and is not shown there. A date can be written in words, too ('July 20 1969'), but it has none except these. */
+  var DATE = /^(?:[^a-z\u0e01-\u0e3a\u0e40-\u0e5b]|(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun)[a-z]*|[ap]m|st|nd|rd|th|e)(?![a-z])|(?:มกรา|มีนา|พฤษภา|กรกฎา|สิงหา|ตุลา|ธันวา)คม|(?:เมษา|มิถุนา|กันยา|พฤศจิกา)ยน|กุมภาพันธ์|(?:มี?|พ|ก|ส|ต|ธ)\.ค\.|ก\.พ\.|(?:เม|มิ|ก|พ)\.ย\.)+$/i;
   function cell(text){
     text = tidy(text);
-    return /^[=+\-@']|^[\d\s.,:/%-]+$/.test(text) ? '\'' + text : /^"/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    return /^[=+\-@']|^(true|false)$/i.test(text) || /\d/.test(text) && DATE.test(text) ? '\'' + text : /^"/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
   }
   function asRows(){
     var rows = how.head ? [say('columns')] : [];
@@ -171,9 +178,10 @@
   }
 
   /* ---- On the screen ---- */
+  /* Each button says which line it is for: so the keyboard finds it again when the page is drawn anew (ui-render.js). */
   function lineHTML(line){
-    var id = '\'' + line.id + '\'';
-    return '<button type="button" class="rep-words" title="Change the words" onclick="MarcomReport.write(' + id + ')">' + (before(line) ? '<b>' + escHtml(before(line)) + '</b>' : '')
+    var id = escHtml(JSON.stringify(line.id));
+    return '<button type="button" class="rep-words" title="Change the words" aria-label="' + escHtml(whole(line)) + ': change the words" onclick="MarcomReport.write(' + id + ',this)">' + (before(line) ? '<b>' + escHtml(before(line)) + '</b>' : '')
       + escHtml(saidOf(line)) + (after(line) ? '<small>' + escHtml(after(line)) + '</small>' : '') + '</button>'
       + '<button type="button" class="icon-btn rep-out" title="Leave out" aria-label="Leave out: ' + escHtml(titleOf(line.card)) + '" onclick="MarcomReport.leave(' + id + ')"><i class="ti ti-x" aria-hidden="true"></i></button>';
   }
@@ -181,22 +189,23 @@
     var none = shown.more ? 'Every line is left out.' : 'Nothing was finished in this week, and nothing is next or stuck.';
     return '<div class="rep" lang="' + how.lang + '"><h3 class="rep-title">' + escHtml(heading()) + '</h3>' + (shown.lines.length ? '<p class="rep-counts">' + escHtml(counts()) + '</p>' : '<p class="rep-counts" lang="en">' + none + '</p>')
       + walk(function(group, rest){return '<section class="rep-group"><h4>' + escHtml(group.name) + (group.date ? '<small>' + escHtml(', ' + near(group.date)) + '</small>' : '') + '</h4>' + rest + '</section>';}, function(kind, lines){
-        return '<div class="rep-part rep-' + kind + '"><b>' + escHtml(say(kind)) + '</b><ul>' + lines.map(function(line){return '<li data-line="' + line.id + '">' + lineHTML(line) + '</li>';}).join('') + '</ul></div>';
+        return '<div class="rep-part rep-' + kind + '"><b>' + escHtml(say(kind)) + '</b><ul>' + lines.map(function(line){return '<li>' + lineHTML(line) + '</li>';}).join('') + '</ul></div>';
       }) + '</div>' + (shown.more ? '<button type="button" class="rep-back" onclick="MarcomReport.back()"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Bring back ' + shown.more + (shown.more === 1 ? ' line' : ' lines') + '</button>' : '');
   }
-  /* The boards; the events too, unless they were refused: then a card says the name of its event itself. */
+  /* The boards, and the days on which the school is closed, for the working days; the events too, unless they were refused: then a
+     card says the name of its event itself. */
   function lists(){
-    return MEMBER_ORDER.map(function(w){return w + ' tasks';}).concat('shared', answers.events === false ? [] : 'events');
+    return MEMBER_ORDER.map(function(w){return w + ' tasks';}).concat('shared', 'closed days', answers.events === false ? [] : 'events');
   }
   function draw(){
-    var week = weekOf(ago), gone = out[week.from] || {}, all;
+    var week = weekOf(chosen), gone = out[week.from] || {}, all;
     clearTimeout(timer);
     if(writing)return; /* it waits until the words are there, see keep */
     all = linesOf(week);
     shown = {week:week, lines:all.filter(function(line){return !gone[line.id];})};
     shown.more = all.length - shown.lines.length;
     document.querySelectorAll('#report-picks button').forEach(function(b){
-      b.setAttribute('aria-pressed', b.dataset.to === String(b.dataset.pick === 'ago' ? ago : how[b.dataset.pick]));
+      b.setAttribute('aria-pressed', b.dataset.pick === 'ago' ? monday(b.dataset.to) === chosen : how[b.dataset.pick] === b.dataset.to);
     });
     el('report-head').checked = how.head;
     MarcomUI.setHTML(el('report-page'), whenHere(lists(), 'report', pageHTML()));
@@ -208,7 +217,7 @@
   }
   function open(){
     if((root.__cur || {}).role !== 'admin')return;
-    ago = dateOf(todayStr()).getDay() === 1 ? 1 : 0; /* on a Monday the week that is over */
+    chosen = monday(dateOf(todayStr()).getDay() === 1 ? 1 : 0); /* on a Monday the week that is over */
     draw();
     el('report-modal').classList.add('open');
   }
@@ -224,7 +233,7 @@
   }
   function pick(button){
     keep();
-    if(button.dataset.pick === 'ago')ago = Number(button.dataset.to);
+    if(button.dataset.pick === 'ago')chosen = monday(button.dataset.to);
     else how[button.dataset.pick] = button.dataset.to;
     remember();
     draw();
@@ -235,17 +244,15 @@
   }
 
   /* ---- Other words, and lines left out ---- */
-  function lineOf(id){return shown.lines.find(function(line){return line.id === id;});}
-  function place(id){return el('report-page').querySelector('li[data-line="' + id + '"]');}
-  /* The line becomes a field where it stands: nothing else moves, so a press on something else still meets it. */
-  function write(id){
-    var line = lineOf(id), field;
+  /* The line becomes a field where it stands (button: what was pressed there): nothing else moves, so a press on something else
+     still meets it. */
+  function write(id, button){
+    var box = button.closest('li'), line = shown.lines.find(function(one){return one.id === id;}), field;
     keep();
-    if(!line)return;
-    writing = line;
-    place(id).innerHTML = (before(line) ? '<b>' + escHtml(before(line)) + '</b>' : '') + '<textarea class="form-textarea rep-field" rows="1" maxlength="400" enterkeyhint="done" lang="' + how.lang
+    writing = {line:line, box:box};
+    box.innerHTML = (before(line) ? '<b>' + escHtml(before(line)) + '</b>' : '') + '<textarea class="form-textarea rep-field" rows="1" maxlength="400" enterkeyhint="done" lang="' + how.lang
       + '" aria-label="The words of this line" oninput="MarcomReport.grow(this)" onblur="MarcomReport.keep()" onkeydown="MarcomReport.key(event)">' + escHtml(saidOf(line)) + '</textarea>';
-    field = place(id).querySelector('textarea');
+    field = box.querySelector('textarea');
     grow(field);
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
@@ -257,10 +264,13 @@
   }
   /* The words are taken over. An empty field brings back those of the app. */
   function keep(asBefore){
-    var line = writing, box = line && place(line.id), field = box && box.querySelector('textarea'), text;
+    var line, box, text;
+    if(!writing)return;
+    line = writing.line;
+    box = writing.box;
     writing = null;
-    if(!field)return;
-    text = tidy(field.value);
+    text = tidy(box.querySelector('textarea').value);
+    calm();
     if(!asBefore)own[placeOf(line)] = text === wordsOf(line) ? '' : text; /* what has no words of its own goes on following the card */
     box.innerHTML = lineHTML(line);
     drawSoon(); /* what has changed on the boards meanwhile */
@@ -275,9 +285,9 @@
     if(box)box.querySelector('button').focus({preventScroll:true});
   }
   function leave(id){
-    var all = Array.from(el('report-page').querySelectorAll('.rep-out')), at = all.indexOf(document.activeElement), week = shown.week.from;
+    var all = Array.from(el('report-page').querySelectorAll('.rep-out')), at = all.indexOf(document.activeElement);
     keep();
-    (out[week] = out[week] || {})[id] = true;
+    (out[chosen] = out[chosen] || {})[id] = true;
     draw();
     /* The keyboard goes on at the line that comes up in its place. */
     all = el('report-page').querySelectorAll('.rep-out,.rep-back');
@@ -285,7 +295,7 @@
   }
   function back(){
     keep();
-    delete out[shown.week.from];
+    delete out[chosen];
     draw();
   }
 
@@ -313,6 +323,8 @@
   function copy(kind){
     var button = el('report-' + kind), was = button.dataset.words = button.dataset.words || button.innerHTML;
     keep();
+    draw(); /* what has changed while the words were being written, and at midnight: what is copied is what is true now, and what is shown */
+    if(button.disabled)return;
     put(kind === 'mail' ? asText() : asRows(), kind === 'mail' ? asHTML() : '').then(function(ok){
       button.innerHTML = ok ? '<i class="ti ti-check" aria-hidden="true"></i> Copied' : '<i class="ti ti-alert-triangle" aria-hidden="true"></i> Try again';
       setTimeout(function(){button.innerHTML = was;}, 1800);
@@ -321,5 +333,6 @@
 
   try{Object.assign(how, JSON.parse(localStorage.getItem(SAVED)));}catch(e){}
   root.addEventListener('marcom-answer', drawSoon);
+  document.addEventListener('visibilitychange', drawSoon); /* it may have been open over night */
   root.MarcomReport = {open:open, close:close, pick:pick, head:head, write:write, grow:grow, keep:keep, key:key, leave:leave, back:back, copy:copy};
 })(window);

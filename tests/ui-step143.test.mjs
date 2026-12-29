@@ -107,6 +107,10 @@ test('asked a second time for a deletion, the app looks on every list for a card
   };
   const card = { topic: 'Poster' }, all = first => LISTS.map(on => on + ' firstId == ' + first).sort();
   for (const on of LISTS) for (const more of [{}, { firstId: 'x' }, { planRun: 'one' }]) { const was = { ...card, ...more }, [answer, asked] = await ask(was, [{ ...was, on, firstId: more.firstId || 'c' }]); assert.deepEqual([answer, asked], [null, all(more.firstId || 'c')], on); }
+  /* The migration tool leaves a card and its copy side by side when somebody has worked on the card: these are two, from whichever board and wherever they went since. A copy that was moved is still that copy. */
+  const copy = { ...card, firstId: 'x', migratedFrom: '', copyOf: 'dew_tasks/x' }, old = { ...card, firstId: 'x', migratedFrom: 'dew_tasks/x' };
+  for (const [was, other, gone] of [[card, { copyOf: 'dew_tasks/c' }, false], [{ ...card, firstId: 'x' }, copy, false], [{ ...card, firstId: 'x' }, old, false], [copy, { firstId: 'x' }, false], [old, { firstId: 'x' }, false], [copy, copy, true], [old, old, true], [old, copy, true], [copy, { ...copy, copyOf: 'event_tasks/k' }, false], [copy, { ...copy, migratedFrom: 'event_tasks/k' }, false]])
+    assert.deepEqual([(await ask(was, [{ firstId: 'c', ...other, on: 'o_tasks' }]))[0] === null, was.copyOf], [gone, was.copyOf], JSON.stringify([was, other]));
   /* Nothing of it is there; or a copy of it, or the card of another run of its plan. A link or a note is on no other list. */
   for (const [was, there, item] of [[card], [card, [{ on: 'o_tasks', firstId: 'c', migratedFrom: 'dew_tasks/c' }]], [{ ...card, planRun: 'two' }, [{ on: 'o_tasks', firstId: 'c', planRun: 'one' }]], [{ title: 'Link' }, [], undefined]]) assert.ok((await ask(was, there, item))[0] === was, JSON.stringify(there));
 });

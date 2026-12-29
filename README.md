@@ -490,12 +490,13 @@ columns of the Google Sheet stay as they are.
   leave are not in it.
 - A press on a line changes its words, and the cross leaves it out. The card itself
   stays as it is. Both hold until the page is loaded again, for that week and, for the
-  words, that language. An empty field brings the words of the app back.
+  words, that language, also when the card goes to another list. An empty field brings
+  the words of the app back.
 - "Copy for e-mail" keeps the headings and points. "Copy for Google Sheets" gives one
   row for each line: Week (its Monday), Person, Event, Task, Status, Due, Finished, Note.
   Copied below each other, week by week and without headings from the second time on,
   they become a list to count in. How many jobs Dew has finished since 1 December:
-  `=COUNTIFS(B:B,"Dew",E:E,"Finished",A:A,">="&DATE(2026,12,1))`
+  `=COUNTIFS(B:B,"Dew",E:E,"Finished",G:G,">="&DATE(2026,12,1))`
 - The app sends nothing by itself.
 
 **Where it is kept** (no rule of the database had to change)
