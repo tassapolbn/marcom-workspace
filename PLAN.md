@@ -5188,18 +5188,26 @@ moves by itself.
     lost, the other computer is out of sight, and Undo is pressed at its very end. Then the
     card is back without its entry, and with it goes what was typed there by hand.
   - Codex's fourteenth look (29 Dec 2026) signed off steps 142, 144 and 145, and named one
-    point here, right and mended: when somebody else has just changed the card and this
-    computer has not heard of it yet, Google's page still opened with the old day. Now the
-    app looks in the database as soon as that page is open. When the day, the time, the
-    place or the title is another one by then, or the date is gone, it says not to save that
-    entry, and one press opens it again as the card is now.
+    point here, rightly: when somebody else has just changed the card and this computer
+    has not heard of it yet, Google's page still opened with the old day.
+  - Codex's fifteenth look (29 Dec 2026) found that the first answer to that was not good
+    enough, again rightly. Google's page stood open before the app had looked, so the
+    warning could come and go while that page was in front. "Open it again" looked for a
+    shared card in the wrong list. And when an answer of the database got lost, the app
+    took that for "nothing has changed". So the order is turned round now. The app looks at
+    the card first, asks a second time when an answer gets lost, notes on the card that it
+    may be in a calendar, and only then opens Google's page, with what the card says at that
+    moment. When the card was deleted, has no date any more, or is in a calendar by then,
+    nothing is opened, and it is said. A browser opens a page by itself only in the seconds
+    after a press. When it does not, the app asks for one more, and looks again if the card
+    was changed while that question stood there.
   - Checked with a small world of several computers, one database and the calendar's
-    real script (`tests/calendar-world.mjs`): 60 stories, and courses that chance makes
+    real script (`tests/calendar-world.mjs`): 61 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
     apps that are closed and answers that get lost. The tests play 900 of them each time.
     80,000 were played once on the final state, and 79,998 ended right. The other two are
     a limit that the README names: Google finished an older request minutes after its answer
-    had been lost. 186 deliberate small faults in these lines are each noticed by a test.
+    had been lost. Some 200 deliberate small faults in these lines are each noticed by a test.
     The checks on the real database engine are listed in step 143.
   - How many looks it took is said plainly: fourteen by Codex and as many by ourselves. Nearly
     all of them were about one thing, two computers and a slow or lost answer of Google in

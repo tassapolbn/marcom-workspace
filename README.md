@@ -457,6 +457,11 @@ columns of the Google Sheet stay as they are.
 - When a card says that it is in the calendar and no entry of it is found there
   (somebody has put it in by hand), the app asks before it makes one. So it is after
   "Add manually", too: once a calendar is connected, the app asks first.
+- **Add manually** (for whoever has no calendar connected) looks at the card first, and
+  opens Google's page with what the card says at that moment. When the card has been
+  deleted, or somebody has put it into a calendar just before, the app says so and opens
+  nothing. A browser may open a page only right after a press: when it does not, the
+  app asks for one more.
 - **What the calendar cannot do.** The app closed in the middle of its work, or before
   the connection was back: the next press of the calendar button puts it right; only
   when the card was deleted, its entry stays and has to be taken out by hand. The same

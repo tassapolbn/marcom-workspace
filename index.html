@@ -14933,7 +14933,9 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
      database cannot be asked; on the other list the card is then as this page knows it. */
   function nowOf(at,unsure){
     function read(at,unsure){
-      return at.ref.doc(at.id).get().then(function(doc){return doc.exists&&isIt(doc.data(),at)?Object.assign({},at,{card:doc.data()}):null;},function(){return unsure||null;});
+      return at.ref.doc(at.id).get().then(function(doc){
+        return doc.exists&&isIt(doc.data(),at)?Object.assign({},at,{card:Object.assign({__src:at.card.__src},doc.data())}):null;
+      },function(){return unsure||null;});
     }
     return read(at,unsure).then(function(here){
       var twin=here?null:twinOf(at.card,at.id),there=twin&&{who:twin.who,ref:taskRef(twin.card,twin.who),id:twin.card.id,card:twin.card};
@@ -14962,7 +14964,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         if(!doc.exists||!isIt(doc.data(),at))return false;
         var now=doc.data(),next=typeof fields==='function'?fields(now):fields;
         /* It says so already: somebody else has found the same entry, or only the answer to this one was lost and it is done again. */
-        if(next.calendarAskedAt?now.calendarAskedAt===next.calendarAskedAt:next.gcalEventId&&now.gcalEventId===next.gcalEventId&&!now.calendarAskedAt)return now;
+        if(same(now,next)||(next.calendarAskedAt?now.calendarAskedAt===next.calendarAskedAt:next.gcalEventId&&now.gcalEventId===next.gcalEventId&&!now.calendarAskedAt))return now;
         if(placeOf(now)&&!same(now,at.card))return false;
         turn.update(at.ref.doc(at.id),Object.assign({},next,stampEdit(now)));
         return Object.assign(now,next);
@@ -15153,25 +15155,40 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     return moving;
   };
 
-  /* To put it in by hand (calOfferForTask) Google's own page is opened, with what the card says. Whether it is saved there nobody
-     can tell. So the card says that it may be, wherever it stands by now, and the app asks before it makes an entry of its own
-     (gcsPut). known: it says so already. This page may not have heard yet of what somebody else has done with the card: that is
-     looked at in the database, and then the entry should not be saved as it was opened. */
+  /* To put it in by hand (calOfferForTask) Google's own page is opened. Before that the card is looked at in the database, for this page
+     may not have heard yet of what somebody else has done with it: the entry begins with what the card says now, and when the card is
+     in a calendar by now, or has no date any more, the app asks anew. Whether the entry is saved there nobody can tell. So the card
+     says from then on that it may be, and the app asks before it makes an entry of its own (gcsPut). known: it said so already, and
+     the person has read that. */
   window.gcsByHand=function(who,id,task,known){
-    var at={who:who,ref:taskRef(task,who),id:id,card:task},says=taskCalendarPayload(task,who),url=uxpCalendarUrl(says);
-    var noted=orBack(at,true,at).then(function(here){
-      var now=here&&taskCalendarPayload(here.card,here.who),two=here&&!known&&placeOf(here.card);
-      var why=!here?'This card has been deleted in the meantime.':two?'Somebody else has put this card into a calendar in the meantime.':
-        !now.date?'This card has no date any more.':JSON.stringify(sentIn(now))!==JSON.stringify(sentIn(says))?'This card has been changed in the meantime.':'';
-      if(!why)return known||note(here,{calendarAddedAt:new Date().toISOString()});
-      uiToast(why+' Please do not save the entry that has just been opened for you'+(two?', or there will be two.':'.'),
-        {duration:12000,actionLabel:'Open it again',action:here&&!two&&now.date?function(){gcsByHand(here.who,here.id,here.card,known);}:undefined});
-      return true;
-    }).catch(function(e){console.error('[calendar] note write failed',e);}).then(function(ok){
-      if(!ok)uiToast('The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.',{duration:10000});
-    });
-    try{window.open(url,'_blank','noopener');}catch(e){location.href=url;}
-    return noted;
+    var slow=setTimeout(function(){uiToast('One moment, the app is checking the card first.');},1500);
+    /* A browser opens a page by itself only in the seconds after a press, so there may have to be one more. That question can stand
+       there for long: when this page has heard by then that the card was changed, all begins anew. */
+    function show(here,card,unsaid){
+      var url=uxpCalendarUrl(taskCalendarPayload(card,here.who)),page=null,was=heard();
+      function heard(){var now=cardOn(here.who,here.id,true);return now?JSON.stringify(sentIn(taskCalendarPayload(now,here.who))):'';}
+      if(!unsaid)try{page=window.open(url,'_blank');page.opener=null;}catch(e){}
+      if(!page)uiConfirm({title:'Open Google Calendar',icon:'ti-calendar-plus',okLabel:'Open it',cancelLabel:'Not now',
+        message:unsaid?'The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.':
+          'If it has not opened by itself, please open it here. The entry is filled in already.'
+      }).then(function(ok){
+        if(ok&&heard()!==was)gcsByHand(here.who,here.id,here.card,known||!unsaid);
+        else if(ok)window.open(url,'_blank','noopener');
+      });
+    }
+    function look(at,again){
+      return orBack(at,true,at).then(function(here){
+        if(here===at)return again?uiToast('The app could not look at the card just now, so Google Calendar was not opened.',
+          {duration:12000,actionLabel:'Try again',action:function(){gcsByHand(at.who,at.id,at.card,known);}}):look(at,true); /* one answer can get lost */
+        if(!here)return uiToast('This card has been deleted in the meantime, so Google Calendar was not opened.');
+        var says=!!placeOf(here.card);
+        if(says&&!known||!taskCalendarPayload(here.card,here.who).date)return calOfferForTask(here.who,here.id,here.card,{ask:true});
+        return (says?Promise.resolve(here.card):note(here,{calendarAddedAt:new Date().toISOString()})).then(function(now){
+          return now?show(here,now):look(here);
+        },function(e){console.error('[calendar] note write failed',e);show(here,here.card,true);});
+      });
+    }
+    return look({who:who,ref:taskRef(task,who),id:id,card:task}).catch(function(e){console.error('[calendar]',e);}).then(function(){clearTimeout(slow);});
   };
 
   /* As long as an Undo is offered for a deleted card its entry stays, with everything that somebody has written on it in Google. It
@@ -15428,9 +15445,9 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
         okLabel:'Add manually', cancelLabel:'Close'
       }).then(function(ok){
         if(!ok)return;
-        /* This may have stood there for long. When the card has got an entry since, or a calendar is connected now, it is asked anew. */
+        /* This may have stood there for long, and a calendar may be connected by now. */
         var here=cardOn(who,id,true), twin=here?null:twinOf(task,id), now=here||(twin||{}).card||task, by=twin?twin.who:who, at=twin?twin.card.id:id;
-        if(gcsTargetWs(by,now)||!known&&inOne(now)||!taskCalendarPayload(now,by).date)calOfferForTask(by,at,now,{ask:true});
+        if(gcsTargetWs(by,now))calOfferForTask(by,at,now,{ask:true});
         else gcsByHand(by,at,now,known);
       });
     }
