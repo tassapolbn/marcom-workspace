@@ -85,12 +85,15 @@
   /* make: the fields out of the card as it stands now. words: what is saved, what is said then, and what is said to
      who comes too late. was: only for Undo, the card as it is again. */
   function save(who, id, make, words, was){
-    var here = cardOn(who, id, true), list = here && taskRef(here, who), key = here && isEventTask(here) ? id : who + '/' + id;
+    var here = cardOn(who, id, true), list = here && taskRef(here, who), key = here && isEventTask(here) ? id : who + '/' + id, from;
     if(!list || busy[key])return Promise.resolve(false);
     busy[key] = true;
     return MarcomOnce.save(function(turn){
       return turn.get(list.doc(id)).then(function(doc){
-        var card = doc.exists ? Object.assign({id:id}, doc.data(), here.__src ? {__src:here.__src} : {}) : null, fields = card && make(card);
+        var card = doc.exists ? Object.assign({id:id}, doc.data(), here.__src ? {__src:here.__src} : {}) : null, fields;
+        /* When this is asked for once more (see once.js) and the approval has gone on since, that is somebody's answer: it stays. */
+        from = from || card && stand(card);
+        fields = card && stand(card) === from && make(card);
         if(!fields)throw {late:true, card:card};
         turn.update(list.doc(id), Object.assign({}, fields, taskSeenFields(card, who), stampEdit()));
         return {card:card, fields:fields};

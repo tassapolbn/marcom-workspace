@@ -108,6 +108,16 @@ test('the answer is on the card and only that of the database was lost: it count
   h.lose(); h.press(labelled(line(h), 'Approve')); await h.settle(); await h.settle(); assert.deepEqual([said(h), told, h.writes, says(line(h))], [['Approved: Task a'], [['waiting', 'in-progress'], ['r1', 'in-progress']], [], ['Approved by Boss, 17 Dec', '']]);
   h.lose(); h.toasts[0].undo(); await h.settle(); await h.settle(); assert.deepEqual([said(h), told.slice(2), says(line(h))], [['Approved: Task a', 'Put back as it was'], [['in-progress', 'waiting'], ['r1', 'waiting']], ['Waiting for your approval', 'from Dew, 1 working day, since 16 Dec']]);
 });
+test('only the answer of the database was lost, and somebody has gone on with the approval in that second: that stays', async () => {
+  /* Dew has asked, and Boss has approved already: it is not asked a second time. */
+  const h = page('dew').put('dew', 'a', 'in-progress').draw(), told = []; h.c.sheetSyncEdit = (...x) => told.push(x); h.lose(() => { h.ahead.a = answer('approved', 'dew', '2026-12-17'); });
+  assert.equal(await h.c.MarcomApproval.ask('dew', 'a', 'boss', link, words), false); assert.deepEqual([said(h), told], [['Nothing was changed: Boss has approved it already.'], []]); assert.equal(h.writes.length, 1, 'the first time only');
+  /* Boss has asked for changes, and Dew asks again: the new question is not answered unseen. */
+  const b = page('admin', 'dew').put('dew', 'a', 'waiting', question('boss', 'dew', '2026-12-16')).draw(), next = question('boss', 'dew', '2026-12-17', { round: 2, log: [asked('dew', '2026-12-16'), did('changes', '2026-12-17', 1, 'Blue'), asked('dew', '2026-12-17', 2)] });
+  b.lose(() => { b.ahead.a = next; }); assert.equal(await b.c.MarcomApproval.change('dew', 'a', 'Blue'), false); assert.deepEqual([said(b), b.writes.length], [['Nothing was changed: Dew has already asked for approval.'], 1]);
+  /* Something else on the card is no reason to give up. */
+  const c = page('dew').put('dew', 'a', 'in-progress').draw(); c.lose(() => { c.writes.length = 0; c.ahead.a = { notes: 'By O' }; }); assert.equal(await c.c.MarcomApproval.ask('dew', 'a', 'boss', link, words), true); assert.deepEqual([said(c), c.writes.length], [['Asked Boss to approve: Task a'], 1]);
+});
 test('Take it back gives the card back as it was', async () => {
   const h = page('dew').put('dew', 'a', 'waiting', question('boss', 'dew', '2026-12-16')).draw(); h.press(labelled(line(h), 'Take it back')); await h.settle(); h.answer();
   assert.equal(h.column('a'), 'in-progress'); assert.ok(!line(h)); assert.ok(h.card('a').querySelector('.tc-appr-ask'));
