@@ -230,6 +230,14 @@ test('cards that know only the name of their event are asked for too, also when 
   assert.equal(h.events[0].name, 'Big Sports Day'); assert.deepEqual(names(h), ['Poster', 'Shared b']); assert.equal(h.text(h.field('cards-for')), 'Big Sports DayMon 15 Feb to Mon 22 Feb');
 });
 
+test('when a card that moves is in the Google Calendar, it is said that its entry takes the times of the card', async () => {
+  const says = 'Entries in the Google Calendar move along and get the times of their cards: times that were only typed there by hand are lost.', linked = { gcalEventId: 'g1', gcalOwner: 'boss', calendarAddedAt: 'then' };
+  for (const [entry, said] of [[{}, ''], [linked, says], [{ gcalEventId: 'g1' }, says], [{ calendarAskedAt: 'then', calendarAskedDay: '2027-02-01' }, says], [{ calendarAddedAt: 'then' }, says], [{ gcalEventId: null, calendarAddedAt: null, calendarAskedAt: null }, '']]) { const h = page({ cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-01', ...entry }, { id: 'b', eventId: 'ev', dueDate: '2027-02-02' }] }); await move(h, '2027-02-22'); assert.equal(hint(h), said); }
+  /* One that stays, because it is over or on the board of somebody else, does not count. */
+  const over = page({ cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-01', status: 'done', ...linked }, { id: 'b', eventId: 'ev', dueDate: '2027-02-02' }] }); await move(over, '2027-02-22'); assert.equal(hint(over), '');
+  for (const mine of [linked, {}]) { const h = page({ cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-01', ...mine }], own: { dew: [{ id: 'c', eventId: 'ev', dueDate: '2027-02-03', ...linked }] }, role: 'o' }); await move(h, '2027-02-22', {}, 'ev', 'o'); assert.equal(hint(h), '1 more card is on the board of Dew. Only the owner or Boss can move it.' + (mine.gcalEventId ? ' ' + says : '')); }
+});
+
 /* ---- Whose cards ---- */
 test('a member moves the shared cards and the own ones; those on the boards of others are named', async () => {
   const setup = { cards: [{ id: 'a', eventId: 'ev', dueDate: '2027-02-01', assignees: ['dew'] }], own: { o: [{ id: 'b', eventId: 'ev', dueDate: '2027-02-02' }], dew: [{ id: 'c', eventId: 'ev', dueDate: '2027-02-03' }], junior: [{ id: 'd', eventId: 'ev', dueDate: '2027-02-04' }, { id: 'e', eventId: 'ev', dueDate: '2027-02-05' }] } };

@@ -5047,8 +5047,9 @@ moves by itself.
   - The rows in the Google Sheet go in two messages for up to 30 rows: first a look
     whether they still have the old dates, then the new ones. A row that somebody
     has changed by hand is asked about, as with any other edit. The entries in the
-    Google Calendar follow one by one, an Undo behind the move, and only their day
-    changes; what stays on the old day is said once.
+    Google Calendar follow one by one, an Undo behind the move, and get the day and the
+    times of their cards; a title or a place written there stays. The question says so
+    before anything is moved, and what stays on the old day is said once.
   - "Save as a template" stands on the page of an event that is over. It takes the
     year out of the name, says a day as weeks when that leads to the same date, and
     finds the checklist again by its steps. A template of the same name that has no
@@ -5112,13 +5113,31 @@ moves by itself.
     templates and the Approval button. One small shared piece (`assets/once.js`) looks
     first whether everything has arrived already. And when Boss has answered a question
     in that very second, the answer stays.
+  - Reviewed by Codex a ninth time (29 Dec 2026, on the part written anew): ten points,
+    all right, and nine of them built. When a card is deleted its entry stays as long as
+    Undo is offered, with everything that somebody has written on it in Google, and goes
+    only then, or when the app is closed or left. An entry stays with its card also when
+    the card goes to another list while Google is still at work. Of two saves the later
+    one counts, for the title and the place as well as for the day and the times. Two
+    computers that look for one entry at the same moment do not take it from each other.
+    After an error the app looks whether the entry was made all the same. When a card
+    says that it is in the calendar and no entry of it is found there, the app asks
+    before it makes one. When two cards have one entry, it is known by its own id.
+  - The tenth point is left as it is: when an answer of Google gets lost and Google is
+    still at work on that piece when the next change comes, the older one may end last.
+    The app has said by then that it is not certain and when to press again, and that
+    press puts it right. To rule it out, every change would have to wait for minutes.
   - Checked with a small world of several computers, one database and the calendar's
-    real script (`tests/calendar-world.mjs`): 41 stories, and courses that chance makes
-    up. The tests play 900 of them each time; 60,000 were played once. Two of those
-    ended with something to say: two entries for one second, of which the second was
-    taken out again, and a case that stands below. On the real database engine, with the
-    real scripts of the Google Sheet and of the calendar and with several computers at
-    once, 557 single checks of steps 141 and 142 are right.
+    real script (`tests/calendar-world.mjs`): 47 stories, and courses that chance makes
+    up, with cards that go to other lists, computers that sleep, apps that are closed and
+    answers that get lost. The tests play 900 of them each time. 60,000 were played once
+    on the final state: 59,998 ended right. In one, two computers pressed in the same
+    thousandth of a second, so there were two entries for a moment, of which the app took
+    out the second one and said so. In the other, a computer fell asleep for eight minutes
+    in the middle of its request. 64 deliberate small faults in these lines are each
+    noticed by a test. On the real database engine, with the real scripts of the Google
+    Sheet and of the calendar and with several computers at once, 558 single checks of
+    steps 141 and 142 are right.
   - Left as they are, with the reasons: when Boss and Eye save a template under the
     same name within the same second and one of them opens a task of it before the
     answer is there, that task has to be opened again; both templates are kept. And
@@ -5227,15 +5246,21 @@ stuck, ready to paste.
       card is opened again with. Until now that held only when the card became exactly
       what it was before.
     - A copy that the tool made before this step does not say that its rows in the Google
-      Sheet belong to its original as well. When both of them stay, it says so now, and
-      deleting the older one leaves the row to the other.
+      Sheet belong to its original as well, so deleting the older one could cancel them.
+      (How this is answered stands with the fifth look.)
+  - Codex's fifth look (29 Dec 2026) found our first answer to that wrong in one case:
+    when "Refresh all" has given such a copy rows of its own in the meantime, the row of
+    the original must not go to the copy. Whose row it is cannot be known afterwards, so
+    nothing is guessed any more: the entry in the calendar is known by its own id, and
+    when an original and its copy both stay, the app tells Boss to delete one of them and
+    then to press "Refresh all" and tick the status there when it is different.
   - In one thing we do it otherwise than Codex proposed: the moment (`doneAt`) still
     counts before the day (`doneOn`). The live version writes a new moment each time, but
     leaves the day of the first time on a card that is finished more than once.
-  - Checked: 1,759 tests; more than 230 deliberate small faults in the new lines, each
+  - Checked: 1,769 tests; more than 230 deliberate small faults in the new lines, each
     noticed by a test unless it has no effect at all; a real browser, light and dark, on
     a computer, a tablet and a phone (2,320 single checks); the real database engine with
-    the real rules as Boss, Eye and Dew (130 single checks).
+    the real rules as Boss, Eye and Dew (134 single checks).
 - [ ] **145. The report**
   - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.

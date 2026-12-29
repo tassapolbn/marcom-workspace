@@ -16,13 +16,13 @@ const dayText = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2
 const fail = code => Object.assign(new Error(code), { code });
 
 /* ---- Google: the script is the real one, and only the calendar is played. shelf: the entries it works on right now, mint: the
-   next id. ---- */
-let shelf, mint, clock = () => Date.now();
+   next id. breaks: it fails right after it has made an entry. ---- */
+let shelf, mint, breaks = false, clock = () => Date.now();
 const clockOf = now => class extends Date { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } };
 const entry = e => ({ getId: () => e.id, getDescription: () => e.note, setTitle: title => { e.title = title; }, setLocation: place => { e.place = place; }, deleteEvent: () => shelf.delete(e.id),
   setAllDayDate: d => Object.assign(e, { day: dayText(d), from: '', to: '' }), setTime: (a, b) => Object.assign(e, { day: dayText(a), from: a.toTimeString().slice(0, 5), to: b.toTimeString().slice(0, 5) }) });
 const add = (title, d, more) => { const e = { id: mint(), title, day: dayText(d), from: '', to: '', note: more.description, place: more.location }; shelf.set(e.id, e); return entry(e); };
-const calendar = { getName: () => 'Marcom', getEventById: id => shelf.has(id) ? entry(shelf.get(id)) : null, createAllDayEvent: add,
+const calendar = { getName() { if (breaks) throw new Error('Service error: Calendar'); return 'Marcom'; }, getEventById: id => shelf.has(id) ? entry(shelf.get(id)) : null, createAllDayEvent: add,
   createEvent(title, a, b, more) { const e = add(title, a, more); e.setTime(a, b); return e; },
   getEvents: (from, to) => [...shelf.values()].filter(e => { const at = new Date(e.day + 'T' + (e.from || '00:00') + ':00'); return at >= from && at <= to; }).map(entry) };
 const script = vm.createContext({ Date: clockOf(() => clock()), CalendarApp: { getDefaultCalendar: () => calendar, getCalendarById: () => calendar }, ContentService: { MimeType: { JSON: 'json' }, createTextOutput: text => ({ text, setMimeType() { return this; } }) } });
@@ -33,7 +33,7 @@ const random = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(s
 export function world(seed = 1) {
   const roll = random(seed), timers = [], plans = {};
   let count = 0, entries = 0;
-  const W = { now: START, db: new Map(), calendars: { boss: new Map(), o: new Map() }, /* null: not connected */ pages: [], told: [], sent: [], log: [],
+  const W = { now: START, db: new Map(), calendars: { boss: new Map(), o: new Map() }, /* null: not connected */ pages: [], told: [], sent: [], kept: [], /* what is sent although the page is being closed */ log: [],
     roll, chance: p => roll() < p, some: (a, b) => a + roll() * (b - a), pick: list => list[Math.floor(roll() * list.length)] };
   const log = (...words) => W.log.push([new Date(W.now).toISOString().slice(11, 23), ...words].join(' '));
   const at = (ms, fn) => { timers.push({ at: W.now + ms, n: ++count, fn }); };
@@ -49,10 +49,12 @@ export function world(seed = 1) {
 
   /* What Google does with the next requests of this kind. run: so long the script takes; back: so long its answer takes; lose: the
      answer gets lost; lostAt: the page has no answer by then, while the script goes on; never: the request does not arrive;
-     refuse: this is answered instead. */
+     refuse: this is answered instead; breaks: the script makes the entry, and then it fails. */
   W.google = (action, ...next) => { (plans[action] ||= []).push(...next); return W; };
   W.treat = m => (plans[m.action] || []).shift() || {};
-  const post = (who, m) => { shelf = W.calendars[who]; mint = () => 'g' + ++entries; clock = () => W.now; return JSON.parse(script.doPost({ postData: { contents: JSON.stringify({ ...m, secret: 'change-me-please' }) } }).text); };
+  /* What somebody presses in a dialog: true, false, or nothing yet. */
+  W.answer = () => undefined;
+  const post = (who, m, plan) => { breaks = !!plan.breaks; shelf = W.calendars[who]; mint = () => 'g' + ++entries; clock = () => W.now; return JSON.parse(script.doPost({ postData: { contents: JSON.stringify({ ...m, secret: 'change-me-please' }) } }).text); };
   /* An entry that was there before, or that somebody has written by hand. mark: the card it belongs to. */
   W.write = (who, id, day, mark, more) => { W.calendars[who].set(id, { id, day, title: 'By hand', place: 'Hall', from: '', to: '', note: mark ? '[MARCOM-TASK:' + mark + ']' : '', ...more }); return W; };
   /* What stands in the calendars for a card. */
@@ -71,8 +73,8 @@ export function world(seed = 1) {
 
   /* ---- A computer: who sits there. ---- */
   W.page = who => {
-    const P = { who, name: who + (W.pages.filter(p => p.who === who).length + 1), online: true, asked: true, slow: 0, asleep: 0, busy: 0, closed: false }, view = new Map();
-    let pending = [], undo = null;
+    const P = { who, name: who + (W.pages.filter(p => p.who === who).length + 1), online: true, asked: true, slow: 0, late: 0, asleep: 0, busy: 0, closed: false }, view = new Map();
+    let pending = [], undo = null; const on = {}, hear = (type, fn) => { (on[type] ||= []).push(fn); }, happens = type => (on[type] || []).forEach(fn => fn());
     W.pages.push(P);
     /* What reaches a page: nothing when it is closed, and all of it later when it sleeps. */
     const reach = fn => { if (P.closed) return; if (P.asleep > W.now) return at(P.asleep - W.now, () => reach(fn)); fn(); };
@@ -83,7 +85,8 @@ export function world(seed = 1) {
       if (data) view.set(id, data); else view.delete(id);
     };
     const there = () => P.online && P.asked; /* asked: the database answers this page */
-    P.hear = id => at(W.some(20, 200), () => { if (there()) reach(() => see(id)); });
+    /* late: so long it takes until this page hears of what others have done. */
+    P.hear = id => at(P.late || W.some(20, 200), () => { if (there()) reach(() => see(id)); });
     P.sync = () => { for (const id of new Set([...W.db.keys(), ...view.keys()])) see(id); };
     const push = w => {
       if (w.sent || !there() || P.closed) return;
@@ -121,23 +124,23 @@ export function world(seed = 1) {
     const settings = w => ({ doc: () => ({ onSnapshot(fn) { fn({ exists: !!W.calendars[w], data: () => ({ url: w, secret: 's' }) }); return () => {}; } }) });
     const db = { runTransaction, collection: list => /_settings$/.test(list) ? settings(list.replace('_settings', '')) : { id: list, doc } }, ref = db.collection('event_tasks');
     const send = (whose, body) => new Promise((yes, no) => {
-      const m = JSON.parse(body), plan = W.treat(m); let given = false;
+      const m = JSON.parse(body), plan = W.treat(m); let given = false; if (P.closed && (plan.refuse || plan.never)) W.closedAtWork = true; /* nobody is there any more to hear of it */
       const lost = () => { if (!given) { given = true; reach(() => { log(P.name, 'has no answer to', m.action); no(new Error('Failed to fetch')); }); } };
       if (!P.online) return at(1, lost);
       W.sent.push([P.name, whose, m]); log(P.name, 'asks', whose, m.action, m.eventId || '', m.date || '', plan.never ? '(does not arrive)' : '');
       if (plan.lostAt !== undefined) at(plan.lostAt, lost);
       if (plan.never) return plan.lostAt === undefined && at(2 * SEC, lost);
       at(plan.run ?? W.some(300, 2500), () => {
-        const res = plan.refuse ? { ok: false, error: plan.refuse } : post(whose, m); log('Google', whose, m.action, JSON.stringify(res));
+        const res = plan.refuse ? { ok: false, error: plan.refuse } : post(whose, m, plan); log('Google', whose, m.action, JSON.stringify(res));
         at(plan.back ?? W.some(50, 400), () => { if (plan.lose || !P.online) return lost(); if (given) return; given = true; reach(() => yes({ json: async () => res })); });
       });
     });
     const tell = (kind, text) => { log(P.name, 'reads', kind + ':', text.slice(0, 160)); W.told.push({ page: P.name, at: W.now, text }); };
     const box = vm.createContext({ Date: clockOf(() => W.now), console: { error() {} }, MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], memberName: w => w, escHtml: x => x, __cur: { role: who === 'boss' ? 'admin' : 'member', workspace: who === 'boss' ? '' : who }, meEmail: () => who + '@example.test',
-      navigator: { get onLine() { return P.online; } }, document: { readyState: 'complete', getElementById: () => null, querySelector: () => null, addEventListener() {} }, setTimeout: (fn, ms) => at(ms || 0, () => reach(fn)), clearTimeout() {}, whenAuthed: fn => fn(), openSettings() {},
-      db, firebase: { firestore: () => db }, fetch: (url, options) => work(send(url, options.body)), taskRef: () => ref, isEventTask: () => true, ownTasksOf: () => [], taskAssignees: t => t.assignees, cardOn: (w, id) => P.card(id), stampEdit: () => ({ lastEditedBy: who + '@example.test' }),
+      navigator: { get onLine() { return P.online; } }, document: { hidden: false, readyState: 'complete', getElementById: () => null, querySelector: () => null, addEventListener: hear }, addEventListener: hear, setTimeout(fn, ms = 0) { if (ms < SEC) work(new Promise(over => at(ms, over))); at(ms, () => reach(fn)); }, /* the longer ones are those of a note and of Undo */ clearTimeout() {}, whenAuthed: fn => fn(), openSettings() {},
+      db, firebase: { firestore: () => db }, fetch(url, options) { if (options.keepalive) W.kept.push(JSON.parse(options.body).action); return work(send(url, options.body)); }, taskRef: () => ref, isEventTask: () => true, ownTasksOf: () => [], taskAssignees: t => t.assignees, cardOn: (w, id) => P.card(id), stampEdit: () => ({ lastEditedBy: who + '@example.test' }),
       dbSaveFailed: (e, what) => tell('refused', 'Could not save ' + what + ': ' + e.code), taskCalendarPayload: t => ({ title: t.topic, date: t.dueDate || '', startTime: t.mdStart || '', endTime: t.mdEnd || '', location: t.mdLocation || '', notes: '' }),
-      uiToast(text, options) { tell('note', text); if (options && options.undo) undo = { until: W.now + 5 * SEC, go: options.undo }; }, uiConfirm(question) { if (question.okLabel === 'Delete') return Promise.resolve(true); tell('dialog', question.title + ': ' + question.message); return new Promise(() => {}); } });
+      uiToast(text, options) { tell('note', text); if (options && options.undo) undo = { until: W.now + 5 * SEC, go: options.undo }; }, uiConfirm(question) { if (question.okLabel === 'Delete') return Promise.resolve(true); tell('dialog', question.title + ': ' + question.message); const yes = W.answer(question); return yes === undefined ? new Promise(() => {}) : Promise.resolve(yes); } });
     box.window = box; Object.defineProperty(box, 'eventTasks', { get: () => [...view.keys()].map(P.card) });
     P.card = id => view.has(id) ? { id, __src: 'event', ...view.get(id) } : null;
     APP.forEach(code => code.runInContext(box));
@@ -145,9 +148,9 @@ export function world(seed = 1) {
     Object.assign(P, { box, ref,
       /* The calendar button of a card, on whose board; "Save and add to calendar"; Delete, and its Undo as long as it is offered. */
       press(id = 'c', board = who) { const card = does('presses the calendar button', id); if (card) box.gcsPut(board, id, card); return P; },
-      save(change, id = 'c', board = who) { if (does('saves ' + JSON.stringify(change), id)) ref.doc(id).update(change).then(() => box.gcsPut(board, id, P.card(id)), () => {}); return P; },
+      save(change, id = 'c', board = who) { if (does('saves ' + JSON.stringify(change), id)) ref.doc(id).update(change).then(() => box.gcsPut(board, id, P.card(id)), () => tell('refused', 'Could not save the task')); return P; }, /* the card has gone */
       edit(change, id = 'c') { if (does('edits ' + JSON.stringify(change), id)) ref.doc(id).update(change).catch(() => {}); return P; },
-      remove(id = 'c', board = who) { if (does('deletes', id)) { if (!P.online) W.offlineDelete = true; box.deleteTask(board, id); } return P; },
+      remove(id = 'c', board = who) { if (does('deletes', id)) { if (!P.online) W.offlineDelete = true; P.removed = W.now; box.deleteTask(board, id); } return P; },
       undo() { if (!undo || undo.until < W.now) return false; log(P.name, 'takes that back'); undo.go(); undo = null; return true; },
       /* The event moves, and with it this card, unless it is due then already: in one go, as in assets/event-cards.js, and then its
          entry goes along. */
@@ -162,8 +165,11 @@ export function world(seed = 1) {
       connect(on) { P.online = on; log(P.name, on ? 'is connected' : 'HAS NO CONNECTION'); if (on) { pending.forEach(push); P.sync(); } return P; },
       /* Only the database does not answer this page. */
       database(on) { P.asked = on; if (on) { pending.forEach(push); P.sync(); } return P; },
+      /* Another app or another tab lies over it, and it comes back. */
+      hide() { log(P.name, 'is out of sight'); box.document.hidden = true; happens('visibilitychange'); return P; },
+      show() { box.document.hidden = false; happens('visibilitychange'); return P; },
       sleep(ms) { P.asleep = W.now + ms; log(P.name, 'sleeps until', new Date(P.asleep).toISOString().slice(11, 19)); return P; },
-      close() { if (P.busy) W.closedAtWork = true; P.closed = true; W.pages.splice(W.pages.indexOf(P), 1); log(P.name, 'is closed'); return P; } });
+      close() { happens('pagehide'); if (P.busy || pending.length || !P.online && P.removed > W.now - 7 * SEC) W.closedAtWork = true; P.closed = true; W.pages.splice(W.pages.indexOf(P), 1); log(P.name, 'is closed'); return P; } });
     P.sync();
     return P;
   };

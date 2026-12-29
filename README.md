@@ -432,15 +432,30 @@ columns of the Google Sheet stay as they are.
   ones; those on the boards of others are named. The rows in the Google Sheet and
   the entries in the Google Calendar move with their cards. A date that somebody
   has changed by hand in the Sheet is asked about first, and a row that is not
-  found there any more is said. In the calendar only the day changes: a title or a
-  place written there stays, and so does its description, with the old dates in it.
+  found there any more is said. In the calendar the entry gets the day and the times
+  of its card, and the question says so: times that were only typed there by hand are
+  lost, because the script sets day and times together. A title or a place written
+  there stays, and so does its description, with the old dates in it.
 - **When Google gives no answer about a calendar entry**, the app says so, and from
   what time on the calendar button may be pressed again (Google may still be at it
   for some minutes). It then looks for the entry first, so there are not two. The card
   itself remembers that it is waiting, so this holds on every computer, and also when
   the app was closed in the meantime.
-- An entry follows its card into the calendar where it stands, whoever presses. When
-  a card is deleted, its entry goes too, and Undo brings it back into the same one.
+- An entry stays with its card: in the calendar where it was made, whoever presses, and
+  also when the card goes to another list. When a card is deleted, its entry stays
+  as long as Undo is offered, with all that was written on it, and goes then. It goes
+  at once when the app is closed or another one is opened before that; Undo makes it
+  anew then.
+- When a card says that it is in the calendar and no entry of it is found there
+  (somebody has put it in by hand), the app asks before it makes one.
+- **What the calendar cannot do.** The app closed in the middle of its work, or before
+  the connection was back: the next press of the calendar button puts it right; only
+  when the card was deleted, its entry stays and has to be taken out by hand. The same
+  when a card is deleted without a connection while a colleague puts it into the
+  calendar. An entry that nobody has linked, more than 400 days away from the day of its
+  card: it is not found. And when an answer of Google gets lost, Google may finish that
+  piece of work minutes later, after a newer change: then the entry stands on the older
+  day, or is gone. One more press of the button some minutes later puts that right, too.
 - **Save as a template** (Boss and Eye), on the page of an event that is over, keeps
   its cards for the next time: each with its day counted from the event, its
   people, its priority and its checklist. Name and term can be changed, and cards

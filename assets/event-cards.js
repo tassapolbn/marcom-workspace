@@ -164,7 +164,10 @@
   function hintOf(a){
     var n = (a.others || []).length;
     if(a.keep)return !root.__sopTerms().length ? 'There is no term yet. Please add one on the Templates page first.' : twin(a) ? 'There is a template with this name in this term already. This one is added beside it.' : '';
-    return n ? (n === 1 ? '1 more card is ' : n + ' more cards are ') + boards(a.others) + '.' + onlyThey(n) : '';
+    /* The script of the calendar sets the day and the times together, and cannot tell what somebody has typed over them there. */
+    return [n ? (n === 1 ? '1 more card is ' : n + ' more cards are ') + boards(a.others) + '.' + onlyThey(n) : '',
+      a.rows.some(function(r){return r.card.gcalEventId || r.card.calendarAskedAt || r.card.calendarAddedAt;}) ? 'Entries in the Google Calendar move along and get the times of their cards: times that were only typed there by hand are lost.' : '']
+      .filter(Boolean).join(' ');
   }
   function draw(){
     var a = ask, list = el('cards-list'), wait, rows, n, held;
