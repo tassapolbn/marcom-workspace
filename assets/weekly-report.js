@@ -74,11 +74,11 @@
     return event ? {key:event.id, name:tidy(event.name) || label, date:event.date || ''} : {key:low, name:label, date:''};
   }
   /* A card stays the same one on whichever list it goes, so what was changed here goes with it (carryCard). It is another one when
-     its plan is made again, or when it is a copy (evtMigCopy): that one answers to where it was copied from, for its first id goes
-     once it has a row of its own in the Google Sheet. */
+     its plan is made again, or when it is a copy (evtMigCopy): that one answers to where and when it was copied, for its first id
+     goes once it has a row of its own in the Google Sheet. */
   function markOf(card){
     var copy = card.migratedFrom || card.copyOf;
-    return [copy ? 'copy of ' + copy : card.firstId || card.id, card.planRun].join(' ');
+    return [copy ? 'copy of ' + copy + ' ' + (card.migratedAt || {}).seconds : card.firstId || card.id, card.planRun].join(' ');
   }
   /* Every card once. A shared one stands under its first person. */
   function linesOf(week){
@@ -163,7 +163,7 @@
   }
   /* In a sheet nothing that somebody has typed becomes a formula, a number, a date or a second cell: the apostrophe says that
      it is text, and is not shown there. A date can be written in words, too ('July 20 1969'), but it has none except these. */
-  var DATE = /^(?:[^a-z\u0e01-\u0e3a\u0e40-\u0e5b]|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|(?:nov|dec)(?:ember)?|(?:mon|fri|sun)(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|sat(?:urday)?|[ap]m|st|nd|rd|th|e)(?![a-z])|(?:มกรา|มีนา|พฤษภา|กรกฎา|สิงหา|ตุลา|ธันวา)คม|(?:เมษา|มิถุนา|กันยา|พฤศจิกา)ยน|กุมภาพันธ์|(?:มี?|พ|ก|ส|ต|ธ)\.ค\.|ก\.พ\.|(?:เม|มิ|ก|พ)\.ย\.)+$/i;
+  var DATE = /^(?:[^a-z\u0e01-\u0e3a\u0e40-\u0e5b]|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|(?:nov|dec)(?:ember)?|(?:mon|fri|sun)(?:day)?|tue(?:s(?:day)?)?|wed(?:s|nesday)?|thu(?:r(?:s(?:day)?)?)?|sat(?:urday)?|[ap]m|st|nd|rd|th|e)(?![a-z])|(?:มกรา|มีนา|พฤษภา|กรกฎา|สิงหา|ตุลา|ธันวา)คม|(?:เมษา|มิถุนา|กันยา|พฤศจิกา)ยน|กุมภาพันธ์|(?:มี?|พ|ก|ส|ต|ธ)\.ค\.|ก\.พ\.|(?:เม|มิ|ก|พ)\.ย\.)+$/i;
   function cell(text){
     text = tidy(text);
     return /^[=+\-@']|^(true|false)$/i.test(text) || /\d/.test(text) && DATE.test(text) ? '\'' + text : /^"/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;

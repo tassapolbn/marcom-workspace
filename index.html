@@ -15153,17 +15153,25 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     return moving;
   };
 
-  /* Somebody was shown the way to put it in by hand (calOfferForTask). Whether it is saved there nobody can tell. So the card says
-     that it may be, wherever it stands by now, and the app asks before it makes an entry of its own (gcsPut). */
-  window.gcsByHand=function(who,id,task){
-    var at={who:who,ref:taskRef(task,who),id:id,card:task};
-    return orBack(at,true,at).then(function(here){
-      if(here&&!placeOf(here.card))return note(here,{calendarAddedAt:new Date().toISOString()});
-      uiToast((here?'Somebody else has put this card into a calendar in the meantime.':'This card has been deleted in the meantime.')+' Please do not save the entry that has just been opened for you'+(here?', or there will be two.':'.'),{duration:10000});
+  /* To put it in by hand (calOfferForTask) Google's own page is opened, with what the card says. Whether it is saved there nobody
+     can tell. So the card says that it may be, wherever it stands by now, and the app asks before it makes an entry of its own
+     (gcsPut). known: it says so already. This page may not have heard yet of what somebody else has done with the card: that is
+     looked at in the database, and then the entry should not be saved as it was opened. */
+  window.gcsByHand=function(who,id,task,known){
+    var at={who:who,ref:taskRef(task,who),id:id,card:task},says=taskCalendarPayload(task,who),url=uxpCalendarUrl(says);
+    var noted=orBack(at,true,at).then(function(here){
+      var now=here&&taskCalendarPayload(here.card,here.who),two=here&&!known&&placeOf(here.card);
+      var why=!here?'This card has been deleted in the meantime.':two?'Somebody else has put this card into a calendar in the meantime.':
+        !now.date?'This card has no date any more.':JSON.stringify(sentIn(now))!==JSON.stringify(sentIn(says))?'This card has been changed in the meantime.':'';
+      if(!why)return known||note(here,{calendarAddedAt:new Date().toISOString()});
+      uiToast(why+' Please do not save the entry that has just been opened for you'+(two?', or there will be two.':'.'),
+        {duration:12000,actionLabel:'Open it again',action:here&&!two&&now.date?function(){gcsByHand(here.who,here.id,here.card,known);}:undefined});
       return true;
     }).catch(function(e){console.error('[calendar] note write failed',e);}).then(function(ok){
       if(!ok)uiToast('The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.',{duration:10000});
     });
+    try{window.open(url,'_blank','noopener');}catch(e){location.href=url;}
+    return noted;
   };
 
   /* As long as an Undo is offered for a deleted card its entry stays, with everything that somebody has written on it in Google. It
@@ -15421,11 +15429,9 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
       }).then(function(ok){
         if(!ok)return;
         /* This may have stood there for long. When the card has got an entry since, or a calendar is connected now, it is asked anew. */
-        var here=cardOn(who,id,true), twin=here?null:twinOf(task,id), now=here||(twin||{}).card||task, by=twin?twin.who:who, says=taskCalendarPayload(now,by);
-        if(gcsTargetWs(by,now)||!known&&inOne(now)||!says.date){calOfferForTask(by,twin?twin.card.id:id,now,{ask:true});return;}
-        var url=(window.uxpCalendarUrl?uxpCalendarUrl(says):''); /* with the day that it has now */
-        if(!known)gcsByHand(who,id,task);
-        if(url){try{window.open(url,'_blank','noopener');}catch(e){location.href=url;}}
+        var here=cardOn(who,id,true), twin=here?null:twinOf(task,id), now=here||(twin||{}).card||task, by=twin?twin.who:who, at=twin?twin.card.id:id;
+        if(gcsTargetWs(by,now)||!known&&inOne(now)||!taskCalendarPayload(now,by).date)calOfferForTask(by,at,now,{ask:true});
+        else gcsByHand(by,at,now,known);
       });
     }
     if(!opts.ask||!target){ go(); return; }

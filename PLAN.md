@@ -5187,15 +5187,21 @@ moves by itself.
     one entry are both deleted by two people, the database's answer to one of them gets
     lost, the other computer is out of sight, and Undo is pressed at its very end. Then the
     card is back without its entry, and with it goes what was typed there by hand.
+  - Codex's fourteenth look (29 Dec 2026) signed off steps 142, 144 and 145, and named one
+    point here, right and mended: when somebody else has just changed the card and this
+    computer has not heard of it yet, Google's page still opened with the old day. Now the
+    app looks in the database as soon as that page is open. When the day, the time, the
+    place or the title is another one by then, or the date is gone, it says not to save that
+    entry, and one press opens it again as the card is now.
   - Checked with a small world of several computers, one database and the calendar's
     real script (`tests/calendar-world.mjs`): 60 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
     apps that are closed and answers that get lost. The tests play 900 of them each time.
     80,000 were played once on the final state, and 79,998 ended right. The other two are
     a limit that the README names: Google finished an older request minutes after its answer
-    had been lost. 173 deliberate small faults in these lines are each noticed by a test.
+    had been lost. 186 deliberate small faults in these lines are each noticed by a test.
     The checks on the real database engine are listed in step 143.
-  - How many looks it took is said plainly: thirteen by Codex and as many by ourselves. Nearly
+  - How many looks it took is said plainly: fourteen by Codex and as many by ourselves. Nearly
     all of them were about one thing, two computers and a slow or lost answer of Google in
     the same few seconds. What the last looks found is rare, and most of it is put right by
     one more press of the button. That is why the closing look had a threshold: a point
@@ -5380,8 +5386,11 @@ stuck, ready to paste.
     and mended. The changed words of a copy (migration tool) stay with it also when it gets
     a row of its own in the Google Sheet. A line that was opened and not changed goes on
     following its card, also over night: before, it kept the "2 working days" of the evening.
-    And "Marketing 2027" is no date, though it begins like March.
-  - Checked: 24 tests; 155 deliberate small faults, each noticed by a test; a real
+    And "Marketing 2027" is no date, though it begins like March. In its last look
+    (29 Dec 2026) Codex signed the report off and named two rare small things, which are
+    mended as well: two copies that the migration tool made of one card, one after the
+    other, keep their own words, and "Weds" is known as a day.
+  - Checked: 24 tests; 162 deliberate small faults, each noticed by a test; a real
     browser, light and dark, at four widths from a computer to a small phone (1,290 single
     checks in each), with the real clipboard. How it looks in a real e-mail and a real
     Google Sheet can only be tried by Boss.
