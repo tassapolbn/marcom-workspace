@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import { boardPage, plain } from './board-page.mjs';
+import { between, boardPage, plain } from './board-page.mjs';
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const GONE = 'Somebody has deleted this card in the meantime, so your changes are not saved.';
@@ -83,7 +83,7 @@ test('refused, and before the button is pressed the plan was undone and made aga
   const h = page(), { c } = h; card(h, true, { planRun: 'first' }); c.openEdit('boss', 's'); await h.settle(); type(h, true); h.type(fields(h)[0], 'First draft'); h.refuse = 'unavailable'; await go(h); h.refuse = false;
   h.own.boss.length = 0; card(h, true, { planRun: 'second', description: 'By the new plan', checks: { n1: { text: 'Other', place: 1, done: false } } }); await again(h);
   assert.deepEqual([title(h), c.modalState.run, val(h, 'm-desc'), val(h, 'm-notes'), steps(h).map(s => s[0])], ['Edit Task', 'second', 'Brief', 'typed', ['First draft', 'Print', 'Pay']]); await go(h);
-  const data = h.writes[0][2]; assert.equal(data['checks.n1'], null); assert.deepEqual(written(data).filter(name => data[name]).map(name => [data[name].text, data[name].place, data[name].done]), [['First draft', 1, false], ['Print', 2, false], ['Pay', 3, false]]);
+  const data = h.writes[0][2]; assert.equal(data['checks.n1'], null); assert.deepEqual(written(data).filter(name => data[name]).map(name => [data[name].text, data[name].place, data[name].done]).sort((a, b) => a[1] - b[1]), [['First draft', 1, false], ['Print', 2, false], ['Pay', 3, false]]);
 });
 
 test('nothing else was changed: then the form shows the card as it is now', async () => {
@@ -155,7 +155,26 @@ test('the new one is there, and the old one could not be taken away: that is sai
   await again(h); assert.deepEqual([h.writes.map(w => [w[0], w[3]]), last(h).text, h.google.length], [[['event_tasks', 'add'], ['boss_tasks', 'delete']], 'Moved to the shared Event Board', 1]);
 });
 
+test('two people who add at one time can give a card more steps than the form lets in: none of them is lost', async () => {
+  const many = Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['s' + i, { text: 'Step ' + i, place: i + 1, done: false }]));
+  for (const refused of [false, true]) {
+    const h = page(), { c } = h; card(h, true, { checks: many }); c.openEdit('boss', 's'); await h.settle(); h.type(fields(h)[0], 'First'); if (refused) { h.refuse = 'unavailable'; await go(h); h.refuse = false; await again(h); }
+    assert.deepEqual([fields(h).length, h.field('ck-more').hidden], [61, true]); await go(h); assert.deepEqual(Object.keys(h.writes[0][2]).filter(name => name.startsWith('checks')), ['checks.s0.text'], String(refused));
+  }
+});
+
+test('a category that is not in the menu any more comes back, too: into the form of a new card, and out of a draft', async () => {
+  const h = page(), { c } = h; vm.runInContext(between('function setTaskCategory(', 'function designEventName('), c); card(h, true, { category: 'Home' }); c.openEdit('boss', 's'); await h.settle(); assert.equal(val(h, 'm-cat'), 'Home'); h.type(h.field('m-notes'), 'typed'); h.refuse = 'not-found'; await go(h);
+  h.own.boss.length = 0; h.refuse = false; await again(h); assert.deepEqual([title(h), val(h, 'm-cat'), h.field('m-cat').options.at(-1).textContent], ['Add Task', 'Home', 'Home (old)']); await go(h); assert.equal(h.writes[0][2].category, 'Home');
+  c.openAdd('boss'); await h.settle(); assert.equal(val(h, 'm-cat'), ''); c.MarcomDraft.restore({ v: 1, who: 'boss', fields: { 'm-topic': 'From a draft', 'm-cat': 'Home' } }); assert.deepEqual([val(h, 'm-topic'), val(h, 'm-cat')], ['From a draft', 'Home']);
+});
+
 /* ---- Google hears of a card once it is saved ---- */
+test('a new card is said to be added once it is, also when that took a second try', async () => {
+  const h = page(), { c } = h; c.openAdd('boss'); await h.settle(); h.type(h.field('m-topic'), 'Poster'); h.pick('m-due', '2027-02-01'); h.refuse = 'unavailable'; await go(h); assert.deepEqual(h.toasts.map(t => [t.text, t.actionLabel]), [['Could not save the task: no', 'Try again']]);
+  h.refuse = false; await again(h); assert.deepEqual([h.toasts.length, last(h).text, last(h).actionLabel], [2, 'Added for Boss \u00b7 due 1 Feb 2027', 'Show']);
+});
+
 test('a new card that is refused is told to nobody; when it is saved at last, its row and its calendar entry follow, once', async () => {
   for (const shared of [false, true]) {
     const h = page(), { c } = h; c.openAdd('boss'); await h.settle(); h.type(h.field('m-topic'), 'Poster'); h.field('m-evt-on').checked = shared; c.__calAfterSave = true; h.refuse = 'unavailable'; await go(h); assert.deepEqual([h.google, c.__calAfterSave, last(h).actionLabel], [[], false, 'Try again']);

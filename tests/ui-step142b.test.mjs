@@ -130,7 +130,7 @@ function calendar(answer = () => ({ ok: true, eventId: 'x' }), mine = ['boss', '
   const ref = { doc: id => ({ async get() { if (h.cut) throw new Error('offline'); return { exists: id in h.now, data: () => h.now[id] }; } }) };
   const c = vm.createContext({ line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text), console: { error: (...e) => h.errors.push(e.join(' ')) },
     async call(who, message) { h.calls.push([who, plain(message)]); h.most = Math.max(h.most, ++h.open); await tick(); h.open--; return answer(who, message); } });
-  c.window = c; vm.runInContext(between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  var moving=', '  /* Move an existing event to'), c); h.c = c;
+  c.window = c; vm.runInContext(between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  var turns={}', '  /* A new entry is noted') + between('  var moving=', '  /* Called when a task carrying'), c); h.c = c;
   h.move = (...cards) => c.gcsMoveMany(cards.map(([id, who, before, change]) => { const was = { topic: 'Task ' + id, ...before }; h.now[id] = { ...was, ...change }; return { id, who, ref, before: was, after: { ...was, ...change } }; }));
   h.sent = () => h.calls.map(([, m]) => [m.taskId, m.date]);
   return h;
@@ -159,7 +159,15 @@ test('when the database cannot be asked, the entries go to the day to which thei
   const h = calendar(); h.cut = true; await h.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later], ['b', 'boss', { ...linked, dueDate: '2027-02-02' }, { dueDate: '2027-02-09' }]); assert.deepEqual(h.sent(), [['a', '2027-02-08'], ['b', '2027-02-09']]); assert.deepEqual([h.toasts, h.errors], [[], []]);
 });
 
+test('an entry that is just being made moves along, too, as soon as it is there', async () => {
+  for (const made of [true, false]) {
+    let done; const h = calendar(), card = { dueDate: '2027-02-01' }; h.c.inTurn('a', () => new Promise(yes => { done = yes; })); const moved = h.move(['a', 'boss', card, later], ['b', 'boss', card, later]); for (let i = 0; i < 5; i++) await tick(); assert.deepEqual(h.calls, []);
+    if (made) h.now.a = { ...h.now.a, ...linked }; done(); await moved; assert.deepEqual([h.calls.map(([who, m]) => [who, m.taskId, m.eventId, m.date]), h.toasts], [made ? [['o', 'a', 'e1', '2027-02-08']] : [], []]);
+  }
+});
+
 test('when something breaks on the way, the next ones go all the same', async () => {
+  const two = calendar((who, m) => { if (m.taskId === 'a') throw new Error('broken'); return { ok: true }; }), due = { ...linked, dueDate: '2027-02-01' }; await two.move(['a', 'boss', due, later], ['b', 'boss', due, later]); assert.deepEqual([two.sent().length, two.errors.length, two.toasts], [2, 1, ['1 of these cards is still on the old day in the Google Calendar. Please move it there by hand.']]);
   const h = calendar(() => { throw new Error('broken'); }), card = { ...linked, dueDate: '2027-02-01' }; await h.move(['a', 'boss', card, later]); assert.equal(h.errors.length, 1); await h.move(['b', 'boss', card, later]); assert.deepEqual(h.sent(), [['a', '2027-02-08'], ['b', '2027-02-08']]);
 });
 

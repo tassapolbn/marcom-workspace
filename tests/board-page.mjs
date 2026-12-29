@@ -51,8 +51,8 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
      what was chosen. What stands in the page is a field's to begin with. */
   const valueOf = option => option ? option.getAttribute('value') ?? option.textContent : '';
   Object.defineProperty(Element.prototype, 'value', {
-    get() { return this.localName === 'select' ? valueOf(this.options[this.selectedIndex]) : this.now ?? this.getAttribute('value') ?? undefined; },
-    set(value) { if (this.localName === 'select') this.selectedIndex = this.options.findIndex(option => valueOf(option) === String(value)); else this.now = value; } });
+    get() { return this.localName === 'select' ? valueOf(this.options[this.selectedIndex]) : this.localName === 'option' ? valueOf(this) : this.now ?? this.getAttribute('value') ?? undefined; },
+    set(value) { if (this.localName === 'select') this.selectedIndex = this.options.findIndex(option => valueOf(option) === String(value)); else if (this.localName === 'option') this.setAttribute('value', value); else this.now = value; } });
   const inner = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
   Object.defineProperty(Element.prototype, 'innerHTML', { get: inner.get, set(text) { inner.set.call(this, text); if (this.localName === 'select') this.selectedIndex = undefined; } });
   Object.defineProperty(Element.prototype, 'checked', { get() { return this.ticked ?? this.hasAttribute('checked'); }, set(value) { this.ticked = value; } });

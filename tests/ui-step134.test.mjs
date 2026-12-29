@@ -208,6 +208,8 @@ test('a list is pasted into the form, at the caret', () => {
 test('the form holds 60 steps at most, and says so', () => {
   const h = page(many(59)); h.c.openEdit('boss', 'x'); assert.equal(h.field('ck-more').hidden, false); field(h, 58).focus(); field(h, 58).setSelectionRange(3, 3); paste(h, field(h, 58), 'x\ny\nz'); assert.equal(list(h).length, 60); assert.match(h.toasts.at(-1).text, /60 steps/); assert.equal(h.field('ck-more').hidden, true);
   h.toasts.length = 0; field(h, 0).focus(); field(h, 0).setSelectionRange(3, 3); assert.ok(key(h, field(h, 0), 'Enter').prevented); assert.equal(list(h).length, 60); assert.equal(h.toasts.length, 1); h.type(field(h, 0), 'a\nb'); assert.equal(list(h).length, 60);
+  /* Two people who add at one time can go over it: then all are shown, and no more come in. */
+  const over = page(many(63)); over.c.openEdit('boss', 'x'); assert.equal(list(over).length, 63); field(over, 0).focus(); field(over, 0).setSelectionRange(0, 0); paste(over, field(over, 0), 'x\ny\nz\nv\nw'); assert.equal(list(over).length, 63); assert.match(over.toasts.at(-1).text, /60 steps/);
 });
 test('"Add a step" goes on below, and does not leave empty ones behind', () => {
   const h = page(); h.c.openEdit('boss', 'x'); h.press(h.field('ck-more')); assert.equal(list(h).length, 6); same(h.document.activeElement, field(h, 5)); h.press(h.field('ck-more')); assert.equal(list(h).length, 6); assert.equal(h.field('ck-count').textContent, '2 of 5');

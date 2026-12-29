@@ -3179,7 +3179,7 @@ function newCard(data,who,shared){
   data.createdBy=meEmail();
   return Object.assign(data,stampEdit());
 }
-/* Saves it, puts it into the Google Sheet, and says for whom it was added, with a way to see it (step 60). then: what else
+/* Saves it, says for whom it was added, with a way to see it (step 60), and puts it into the Google Sheet. then: what else
    comes once it is saved. Its rows and its calendar entry are kept on it, so nothing outside the app hears of a card before. */
 function addCard(data,who,shared,then){
   const ref=shared?(eventTasksRef||db.collection('event_tasks')):refOf(who);
@@ -3188,6 +3188,7 @@ function addCard(data,who,shared,then){
   (function save(){
     made.set(data).then(function(){
       const card=shared?Object.assign({__src:'event'},data):data;
+      said();
       try{if(window.sheetSyncNew)sheetSyncNew(who,made.id,card,ref);}catch(e){console.error('[sheet] step failed',e);}
       if(then)then(ref,made.id,card);
     },function(e){
@@ -3195,13 +3196,15 @@ function addCard(data,who,shared,then){
       dbSaveFailed(e,'the task',save,'Try again');
     });
   })();
-  try{
-    const people=shared?data.assignees||[]:[who],due=data.dueDate?(' \u00b7 due '+fmtDate(data.dueDate)):'';
-    uiToast((people.length?'Added for '+people.map(memberName).join(', '):'Added to the Event Board')+due,{actionLabel:'Show',action:function(){
-      if(people.length)showTask(people[0],made.id);
-      else{switchTab('overview');const b=document.getElementById('evb-card');if(b)try{b.scrollIntoView({behavior:motionBehavior(),block:'start'});}catch(e){}}
-    }});
-  }catch(e){}
+  function said(){
+    try{
+      const people=shared?data.assignees||[]:[who],due=data.dueDate?(' \u00b7 due '+fmtDate(data.dueDate)):'';
+      uiToast((people.length?'Added for '+people.map(memberName).join(', '):'Added to the Event Board')+due,{actionLabel:'Show',action:function(){
+        if(people.length)showTask(people[0],made.id);
+        else{switchTab('overview');const b=document.getElementById('evb-card');if(b)try{b.scrollIntoView({behavior:motionBehavior(),block:'start'});}catch(e){}}
+      }});
+    }catch(e){}
+  }
 }
 /* What could not be saved a moment ago comes back into the form (typed: what stood there, first: how it stood when the card was
    opened): what was changed, over the card as it is now. All of it when it was meant for another card than the one that was
@@ -3399,7 +3402,7 @@ function duplicateTask(who,id){
   document.getElementById('m-status').value=task.status||'pending';
   if(window.MarcomWait)MarcomWait.fillForm(task,true);
   if(window.MarcomChecks)MarcomChecks.fillForm(task,true);
-  document.getElementById('m-cat').value=task.category||'';
+  setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';document.getElementById('m-priority').value=_pr;
   document.getElementById('m-assignedby').value=task.assignedBy||'';
   document.getElementById('m-assigned').value=task.assignedDate||'';
@@ -8823,9 +8826,26 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   /* A row can carry the id that a card has now, too, from the time before rows kept to the first one. */
   function refreshIds(x){return [x.card.id,MarcomSheet.idOf(x.card,x.card.id)];}
   /* The links of a card to its rows. One that kept to its own id, because the first one is another card's (refreshCards), answers
-     to its own from now on. */
+     to its own from now on, and to these rows only: those it knew before are the other card's. */
   function refreshLinks(x,links){
-    return sheetSaveLinks(x.card,x.card.id,x.ref,links,x.item.cardId===MarcomSheet.idOf(x.card,x.card.id)?null:{firstId:null});
+    var own=x.item.cardId!==MarcomSheet.idOf(x.card,x.card.id);
+    return sheetSaveLinks(own?{}:x.card,x.card.id,x.ref,links,own?{firstId:null,sheetRow:null}:null);
+  }
+  /* Asked without any cards, the script names every row with a card's id. */
+  function refreshRows(cancel){return refreshCall({action:'sweep',check:true,cardIds:[],cancel:cancel});}
+  /* Of these rows those of deleted cards, and of people who were taken off a card (members: who is on which one). A row in which a
+     living card stands is none to cancel, though it may carry the id of another card as well: that of a card whose type was
+     changed before rows kept to the first id, for example. (The row numbers of a sync that only checks do not help: they count
+     the rows that are still to be added.) */
+  function refreshOff(rows,members){
+    var living=Object.create(null), stays=Object.create(null);
+    rows.forEach(function(r){
+      var on=members[r.cardId];
+      r.reason=!on?'deleted':on.indexOf(r.who)<0?'removed':'';
+      if(!r.reason)living[r.tab+r.row]=true;
+    });
+    rows.forEach(function(r){if(living[r.tab+r.row])stays[r.who+r.cardId]=true;});
+    return rows.filter(function(r){return !stays[r.who+r.cardId];});
   }
   function refreshCounts(results){
     var counts={added:0,linked:0,updated:0,unchanged:0,ambiguous:0,protected:0,error:0};
@@ -8923,16 +8943,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
         refreshMessage('Checking '+Math.min(i+25,preview.entries.length)+' of '+preview.entries.length+'...');
         preview.results=preview.results.concat(await refreshCall({action:'sync',check:true,cards:batch.map(function(x){return x.item;})}));
       }
-      /* Asked without any cards, the script names every row with a card's id. A row in which a living card stands is none to
-         cancel, though it may carry the id of another card as well: that of a card whose type was changed before rows kept to the
-         first id, for example. (The row numbers of the results above do not help: they count the rows that are still to be added.) */
-      var living=Object.create(null);
-      preview.rows=(await refreshCall({action:'sweep',check:true,cardIds:[],cancel:preview.cancel})).filter(function(r){
-        var members=preview.members[r.cardId];
-        r.reason=!members?'deleted':members.indexOf(r.who)<0?'removed':'';
-        if(!r.reason)living[r.tab+r.row]=true;
-        return r.reason;
-      }).filter(function(r){return !living[r.tab+r.row];});
+      preview.rows=refreshOff(await refreshRows(preview.cancel),preview.members);
       refreshSummary(preview);refreshPreview=preview;
     }catch(e){refreshMessage('Stopped: '+(e&&e.message||window.sheetReason(null,''))+'. Nothing was changed.');}
     finally{refreshButtons(false);}
@@ -8970,13 +8981,19 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           }
         }
       }
+      // A row in which a card stands again by now is not canceled, whichever id it was offered with.
+      var now=apply.length?await refreshRows(preview.cancel):[], rows=[];
       // Include cards arriving while Boss reviews the preview, too.
       if(!MEMBER_ORDER.every(loadedOf)||!eventTasksLoaded)throw new Error("the team's cards are still loading; the sweep was not run");
       var liveMembers=refreshMembers(refreshCards()), liveIds=Array.from(new Set(Object.keys(preview.members).concat(Object.keys(liveMembers))));
-      var rows=await refreshCall({action:'sweep',check:false,cardIds:liveIds,members:liveMembers,cancel:preview.cancel,apply:apply});
+      var off=refreshOff(now,liveMembers), changed=apply.length;
+      apply=apply.filter(function(a){return off.some(function(r){return r.cardId===a.cardId&&r.who===a.who;});});
+      changed-=apply.length;
+      if(apply.length)rows=await refreshCall({action:'sweep',check:false,cardIds:liveIds,members:liveMembers,cancel:preview.cancel,apply:apply});
       var counts=refreshCounts(results), left=results.reduce(function(n,r){return n+(r.conflicts||[]).length;},0);
       var message='Done: added '+counts.added+', linked '+counts.linked+', updated '+counts.updated+', already matching '+counts.unchanged+
         ', marked Canceled '+rows.filter(function(r){return r.result==='canceled';}).length+'. Differences left as they are: '+left+'.';
+      if(changed)message+=' '+(changed===1?'1 row has changed in the meantime and was':changed+' rows have changed in the meantime and were')+' left alone.';
       var protectedRows=rows.filter(function(r){return r.result==='protected';}).length, errors=rows.filter(function(r){return r.result==='error';}).length;
       if(counts.ambiguous+counts.protected+counts.error+protectedRows+errors)message+=' Need a look '+counts.ambiguous+', protected '+(counts.protected+protectedRows)+', errors '+(counts.error+errors)+'.';
       refreshMessage(message);
@@ -14630,11 +14647,13 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
      silently disabled the whole feature and caused ghost fallbacks. */
   window.gcsConfigured=function(w){var c=cfgOf(w);return !!(c&&c.url);};
   /* Which calendar should this event go to?
-     1. the workspace that owns the task, if that member has connected theirs
-     2. otherwise the calendar of whoever is signed in
+     1. the one that has it already, when it is that of a card with an entry
+     2. the workspace that owns the task, if that member has connected theirs
+     3. otherwise the calendar of whoever is signed in
      Returns '' when nobody has connected one, and only then does the app fall
      back to opening Google Calendar for a manual save. */
-  window.gcsTargetWs=function(w){
+  window.gcsTargetWs=function(w,card){
+    if(card&&card.gcalOwner&&gcsConfigured(card.gcalOwner))return card.gcalOwner;
     if(gcsConfigured(w))return w;
     var c=window.__cur||{};
     var mine=c.role==='admin'?'boss':(c.workspace||'');
@@ -14677,39 +14696,57 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     };
     return {action:'create',taskId:taskId,title:o.title,date:o.date,startTime:o.startTime,endTime:o.endTime,location:o.location,notes:o.notes};
   }
-  /* Used by the Add to Calendar button on the card. */
-  window.gcsCreateFor=function(targetWs,task,id,o,taskWs){
-    var owner=taskWs||targetWs;
-    var body=payloadFor(task,id,owner);
-    if(o){body.title=o.title;body.date=o.date;body.startTime=o.startTime;body.endTime=o.endTime;body.location=o.location;body.notes=o.notes;}
-    call(targetWs,body).then(function(res){
-      if(res&&res.ok){
-        try{
-          var ref=taskRef(task,owner);
-          /* gcalOwner records WHICH calendar holds it, so deleting the task
-             later removes the event from the right place. set+merge is used so
-             this cannot fail if it arrives before the task document is written.
-             stampEdit() is required: on a shared event_tasks card the update
-             rule refuses any write whose lastEditedBy is not the current user. */
-          if(ref)ref.doc(id).set(Object.assign({gcalEventId:res.eventId||'',gcalOwner:targetWs,calendarAddedAt:new Date().toISOString()},stampEdit()),{merge:true})
-            .catch(function(e){console.error('[calendar] link write failed',e);});
-        }catch(e){}
-        try{uiToast('Added to '+(res.calendar||'the calendar'));}catch(e){}
-      }else{
-        var err=(res&&res.error)||'no response';
-        uiConfirm({
-          title:'Calendar event was NOT created',
-          icon:'ti-alert-triangle',
-          danger:true,
-          message:'Google answered: "'+err+'".\n\nMost common causes: the secret phrase in Settings does not match the SECRET line in the script, or the script was redeployed and its URL changed. Open Settings and press Test connection; it must show your calendar name.',
-          okLabel:'Understood',
-          cancelLabel:'Close'
+  /* One card, one entry: what is asked of the calendar for a card waits until everything that was asked for it before is through.
+     So each one finds the card as the one before has left it. */
+  var turns={};
+  function inTurn(id,step){
+    var turn=turns[id]=(turns[id]||Promise.resolve()).then(step).catch(function(e){console.error('[gcs]',e);}).then(function(res){
+      if(turns[id]===turn)delete turns[id];
+      return res;
+    });
+    return turn;
+  }
+  /* A new entry is noted on its card, with the calendar that has it: so it moves and goes with the card. A card that was deleted in
+     the meantime, or that this person may not change any more, cannot take it; then the entry goes again. True when it stays. */
+  function noted(target,ref,id,body,res){
+    return ref.doc(id).update(Object.assign({gcalEventId:res.eventId||'',gcalOwner:target,calendarAddedAt:new Date().toISOString()},stampEdit())).then(function(){return true;},function(e){
+      console.error('[calendar] link write failed',e);
+      return call(target,{action:'delete',taskId:id,eventId:res.eventId||'',date:body.date}).then(function(gone){
+        uiToast(gone&&gone.ok?'The card has been deleted or moved in the meantime, so its new calendar entry was taken out again.'
+          :'There is an entry "'+body.title+'" in the calendar that belongs to no card any more. Please take it out there by hand.',{duration:10000});
+      });
+    });
+  }
+  function notDone(word,res){
+    uiConfirm({title:'Calendar event was NOT '+word,icon:'ti-alert-triangle',danger:true,
+      message:'Google answered: "'+((res&&res.error)||'no response')+'".\n\nMost common causes: the secret phrase in Settings does not match the SECRET line in the script, or the script was redeployed and its URL changed. Open Settings and press Test connection; it must show your calendar name.',
+      okLabel:'Understood',cancelLabel:'Close'});
+  }
+  /* Puts a card into the calendar, or moves the entry it has there to its date, time, title and place. */
+  window.gcsPut=function(who,id,task){
+    var ref=taskRef(task,who);
+    return inTurn(id,function(){
+      return ref.doc(id).get().then(function(doc){
+        return doc.exists?Object.assign(task.__src?{__src:task.__src}:{},doc.data()):{};
+      },function(){return task;}).then(function(card){ /* no connection: as it was given */
+        var body=payloadFor(card,id,who),target=gcsTargetWs(who,card);
+        if(!body.date||!target)return; /* deleted by now, or without a day */
+        function create(){
+          return call(target,body).then(function(res){
+            if(!(res&&res.ok))return notDone('created',res);
+            return noted(target,ref,id,body,res).then(function(stays){if(stays)uiToast('Added to '+(res.calendar||'the calendar'));});
+          });
+        }
+        if(!(card.gcalEventId||card.calendarAddedAt))return create();
+        return call(target,Object.assign({},body,{action:'update',eventId:card.gcalEventId||''})).then(function(res){
+          if(res&&res.error==='not found')return create(); /* it was taken out by hand */
+          if(!(res&&res.ok))return notDone('updated',res);
+          uiToast('Calendar event updated');
+          return ref.doc(id).update(Object.assign({gcalEventId:res.eventId||card.gcalEventId||'',gcalOwner:target,calendarUpdatedAt:new Date().toISOString()},stampEdit())).catch(function(e){console.error('[calendar] link write failed',e);});
         });
-      }
+      });
     });
   };
-
-  /* Called right after a new task is written. */
 
   /* Live availability for the Overview. Only a status word comes back. */
   window.gcsStatus=function(w){
@@ -14723,48 +14760,24 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   window.gcsMoveMany=function(cards){
     var left=0;
     cards.forEach(function(card){
-      var was=card.before, old=taskCalendarPayload(was,card.who).date, o=taskCalendarPayload(card.after,card.who), target;
-      if(!(was.gcalEventId||was.calendarAddedAt)||o.date===old)return;
-      /* In a calendar that is not connected here nothing can be looked for. */
-      target=!was.gcalOwner?gcsTargetWs(card.who):gcsConfigured(was.gcalOwner)?was.gcalOwner:'';
-      moving=moving.then(function(){
-        return card.ref.doc(card.id).get().catch(function(){return null;}); /* no connection: it stays as it was moved */
-      }).then(function(doc){
-        if(doc&&!doc.exists)return {ok:true}; /* deleted while it waited here */
-        var now=doc&&taskCalendarPayload(doc.data(),card.who);
-        if(now&&now.date)o=now; /* it may have been given another day since, also the old one */
-        return target?call(target,{action:'update',taskId:card.id,eventId:was.gcalEventId||'',date:o.date,startTime:o.startTime,endTime:o.endTime}):null;
-      }).then(function(res){
-        /* One that was taken out of the calendar by hand is on no wrong day. */
-        if(!(res&&(res.ok||res.error==='not found'&&was.gcalEventId)))left++;
-      });
+      var was=card.before, o=taskCalendarPayload(card.after,card.who);
+      if(!(was.gcalEventId||was.calendarAddedAt||turns[card.id])||o.date===taskCalendarPayload(was,card.who).date)return;
+      moving=moving.then(function(){return inTurn(card.id,function(){
+        return card.ref.doc(card.id).get().then(function(doc){return doc.exists?doc.data():{};},function(){return card.after;}).then(function(now){ /* no connection: as it was moved */
+          var target=!now.gcalOwner?gcsTargetWs(card.who):gcsConfigured(now.gcalOwner)?now.gcalOwner:'', day=taskCalendarPayload(now,card.who);
+          if(!(now.gcalEventId||now.calendarAddedAt))return true; /* deleted while it waited here, or in no calendar after all */
+          if(!target)return false; /* in a calendar that is not connected here nothing can be looked for */
+          if(day.date)o=day; /* it may have been given another day since, also the old one */
+          return call(target,{action:'update',taskId:card.id,eventId:now.gcalEventId||'',date:o.date,startTime:o.startTime,endTime:o.endTime}).then(function(res){
+            return !!res&&(res.ok||res.error==='not found'&&!!now.gcalEventId); /* one that was taken out by hand is on no wrong day */
+          });
+        });
+      });}).then(function(right){if(!right)left++;});
     });
     moving=moving.then(function(){
       if(left)uiToast((left===1?'1 of these cards is':left+' of these cards are')+' still on the old day in the Google Calendar. Please move '+(left===1?'it':'them')+' there by hand.',{duration:9000});
     }).catch(function(e){console.error('[gcs]',e);});
     return moving;
-  };
-  /* Move an existing event to the new date, time, title and location. */
-  window.gcsUpdateFor=function(targetWs,task,id,o,taskWs){
-    var owner=taskWs||targetWs;
-    call(targetWs,{action:'update',taskId:id,eventId:task.gcalEventId||'',
-      title:o.title,date:o.date,startTime:o.startTime,endTime:o.endTime,location:o.location,notes:o.notes})
-      .then(function(res){
-        if(res&&res.ok){
-          try{
-            var ref=taskRef(task,owner);
-            if(ref)ref.doc(id).set(Object.assign({gcalEventId:res.eventId||task.gcalEventId||'',gcalOwner:targetWs,calendarUpdatedAt:new Date().toISOString()},stampEdit()),{merge:true}).catch(function(e){console.error('[calendar] link write failed',e);});
-          }catch(e){}
-          try{uiToast('Calendar event updated');}catch(e){}
-        }else if(res&&res.error==='not found'){
-          /* The event was removed by hand: make a fresh one. */
-          if(window.gcsCreateFor)gcsCreateFor(targetWs,task,id,o,owner);
-        }else{
-          uiConfirm({title:'Calendar event was NOT updated',icon:'ti-alert-triangle',danger:true,
-            message:'Google answered: "'+((res&&res.error)||'no response')+'". Open Settings and press Test connection to check the link.',
-            okLabel:'Understood',cancelLabel:'Close'});
-        }
-      });
   };
 
   /* Called when a task carrying a linked event is deleted. Undo restores both. */
@@ -14777,11 +14790,11 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       }
       return;
     }
-    call(target,{action:'delete',taskId:id,eventId:task.gcalEventId||'',date:task.mdTaken||task.dueDate||''}).then(function(res){
-      if(res&&res.ok&&res.deleted)try{uiToast('Calendar event removed');}catch(e){}
-      else if(res&&res.ok)try{uiToast('The task was deleted. No matching calendar event was found, so nothing was removed.',{duration:9000});}catch(e){}
-      else try{uiToast('The task was deleted, but the calendar event could not be removed: '+((res&&res.error)||'no response'),{duration:10000});}catch(e){}
-    });
+    inTurn(id,function(){return call(target,{action:'delete',taskId:id,eventId:task.gcalEventId||'',date:task.mdTaken||task.dueDate||''}).then(function(res){
+      if(res&&res.ok&&res.deleted)uiToast('Calendar event removed');
+      else if(res&&res.ok)uiToast('The task was deleted. No matching calendar event was found, so nothing was removed.',{duration:9000});
+      else uiToast('The task was deleted, but the calendar event could not be removed: '+((res&&res.error)||'no response'),{duration:10000});
+    });});
   };
 
   /* If the user presses Undo on a deletion, put the calendar event back. */
@@ -14801,8 +14814,9 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       uiToast(label||'Deleted',{undo:function(){
         colRef.doc(id).set(data).then(function(){
           if(typeof afterUndo==='function')afterUndo();
-          if(gcsConfigured(calWs))call(calWs,payloadFor(data,id,who)).then(function(res){
-            if(res&&res.ok)colRef.doc(id).update(Object.assign({gcalEventId:res.eventId||'',gcalOwner:calWs},stampEdit())).catch(function(e){console.error('[calendar] link write failed',e);});
+          if(gcsConfigured(calWs))inTurn(id,function(){
+            var body=payloadFor(data,id,who);
+            return call(calWs,body).then(function(res){if(res&&res.ok)return noted(calWs,colRef,id,body,res);});
           });
         }).catch(function(e){console.error(e);dbSaveFailed(e,'the restored item');});
       }});
@@ -14963,14 +14977,9 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
       try{uiToast('This task has no date yet, so it cannot go in the calendar. Add a due date (or a shoot date) and use the calendar button on the card.',{duration:8000});}catch(e){}
       return;
     }
-    var target=(task.gcalOwner&&window.gcsConfigured&&gcsConfigured(task.gcalOwner))
-      ? task.gcalOwner
-      : (window.gcsTargetWs?gcsTargetWs(who):'');
+    var target=gcsTargetWs(who,task);
     function go(){
-      /* Already in a calendar: move the existing event to the new date and time
-         rather than creating a second one. */
-      if(linked&&target&&window.gcsUpdateFor){ gcsUpdateFor(target,task,id,o,who); return; }
-      if(target&&window.gcsCreateFor){ gcsCreateFor(target,task,id,o,who); return; }
+      if(target){ gcsPut(who,id,task); return; }
       uiConfirm({
         title:'No Google Calendar is connected',
         icon:'ti-plug-x',

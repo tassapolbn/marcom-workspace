@@ -1231,12 +1231,13 @@ test('showTask opens the person\'s tab at the task, marks it, and resets a filte
   assert.match(source,/window\.ovShowTask=function\(w,id\)\{ try\{ showTask\(w,id\); \}catch\(e\)\{ window\.ovGoto\(w\); \} \};/);
 });
 
-test('saving a new task says what was added, for whom and when, with Show',()=>{
+test('saving a new task says what was added, for whom and when, with Show',async()=>{
   const said=[],shown=[],c=vm.createContext({console,window:{},eventTasksRef:null,db:{collection:()=>({doc:()=>({id:'n1',set:()=>Promise.resolve()})})},refOf:()=>({doc:()=>({id:'n2',set:()=>Promise.resolve()})}),
     newForOthers:()=>[],firebase:{firestore:{FieldValue:{serverTimestamp:()=>'now'}}},meEmail:()=>'',stampEdit:()=>({}),fmtDate:d=>'<'+d+'>',memberName:w=>w.toUpperCase(),
     uiToast:(words,opts)=>said.push([words,opts]),showTask:(...a)=>shown.push(a.join()),switchTab:t=>shown.push(t),motionBehavior:()=>'auto',document:{getElementById:id=>({scrollIntoView:()=>shown.push(id)})}});
   vm.runInContext(slice('function newCard(','function saveTask(){'),c);
   c.addCard({dueDate:'2026-12-18'},'dew',false);c.addCard({assignees:['o','dew'],dueDate:''},'boss',true);c.addCard({assignees:[]},'boss',true);
+  assert.deepEqual(said,[],'not before it is saved');await new Promise(setImmediate);
   assert.deepEqual(said.map(x=>x[0]),['Added for DEW \u00b7 due <2026-12-18>','Added for O, DEW','Added to the Event Board']);
   for(const [,opts] of said){assert.equal(opts.actionLabel,'Show');opts.action();}
   assert.deepEqual(shown,['dew,n2','o,n1','overview','evb-card']);

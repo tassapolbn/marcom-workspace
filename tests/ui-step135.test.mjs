@@ -146,9 +146,9 @@ test('a list that a teammate adds comes into a form that is open', () => {
   const h = drafted({}, three()); h.doc(LISTS, { 'lists.new1': { name: 'By Eye', place: 4, steps: ['x'] } }); assert.deepEqual(offer(h), ['Design', 'Photo and video', 'Event', 'By Eye']); use(h, 'By Eye'); assert.deepEqual(texts(h), ['x']);
 });
 test('a card holds 60 steps: of a list only what has room comes in, and the app says so', () => {
-  const steps = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ['m' + i, { text: 'Step ' + i, place: i + 1, done: false }])), h = page().put('boss', 'x', 'pending', { checks: steps(57) }).put('boss', 'y', 'pending', { checks: steps(60) }).draw();
+  const steps = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ['m' + i, { text: 'Step ' + i, place: i + 1, done: false }])), h = page().put('boss', 'x', 'pending', { checks: steps(57) }).put('boss', 'y', 'pending', { checks: steps(60) }).put('boss', 'z', 'pending', { checks: steps(62) }).draw();
   h.c.openEdit('boss', 'x'); h.press(h.field('ck-use')); use(h, 'Design'); assert.deepEqual(texts(h).slice(57), DESIGN.slice(0, 3)); assert.deepEqual(h.toasts.map(t => t.text), ['A card holds 60 steps at most.', 'Added "Design", 3 steps']); assert.equal(h.field('ck-more').hidden, true); same(h.document.activeElement, h.field('ck-use'), 'the keyboard has a place all the same');
-  h.c.closeModal(); h.toasts.length = 0; h.c.openEdit('boss', 'y'); h.press(h.field('ck-use')); use(h, 'Design'); assert.equal(rows(h).length, 60); assert.deepEqual(h.toasts.map(t => t.text), ['A card holds 60 steps at most.']);
+  for (const [id, n] of [['y', 60], ['z', 62]]) { h.c.closeModal(); h.toasts.length = 0; h.c.openEdit('boss', id); h.press(h.field('ck-use')); use(h, 'Design'); assert.equal(rows(h).length, n); assert.deepEqual(h.toasts.map(t => t.text), ['A card holds 60 steps at most.']); }
 });
 test('a list that is changed or deleted later leaves the cards alone', () => {
   const h = drafted(); use(h, 'Design'); store(h); const [[, , data]] = h.writes.splice(0); h.put('boss', 'x', 'pending', { checks: data.checks }).draw(); const card = () => h.c.MarcomChecks.words(h.find('x')); assert.equal(card(), DESIGN.join('\n'));

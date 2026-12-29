@@ -110,6 +110,7 @@
       var field = document.getElementById(id);
       if(!field)return;
       if(times.indexOf(id) !== -1 && typeof t24Set === 'function')t24Set(id, draft.fields[id]);
+      else if(id === 'm-cat' && typeof setTaskCategory === 'function')setTaskCategory(draft.fields[id]); /* one that is not in the menu any more, too */
       else if(field.type === 'checkbox')field.checked = !!draft.fields[id];
       else field.value = draft.fields[id];
     });

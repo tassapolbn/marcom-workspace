@@ -230,7 +230,7 @@
     fresh = list.steps.filter(function(text){return !have[tidy(text).toLowerCase()];});
     if(!fresh.length)return uiToast('All the steps of "' + list.name + '" are there already.');
     for(room = steps.length; room--;)if(!tidy(steps[room].text))steps.splice(room, 1);
-    room = MOST - steps.length;
+    room = Math.max(0, MOST - steps.length);
     if(fresh.length > room)full();
     if(!room)return;
     fresh = fresh.slice(0, room).map(function(text){return newStep(tidy(text));});
@@ -290,7 +290,7 @@
   }
   /* This row takes the first of the lines, the others follow in rows of their own. */
   function spread(i, lines, at){
-    var room = MOST - steps.length;
+    var room = Math.max(0, MOST - steps.length);
     if(lines.length - 1 > room)full();
     write(i, lines[0]);
     lines = lines.slice(1, room + 1);
@@ -317,14 +317,15 @@
   }
   /* What stands in the form, for a draft or because it could not be saved: see assets/task-draft.js. Every step keeps its name.
      were: the steps that the card had when it was opened for what stands here, so that only what was changed then is written.
-     Without them the card that is in the form now gets these steps instead of its own. */
+     Without them the card that is in the form now gets these steps instead of its own. All of them come back, also when two people
+     who added at one time have given the card more than the form lets in: one that is missing here would be deleted. */
   function inForm(){return steps.filter(function(s){return tidy(s.text);}).map(function(s){return Object.assign({}, s);});}
   function putBack(list, were){
     if(were){
       before = {};
       were.forEach(function(s){before[s.id] = s;});
     }
-    steps = (Array.isArray(list) ? list : []).filter(function(s){return s && tidy(s.text);}).slice(0, MOST).map(function(s){
+    steps = (Array.isArray(list) ? list : []).filter(function(s){return s && tidy(s.text);}).map(function(s){
       return Object.assign(newStep(tidy(s.text)), /^\w+$/.test(s.id || '') ? {id:s.id} : {}, {done:!!s.done, by:String(s.by || ''), on:String(s.on || '')});
     });
     draw();
