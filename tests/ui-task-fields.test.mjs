@@ -151,7 +151,7 @@ test('design saves resolve status and done before mirroring, and use one request
     assert.equal(h.saved.dzStatus, stage);
     assert.equal(h.saved.assignedBy, h.saved.dzRequestor);
     assert.equal(h.saved.assignedBy, 'Requester');
-    assert.deepEqual(h.mirrors, statuses[i] === h.old.status ? [] : [['request', statuses[i], false]]);
+    assert.deepEqual(h.mirrors, statuses[i] === h.old.status ? [] : [['request', statuses[i], false, false]]);
   }
 });
 
@@ -166,7 +166,7 @@ test('paused design saves preserve the previous stage or use Brief Received for 
       assert.equal(h.saved.status, status);
       assert.equal(h.saved.done, false);
       assert.equal(h.saved.dzStatus, isNew ? 'Brief Received' : 'Review');
-      assert.deepEqual(h.mirrors, isNew ? [] : [['request', status, false]]);
+      assert.deepEqual(h.mirrors, isNew ? [] : [['request', status, false, false]]);
     }
   }
 });
@@ -180,7 +180,7 @@ test('card design changes update stage, board status and done together, and then
     assert.equal(h.saved.done, stage === 'Delivered');
     assert.deepEqual(h.mirrors, [], 'the request hears of it once it is saved');
     await new Promise(setImmediate);
-    assert.deepEqual(h.mirrors, [['request', statuses[i], false]]);
+    assert.deepEqual(h.mirrors, [['request', statuses[i], false, false]]);
   }
 });
 

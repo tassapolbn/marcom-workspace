@@ -5222,13 +5222,20 @@ stuck, ready to paste.
       from the day on which the connection came back.
     - A request that somebody has set by hand since, such as "Needs clarification", is
       left alone when its card is opened again.
+  - Codex's fourth look (29 Dec 2026) found two more, both right and put right:
+    - A request that somebody has set by hand since is left alone whichever status its
+      card is opened again with. Until now that held only when the card became exactly
+      what it was before.
+    - A copy that the tool made before this step does not say that its rows in the Google
+      Sheet belong to its original as well. When both of them stay, it says so now, and
+      deleting the older one leaves the row to the other.
   - In one thing we do it otherwise than Codex proposed: the moment (`doneAt`) still
     counts before the day (`doneOn`). The live version writes a new moment each time, but
     leaves the day of the first time on a card that is finished more than once.
-  - Checked: 1,757 tests; more than 200 deliberate small faults in the new lines, each
+  - Checked: 1,759 tests; more than 230 deliberate small faults in the new lines, each
     noticed by a test unless it has no effect at all; a real browser, light and dark, on
-    a computer, a tablet and a phone (1,392 single checks); the real database engine with
-    the real rules as Boss, Eye and Dew (108 single checks).
+    a computer, a tablet and a phone (2,320 single checks); the real database engine with
+    the real rules as Boss, Eye and Dew (130 single checks).
 - [ ] **145. The report**
   - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.
@@ -5546,9 +5553,10 @@ report, the planner and the posts all show names.
   gets longer than it has to be. The Google Sheet's own script would have to be pasted
   again for that, or the app leaves them out by itself.
 
-- **"None (General Task)" really takes the event off a card.** Today the card keeps the
-  name of its former event where nobody sees it, and the tool that moves old event cards
-  onto the Event Board still takes it for a card of that event.
+- **"None (General Task)" really takes the event off a card.** Today the card goes on
+  showing the name of its former event, because the form cannot tell "none" from an event
+  that it does not know, and the tool that moves old event cards onto the Event Board
+  still takes it for a card of that event.
 - **A colleague's own card on the page of an event is shown to read only.** Today it
   opens in the form like any other, and only on saving does the app say that this card
   can be changed by its owner and by Boss alone.

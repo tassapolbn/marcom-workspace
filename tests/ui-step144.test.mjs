@@ -19,7 +19,7 @@ const SHELF = between('const DONE_ARCHIVE_DAYS=7;', '/* One event label wherever
 function page(options) {
   const h = boardPage({ templates: true, ...options }), { c } = h, tell = (what, ...said) => h.told.push([what, ...plain(said), h.writes.length]); h.told = [];
   vm.runInContext(between('function stampEdit(', '/* Step 113: unseen') + between('function taskOrder(', '\n}') + '\n}\n' + between('function moveTask(', 'function taskDoneFields('), c);
-  Object.assign(c, { meName: () => 'Boss', filterOf: () => 'all', applyTaskFilter: list => list, sheetSyncEdit: (who, id, was, now) => tell('sheet', who, id, was.status, now.status), rcMirrorStatus: (id, status, back) => tell('request', id, status, back) });
+  Object.assign(c, { meName: () => 'Boss', filterOf: () => 'all', applyTaskFilter: list => list, sheetSyncEdit: (who, id, was, now) => tell('sheet', who, id, was.status, now.status), rcMirrorStatus: (id, status, ...how) => tell('request', id, status, ...how) });
   return h;
 }
 /* The database has taken what was written, with the time it gives to it, and everybody hears of it. It keeps every time in its own way. */
@@ -60,7 +60,7 @@ test('Undo takes the day away, too, at once as well as after the database has an
   for (const shared of [false, true]) for (const soon of [true, false]) for (const before of ['pending', 'in-progress', 'waiting', 'on-hold']) {
     const h = one(shared, before, { requestId: 'r' }); h.c.toggleTaskDone('boss', 'x'); if (!soon) { await h.settle(); said(h); } h.toasts.at(-1).undo(); await h.settle();
     assert.deepEqual(kept(h.writes.at(-1)[2]), { status: before, done: false, doneOn: null, doneAt: null }, before); said(h).wait(3000); assert.deepEqual([h.column('x'), h.c.doneDay(h.find('x'))], [before, '']);
-    assert.deepEqual(h.told.map(t => t.slice(0, -1)), [['sheet', 'boss', 'x', before, 'done'], ['request', 'r', 'done', false], ['sheet', 'boss', 'x', 'done', before], ['request', 'r', before, true]]);
+    assert.deepEqual(h.told.map(t => t.slice(0, -1)), [['sheet', 'boss', 'x', before, 'done'], ['request', 'r', 'done', false, false], ['sheet', 'boss', 'x', 'done', before], ['request', 'r', before, true, true]]);
   }
   /* Finished anew it is another day. */
   const h = one(false, 'pending'); h.c.toggleTaskDone('boss', 'x'); await h.settle(); said(h); h.c.toggleTaskDone('boss', 'x'); await h.settle(); said(h); h.clock.now = '2026-12-21T09:00:00'; h.c.toggleTaskDone('boss', 'x'); await h.settle(); assert.equal(kept(h.writes[0][2]).doneOn, '2026-12-21'); said(h); assert.equal(h.c.doneDay(h.find('x')), '2026-12-21');
@@ -155,10 +155,10 @@ test('on the page of its event a finished card stays, whenever that was', () => 
 /* ---- The Google Sheet and the request hear of it once it is saved ---- */
 test('the Google Sheet and the request hear of a new status once it is saved, and of a refused one never', async () => {
   for (const shared of [false, true]) for (const [name, way] of Object.entries(ways)) {
-    const h = one(shared, 'pending', { requestId: 'r' }); way(h, 'done'); assert.deepEqual(h.told, [], name + ': not yet'); await h.settle(); assert.deepEqual(h.told, [['sheet', 'boss', 'x', 'pending', 'done', 1], ['request', 'r', 'done', false, 1]], name);
+    const h = one(shared, 'pending', { requestId: 'r' }); way(h, 'done'); assert.deepEqual(h.told, [], name + ': not yet'); await h.settle(); assert.deepEqual(h.told, [['sheet', 'boss', 'x', 'pending', 'done', 1], ['request', 'r', 'done', false, false, 1]], name);
     const no = one(shared, 'pending', { requestId: 'r' }); no.refuse = 'permission-denied'; way(no, 'done'); await no.settle(); await no.settle(); assert.deepEqual([no.told, no.writes], [[], []], name); assert.match(no.toasts.at(-1).text, /^Could not save /, name);
   }
-  for (const way of [h => h.c.setDesignStatus('dew', 'x', 'Delivered')]) { const h = design('in-progress', 'In Progress', { requestId: 'r' }); way(h); assert.deepEqual(h.told, []); await h.settle(); assert.deepEqual(h.told, [['sheet', 'dew', 'x', 'in-progress', 'done', 1], ['request', 'r', 'done', false, 1]]); }
+  for (const way of [h => h.c.setDesignStatus('dew', 'x', 'Delivered')]) { const h = design('in-progress', 'In Progress', { requestId: 'r' }); way(h); assert.deepEqual(h.told, []); await h.settle(); assert.deepEqual(h.told, [['sheet', 'dew', 'x', 'in-progress', 'done', 1], ['request', 'r', 'done', false, false, 1]]); }
   /* Without a request nobody is told of one, and with the same status neither. */
   const h = one(false, 'pending'); h.c.toggleTaskDone('boss', 'x'); await h.settle(); assert.deepEqual(h.told.map(t => t[0]), ['sheet']); const same = one(false, 'pending', { requestId: 'r' }); form(same, 'boss', { 'm-notes': 'typed' }); await same.settle(); assert.deepEqual(same.told.map(t => t[0]), ['sheet']);
 });
@@ -169,22 +169,28 @@ function requests(status) {
 }
 test('the request follows its card, also when that is opened again: it would be deleted a week after "Completed"', () => {
   for (const was of ['Submitted', 'Under Review', 'Needs Clarification', 'Accepted', 'In Progress', 'Awaiting Approval']) {
-    const h = requests(was); assert.deepEqual(h.tell('done', false), ['r', 'Completed', true]); assert.deepEqual(h.tell('pending', true), ['r', was, false], 'Undo: as it was'); assert.deepEqual(h.tell('done', false), ['r', 'Completed', true]); assert.deepEqual(h.tell('in-progress', false), ['r', 'In Progress', false]);
-    const no = requests(was); no.tell('canceled', false); assert.equal(no.sent[0][1], 'Rejected'); assert.equal(no.tell('on-hold', false)[1], was);
-    const two = requests(was); two.tell('done', false); two.tell('canceled', false); assert.equal(two.tell('pending', false)[1], was, 'finished, then canceled, then open again');
-    const same = requests(was); same.tell('done', false); assert.equal(same.tell('waiting', true)[1], was, 'Undo gives back what stood there, not the word of the card');
+    const h = requests(was); assert.deepEqual(h.tell('done'), ['r', 'Completed', true]); assert.deepEqual(h.tell('pending', true, true), ['r', was, false], 'Undo: as it was'); assert.deepEqual(h.tell('done'), ['r', 'Completed', true]); assert.deepEqual(h.tell('in-progress', true), ['r', 'In Progress', false]);
+    const no = requests(was); no.tell('canceled'); assert.equal(no.sent[0][1], 'Rejected'); assert.equal(no.tell('on-hold', true)[1], was);
+    const two = requests(was); two.tell('done'); two.tell('canceled'); assert.equal(two.tell('pending', true)[1], was, 'finished, then canceled, then open again');
+    const same = requests(was); same.tell('done'); assert.equal(same.tell('waiting', true, true)[1], was, 'Undo gives back what stood there, not the word of the card');
   }
-  /* Somebody has set it by hand in the meantime: that counts. */
-  for (const now of ['Needs Clarification', 'Accepted']) for (const back of ['pending', 'on-hold', 'in-progress', 'waiting']) { const hand = requests('Under Review'); hand.tell('done', false); hand.hear(now); hand.tell(back, true); assert.deepEqual([hand.sent.length, hand.c.reqs[0].status], [1, now], back); hand.tell('in-progress', false); assert.equal(hand.sent[1][1], 'In Progress', 'a new status is told'); }
+  /* Somebody has set it by hand in the meantime: that counts, whether the card is again what it was or something else. */
+  for (const now of ['Needs Clarification', 'Accepted']) for (const open of ['pending', 'on-hold', 'in-progress', 'waiting']) for (const over of ['done', 'canceled']) for (const back of [true, false]) { const hand = requests('Under Review'); hand.tell(over); hand.hear(now); hand.tell(open, true, back); assert.deepEqual([hand.sent.length, hand.c.reqs[0].status], [1, now], open); hand.tell('in-progress'); assert.equal(hand.sent[1][1], 'In Progress', 'a new status is told'); }
   /* The app was opened anew since: what it was before is not known any more. */
-  for (const over of ['Completed', 'Rejected']) for (const [status, back, now] of [['pending', true, 'Accepted'], ['on-hold', false, 'Accepted'], ['in-progress', true, 'In Progress'], ['waiting', true, 'Awaiting Approval']]) assert.deepEqual(requests(over).tell(status, back), ['r', now, false]);
+  for (const over of ['Completed', 'Rejected']) for (const [status, back, now] of [['pending', true, 'Accepted'], ['on-hold', false, 'Accepted'], ['in-progress', true, 'In Progress'], ['waiting', true, 'Awaiting Approval']]) assert.deepEqual(requests(over).tell(status, true, back), ['r', now, false]);
   /* An open one is left alone by a card that waits for its turn or is put on hold, and nothing is written twice. */
-  for (const status of ['pending', 'on-hold']) { const h = requests('Needs Clarification'); h.tell(status, false); assert.deepEqual(h.sent, []); } const h = requests('In Progress'); h.tell('in-progress', false); assert.deepEqual(h.sent, []);
+  for (const status of ['pending', 'on-hold']) { const h = requests('Needs Clarification'); h.tell(status); assert.deepEqual(h.sent, []); } const h = requests('In Progress'); h.tell('in-progress'); assert.deepEqual(h.sent, []);
   /* The list of the requests is not here yet: what is certain is told all the same. */
-  const none = requests('In Progress'); none.c.reqs = []; none.c.answers = {}; none.tell('done', false); none.tell('pending', true); assert.deepEqual(none.sent, [['r', 'Completed', true]]);
+  const none = requests('In Progress'); none.c.reqs = []; none.c.answers = {}; none.tell('done'); none.tell('pending', true, true); assert.deepEqual(none.sent, [['r', 'Completed', true]]);
+});
+test('the request hears whether the card is open again, and whether it is what it was before', () => {
+  const said = [], c = vm.createContext({ rcMirrorStatus: (...x) => said.push(x) }); c.window = c; vm.runInContext(between('function tellRequest(', '\n}') + '\n}\n', c); const open = ['pending', 'in-progress', 'waiting', 'on-hold'];
+  for (const [was, before, now, opened, back] of [['done', 'pending', 'pending', true, true], ['done', 'pending', 'in-progress', true, false], ['done', 'canceled', 'canceled', false, false], ['done', 'waiting', 'canceled', false, false], ['canceled', undefined, 'pending', true, false], ['canceled', 'pending', 'pending', true, false], ['canceled', undefined, 'done', false, false],
+    ...open.flatMap(a => [...open, 'done', 'canceled'].filter(b => b !== a).map(b => [a, 'in-progress', b, false, false]))]) { c.tellRequest({ requestId: 'r', status: was, statusBefore: before }, now); assert.deepEqual(said.pop(), ['r', now, opened, back], was + ' to ' + now); }
+  for (const none of [null, { status: 'done' }]) c.tellRequest(none, 'pending'); assert.deepEqual(said, [], 'no request');
 });
 test('an Undo finds the request also before the list has said its new status', () => {
-  const h = requests('Under Review'); h.c.FS = () => ({ collection: () => ({ doc: id => ({ update(change) { h.sent.push([id, change.status]); return Promise.resolve(); } }) }) }); h.tell('done', false); h.tell('pending', true); assert.deepEqual(h.sent, [['r', 'Completed'], ['r', 'Under Review']]);
+  const h = requests('Under Review'); h.c.FS = () => ({ collection: () => ({ doc: id => ({ update(change) { h.sent.push([id, change.status]); return Promise.resolve(); } }) }) }); h.tell('done'); h.tell('pending', true, true); assert.deepEqual(h.sent, [['r', 'Completed'], ['r', 'Under Review']]);
 });
 test('a question for approval is still open after a tick and its Undo', async () => {
   const asked = { state: 'asked', of: 'director', by: 'boss', rev: 'q1', on: '2026-12-16' }, h = one(true, 'waiting', { approval: asked, waitWho: 'director', waitSince: '2026-12-16' }); h.c.toggleTaskDone('boss', 'x'); await h.settle(); assert.ok(!('approval' in h.writes[0][2])); said(h); h.toasts.at(-1).undo(); await h.settle(); assert.ok(!('approval' in h.writes[0][2])); said(h);
@@ -225,9 +231,9 @@ test('the card of a request is found again when it stands on another board or is
 });
 test('a request becomes what it was before it was finished, also when somebody else has changed it since', () => {
   /* Dew has begun, Boss finishes the card, and Dew takes the tick off again. */
-  const h = requests('Submitted'); h.tell('in-progress', false); h.hear('Completed'); assert.deepEqual(h.tell('in-progress', true), ['r', 'In Progress', false]);
+  const h = requests('Submitted'); h.tell('in-progress'); h.hear('Completed'); assert.deepEqual(h.tell('in-progress', true, true), ['r', 'In Progress', false]);
   /* Somebody asks a question about it, and Boss finishes it on another computer. */
-  for (const over of ['Completed', 'Rejected']) { const two = requests('Submitted'); two.hear('Needs Clarification'); two.hear(over); assert.equal(two.tell('pending', true)[1], 'Needs Clarification'); }
+  for (const over of ['Completed', 'Rejected']) { const two = requests('Submitted'); two.hear('Needs Clarification'); two.hear(over); assert.equal(two.tell('pending', true, true)[1], 'Needs Clarification'); }
   assert.ok(between("        answered('requests');", 'rcCleanup();').indexOf('rcBefore[r.id]=r.status') < between("        answered('requests');", 'rcCleanup();').indexOf('Object.keys(rcLater)'), 'the list says it before anything is handed on');
 });
 test('Undo of a tick gives back what the card was, also when that was canceled; the tick taken off later opens it', async () => {
@@ -235,17 +241,17 @@ test('Undo of a tick gives back what the card was, also when that was canceled; 
   const h = one(false, 'canceled'); h.c.toggleTaskDone('boss', 'x'); await h.settle(); said(h); h.c.toggleTaskDone('boss', 'x'); await h.settle(); assert.equal(h.writes[0][2].status, 'pending');
 });
 test('the request of a canceled card is rejected, whatever it was before', () => {
-  const h = requests('Under Review'); assert.equal(h.tell('canceled', false)[1], 'Rejected'); assert.equal(h.tell('done', false)[1], 'Completed'); assert.deepEqual(h.tell('canceled', true), ['r', 'Rejected', false], 'Undo of the tick on a canceled card'); assert.equal(h.tell('pending', false)[1], 'Under Review');
+  const h = requests('Under Review'); assert.equal(h.tell('canceled')[1], 'Rejected'); assert.equal(h.tell('done')[1], 'Completed'); assert.deepEqual(h.tell('canceled', false, false), ['r', 'Rejected', false], 'Undo of the tick on a canceled card'); assert.equal(h.tell('pending', true)[1], 'Under Review');
 });
 test('a card is opened again before the list of the requests is here: the request hears of it when the list comes, before anything is deleted', () => {
   const load = status => { const h = requests(status), list = h.c.reqs; h.c.reqs = []; h.c.answers = {}; h.c.rcBefore = {}; h.come = () => { h.c.reqs = list.map(r => ({ ...r, status: (h.sent.at(-1) || [])[1] || r.status })); h.c.answers.requests = true; vm.runInContext(between('        Object.keys(rcLater)', '\n'), h.c); return h.sent; }; /* what was sent already is in the list */ return h; };
-  for (const [status, now] of [['pending', 'Accepted'], ['on-hold', 'Accepted'], ['in-progress', 'In Progress']]) { const h = load('Completed'); h.tell(status, false); assert.deepEqual(h.come().at(-1), ['r', now, false], status); assert.equal(h.sent.length, 1, 'once'); h.come(); assert.equal(h.sent.length, 1); }
+  for (const [status, now] of [['pending', 'Accepted'], ['on-hold', 'Accepted'], ['in-progress', 'In Progress']]) { const h = load('Completed'); h.tell(status, true); assert.deepEqual(h.come().at(-1), ['r', now, false], status); assert.equal(h.sent.length, 1, 'once'); h.come(); assert.equal(h.sent.length, 1); }
   /* A tick and its Undo in that time end as they should, too, and an open request is left alone. */
-  const both = load('In Progress'); both.tell('done', false); both.tell('waiting', true); assert.deepEqual(both.come().map(x => x[1]), ['Completed', 'Awaiting Approval']); const still = load('Needs Clarification'); still.tell('pending', false); assert.deepEqual(still.come(), []);
+  const both = load('In Progress'); both.tell('done'); both.tell('waiting', true, true); assert.deepEqual(both.come().map(x => x[1]), ['Completed', 'Awaiting Approval']); const still = load('Needs Clarification'); still.tell('pending'); assert.deepEqual(still.come(), []);
   /* What it was before is known once the list has been here; and what somebody has set by hand meanwhile stays. */
-  const undone = load('Completed'); undone.c.rcBefore = { r: 'Under Review' }; undone.tell('in-progress', true); assert.deepEqual(undone.come().map(x => x[1]), ['Under Review']); const byHand = load('Needs Clarification'); byHand.tell('in-progress', true); assert.deepEqual(byHand.come(), []);
+  const undone = load('Completed'); undone.c.rcBefore = { r: 'Under Review' }; undone.tell('in-progress', true, true); assert.deepEqual(undone.come().map(x => x[1]), ['Under Review']); for (const back of [true, false]) { const byHand = load('Needs Clarification'); byHand.tell('in-progress', true, back); assert.deepEqual(byHand.come(), []); }
   /* It is heard once: what somebody sets by hand after that stays, and a request that is gone is not told again. */
-  const hand = load('Completed'); hand.tell('pending', false); hand.come(); hand.sent.push(['r', 'Completed', true]); hand.come(); assert.equal(hand.sent.at(-1)[1], 'Completed'); const gone = requests('Accepted'); gone.c.reqs = []; gone.tell('done', false); vm.runInContext(between('        Object.keys(rcLater)', '\n'), gone.c); assert.equal(gone.sent.length, 1);
+  const hand = load('Completed'); hand.tell('pending', true); hand.come(); hand.sent.push(['r', 'Completed', true]); hand.come(); assert.equal(hand.sent.at(-1)[1], 'Completed'); const gone = requests('Accepted'); gone.c.reqs = []; gone.tell('done'); vm.runInContext(between('        Object.keys(rcLater)', '\n'), gone.c); assert.equal(gone.sent.length, 1);
   assert.ok(between("        answered('requests');", 'rcCleanup();').includes('Object.keys(rcLater)'), 'the list clears up only after that');
 });
 test('a design from before that is open and yet says Delivered gets a stage that suits it when it is ticked and opened again', async () => {
@@ -260,7 +266,7 @@ const tool = docs => {
   const fs = { collection: list => ({ doc: id => doc(list, id), get: async () => ({ docs: all(list).map(path => ({ id: path.split('/')[1], data: () => ({ ...docs[path] }) })) }) }),
     async runTransaction(fn) { const out = [], result = await fn({ get: async d => ({ exists: d.path in docs, data: () => docs[d.path] && { ...docs[d.path] } }), set: (d, data) => out.push(() => put(d, data)), update: (d, data) => out.push(() => put(d, { ...docs[d.path], ...data })), delete: d => out.push(() => delete docs[d.path]) }); if (h.no) throw new Error('no'); clock++; out.forEach(go => go()); return result; } };
   Object.assign(c, { FS: () => fs, COLS: { boss: 'boss_tasks', dew: 'dew_tasks', o: 'o_tasks', junior: 'junior_tasks' }, plan: null, esc: c.escHtml, nm: c.memberName, isAdmin: () => true, uiConfirm: options => { h.asked.push(options.message); return Promise.resolve(true); } }); c.window = c;
-  vm.runInContext(between('  function isEventy(t){', '  /* entry point in Settings, admin only */'), c);
+  vm.runInContext(between('function hasSheetLink(', 'function deleteTask(') + between('  function isEventy(t){', '  /* entry point in Settings, admin only */'), c);
   const press = async step => { step(); for (let i = 0; i < 12; i++) await h.settle(); return [h.text(h.field('evt-mig-body')), h.text(h.field('evt-mig-foot'))]; };
   Object.assign(h, { docs, review: () => press(c.evtMigrate), copy: () => press(c.evtMigCopy), clean: () => press(c.evtMigCleanup), write: (path, data) => { clock++; put({ path }, { ...docs[path], ...data, lastEditedAt: 'now' }); }, time, copies: () => all('event_tasks').map(path => docs[path]) }); return h;
 };
@@ -290,6 +296,19 @@ test('a copy from before that does not say when it was made: its original goes o
   /* A note that was typed without a connection arrives long after the copy was made, and the copy is worked on after that. */
   old.docs['event_tasks/of-offline'].notes = ''; const [, foot] = await old.review(); assert.match(foot, /Step 3: remove 8 duplicated originals/); delete old.docs['dew_tasks/gone']; const [text] = await old.clean(), stay = Object.keys(pairs).filter(id => pairs[id][2]);
   assert.match(text, /^Removed 5 original task\(s\)\. 3 stay on their own boards, .*: Card offline \(Dew\), Card copy \(Dew\), Card step \(Dew\)\. /); assert.deepEqual(Object.keys(old.docs).filter(path => path.startsWith('dew_tasks/')), stay.map(id => 'dew_tasks/' + id)); assert.deepEqual(stay.map(id => old.docs['event_tasks/of-' + id].migratedFrom), ['', '', ''], 'both are shown, to be compared'); assert.equal(old.docs['dew_tasks/offline'].notes, 'arrived later');
+});
+test('an original and its copy from before that both stay know that the rows in the Google Sheet and the calendar entry belong to both', async () => {
+  const row = (tab, n) => ({ tab, row: n, title: 'Poster' }), pairs = {
+    /* own, copy: the id that the copy gets */
+    rows: [{ sheetRows: { dew: row('Dew', 7) } }, { sheetRows: { dew: row('Dew', 9), o: row('O', 8) } }, 'rows'], old: [{ sheetRow: row('Dew', 7), firstId: 'first' }, { sheetRows: { dew: row('Dew', 9) } }, 'first'], entry: [{ gcalEventId: 'g1' }, { gcalEventId: 'g1' }, 'entry'],
+    /* Nothing belongs to both of them, or the copy has said already which id its rows answer to. */
+    none: [{}, {}, undefined], late: [{}, { sheetRows: { dew: row('Dew', 7) }, gcalEventId: 'g2' }, undefined], gone: [{ sheetRow: row('Dew', 7), gcalEventId: 'g5' }, {}, undefined], two: [{ gcalEventId: 'g3' }, { gcalEventId: 'g4' }, undefined], own: [{ sheetRow: row('Dew', 7) }, { sheetRow: row('Dew', 9), firstId: null }, null], said: [{ sheetRow: row('Dew', 7), firstId: 'x' }, { sheetRow: row('Dew', 9), firstId: 'x' }, 'x'] };
+  const h = tool(Object.fromEntries(Object.entries(pairs).flatMap(([id, [own, copy]]) => [['dew_tasks/' + id, dewCard({ topic: 'Card ' + id, ...own })], ['event_tasks/of-' + id, dewCard({ topic: 'Card ' + id, ...copy, checks: { a: { text: 'Shoot', done: true } }, notes: 'on the copy', migratedFrom: 'dew_tasks/' + id })]])));
+  for (const id of Object.keys(pairs)) h.docs['dew_tasks/' + id].checks = { a: { text: 'Shoot', done: false } }; await h.review(); const [text] = await h.clean(); assert.match(text, /^Removed 0 original task\(s\)\. 9 stay on their own boards/);
+  for (const [id, [, , first]] of Object.entries(pairs)) { const copy = h.docs['event_tasks/of-' + id]; assert.deepEqual([copy.firstId, copy.migratedFrom, copy.notes], [first, '', 'on the copy'], id); }
+  /* One of the two is deleted: the other one is found, and so its rows stay. */
+  const { c } = h, card = path => ({ id: path.split('/')[1], ...h.docs[path] }); Object.assign(c, { MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], ownTasksOf: w => Object.keys(h.docs).filter(p => p.startsWith(w + '_tasks/')).map(card), eventTasks: Object.keys(h.docs).filter(p => p.startsWith('event_tasks/')).map(p => ({ __src: 'event', assignees: ['dew'], ...card(p) })) });
+  for (const [id, both] of [['rows', true], ['old', true], ['entry', true], ['said', true], ['none', false], ['late', false], ['gone', false], ['two', false], ['own', false]]) { const own = card('dew_tasks/' + id), copy = c.eventTasks.find(t => t.id === 'of-' + id); assert.deepEqual([(c.twinOf(own, id) || { card: {} }).card.id, (c.twinOf(copy, 'of-' + id) || { card: {} }).card.id], both ? ['of-' + id, id] : [undefined, undefined], id); }
 });
 test('the copy has arrived and only the answer of the database was lost: what somebody has written on it meanwhile stays', async () => {
   const h = tool({ 'dew_tasks/x': dewCard() }), fs = h.c.FS(), run = fs.runTransaction; h.c.FS = () => fs; await h.review(); fs.runTransaction = async fn => { await run(fn); h.write('event_tasks/copy1', { notes: 'typed on the copy' }); return run(fn); };

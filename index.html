@@ -3531,7 +3531,8 @@ function saveStatus(who,card,fields,what){
 }
 /* The person who made a request sees what becomes of its card. */
 function tellRequest(card,status){
-  try{if(card&&card.requestId&&window.rcMirrorStatus)rcMirrorStatus(card.requestId,status,card.status==='done'&&status===card.statusBefore);}catch(e){}
+  const over=s=>s==='done'||s==='canceled',opened=!!card&&over(card.status)&&!over(status);
+  try{if(card&&card.requestId&&window.rcMirrorStatus)rcMirrorStatus(card.requestId,status,opened,opened&&card.status==='done'&&status===card.statusBefore);}catch(e){}
 }
 function toggleTaskDone(who,id){
   const t=cardOn(who,id);
@@ -12535,17 +12536,17 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
   function wsType(w){return RC_TYPES.find(function(t){return t.ws===w;});}
   function reqsFor(w){return reqs.filter(function(r){return r.assignedTo===w;});}
   function unreadFor(w){return reqsFor(w).filter(function(r){return !r.readByAssignee;}).length;}
-  /* The request follows its card. When that is open again the request is, too: a completed one would be deleted after a week
-     (rcCleanup). back: the card is what it was before it was finished, and so the request becomes what it was then (rcBefore:
-     the last open status of each, whoever has set it; watch keeps it). When somebody has opened it already it stays as it is. */
+  /* The request follows its card. When that is open again (opened) the request is, too: a completed one would be deleted after a
+     week (rcCleanup). back: the card is what it was before it was finished, and so the request becomes what it was then (rcBefore:
+     the last open status of each, whoever has set it; watch keeps it). When somebody has opened the request already it stays as it is. */
   var rcBefore={},rcLater={};
-  window.rcMirrorStatus=function(reqId,taskStatus,back){
+  window.rcMirrorStatus=function(reqId,taskStatus,opened,back){
     var map={'in-progress':'In Progress','done':'Completed','canceled':'Rejected','waiting':'Awaiting Approval'};
     var r=reqs.find(function(x){return x.id===reqId;}),now=r?r.status:'',over=now==='Completed'||now==='Rejected';
-    var st=back&&taskStatus!=='canceled'&&rcBefore[reqId]||map[taskStatus]||(over?rcBefore[reqId]||'Accepted':'');
+    var st=back&&rcBefore[reqId]||map[taskStatus]||(over?rcBefore[reqId]||'Accepted':'');
     /* What a request was can only be told once the list has come: then it hears the last of this once more (watch). */
-    if(!r&&!answers.requests)rcLater[reqId]={status:taskStatus,back:back};
-    if(!st||now===st||back&&!over)return;
+    if(!r&&!answers.requests)rcLater[reqId]={status:taskStatus,opened:opened,back:back};
+    if(!st||now===st||opened&&!over)return;
     var f=FS();if(!f)return;
     var patch={status:st};
     patch.completedAtIso=(st==='Completed')?new Date().toISOString():'';
@@ -12835,7 +12836,7 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
         reqs=s.docs.map(function(x){return Object.assign({id:x.id},x.data());});
         answered('requests');rcAllReqs=reqs;
         reqs.forEach(function(r){if(r.status&&r.status!=='Completed'&&r.status!=='Rejected')rcBefore[r.id]=r.status;});
-        Object.keys(rcLater).forEach(function(id){rcMirrorStatus(id,rcLater[id].status,rcLater[id].back);delete rcLater[id];}); /* before anything is deleted (rcCleanup) */
+        Object.keys(rcLater).forEach(function(id){rcMirrorStatus(id,rcLater[id].status,rcLater[id].opened,rcLater[id].back);delete rcLater[id];}); /* before anything is deleted (rcCleanup) */
         try{
           var __un=reqs.filter(function(r){var st=r.status||'Submitted';return !r.readByAssignee&&st!=='Completed'&&st!=='Rejected';});
           var __wa=reqs.filter(function(r){return r.status==='Awaiting Approval'||r.status==='Needs Clarification';});
@@ -14674,6 +14675,8 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     }
     return Object.keys(was).every(function(name){return APPS.indexOf(name)>=0||text(was[name])===text(now[name]);});
   }
+  /* Rows and entries come onto a copy with the copying; an original gets none after that, for it is not shown any more. */
+  function haveTheSame(was,now){return hasSheetLink(was)&&hasSheetLink(now)||!!was.gcalEventId&&was.gcalEventId===now.gcalEventId;}
   window.evtMigCleanup=function(){
     if(!plan||!plan.leftover.length)return;
     var rows=plan.leftover;
@@ -14693,8 +14696,9 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
               /* One that was copied before step 144 does not say when that was. */
               if(!was||now&&(now.migratedAt?at(was.lastEditedAt)<=at(now.migratedAt):sameWork(was,now))){turn.delete(src);return true;}
               /* Somebody has worked on it since it was copied, or its copy has been deleted: so there is more in it than anywhere
-                 else. It stays, and it is shown again, for no copy names it any more (migratedFromMap). */
-              if(now)turn.update(copy,Object.assign({migratedFrom:''},stampEdit(now)));
+                 else. It stays, and it is shown again, for no copy names it any more (migratedFromMap). A copy from before step 144
+                 does not say yet that the rows in the Google Sheet and the calendar entry belong to both (twinOf). */
+              if(now)turn.update(copy,Object.assign({migratedFrom:''},now.firstId===undefined&&haveTheSame(was,now)?{firstId:was.firstId||r.id}:{},stampEdit(now)));
               return false;
             });
           }).then(function(gone){if(gone)del++;else kept.push(r);}).catch(function(e){console.error(e);fail++;});
