@@ -2621,20 +2621,11 @@ function moveCardTo(fromWho,taskId,target){
   uiConfirm({title:'Move task',message:'Move "'+(t.topic||t.title||'this task')+'" to '+memberName(target)+"'s board?",okLabel:'Move',icon:'ti-arrows-exchange'}).then(function(__ok){
     if(!__ok)return;
     var _sharedPair=((fromWho==='boss'&&target==='junior')||(fromWho==='junior'&&target==='boss'));
-    var src=srcRef.doc(taskId),made=dstRef.doc();
-    /* It moves as it is now: somebody may have worked on it while the question stood there. */
-    db.runTransaction(function(turn){
-      return turn.get(src).then(function(doc){
-        if(!doc.exists)throw Object.assign(new Error('the card is gone'),{code:'not-found'});
-        var data=doc.data();
-        /* The event LABEL always travels with the task. Only the workspace-specific
-           event id is dropped, because each workspace keeps its own event store. */
-        if(!_sharedPair){data.eventId='';}
-        if(!data.firstId)data.firstId=taskId; /* its rows in the Google Sheet answer to that one: see saveTask */
-        Object.assign(data,{newFor:newForOthers([target])},stampEdit(data));
-        turn.set(made,data);
-        turn.delete(src);
-      });
+    carryCard(srcRef,dstRef,taskId,function(card){
+      /* The event LABEL always travels with the task. Only the workspace-specific
+         event id is dropped, because each workspace keeps its own event store. */
+      if(!_sharedPair)card.eventId='';
+      return Object.assign(card,{newFor:newForOthers([target])});
     }).then(function(){uiToast('Task moved to '+memberName(target));},function(e){
       console.error('[task] move failed',e);
       uiToast((e||{}).code==='not-found'?'Somebody has deleted this card in the meantime.':'Move failed. Please try again.');
@@ -2932,7 +2923,7 @@ function deleteWithUndo(colRef,id,item,label,afterUndo){
     if(data)uiToast(label||'Deleted',{undo:function(){ colRef.doc(id).set(data).then(function(){if(typeof afterUndo==='function')afterUndo();}).catch(function(e){ console.error(e); dbSaveFailed(e,'the restored item'); }); }});
     else uiToast(label||'Deleted');
     return true;
-  }).catch(function(e){ console.error(e); uiToast('Delete failed. Please try again.'); return false; });
+  }).catch(function(e){ console.error(e); dbSaveFailed(e,'the deletion'); return false; });
 }
 
 // TASK MODAL
@@ -3230,6 +3221,22 @@ function openTyped(id,typed,first){
   MarcomDraft.put(back);
   if(back.were)modalState.first.checks=back.were; /* its steps are still compared with those of then, if this is refused as well */
 }
+/* A card goes to another list: into that one and out of this one in one go, so it never stands in both, nor in none, and as it
+   is at that moment, for somebody may have worked on it meanwhile. there: how it is to stand in the new place. It gets another
+   id. The one it was made with stays on it: its rows in the Google Sheet answer to that one (idOf in sheet-sync.js), and when it
+   came with a plan, that plan gives it to no other card (place in event-plan.js). Answers with the new id and the card. */
+function carryCard(from,to,id,there){
+  const src=from.doc(id),made=to.doc();
+  let card;
+  return db.runTransaction(turn=>Promise.all([turn.get(src),turn.get(made)]).then(docs=>{
+    if(docs[1].exists)return; /* it has arrived: only the answer of the database was lost on its way, and so this is asked again */
+    if(!docs[0].exists)throw Object.assign(new Error('the card is gone'),{code:'not-found'});
+    card=there(docs[0].data());
+    if(!card.firstId)card.firstId=id;
+    turn.set(made,Object.assign(card,stampEdit(card)));
+    turn.delete(src);
+  })).then(()=>({id:made.id,card}));
+}
 function saveTask(){
   const topic=document.getElementById('m-topic').value.trim();
   if(!topic){document.getElementById('m-topic').focus();return;}
@@ -3347,29 +3354,16 @@ function saveTask(){
     },refused);
   }
   else if(id&&wasEvent!==evtOn){
-    /* Task type changed: copy across, then remove the original. Never lose data. */
-    const srcRef=wasEvent?(eventTasksRef||db.collection('event_tasks')):refOf(who);
-    const keep={};Object.keys(old||{}).forEach(function(k){if(k!=='id'&&k!=='__src')keep[k]=old[k];});
-    const merged=Object.assign(keep,data);
-    if(!evtOn){delete merged.eventLabel;delete merged.owner;delete merged.assignees;}
-    /* It gets another id. The one it was made with stays on it: its rows in the Google Sheet answer to that one (idOf in
-       sheet-sync.js), and when it came with a plan, that plan gives it to no other card (place in event-plan.js). */
-    if(!merged.firstId)merged.firstId=id;
-    /* Creating the shared copy: the security rules require createdBy to be the
-       signed-in user, so stamp it now (an admin may share another member's task). */
-    if(evtOn)merged.createdBy=meEmail();
-    else if(!merged.createdBy)merged.createdBy=meEmail();
-    /* The page of an event shows the cards on the own boards of the others, too. There the original could not be taken away, so
-       no copy is made either. */
-    if(!['boss',who].includes(myBoardKey()))refused({code:'permission-denied'});
-    else ref.add(merged).then(function(made){
-      saved(made.id,evtOn?Object.assign({__src:'event'},merged):merged); /* as a shared one it is for nobody else than its people */
-      (function leave(){
-        srcRef.doc(id).delete().then(function(){uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');},function(e){
-          console.error('[task] old copy not removed',e);
-          uiToast('The card is on '+(evtOn?'the shared Event Board':'your own board')+' now, but it still stands in its old place, too: '+((e&&e.message)||'unknown error'),{duration:12000,action:leave,actionLabel:'Try again'});
-        });
-      })();
+    /* It becomes a shared card, or one of this board only. */
+    carryCard(taskRef(old,who),ref,id,is=>{
+      const card=Object.assign(is,data);
+      if(!evtOn){delete card.eventLabel;delete card.owner;delete card.assignees;}
+      /* The security rules want the signed-in person as the one who made a shared card (an admin may share another member's task). */
+      if(evtOn||!card.createdBy)card.createdBy=meEmail();
+      return card;
+    }).then(moved=>{
+      saved(moved.id,evtOn?Object.assign({__src:'event'},moved.card):moved.card); /* as a shared one it is for nobody else than its people */
+      uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');
     },refused);
   }
   else{
@@ -3396,10 +3390,12 @@ function deleteTask(who,id){
     if(!ok)return false;
     t=cardOn(who,id,true)||t; /* its row and its calendar entry may have come while the question stood there */
     var _cref=taskRef(t,who);
-    try{if(hasSheetLink(t)&&window.sheetSyncCancel)sheetSyncCancel(who,id,t);}catch(e){console.error('[sheet] step failed',e);}
     var afterUndo=hasSheetLink(t)?function(){try{if(window.sheetSyncRestore)sheetSyncRestore(who,id,t);}catch(e){console.error('[sheet] step failed',e);}}:undefined;
     if(window.gcsDeleteFor)gcsDeleteFor(who,t,id);
-    deleteWithUndo(_cref,id,t,'Task deleted',afterUndo);
+    deleteWithUndo(_cref,id,t,'Task deleted',afterUndo).then(function(gone){
+      /* The Google Sheet hears of it once the card is gone: the database may refuse that. */
+      try{if(gone&&hasSheetLink(t)&&window.sheetSyncCancel)sheetSyncCancel(who,id,t);}catch(e){console.error('[sheet] step failed',e);}
+    });
     return true;
   });
 }
@@ -12520,7 +12516,8 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
   function reqsFor(w){return reqs.filter(function(r){return r.assignedTo===w;});}
   function unreadFor(w){return reqsFor(w).filter(function(r){return !r.readByAssignee;}).length;}
   /* The request follows its card. When that is open again the request is, too: a completed one would be deleted after a week
-     (rcCleanup). back: the card is what it was before it was finished, and so the request becomes what it was then. */
+     (rcCleanup). back: the card is what it was before it was finished, and so the request becomes what it was then (rcBefore:
+     the last open status of each, whoever has set it; watch keeps it). */
   var rcBefore={},rcLater={};
   window.rcMirrorStatus=function(reqId,taskStatus,back){
     var map={'in-progress':'In Progress','done':'Completed','canceled':'Rejected','waiting':'Awaiting Approval'};
@@ -12529,7 +12526,6 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
     /* What a request was can only be told once the list has come: then it hears the last of this once more (watch). */
     if(!r&&!answers.requests)rcLater[reqId]=taskStatus;
     if(!st||now===st)return;
-    if(now&&!over)rcBefore[reqId]=now;
     var f=FS();if(!f)return;
     var patch={status:st};
     patch.completedAtIso=(st==='Completed')?new Date().toISOString():'';
@@ -12554,12 +12550,13 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
   };
   window.rcOpenTask=function(w,id){
     var r=reqs.find(function(x){return x.id===id;});if(!r)return;
-    /* Its card may stand on another board by now, or be shared, and then it has another number: the request knows only the first. */
-    var home='',card=null;
-    [w].concat(MEMBER_ORDER).forEach(function(who){
-      if(!card)card=(tasksOf(who)||[]).find(function(x){return x.id===r.taskId||x.requestId===r.id;}),home=who;
-    });
+    /* Its card may stand on another board by now, or be shared, and then it has another number: the request knows only the first.
+       A shared one that nobody has yet is on no board. A new one is made only when it is sure that there is none. */
+    function its(x){return x.id===r.taskId||x.requestId===r.id;}
+    var home=[w].concat(MEMBER_ORDER).find(function(who){return tasksOf(who).some(its);})||w;
+    var card=tasksOf(home).concat(eventTasks).find(its);
     if(card){try{switchTab(home);openEdit(home,card.id);}catch(e){}return;}
+    if(!editable(MEMBER_ORDER.map(function(m){return m+' tasks';}).concat('shared'),'The cards'))return;
     /* Photography: warn about a possible double-booking BEFORE the task is created. */
     var clash=(w==='o')?rcFindClash(r):null;
     if(clash){
@@ -12817,6 +12814,7 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
       f.collection('requests').onSnapshot(function(s){
         reqs=s.docs.map(function(x){return Object.assign({id:x.id},x.data());});
         answered('requests');rcAllReqs=reqs;
+        reqs.forEach(function(r){if(r.status&&r.status!=='Completed'&&r.status!=='Rejected')rcBefore[r.id]=r.status;});
         Object.keys(rcLater).forEach(function(id){rcMirrorStatus(id,rcLater[id]);delete rcLater[id];}); /* before anything is deleted (rcCleanup) */
         try{
           var __un=reqs.filter(function(r){var st=r.status||'Submitted';return !r.readByAssignee&&st!=='Completed'&&st!=='Rejected';});
@@ -14498,12 +14496,13 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   function isAdmin(){return (window.__cur||{}).role==='admin';}
   function isEventy(t){ return !!(t&&((t.eventId&&t.eventName)||t.eventName)); }
 
-  /* Which originals have already been copied to the Event Board. Keyed by
-     '<collection>/<id>' as recorded in each copy's migratedFrom field. */
+  /* Which originals have already been copied to the Event Board, and the id of
+     the copy. Keyed by '<collection>/<id>' as recorded in each copy's
+     migratedFrom field. */
   function migratedSet(f){
     return f.collection('event_tasks').get().then(function(snap){
       var s={};
-      snap.docs.forEach(function(d){var m=(d.data()||{}).migratedFrom;if(m)s[m]=1;});
+      snap.docs.forEach(function(d){var m=(d.data()||{}).migratedFrom;if(m)s[m]=d.id;});
       return s;
     });
   }
@@ -14519,8 +14518,8 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         return f.collection(COLS[w]).get().then(function(snap){
           snap.docs.forEach(function(d){
             var t=Object.assign({id:d.id},d.data());
-            var row={from:COLS[w],owner:w,id:d.id,topic:t.topic||t.title||'(untitled)',eventLabel:t.eventName||'',data:t};
-            if(done[COLS[w]+'/'+d.id]){leftover.push(row);return;}
+            var row={from:COLS[w],owner:w,id:d.id,copy:done[COLS[w]+'/'+d.id],topic:t.topic||t.title||'(untitled)',eventLabel:t.eventName||''};
+            if(row.copy){leftover.push(row);return;}
             if(!isEventy(t))return;
             fresh.push(row);
           });
@@ -14601,29 +14600,40 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var f=FS(); if(!f)return;
     var batchRows=plan.fresh;
     panel('<div class="rc-note">Copying '+batchRows.length+' task(s). Originals are being kept.</div>','');
-    var done=0,fail=0;
+    var done=0,failed=[];
     var seq=Promise.resolve();
     batchRows.forEach(function(r){
       seq=seq.then(function(){
-        var d={};Object.keys(r.data).forEach(function(k){if(k!=='id'&&k!=='__src')d[k]=r.data[k];});
-        d.eventLabel=r.eventLabel||'';
-        d.owner=r.owner;
-        d.assignees=r.owner?[r.owner]:[];
-        d.migratedFrom=r.from+'/'+r.id;
-        Object.assign(d,{createdBy:meEmail()},stampEdit(d));
-        return f.collection('event_tasks').add(d).then(function(){
+        var src=f.collection(r.from).doc(r.id),copy=f.collection('event_tasks').doc();
+        /* It is copied as it is now: somebody may have worked on it since the list was made. */
+        return f.runTransaction(function(turn){
+          return turn.get(src).then(function(doc){
+            var d=doc.exists?doc.data():{};
+            if(!isEventy(d))return false; /* deleted, moved or taken off its event in the meantime */
+            d.eventLabel=d.eventName||'';
+            d.owner=r.owner;
+            d.assignees=[r.owner];
+            d.migratedFrom=r.from+'/'+r.id;
+            d.migratedAt=firebase.firestore.FieldValue.serverTimestamp();
+            if(!d.firstId)d.firstId=r.id; /* its rows in the Google Sheet answer to that one: see carryCard */
+            turn.set(copy,Object.assign(d,{createdBy:meEmail()},stampEdit(d)));
+            return true;
+          });
+        }).then(function(there){
+          if(!there)return;
           done++;
           /* The copy exists, so the original is now a duplicate awaiting Step 3. */
+          r.copy=copy.id;
           plan.leftover.push(r);
-        }).catch(function(e){console.error(e);fail++;});
+        }).catch(function(e){console.error(e);failed.push(r);});
       });
     });
     seq.then(function(){
-      plan.fresh=batchRows.filter(function(r){return plan.leftover.indexOf(r)<0;});
+      plan.fresh=failed;
       return f.collection('event_tasks').get().then(function(snap){
         var copied=snap.docs.filter(function(d){return !!(d.data()||{}).migratedFrom;}).length;
-        var ok=(fail===0&&done===batchRows.length);
-        panel('<div class="rc-note"><b>Copied:</b> '+done+' of '+batchRows.length+(fail?(' · <span style="color:#b91c1c;">failed: '+fail+'</span>'):'')+'<br>'
+        var fail=failed.length,ok=!fail,gone=batchRows.length-done-fail;
+        panel('<div class="rc-note"><b>Copied:</b> '+done+' of '+batchRows.length+(gone?' · no longer there: '+gone:'')+(fail?(' · <span style="color:#b91c1c;">failed: '+fail+'</span>'):'')+'<br>'
           +'<b>Verified on the Event Board:</b> '+copied+' migrated task(s).<br><br>'
           +(ok?'The counts match. Step 3 removes the originals; until then each copied task exists twice.'
               :'The counts do NOT match. Nothing else will be deleted. Please send me this screen before continuing.')+'</div>',
@@ -14641,14 +14651,27 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     }).then(function(ok){
       if(!ok)return;
       var f=FS(); if(!f)return;
-      var seq=Promise.resolve(),del=0,fail=0;
+      var seq=Promise.resolve(),del=0,fail=0,kept=[];
+      function at(t){return t&&t.toMillis?t.toMillis():0;}
       rows.forEach(function(r){
         seq=seq.then(function(){
-          return f.collection(r.from).doc(r.id).delete().then(function(){del++;}).catch(function(e){console.error(e);fail++;});
+          var src=f.collection(r.from).doc(r.id),copy=f.collection('event_tasks').doc(r.copy);
+          return f.runTransaction(function(turn){
+            return Promise.all([turn.get(src),turn.get(copy)]).then(function(docs){
+              var was=docs[0].data(),now=docs[1].data();
+              if(!was||now&&at(was.lastEditedAt)<=at(now.migratedAt||now.lastEditedAt)){turn.delete(src);return true;}
+              /* Somebody has worked on it since it was copied, or its copy has been deleted: so there is more in it than anywhere
+                 else. It stays, and it is shown again, for no copy names it any more (migratedFromMap). */
+              if(now)turn.update(copy,Object.assign({migratedFrom:''},stampEdit(now)));
+              return false;
+            });
+          }).then(function(gone){if(gone)del++;else kept.push(r);}).catch(function(e){console.error(e);fail++;});
         });
       });
       seq.then(function(){
-        panel('<div class="rc-note">Removed '+del+' original task(s)'+(fail?(', '+fail+' could not be removed'):'')+'. The migration is complete.</div>',
+        panel('<div class="rc-note">Removed '+del+' original task(s)'+(fail?(', '+fail+' could not be removed'):'')+'. '+(fail||kept.length?'':'The migration is complete.')
+          +(kept.length?'<br><br>'+kept.length+(kept.length>1?' stay on their own boards':' stays on its own board')+', because somebody has worked on '+(kept.length>1?'them':'it')+' there since the copy was made, or the copy has been deleted: <b>'
+            +kept.map(function(r){return esc(r.topic+' ('+nm(r.owner)+')');}).join(', ')+'</b>. Where there is a copy on the Event Board, please compare the two and delete the one that is not needed.':'')+'</div>',
           '<button type="button" class="btn btn-navy" onclick="evtMigClose()">Done</button>');
         plan=null;
       });
@@ -14948,7 +14971,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       var _me=meEmail();
       if(_me){data.createdBy=_me;Object.assign(data,stampEdit(data));}
     }
-    colRef.doc(id).delete().then(function(){
+    return colRef.doc(id).delete().then(function(){
       uiToast(label||'Deleted',{undo:function(){
         /* Its entry was asked for in the seconds in which it was deleted, and may still come: the card must know that. */
         if((made[id]||{}).calendarAskedAt)Object.assign(data,made[id]);
@@ -14957,7 +14980,8 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
           if(gcsConfigured(calWs))put(who,id,colRef,item,true);
         }).catch(function(e){console.error(e);dbSaveFailed(e,'the restored item');});
       }});
-    }).catch(function(e){console.error(e);uiToast('Delete failed. Please try again.');});
+      return true;
+    }).catch(function(e){console.error(e);dbSaveFailed(e,'the deletion');return false;});
   };
 
   /* ---------- Settings panel ---------- */

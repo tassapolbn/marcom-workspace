@@ -30,8 +30,8 @@ function harness(cur=admin,task={id:'t1',topic:'Brief',status:'pending',dueDate:
     tasksOf:()=>task?[task]:[],eventTasks:task?.__src==='event'?[task]:[],
     taskAssignees:t=>t.assignees||(t.owner?[t.owner]:[]),isEventTask:t=>t?.__src==='event',
     refOf:ref,taskRef:()=>ref(task?.__src==='event'?'event':'dew'),eventTasksRef:ref('event'),
-    db:{collection:ref,runTransaction:async run=>run({get:async()=>({exists:!!task,data:()=>plain(task)}),
-      set(r,data){writes.push({op:'moved',name:'target',data:plain(data)});},delete(){}})},
+    db:{collection:ref,runTransaction:async run=>run({get:async r=>({exists:r.id===task?.id,data(){const {id,__src,...card}=plain(task);return card;}}),
+      set(r,data){r.set(data);},delete(r){r.delete();}})},
     memberName:w=>({boss:'Boss',dew:'Dew <&"',o:'O'})[w]||w,
     firebase:{firestore:{FieldValue:{serverTimestamp:()=> 'timestamp',delete:()=> 'delete'}}},
     dbSaveFailed:(...args)=>errors.push(args),modalState:{who:'dew'},modalLinks:[],
@@ -155,10 +155,10 @@ test('type changes mark only newly reached boards and save to the destination co
   assert.equal(back.writes[0].name,'dew');assert.deepEqual(back.writes[0].data.newFor,['dew']);
   assert.ok(!('assignees' in back.writes[0].data));assert.equal(back.writes[1].name,'event');
   const existing=harness(admin,{id:'t1',__src:'own',dueDate:''});
-  existing.c.modalState={who:'dew',editId:'t1'};existing.field('m-evt-on').checked=true;existing.c.people=['dew'];existing.c.saveTask();
+  existing.c.modalState={who:'dew',editId:'t1'};existing.field('m-evt-on').checked=true;existing.c.people=['dew'];existing.c.saveTask();await settle();
   assert.deepEqual(existing.writes[0].data.newFor,[],'a legacy recipient is not newly assigned');
   const arrived=harness(admin,{id:'t1',__src:'event',assignees:['o'],dueDate:''});
-  arrived.c.modalState={who:'dew',editId:'t1'};arrived.c.saveTask();
+  arrived.c.modalState={who:'dew',editId:'t1'};arrived.c.saveTask();await settle();
   assert.equal(arrived.writes[0].name,'dew');assert.deepEqual(arrived.writes[0].data.newFor,['dew']);
 });
 

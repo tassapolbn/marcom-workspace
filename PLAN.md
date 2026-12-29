@@ -5163,10 +5163,29 @@ stuck, ready to paste.
     - On the page of an event a colleague's own card can be looked at but not saved. When
       it was shared there, a copy came into being beside it. Now nothing is copied, and
       the message says who may change it.
-  - Checked: 1,718 tests; 107 deliberate small faults in the new lines, each noticed by
+  - Codex's second look (29 Dec 2026) found six more things around it, most of them older
+    than this step, and all six are put right:
+    - A card that is shared, or not any more, goes over in one go, as it is at that
+      moment. Until now it was copied first and then taken out of its old place, and what
+      a colleague did on it in between was lost. "Move to" goes the same way
+      (`carryCard`).
+    - The tool that moves old event cards onto the Event Board copies each card as it is
+      when the button is pressed, not as it was when the list was read. An original that
+      somebody has worked on since is not deleted: it is shown on its own board again,
+      and Boss is told its name.
+    - A card that this tool has copied keeps its rows in the Google Sheet. "Refresh all"
+      would have canceled the old row and made a second one.
+    - The Google Sheet hears of a deleted card once the card is gone. When the database
+      refuses the deletion, as it does with a card on somebody else's board, the row stays
+      as it is, and the message says who may delete it.
+    - "Open task" at a request also finds a shared card that nobody has yet. As long as a
+      list of cards is still loading, it says so instead of making a second card.
+    - A request goes back to what it was before its card was finished also when somebody
+      else has changed it since.
+  - Checked: 1,722 tests; 171 deliberate small faults in the new lines, each noticed by
     a test; a real browser, light and dark, on a computer, a tablet and a phone (1,560
     single checks); the real database engine with the real rules as Boss, Eye and Dew
-    (90 single checks).
+    (108 single checks).
 - [ ] **145. The report**
   - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.

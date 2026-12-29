@@ -240,10 +240,10 @@ test('what a teammate ticked, added, changed or took off while the form was open
 });
 test('a card that is shared, or not any more, takes the whole list along, with a teammate\'s newest tick', async () => {
   const h = page(); h.c.openEdit('boss', 'x'); h.field('m-evt-on').checked = true; h.type(field(h, 3), 'Approval by Boss'); h.press(list(h)[4].querySelector('.ck-del')); h.press(h.field('ck-more')); h.type(field(h, 4), 'Send it');
-  h.change('x', { 'checks.c.done': true, 'checks.c.by': 'dew', 'checks.c.on': '2026-12-17' }); h.field('m-topic').value = 'A job'; h.c.saveTask();
-  const [where, , data, how] = h.writes[0]; assert.deepEqual([where, how], ['event_tasks', 'add']); const { a, b, c, d, e, ...rest } = data.checks;
+  h.change('x', { 'checks.c.done': true, 'checks.c.by': 'dew', 'checks.c.on': '2026-12-17' }); h.field('m-topic').value = 'A job'; h.c.saveTask(); await h.settle();
+  const [where, , data, how] = h.writes[0]; assert.deepEqual([where, how], ['event_tasks', 'set']); const { a, b, c, d, e, ...rest } = data.checks;
   assert.deepEqual({ a, b, c, d }, { a: five().a, b: five().b, c: step('Thai proof', 3, 'dew', '2026-12-17'), d: step('Approval by Boss', 4) });
-  assert.equal(e, undefined); assert.deepEqual(Object.values(rest), [{ text: 'Send it', place: 5, done: false }]); assert.ok(!Object.keys(data).some(name => name.includes('.'))); await h.settle();
+  assert.equal(e, undefined); assert.deepEqual(Object.values(rest), [{ text: 'Send it', place: 5, done: false }]); assert.ok(!Object.keys(data).some(name => name.includes('.')));
 });
 test('a copy has the same steps, none of them ticked and none of them the old one', () => {
   const h = page(); h.c.duplicateTask('boss', 'x'); assert.deepEqual(form(h), ['[ ] Brief', '[ ] First draft', '[ ] Thai proof', '[ ] Approval', '[ ] Final files']);

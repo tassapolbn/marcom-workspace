@@ -6,6 +6,7 @@ import vm from 'node:vm';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
 const block=css.slice(css.indexOf('/* Step 116:'),css.indexOf('/* Step 118a:',css.indexOf('/* Step 116:')));
+const settle=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
 function source(start,end){
   const a=html.indexOf(start),b=html.indexOf(end,a+start.length);
   assert.ok(a>=0&&b>a,start);return html.slice(a,b);
@@ -26,7 +27,7 @@ function harness(task={id:'t1',topic:'Saved title',description:'Saved descriptio
     taskAssignees:t=>t.assignees||(t.owner?[t.owner]:[]),refOf:w=>refs[w],
     memberName:w=>({boss:'Boss',dew:'Dew',o:'O'})[w]||w,
     sheetSyncCancel:(...args)=>calls.push(['sheet',...args]),sheetSyncRestore:(...args)=>calls.push(['restore',...args]),
-    gcsDeleteFor:(...args)=>calls.push(['calendar',...args]),deleteWithUndo:(...args)=>calls.push(['delete',...args]),
+    gcsDeleteFor:(...args)=>calls.push(['calendar',...args]),deleteWithUndo:async(...args)=>{calls.push(['delete',...args]);return !c.refused;},
     escHtml:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
     setTimeout:fn=>timers.push(fn),taskMarkSeen(){},resetRoleDetails(){},taskForFill(){},
     todayStr:()=> '2026-11-16',setTaskCategory(){},evtFill(){},renderModalLinks(){},styleModal(){},
@@ -82,19 +83,24 @@ test('duplicate, quick add and SOP template forms use Add and hide Delete',()=>{
   assert.equal(assignments.length,2,'only the initial state and openAdd create a new-card state');
 });
 
-test('deleteTask returns a pending Promise, then true and the unchanged Sheet, calendar and Undo steps',async()=>{
+test('deleteTask returns a pending Promise, then true; the Sheet hears of it once the card is gone, and of its Undo',async()=>{
   const task={id:'t1',topic:'Saved title',sheetRows:{dew:{row:7}},gcalEventId:'cal1'};
   const h=harness(task),pending=h.c.deleteTask('dew','t1');
   assert.equal(typeof pending.then,'function');assert.deepEqual(h.calls,[]);
   assert.match(h.field('uxp-modal-title').innerHTML,/Delete task/);
   assert.equal(h.field('uxp-modal-body').innerHTML,'<div class="uxp-msg">&quot;Saved title&quot; will be deleted.</div>');
   h.confirm(true);assert.equal(await pending,true);
-  assert.deepEqual(h.calls.map(x=>x[0]),['sheet','calendar','delete']);
-  assert.deepEqual(h.calls[0],['sheet','dew','t1',task]);
-  assert.deepEqual(h.calls[1],['calendar','dew',task,'t1']);
-  const [,ref,id,snapshot,label,afterUndo]=h.calls[2];
+  assert.deepEqual(h.calls.map(x=>x[0]),['calendar','delete','sheet']);
+  assert.deepEqual(h.calls[0],['calendar','dew',task,'t1']);
+  assert.deepEqual(h.calls[2],['sheet','dew','t1',task]);
+  const [,ref,id,snapshot,label,afterUndo]=h.calls[1];
   assert.equal(ref,h.refs.dew);assert.equal(id,'t1');assert.equal(snapshot,task);assert.equal(label,'Task deleted');
   afterUndo();assert.deepEqual(h.calls[3],['restore','dew','t1',task]);
+});
+
+test('a deletion that the database refuses changes nothing in the Google Sheet',async()=>{
+  const h=harness({id:'t1',topic:'Saved title',sheetRows:{dew:{row:7}}}),pending=h.c.deleteTask('dew','t1');h.c.refused=true;
+  h.confirm(true);assert.equal(await pending,true);await settle();assert.deepEqual(h.calls.map(x=>x[0]),['calendar','delete']);
 });
 
 test('deleteTask returns false after Cancel or for a missing card without starting deletion',async()=>{
@@ -107,17 +113,17 @@ test('deleteTask returns false after Cancel or for a missing card without starti
 
 test('the Sheet hears of a deleted card when it has a row there; the calendar always, for only that part knows what it has of a card',async()=>{
   for(const [extra,expected] of [[{},['calendar','delete']],[{calendarAddedAt:123},['calendar','delete']],
-    [{sheetRow:{row:9}},['sheet','calendar','delete']]]){
+    [{sheetRow:{row:9}},['calendar','delete','sheet']]]){
     const h=harness({id:'t1',...extra}),pending=h.c.deleteTask('dew','t1');
     h.confirm(true);assert.equal(await pending,true);assert.deepEqual(h.calls.map(x=>x[0]),expected);
-    assert.equal(typeof h.calls.at(-1)[5],extra.sheetRow?'function':'undefined');
+    assert.equal(typeof h.calls[1][5],extra.sheetRow?'function':'undefined');
   }
 });
 
 test('the card is deleted as it is when that is confirmed: its row and its calendar entry may have come while the question stood there',async()=>{
   const h=harness(),pending=h.c.deleteTask('dew','t1'),now={...h.task,sheetRow:{row:9},gcalEventId:'g1'};
   h.c.ownTasksOf=w=>w==='dew'?[now]:[];h.confirm(true);assert.equal(await pending,true);
-  assert.deepEqual(h.calls.map(x=>x[0]),['sheet','calendar','delete']);assert.equal(h.calls[1][2],now);assert.equal(h.calls[2][3],now);
+  assert.deepEqual(h.calls.map(x=>x[0]),['calendar','delete','sheet']);assert.equal(h.calls[0][2],now);assert.equal(h.calls[1][3],now);assert.equal(h.calls[2][3],now);
   /* Somebody else has deleted it by then: it goes as it was. */
   const gone=harness(),wait=gone.c.deleteTask('dew','t1');gone.c.ownTasksOf=()=>[];gone.confirm(true);assert.equal(await wait,true);assert.equal(gone.calls.at(-1)[3],gone.task);
 });
@@ -173,9 +179,9 @@ test('shared event cards are deleted from their central collection even under an
     assert.match(h.field('uxp-modal-body').innerHTML,/shared team task on the central Event Board/);
     assert.match(h.field('uxp-modal-body').innerHTML,/Sports Day/);
     h.confirm(true);assert.equal(await pending,true);
-    assert.deepEqual(h.calls.map(x=>x[0]),['sheet','calendar','delete']);
-    assert.equal(h.calls[0][1],'boss');assert.equal(h.calls[2][1],h.refs.event);
-    assert.equal(h.calls[2][3],task);assert.equal(h.field('modal').classList.contains('open'),false);
+    assert.deepEqual(h.calls.map(x=>x[0]),['calendar','delete','sheet']);
+    assert.equal(h.calls[0][1],'boss');assert.equal(h.calls[1][1],h.refs.event);
+    assert.equal(h.calls[1][3],task);assert.equal(h.calls[2][1],'boss');assert.equal(h.field('modal').classList.contains('open'),false);
   }
 });
 

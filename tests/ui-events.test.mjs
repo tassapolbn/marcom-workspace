@@ -42,7 +42,7 @@ function fixture() {
     tasksOf: w => state.tasks[w] || [],
     uiConfirm: options => { state.confirms.push(options); return Promise.resolve(state.ok); },
     uiToast: (message, options) => state.toasts.push({ message, options }),
-    console: { error() {} }, dbSaveFailed: error => { throw error; },
+    console: { error() {} }, dbSaveFailed: (error, what) => { state.toasts.push({ message: 'Could not save ' + what + ': ' + error.message }); },
     escHtml: escapeHTML, esc: escapeHTML, evTimelineMode: false, evPastOpen: {}, evAllOpen: {},
     evOkClr: () => false,
     document: { getElementById: id => ({ value: id === 'ev-date' ? '2099-01-01' : 'Example' }) },
@@ -137,8 +137,7 @@ test('quick delete returns false on a failed write and does not offer Undo', asy
   c.schoolEvents.push({ id: 'fail', name: 'Fail' });
   state.fail.add('fail');
   assert.equal(await c.quickDeleteEvent('fail', 'boss'), false);
-  assert.equal(state.toasts.length, 1);
-  assert.equal(state.toasts[0].options, undefined);
+  assert.deepEqual(state.toasts, [{ message: 'Could not save the deletion: Delete failed' }]);
 });
 
 test('clearPastEvents asks once, deletes only past events and restores every document without metadata', async () => {

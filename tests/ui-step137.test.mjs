@@ -280,7 +280,7 @@ test('a question that somebody else asks while the form is open goes on', async 
 test('a copy of a card that asks is the card before the question; made a shared card, it goes on asking', async () => {
   const h = await asking(); h.c.duplicateTask('dew', 'a'); assert.equal(h.field('m-dz-status').value, 'In Progress'); assert.equal(h.field('m-wait').value, ''); h.c.saveTask(); const [, , copy] = h.writes.at(-1); assert.ok(!('approval' in copy)); assert.equal(copy.status, 'in-progress');
   const o = await asking({}, 'o'); o.c.duplicateTask('o', 'a'); assert.equal(o.field('m-status').value, 'in-progress');
-  const shared = edit(await asking()); shared.field('m-evt-on').checked = true; shared.c.evtPeopleGet = () => ['dew', 'o']; shared.c.saveTask(); const [list, , merged] = shared.writes[0];
+  const shared = edit(await asking()); shared.field('m-evt-on').checked = true; shared.c.evtPeopleGet = () => ['dew', 'o']; shared.c.saveTask(); await shared.settle(); const [list, , merged] = shared.writes[0];
   assert.equal(list, 'event_tasks'); assert.equal(merged.approval.state, 'asked'); assert.deepEqual([merged.status, merged.waitWho], ['waiting', 'boss']);
 });
 

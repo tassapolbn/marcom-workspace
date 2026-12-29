@@ -145,14 +145,20 @@ test('a type that could not be changed comes back the same way; the old card sta
     const h = page(), { c } = h; card(h, own); c.openEdit('boss', 's'); await h.settle(); h.field('m-evt-on').checked = own; h.type(h.field('m-notes'), 'typed'); if (own) c.evtPeopleSet(['o']); c.__calAfterSave = true; h.refuse = 'unavailable'; await go(h);
     assert.deepEqual([last(h).text, last(h).actionLabel, h.writes, h.google, c.__calAfterSave], ['Could not save your changes: no', 'Open again', [], [], false]); h.refuse = false; await again(h);
     assert.deepEqual([title(h), h.field('m-evt-on').checked, val(h, 'm-notes'), h.field('m-evt-fields').style.display], [own ? 'Edit Task' : 'Edit Event Task', own, 'typed', own ? 'block' : 'none']); if (own) assert.deepEqual(plain(c.evtPeopleGet()), ['o']);
-    await go(h); assert.deepEqual(h.writes.map(w => [w[0], w[3]]), own ? [['event_tasks', 'add'], ['boss_tasks', 'delete']] : [['boss_tasks', 'add'], ['event_tasks', 'delete']]);
+    await go(h); assert.deepEqual(h.writes.map(w => [w[0], w[3]]), own ? [['event_tasks', 'set'], ['boss_tasks', 'delete']] : [['boss_tasks', 'set'], ['event_tasks', 'delete']]);
   }
 });
 
-test('the new one is there, and the old one could not be taken away: that is said, and tried again without a second new one', async () => {
-  const h = page(), { c } = h, write = h.write; card(h, true); c.openEdit('boss', 's'); await h.settle(); h.field('m-evt-on').checked = true; let no = 2; h.write = change => change[3] === 'delete' && no-- > 0 ? Promise.reject(Object.assign(new Error('no'), { code: 'unavailable' })) : write(change); await go(h);
-  const words = 'The card is on the shared Event Board now, but it still stands in its old place, too: no'; assert.deepEqual([last(h).text, last(h).actionLabel, last(h).duration, h.writes.map(w => w[3]), h.google.length], [words, 'Try again', 12000, ['add'], 1]); await again(h); assert.equal(last(h).text, words);
-  await again(h); assert.deepEqual([h.writes.map(w => [w[0], w[3]]), last(h).text, h.google.length], [[['event_tasks', 'add'], ['boss_tasks', 'delete']], 'Moved to the shared Event Board', 1]);
+test('its type is changed in one go: a card never stands in both places, nor in none, and it goes as it is at that moment', async () => {
+  const start = async () => { const h = page(), { c } = h; card(h, true); c.openEdit('boss', 's'); await h.settle(); h.field('m-evt-on').checked = true; h.type(h.field('m-notes'), 'typed'); return h; }, NEW = [['event_tasks', 'set'], ['boss_tasks', 'delete']], ways = h => h.writes.map(w => [w[0], w[3]]);
+  for (const half of ['s', 'new']) { const h = await start(); h.refused = id => id.startsWith(half); await go(h); assert.deepEqual([h.writes, h.google], [[], []], half); assert.match(last(h).text, /^Could not save your changes: /); h.refused = null; await again(h); assert.deepEqual([h.field('m-evt-on').checked, val(h, 'm-notes')], [true, 'typed']); await go(h); assert.deepEqual(ways(h), NEW); }
+  /* What the form knows nothing of has come while it was saved: the rows in the Google Sheet, for example. */
+  const h = await start(); h.ahead.s = { sheetRows: { boss: { row: 4 } }, notes: 'by somebody else' }; await go(h); assert.deepEqual([ways(h), h.writes[0][2].sheetRows, h.writes[0][2].notes, h.writes[0][2].firstId, last(h).text], [NEW, { boss: { row: 4 } }, 'typed', 's', 'Moved to the shared Event Board']);
+  assert.deepEqual(h.google, [['change', 'boss', h.writes[0][1], ['Poster', 'Poster'], 'event', 'event_tasks', 2]], 'the Sheet hears of it once both are done');
+  const gone = await start(); gone.ahead.s = null; await go(gone); assert.deepEqual([gone.writes, gone.google, last(gone).text, last(gone).actionLabel], [[], [], GONE, 'Open again']);
+  /* It was done, only the answer of the database was lost, so the browser asks once more: it is there already, and one is enough. */
+  const lost = await start(), run = lost.c.db.runTransaction; lost.c.db.runTransaction = async fn => { await run(fn); const [list, id, data] = lost.writes[0]; lost.docs[list + '/' + id] = data; lost.ahead.s = null; return run(fn); };
+  await go(lost); assert.deepEqual([ways(lost), last(lost).text, lost.google.map(g => [g[0], g[2]])], [NEW, 'Moved to the shared Event Board', [['change', lost.writes[0][1]]]]);
 });
 
 test('two people who add at one time can give a card more steps than the form lets in: none of them is lost', async () => {

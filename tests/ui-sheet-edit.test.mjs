@@ -440,7 +440,7 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
   const form=between('  const who=modalState.who,id=modalState.editId,','/* Is this card in the Google Sheet?');
   assert.match(form,/sheetSyncEdit\(who,newId,old,card,ref\)/);
   assert.match(form,/update\(data\).then\(function\(\)\{\s*saved\(id,Object.assign\(\{\},old\|\|\{\},data\)\);/);
-  assert.match(form,/ref.add\(merged\).then\(function\(made\)\{\s*saved\(made.id,[\s\S]*srcRef.doc\(id\).delete\(\)/);
+  assert.match(form,/carryCard\(taskRef\(old,who\),ref,id,[\s\S]*\.then\(moved=>\{\s*saved\(moved.id,/);
   assert.doesNotMatch(form,/sheetSyncNew\(/);
   /* Step 144: the menus, the tick and its Undo save in one place, which tells the Sheet and the request afterwards. */
   for(const [from,to,times] of [['function setTaskStatus(','function setDesignStatus(',1],['function setDesignStatus(','\n',1],['function toggleTaskDone(','/* Step 65:',2]]){
@@ -460,7 +460,7 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
 
 test('the Sheet hears of a deleted card that it has, the calendar of every one, and both Undo implementations accept the callback',()=>{
   const deletion=between('function deleteTask(','function duplicateTask(');
-  assert.match(deletion,/if\(!ok\)return false;[\s\S]*if\(hasSheetLink\(t\)&&window.sheetSyncCancel\)sheetSyncCancel\(who,id,t\)/);
+  assert.match(deletion,/if\(!ok\)return false;[\s\S]*\.then\(function\(gone\)\{[\s\S]*if\(gone&&hasSheetLink\(t\)&&window.sheetSyncCancel\)sheetSyncCancel\(who,id,t\)/);
   assert.match(deletion,/var afterUndo=hasSheetLink\(t\)\?function\(\)\{try\{if\(window.sheetSyncRestore\)sheetSyncRestore\(who,id,t\);\}catch\(e\)/);
   assert.equal((deletion.match(/deleteWithUndo\(_cref,id,t,'Task deleted',afterUndo\)/g)||[]).length,1);
   assert.match(baseDelete,/function deleteWithUndo\(colRef,id,item,label,afterUndo\)/);
