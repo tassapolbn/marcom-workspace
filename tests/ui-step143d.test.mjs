@@ -42,6 +42,10 @@ test('a card is deleted: its entry goes; with Undo it is made anew, and that one
   /* One that is in no calendar asks Google for nothing, not even with Undo. */
   const none = world().card('c'), B = none.page('boss'); B.remove(); await none.wait(2 * SEC); B.undo(); await none.wait(MIN); assert.deepEqual([none.sent, none.read(), says(none)], [[], ['Task deleted'], [null, null, false, null, null]]);
 });
+test('Undo, and the calendar button before the database has heard that the card is back: the app says so, and the Undo makes the one entry', async () => {
+  const [W, A] = await linked(); A.remove(); await W.wait(3 * SEC); A.slow = 8 * SEC; assert.ok(A.undo()); await W.wait(500); A.press(); await W.wait(5 * SEC);
+  assert.deepEqual([W.db.has('c'), W.entries(), W.read().slice(2)], [false, [], ['This card is being changed right now. Please press its calendar button once more.']]); await W.wait(MIN); assert.equal(one(W, 'boss', FEB10).id, 'g2'); assert.equal(acts(W), 'delete update update update create');
+});
 test('a card that goes to another list keeps its entry: the mark is the id with which it was made', async () => {
   const [W, A] = await linked(); A.carry(); await W.wait(SEC); assert.equal(W.db.has('c'), false); A.press(W.carried); await W.wait(MIN); one(W, 'boss', FEB10, { id: W.carried, mark: 'c' }); assert.equal(W.sent[0][2].taskId, 'c');
   /* Also one whose entry is still on its way: it is found by that mark, on whichever list the card is. */

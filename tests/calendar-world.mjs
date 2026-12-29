@@ -71,7 +71,7 @@ export function world(seed = 1) {
 
   /* ---- A computer: who sits there. ---- */
   W.page = who => {
-    const P = { who, name: who + (W.pages.filter(p => p.who === who).length + 1), online: true, asked: true, asleep: 0, busy: 0, closed: false }, view = new Map();
+    const P = { who, name: who + (W.pages.filter(p => p.who === who).length + 1), online: true, asked: true, slow: 0, asleep: 0, busy: 0, closed: false }, view = new Map();
     let pending = [], undo = null;
     W.pages.push(P);
     /* What reaches a page: nothing when it is closed, and all of it later when it sleeps. */
@@ -88,7 +88,7 @@ export function world(seed = 1) {
     const push = w => {
       if (w.sent || !there() || P.closed) return;
       w.sent = true;
-      at(W.some(20, 200), () => {
+      at(P.slow || W.some(20, 200), () => { /* slow: how long what is written here takes to the database */
         if (!there() || P.closed) { w.sent = false; return; }
         let bad = null; try { commit(w.id, w.how, w.data); } catch (e) { bad = e; }
         pending = pending.filter(x => x !== w);

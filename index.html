@@ -14979,7 +14979,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         function fresh(){
           return make(who,id,ref,card,target,function(){
             if(--tries)return look();
-            uiToast('Somebody else is working on this card right now. Please press its calendar button once more.',{duration:9000});
+            uiToast('This card is being changed right now. Please press its calendar button once more.',{duration:9000});
           });
         }
         if(!place)return fresh();

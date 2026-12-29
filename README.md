@@ -434,9 +434,13 @@ columns of the Google Sheet stay as they are.
   has changed by hand in the Sheet is asked about first, and a row that is not
   found there any more is said. In the calendar only the day changes: a title or a
   place written there stays, and so does its description, with the old dates in it.
-- **When Google gives no answer about a new calendar entry**, the app says so, and
-  from what time on the calendar button may be pressed again (Google may still be at
-  it for some minutes). It then looks for the entry first, so there are not two.
+- **When Google gives no answer about a calendar entry**, the app says so, and from
+  what time on the calendar button may be pressed again (Google may still be at it
+  for some minutes). It then looks for the entry first, so there are not two. The card
+  itself remembers that it is waiting, so this holds on every computer, and also when
+  the app was closed in the meantime.
+- An entry follows its card into the calendar where it stands, whoever presses. When
+  a card is deleted, its entry goes too, and Undo brings it back into the same one.
 - **Save as a template** (Boss and Eye), on the page of an event that is over, keeps
   its cards for the next time: each with its day counted from the event, its
   people, its priority and its checklist. Name and term can be changed, and cards
@@ -455,14 +459,14 @@ columns of the Google Sheet stay as they are.
 |---|---|
 | Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
 | The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
-| When a card was finished | On the card: `doneOn` (the day) and `doneAt` (the moment, as the database says it), with `statusBefore` and, for a design, `stageBefore`: what it goes back to when it is opened again. All of it is written together with the new status, on own and on shared cards alike. A card that was finished before that (December 2026) and has neither counts from its last change |
+| When a card was finished | On the card: `doneOn` (the day) and `doneAt` (the moment of the press, also when it was made without a connection), with `statusBefore` and, for a design, `stageBefore`: what it goes back to when it is opened again. All of it is written together with the new status, on own and on shared cards alike. A card that was finished before that (December 2026) and has neither counts from its last change |
 | An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40) |
 | The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 | Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |
 | A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. `planDay` (how many days from the event) and `planDue` (the date that came out of it) stay on it too: as long as the card is due on `planDue`, a new day of the event is worked out from its plan and not from the date it has. When that card was given to another event since, the next one has `_2` at the end. One that went to another list got a new id; it keeps the first one (see the next line), so that no other card gets that |
-| A card in the Google Calendar | On the card: `gcalEventId` (its entry), `gcalOwner` (whose calendar has it), `calendarAddedAt` and `calendarUpdatedAt`. `calendarAskedAt` holds a time only while nobody knows whether the entry was made, because Google's answer got lost: for seven minutes no second one is asked for, and after that it is still looked for first, by the mark of the card in its description |
+| A card in the Google Calendar | On the card: `gcalEventId` (its entry), `gcalOwner` (whose calendar has it) and `calendarAddedAt`. Before Google is asked for a new entry the card gets `calendarAskedAt` (since when) and `calendarAskedDay` (for which day), and they go when the answer is there. As long as they stand on the card nobody knows whether the entry was made: for seven minutes no second one is asked for, and after that it is still looked for first, around that day, by the mark of the card in its description. A card with `calendarAddedAt` alone was put in by hand |
 | A card that went to another list | From the Event Board to the board of one person, back, to somebody else's board, or with the tool that moves old event cards onto the Event Board: it gets a new id there, and keeps the one it was made with as `firstId`. Its rows in the Google Sheet answer to that one for good, so they stay its own. Only when another card has that id as well (an original that this tool has kept beside its copy, for example), "Refresh all" gives it rows of its own, and its `firstId` is empty from then on |
 
 ## 10. Google Sheet link (November 2026)
@@ -472,9 +476,11 @@ tab of the team's **Marketing & Communications Tracker** sheet: **Boss**,
 **Dew**, **O** or **Eye**. A shared card gets a row in **every** assigned
 person's tab, each in that tab's own columns and words (plan 10); the card
 remembers them as `sheetRows`, one entry per person (older cards keep the
-single `sheetRow`, which is still understood). A shared card with nobody
-assigned gets no row. Cards that existed before the link was set up are not
-copied automatically: the card button and Refresh all (below) send them.
+single `sheetRow`, which is still understood). A row that was added while the
+database could not be asked stands there as `<card>:<person>` until the card is
+looked at the next time. A shared card with nobody assigned gets no row. Cards
+that existed before the link was set up are not copied automatically: the card
+button and Refresh all (below) send them.
 
 Editing a linked card updates each of its rows, and only the cells that changed.
 This includes the form, the status menu, Dew's design stage, the done tick and

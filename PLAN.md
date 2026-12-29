@@ -5094,15 +5094,42 @@ moves by itself.
     Google Sheet also when the connection drops right after the row was added. A ticked
     row that carries the marks of two cards is canceled, too, when one of them is
     deleted while the preview is open.
+  - Reviewed by Codex an eighth time (29 Dec 2026, together with step 141): eight
+    points, all right. Seven of them were about the calendar again, each time in
+    another corner, so this part was not mended once more but written anew
+    (`index.html`, "One card, one entry"). The card itself says what is known of its
+    entry, for every computer, and it says that one is being asked for before Google
+    hears of it. Whoever comes later, on this computer or another one, looks for that
+    one first, around the day for which it was asked. So no answer that gets lost, no
+    closed app and no second computer leaves an entry that no card knows, or makes two.
+  - The eighth point: a row of the Google Sheet that is added while the database cannot
+    be asked is put down beside the others, under the card for which it was asked. It
+    counts as soon as the card can be looked at, and only while it is still that one.
+  - Found by ourselves while checking: when a move of the cards had been saved and only
+    the answer of the database got lost, the app asked once more, took its own work for
+    that of somebody else and said "No card was moved". The Google Sheet and the
+    calendar did not hear of it. The same could happen with a new plan, its Undo, the
+    templates and the Approval button. One small shared piece (`assets/once.js`) looks
+    first whether everything has arrived already. And when Boss has answered a question
+    in that very second, the answer stays.
+  - Checked with a small world of several computers, one database and the calendar's
+    real script (`tests/calendar-world.mjs`): 41 stories, and courses that chance makes
+    up. The tests play 900 of them each time; 60,000 were played once. Two of those
+    ended with something to say: two entries for one second, of which the second was
+    taken out again, and a case that stands below. On the real database engine, with the
+    real scripts of the Google Sheet and of the calendar and with several computers at
+    once, 557 single checks of steps 141 and 142 are right.
   - Left as they are, with the reasons: when Boss and Eye save a template under the
     same name within the same second and one of them opens a task of it before the
     answer is there, that task has to be opened again; both templates are kept. And
     the description of an entry in the Google Calendar keeps the old dates, because
     the calendar's own script cannot change it. That is so for every change of a date.
-    When the app is closed in the very seconds in which Google makes an entry, the card
-    does not know of it, and the next press makes a second one, as before this step.
     "Move to..." tells the Google Sheet nothing at that moment, as before; "Refresh all"
-    finds it.
+    finds it. When the app is closed in the middle of its work, what came after that
+    waits for the next press of the button. When a card is deleted on a computer without
+    a connection while a colleague puts it into the calendar, that entry stays. And an
+    entry that was put in by hand, whose card nobody has linked to it, is not found any
+    more once the card moves by more than 400 days, for so far does the script look.
 - [ ] **143. Check of round 3:** as step 136.
 
 ## Plan 22: Weekly report
@@ -5182,10 +5209,26 @@ stuck, ready to paste.
       list of cards is still loading, it says so instead of making a second card.
     - A request goes back to what it was before its card was finished also when somebody
       else has changed it since.
-  - Checked: 1,722 tests; 171 deliberate small faults in the new lines, each noticed by
-    a test; a real browser, light and dark, on a computer, a tablet and a phone (1,560
-    single checks); the real database engine with the real rules as Boss, Eye and Dew
-    (108 single checks).
+  - Codex's third look (29 Dec 2026) found six more, all right and put right:
+    - A card that is shared, or not any more, takes along the steps that somebody added
+      or ticked until that very moment. Only what was changed in the form is written.
+    - The tool that moves old event cards deletes an original only when all of its work
+      is on the copy. That now holds also for copies from before, which do not say when
+      they were made. And a copy that has arrived is not made a second time.
+    - Of two cards that have the same rows in the Google Sheet and the same entry in the
+      calendar, as an original and its copy do, one can be deleted: the other one keeps
+      both, and they say what is on that one.
+    - A card that is finished without a connection counts from the day of the press, not
+      from the day on which the connection came back.
+    - A request that somebody has set by hand since, such as "Needs clarification", is
+      left alone when its card is opened again.
+  - In one thing we do it otherwise than Codex proposed: the moment (`doneAt`) still
+    counts before the day (`doneOn`). The live version writes a new moment each time, but
+    leaves the day of the first time on a card that is finished more than once.
+  - Checked: 1,757 tests; more than 200 deliberate small faults in the new lines, each
+    noticed by a test unless it has no effect at all; a real browser, light and dark, on
+    a computer, a tablet and a phone (1,392 single checks); the real database engine with
+    the real rules as Boss, Eye and Dew (108 single checks).
 - [ ] **145. The report**
   - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.
@@ -5503,6 +5546,9 @@ report, the planner and the posts all show names.
   gets longer than it has to be. The Google Sheet's own script would have to be pasted
   again for that, or the app leaves them out by itself.
 
+- **"None (General Task)" really takes the event off a card.** Today the card keeps the
+  name of its former event where nobody sees it, and the tool that moves old event cards
+  onto the Event Board still takes it for a card of that event.
 - **A colleague's own card on the page of an event is shown to read only.** Today it
   opens in the form like any other, and only on saving does the app say that this card
   can be changed by its owner and by Boss alone.
