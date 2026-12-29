@@ -5214,6 +5214,9 @@ moves by itself.
     the times, the title and the place were compared. Now only the server's own answer
     counts, it is asked for again two seconds later, and the whole address of Google's page
     is compared.
+  - Codex's eighteenth look (29 Dec 2026): one point, right again. A long description is cut
+    after 900 letters, and when that cut went through the middle of an emoji there was no
+    address to open and nothing was said. That is older than this step and is mended.
   - Checked with a small world of several computers, one database and the calendar's
     real script (`tests/calendar-world.mjs`): 61 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
@@ -5223,7 +5226,7 @@ moves by itself.
     more than 400 days, and an app that was closed in the middle of its work. Some 200
     deliberate small faults in these lines are each noticed by a test.
     The checks on the real database engine are listed in step 143.
-  - How many looks it took is said plainly: seventeen by Codex and as many by ourselves. Nearly
+  - How many looks it took is said plainly: eighteen by Codex and as many by ourselves. Nearly
     all of them were about one thing, two computers and a slow or lost answer of Google in
     the same few seconds. What the last looks found is rare, and most of it is put right by
     one more press of the button. That is why the closing look had a threshold: a point

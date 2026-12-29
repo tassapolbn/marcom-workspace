@@ -14245,7 +14245,8 @@ html.dark .tc-open-hint{color:#9fb2c9;}
     var q='https://calendar.google.com/calendar/render?action=TEMPLATE'
       +'&text='+encodeURIComponent(o.title||'MARCOM task')
       +'&dates='+start+'/'+end;
-    if(o.notes)q+='&details='+encodeURIComponent(String(o.notes).slice(0,900));
+    /* An emoji is two letters long; cut through the middle it could not be put into an address at all. */
+    if(o.notes)q+='&details='+encodeURIComponent(String(o.notes).slice(0,900).replace(/[\uD800-\uDBFF]$/,''));
     if(o.location)q+='&location='+encodeURIComponent(o.location);
     return q;
   };
