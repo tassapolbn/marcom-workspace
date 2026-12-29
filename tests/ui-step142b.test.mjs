@@ -124,14 +124,15 @@ test('a row that could not be written goes by itself', async t => {
 
 /* ---- The Google Calendar ---- */
 /* mine: whose calendars are connected on this page; answer(who, message): what the calendar says. h.now: the cards as the
-   database has them, which is asked when it is their turn; h.cut: without a connection it says nothing. */
+   database has them, which is asked when it is their turn and moves them; h.cut: without a connection it says nothing. */
 function calendar(answer = () => ({ ok: true, eventId: 'x' }), mine = ['boss', 'o']) {
   const h = { calls: [], toasts: [], errors: [], open: 0, most: 0, now: {}, cut: false };
-  const ref = { doc: id => ({ async get() { if (h.cut) throw new Error('offline'); return { exists: id in h.now, data: () => h.now[id] }; }, async update(change) { Object.assign(h.now[id], change); } }) };
-  const c = vm.createContext({ line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text), uiConfirm: question => h.toasts.push(question.title), taskRef: () => ref, stampEdit: () => ({}), console: { error: (...e) => h.errors.push(e.join(' ')) },
+  const ref = { doc: id => ({ id, async get() { if (h.cut) throw new Error('offline'); return { exists: id in h.now, data: () => ({ ...h.now[id] }) }; } }) };
+  const db = { async runTransaction(fn) { if (h.cut) throw Object.assign(new Error('offline'), { code: 'unavailable' }); const out = [], res = await fn({ get: async doc => ({ exists: doc.id in h.now, data: () => ({ ...h.now[doc.id] }) }), update: (doc, change) => out.push([doc.id, plain(change)]) }); out.forEach(([id, change]) => Object.assign(h.now[id], change)); return res; } };
+  const c = vm.createContext({ db, Date, line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text), uiConfirm: question => h.toasts.push(question.title), taskRef: () => ref, stampEdit: () => ({}), console: { error: (...e) => h.errors.push(e.join(' ')) },
     async call(who, message) { h.calls.push([who, plain(message)]); h.most = Math.max(h.most, ++h.open); await tick(); h.open--; return answer(who, message); } });
   c.window = c; vm.runInContext(between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  function payloadFor(task,taskId,who){', '  /* Live availability for the Overview.') + between('  var moving=', '  /* Called when a task carrying'), c); h.c = c;
-  h.move = (...cards) => c.gcsMoveMany(cards.map(([id, who, before, change]) => { const was = { topic: 'Task ' + id, ...before }; h.now[id] = { ...was, ...change }; return { id, who, ref, before: was, after: { ...was, ...change } }; }));
+  h.move = (...cards) => c.gcsMoveMany(cards.map(([id, who, before, change]) => { const was = { topic: 'Task ' + id, ...h.now[id], ...before }; h.now[id] = { ...was, ...change }; return { id, who, ref, before: was, after: { ...was, ...change } }; }));
   h.sent = () => h.calls.map(([, m]) => [m.taskId, m.date]);
   return h;
 }
@@ -146,7 +147,7 @@ test('Undo pressed while the calendar is still slow: its entries end on their ol
   let first; const h = calendar((who, m) => m.taskId === 'a' && !first ? new Promise(yes => { first = () => yes({ ok: true }); }) : { ok: true }), a = { ...linked, dueDate: '2027-02-01' }, back = { dueDate: '2027-02-01' };
   const moved = h.move(['a', 'boss', a, later], ['b', 'boss', a, later]); await tick(); assert.deepEqual(h.sent(), [['a', '2027-02-08']]);
   const undone = h.move(['a', 'boss', { ...a, ...later }, back], ['b', 'boss', { ...a, ...later }, back]); for (let i = 0; i < 5; i++) await tick(); assert.equal(h.calls.length, 1, 'one after the other');
-  first(); await moved; await undone; assert.deepEqual(h.sent().slice(1), [['b', '2027-02-01'], ['a', '2027-02-01'], ['b', '2027-02-01']]); assert.deepEqual([h.calls.length, h.most, h.toasts], [4, 1, []]);
+  first(); await moved; await undone; assert.deepEqual(h.sent().slice(1), [['a', '2027-02-01'], ['b', '2027-02-01'], ['a', '2027-02-01'], ['b', '2027-02-01']], 'the first one sees by itself that its card has another day by now'); assert.deepEqual([h.most, h.toasts], [1, []]);
 });
 
 test('a card that is given a third day, its old one, or none, or is deleted while it waits for its turn: the calendar gets what is true then', async () => {
@@ -156,19 +157,21 @@ test('a card that is given a third day, its old one, or none, or is deleted whil
 });
 
 test('when the database cannot be asked, the entries go to the day to which their cards were moved', async () => {
-  const h = calendar(); h.cut = true; await h.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later], ['b', 'boss', { ...linked, dueDate: '2027-02-02' }, { dueDate: '2027-02-09' }]); assert.deepEqual(h.sent(), [['a', '2027-02-08'], ['b', '2027-02-09']]); assert.deepEqual([h.toasts, h.errors], [[], []]);
+  const h = calendar((who, m) => ({ ok: true, eventId: m.eventId })); h.cut = true; await h.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later], ['b', 'boss', { ...linked, dueDate: '2027-02-02' }, { dueDate: '2027-02-09' }]); assert.deepEqual(h.sent(), [['a', '2027-02-08'], ['b', '2027-02-09']]); assert.deepEqual([h.toasts, h.errors], [[], []]);
 });
 
 test('an entry that is just being made moves along, too, as soon as it is there', async () => {
   for (const made of [true, false]) {
-    let done; const h = calendar(), card = { dueDate: '2027-02-01' }; h.c.inTurn('a', () => new Promise(yes => { done = yes; })); const moved = h.move(['a', 'boss', card, later], ['b', 'boss', card, later]); for (let i = 0; i < 5; i++) await tick(); assert.deepEqual(h.calls, []);
-    if (made) h.now.a = { ...h.now.a, ...linked }; done(); await moved; assert.deepEqual([h.calls.map(([who, m]) => [who, m.taskId, m.eventId, m.date]), h.toasts], [made ? [['o', 'a', 'e1', '2027-02-08']] : [], []]);
+    let done; const h = calendar(), card = { dueDate: '2027-02-01' }; h.c.inTurn('a', () => new Promise(yes => { done = yes; })); const moved = h.move(['a', 'boss', { ...card, gcalOwner: 'o', calendarAskedAt: new Date().toISOString(), calendarAskedDay: '2027-02-01' }, later], ['b', 'boss', card, later]); for (let i = 0; i < 5; i++) await tick(); assert.deepEqual(h.calls, []);
+    Object.assign(h.now.a, { gcalOwner: null, calendarAskedAt: null, calendarAskedDay: null }, made ? linked : null); done(); await moved; assert.deepEqual([h.calls.map(([who, m]) => [who, m.taskId, m.eventId, m.date]), h.toasts], [made ? [['o', 'a', 'e1', '2027-02-08']] : [], []]);
   }
 });
 
-test('the event moves while the entry of a card is being made, and then the database cannot be asked: the entry moves along all the same', async () => {
+const UNSAVED = '"Task a" is in the calendar, but the link between the card and its entry could not be saved. Please press the calendar button on the card once more.';
+test('the event moves while the entry of a card is being made: it ends on the new day, also when the database cannot be asked any more', async () => {
   const start = async answer => { let go; const h = calendar((who, m) => m.action === 'create' && !go ? new Promise(yes => { go = value => yes(value); }) : answer(m)), card = { topic: 'Task a', dueDate: '2027-02-01' }; h.now.a = { ...card }; const wait = async () => { for (let i = 0; i < 5; i++) await tick(); }, made = h.c.gcsPut('boss', 'a', card); await wait(); const moved = h.move(['a', 'boss', card, later]); await wait(); assert.deepEqual(h.sent(), [['a', '2027-02-01']]); h.go = async (value, cut) => { h.cut = cut; go(value); await made; await moved; return h.calls.map(([, m]) => [m.action, m.eventId, m.date]).slice(1); }; return h; };
-  for (const cut of [false, true]) { const h = await start(m => ({ ok: true, eventId: m.eventId })); assert.deepEqual([await h.go({ ok: true, eventId: 'g1' }, cut), h.toasts], [[['update', 'g1', '2027-02-08']], ['Added to the calendar']], String(cut)); }
+  const h = await start(m => ({ ok: true, eventId: m.eventId })); assert.deepEqual([await h.go({ ok: true, eventId: 'g1' }, false), h.toasts, h.now.a.gcalEventId], [[['update', 'g1', '2027-02-08'], ['update', 'g1', '2027-02-08']], ['Added to the calendar', 'Calendar event updated'], 'g1'], 'the one who made it sees that it has moved, and so does the one who moves it');
+  const cut = await start(() => ({ ok: true, eventId: 'g1' })); assert.deepEqual([await cut.go({ ok: true, eventId: 'g1' }, true), cut.toasts], [[['update', '', '2027-02-08']], [UNSAVED, UNSAVED]], 'without the link it is found by its mark'); assert.ok(cut.now.a.calendarAskedAt, 'and that is what the card still says');
   /* Nobody knows whether it was made: it is looked for. */
   const lost = { ok: false, lost: true, error: 'network' }; let times = 0; const there = await start(m => times++ ? { ok: true, eventId: 'g1' } : lost); assert.deepEqual([await there.go(lost, false), there.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['No answer from the calendar']]);
   const none = await start(() => ({ ok: false, error: 'not found' })); assert.deepEqual([await none.go(lost, false), none.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['No answer from the calendar', '1 of these cards may still be on the old day in the Google Calendar. Please look there, and move it by hand.']], 'it may still come, onto the old day');
@@ -188,15 +191,15 @@ test('entries that stayed on the old day are said once', async () => {
 
 test('an entry for which Google has lost its answer moves along: it is looked for where it was asked for, and from then on the card knows it', async () => {
   const asked = { gcalOwner: 'o', calendarAskedAt: new Date().toISOString(), dueDate: '2027-02-01' }, none = { ok: false, error: 'not found' }, STAYED = ['1 of these cards may still be on the old day in the Google Calendar. Please look there, and move it by hand.'];
-  for (const cut of [false, true]) { const h = calendar(() => ({ ok: true, eventId: 'late' })); h.cut = cut; await h.move(['a', 'boss', asked, later]); await tick(); assert.deepEqual([h.calls, h.toasts, h.now.a.gcalEventId, h.now.a.gcalOwner, h.now.a.calendarAskedAt], [[['o', { action: 'update', taskId: 'a', eventId: '', date: '2027-02-08', startTime: '', endTime: '' }]], [], 'late', 'o', null]); }
+  for (const cut of [false, true]) { const h = calendar(() => ({ ok: true, eventId: 'late' })); h.cut = cut; await h.move(['a', 'boss', asked, later]); await tick(); assert.deepEqual([h.calls, h.toasts, h.now.a.gcalEventId, h.now.a.gcalOwner, h.now.a.calendarAskedAt], [[['o', { action: 'update', taskId: 'a', eventId: '', date: '2027-02-08', startTime: '', endTime: '' }]], ...(cut ? [[UNSAVED], undefined, 'o', asked.calendarAskedAt] : [[], 'late', 'o', null])]); }
   const early = calendar(() => none); await early.move(['a', 'boss', asked, later]); assert.deepEqual([early.calls[0][0], early.toasts, 'gcalEventId' in early.now.a], ['o', STAYED, false]);
   const past = calendar(() => none); await past.move(['a', 'boss', { ...asked, calendarAskedAt: '2026-12-01T10:00:00.000Z' }, later]); assert.deepEqual([past.calls.length, past.toasts], [1, []], 'by now it is certain that there is none');
   /* An old entry was taken out by hand, and the answer about the new one was lost. */
   const again = calendar(() => ({ ok: true, eventId: 'new' })); await again.move(['a', 'boss', { ...asked, gcalEventId: 'old' }, later]); await tick(); assert.equal(again.now.a.gcalEventId, 'new'); const not = calendar(() => none); await not.move(['a', 'boss', { ...asked, gcalEventId: 'old' }, later]); assert.deepEqual(not.toasts, STAYED);
   /* A card that knows its entry is not written again, whatever the script says of the id. */
   for (const said of [{ eventId: 'e1' }, {}]) { const h = calendar(() => ({ ok: true, ...said })); await h.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later]); await tick(); assert.deepEqual([h.now.a.calendarAddedAt, h.now.a.gcalEventId, h.errors.length], ['then', 'e1', 0]); }
-  /* The link is refused: it has moved all the same. */
-  const no = calendar(() => ({ ok: true, eventId: 'late' })); const moved = no.move(['a', 'boss', asked, later]); Object.freeze(no.now.a); await moved; await tick(); assert.deepEqual([no.toasts, no.errors.length], [[], 1]);
+  /* The link is refused: it has moved all the same, and nothing else is said. */
+  const no = calendar(() => ({ ok: true, eventId: 'late' })); const moved = no.move(['a', 'boss', asked, later]); Object.freeze(no.now.a); await moved; await tick(); assert.deepEqual([no.sent(), no.toasts, no.errors.length], [[['a', '2027-02-08']], [UNSAVED], 1]);
 });
 
 test("an entry in the calendar of a colleague that is not connected here is not looked for in one's own", async () => {

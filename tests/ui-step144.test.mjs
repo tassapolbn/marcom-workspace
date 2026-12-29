@@ -12,7 +12,7 @@ import { overview } from './overview-page.mjs';
 
 process.env.TZ = 'Asia/Bangkok'; /* the school's: its day begins seven hours before that of Greenwich */
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
-const TODAY = '2026-12-17', at = day => ({ seconds: Date.parse(day + 'T15:00') / 1000 });
+const TODAY = '2026-12-17', MOMENT = '2026-12-17T03:00:00.000Z', at = day => ({ seconds: Date.parse(day + 'T15:00') / 1000 });
 const SHELF = between('const DONE_ARCHIVE_DAYS=7;', '/* One event label wherever');
 
 /* h.told: what the Google Sheet and the request of a card have heard, and how many saves there had been by then. */
@@ -22,8 +22,8 @@ function page(options) {
   Object.assign(c, { meName: () => 'Boss', filterOf: () => 'all', applyTaskFilter: list => list, sheetSyncEdit: (who, id, was, now) => tell('sheet', who, id, was.status, now.status), rcMirrorStatus: (id, status, back) => tell('request', id, status, back) });
   return h;
 }
-/* The database has taken what was written, with the moment it gives to it, and everybody hears of it. */
-const said = h => { for (const w of h.writes) for (const key of Object.keys(w[2] || {})) if (w[2][key] === 'now') w[2][key] = { seconds: h.c.Date.now() / 1000 }; h.answer(); return h; };
+/* The database has taken what was written, with the time it gives to it, and everybody hears of it. It keeps every time in its own way. */
+const said = h => { for (const w of h.writes) for (const key of Object.keys(w[2] || {})) if (w[2][key] === 'now') w[2][key] = { seconds: h.c.Date.now() / 1000 }; else if (key === 'doneAt' && typeof w[2][key] === 'string') w[2][key] = { seconds: Date.parse(w[2][key]) / 1000 }; h.answer(); return h; };
 const KEPT = ['status', 'done', 'statusBefore', 'doneOn', 'doneAt', 'dzStatus', 'stageBefore'];
 const kept = data => Object.fromEntries(KEPT.filter(name => name in data).map(name => [name, data[name]]));
 /* One card, own or shared, with what the database has of any card. */
@@ -36,16 +36,16 @@ const ways = {
 test('every way to finish a card keeps the day, the moment and what it was before, on own and on shared cards', async () => {
   for (const shared of [false, true]) for (const [name, way] of Object.entries(ways)) {
     const h = one(shared, 'in-progress'), what = name + (shared ? ' (shared)' : ''); way(h, 'done'); await h.settle();
-    assert.equal(h.writes.length, 1, what); assert.deepEqual([h.writes[0][0], h.writes[0][1], kept(h.writes[0][2])], [shared ? 'event_tasks' : 'boss_tasks', 'x', { status: 'done', done: true, statusBefore: 'in-progress', doneOn: TODAY, doneAt: 'now' }], what);
+    assert.equal(h.writes.length, 1, what); assert.deepEqual([h.writes[0][0], h.writes[0][1], kept(h.writes[0][2])], [shared ? 'event_tasks' : 'boss_tasks', 'x', { status: 'done', done: true, statusBefore: 'in-progress', doneOn: TODAY, doneAt: MOMENT }], what);
     assert.equal(h.c.doneDay(h.find('x')), '', 'it is open as long as the page has not heard'); said(h).wait(3000); assert.deepEqual([h.column('x'), h.c.doneDay(h.find('x')), h.errors], ['done', TODAY, []], what);
   }
 });
 test('so do a new card that is made as finished, and one whose steps are all ticked', async () => {
   for (const shared of [false, true]) {
     const h = page(); h.c.openAdd('boss'); h.field('m-topic').value = 'Made'; h.field('m-status').value = 'done'; if (shared) h.c.evtPeopleGet = () => ['boss', 'dew']; h.field('m-evt-on').checked = shared; h.c.saveTask(); await h.settle();
-    assert.deepEqual([h.writes[0][0], kept(h.writes[0][2])], [shared ? 'event_tasks' : 'boss_tasks', { status: 'done', done: true, statusBefore: 'pending', doneOn: TODAY, doneAt: 'now' }]);
+    assert.deepEqual([h.writes[0][0], kept(h.writes[0][2])], [shared ? 'event_tasks' : 'boss_tasks', { status: 'done', done: true, statusBefore: 'pending', doneOn: TODAY, doneAt: MOMENT }]);
   }
-  const h = one(true, 'pending', { checks: { a: { text: 'Shoot', place: 1, done: true, by: 'boss', on: '2026-12-16' } } }); h.press(h.card('x').querySelector('.tc-checks-all button')); await h.settle(); assert.deepEqual(kept(h.writes[0][2]), { status: 'done', done: true, statusBefore: 'pending', doneOn: TODAY, doneAt: 'now' });
+  const h = one(true, 'pending', { checks: { a: { text: 'Shoot', place: 1, done: true, by: 'boss', on: '2026-12-16' } } }); h.press(h.card('x').querySelector('.tc-checks-all button')); await h.settle(); assert.deepEqual(kept(h.writes[0][2]), { status: 'done', done: true, statusBefore: 'pending', doneOn: TODAY, doneAt: MOMENT });
 });
 test('every way to open a card again takes the day away', async () => {
   const finished = { statusBefore: 'waiting', done: true, doneOn: '2026-12-15', doneAt: at('2026-12-15') };
@@ -70,7 +70,7 @@ test('Undo takes the day away, too, at once as well as after the database has an
 const design = (status, dzStatus, more, options) => { const h = page({ open: 'dew', ...options }); h.put('dew', 'x', status, { dzStatus, dzType: 'Poster', createdAt: at('2026-12-01'), lastEditedAt: at('2026-12-10'), ...more }).draw(); return h; };
 test('a design that is delivered keeps the day, too, and the stage it had', async () => {
   for (const way of [h => h.c.setDesignStatus('dew', 'x', 'Delivered'), h => form(h, 'dew', { 'm-dz-status': 'Delivered' })]) {
-    const h = design('in-progress', 'Revision Required'); way(h); await h.settle(); assert.deepEqual([h.writes.length, kept(h.writes[0][2])], [1, { status: 'done', done: true, statusBefore: 'in-progress', doneOn: TODAY, doneAt: 'now', dzStatus: 'Delivered', stageBefore: 'Revision Required' }]);
+    const h = design('in-progress', 'Revision Required'); way(h); await h.settle(); assert.deepEqual([h.writes.length, kept(h.writes[0][2])], [1, { status: 'done', done: true, statusBefore: 'in-progress', doneOn: TODAY, doneAt: MOMENT, dzStatus: 'Delivered', stageBefore: 'Revision Required' }]);
     /* Open again: it is not delivered any more, whichever way. */
     for (const [again, status, stage] of [[h => h.c.toggleTaskDone('dew', 'x'), 'in-progress', 'Revision Required'], [h => h.c.setTaskStatus('dew', 'x', 'in-progress'), 'in-progress', 'Revision Required'], [h => h.drop('dew', 'x', 'on-hold'), 'on-hold', 'Revision Required'], [h => h.c.setTaskStatus('dew', 'x', 'pending'), 'pending', 'Brief Received'],
       [h => form(h, 'dew', { 'm-dz-status': '__on-hold' }), 'on-hold', 'Revision Required'], [h => form(h, 'dew', { 'm-dz-status': '__canceled' }), 'canceled', 'Revision Required'], [h => form(h, 'dew', { 'm-dz-status': 'Waiting for Brief' }), 'waiting', 'Waiting for Brief'], [h => form(h, 'dew', { 'm-dz-status': 'In Progress' }), 'in-progress', 'In Progress'], [h => h.c.setDesignStatus('dew', 'x', 'Review'), 'in-progress', 'Review']]) {
@@ -81,7 +81,7 @@ test('a design that is delivered keeps the day, too, and the stage it had', asyn
   }
 });
 test('a tick leaves the stage of a design as it is, and so does taking it back', async () => {
-  const h = design('waiting', 'Review'); h.c.toggleTaskDone('dew', 'x'); await h.settle(); assert.deepEqual(kept(h.writes[0][2]), { status: 'done', done: true, statusBefore: 'waiting', doneOn: TODAY, doneAt: 'now', stageBefore: 'Review' }); said(h); h.toasts.at(-1).undo(); await h.settle(); assert.deepEqual(kept(h.writes[0][2]), { status: 'waiting', done: false, doneOn: null, doneAt: null });
+  const h = design('waiting', 'Review'); h.c.toggleTaskDone('dew', 'x'); await h.settle(); assert.deepEqual(kept(h.writes[0][2]), { status: 'done', done: true, statusBefore: 'waiting', doneOn: TODAY, doneAt: MOMENT, stageBefore: 'Review' }); said(h); h.toasts.at(-1).undo(); await h.settle(); assert.deepEqual(kept(h.writes[0][2]), { status: 'waiting', done: false, doneOn: null, doneAt: null });
   /* Ticked first and delivered after that: it keeps the day of the tick and the stage from before. */
   const x = design('waiting', 'Review'); x.c.toggleTaskDone('dew', 'x'); await x.settle(); said(x); x.clock.now = '2026-12-18T09:00:00'; x.c.setDesignStatus('dew', 'x', 'Delivered'); await x.settle(); assert.deepEqual(kept(x.writes[0][2]), { status: 'done', done: true, dzStatus: 'Delivered' }); said(x); x.c.toggleTaskDone('dew', 'x'); await x.settle(); assert.deepEqual(kept(x.writes[0][2]), { status: 'waiting', done: false, doneOn: null, doneAt: null, dzStatus: 'Review' });
   /* Delivered before this step, or with an old stage: one that suits its status. */
@@ -118,9 +118,9 @@ test('a card that was finished before this step gets the day of its last change 
 });
 
 /* ---- When it was finished, and how long it stays on the shelf ---- */
-test('the moment of the database counts, else the day, else the last change; it leaves the shelf after a week', () => {
+test('the moment counts, else the day, else the last change; it leaves the shelf after a week', () => {
   const { c } = page(), done = more => ({ status: 'done', ...more }), day = more => c.doneDay(done(more));
-  assert.equal(day({ doneAt: at('2026-12-14'), doneOn: '2026-12-13', lastEditedAt: at('2026-12-16') }), '2026-12-14'); assert.equal(day({ doneAt: 'now', doneOn: '2026-12-17' }), '2026-12-17', 'its moment is still on the way'); assert.equal(day({ doneAt: null, doneOn: '2026-12-13', lastEditedAt: at('2026-12-16') }), '2026-12-13');
+  assert.equal(day({ doneAt: at('2026-12-14'), doneOn: '2026-12-13', lastEditedAt: at('2026-12-16') }), '2026-12-14'); assert.equal(day({ doneAt: new c.Date('2026-12-16T23:50:00'), doneOn: '2026-12-10' }), '2026-12-16', 'as the page itself has written it'); assert.equal(day({ doneAt: null, doneOn: '2026-12-13', lastEditedAt: at('2026-12-16') }), '2026-12-13');
   assert.equal(day({ lastEditedAt: at('2026-12-16'), createdAt: at('2026-12-01') }), '2026-12-16'); assert.equal(day({ createdAt: at('2026-12-01') }), '2026-12-01'); assert.equal(day({}), ''); assert.equal(day({ doneAt: { toMillis: () => Date.parse('2026-12-09T23:30') } }), '2026-12-09'); assert.equal(day({ doneAt: Date.parse('2026-12-09T00:10') }), '2026-12-09');
   for (const status of ['pending', 'in-progress', 'waiting', 'on-hold', 'canceled', undefined]) assert.deepEqual([c.doneDay({ status, doneOn: '2026-12-01', doneAt: at('2026-12-01') }), c.isAutoArchived({ status, doneOn: '2026-12-01' })], ['', false], 'open: ' + status);
   assert.equal(c.doneDay(null), ''); assert.ok(!c.isAutoArchived(null)); assert.ok(!c.isAutoArchived(done({})), 'nobody knows when');
@@ -175,7 +175,7 @@ test('the request follows its card, also when that is opened again: it would be 
     const same = requests(was); same.tell('done', false); assert.equal(same.tell('waiting', true)[1], was, 'Undo gives back what stood there, not the word of the card');
   }
   /* Somebody has set it by hand in the meantime: that counts. */
-  const hand = requests('Under Review'); hand.tell('done', false); hand.c.reqs = [{ id: 'r', status: 'Needs Clarification' }]; hand.tell('pending', true); assert.equal(hand.sent.length, 1);
+  for (const now of ['Needs Clarification', 'Accepted']) for (const back of ['pending', 'on-hold', 'in-progress', 'waiting']) { const hand = requests('Under Review'); hand.tell('done', false); hand.hear(now); hand.tell(back, true); assert.deepEqual([hand.sent.length, hand.c.reqs[0].status], [1, now], back); hand.tell('in-progress', false); assert.equal(hand.sent[1][1], 'In Progress', 'a new status is told'); }
   /* The app was opened anew since: what it was before is not known any more. */
   for (const over of ['Completed', 'Rejected']) for (const [status, back, now] of [['pending', true, 'Accepted'], ['on-hold', false, 'Accepted'], ['in-progress', true, 'In Progress'], ['waiting', true, 'Awaiting Approval']]) assert.deepEqual(requests(over).tell(status, back), ['r', now, false]);
   /* An open one is left alone by a card that waits for its turn or is put on hold, and nothing is written twice. */
@@ -238,10 +238,12 @@ test('the request of a canceled card is rejected, whatever it was before', () =>
   const h = requests('Under Review'); assert.equal(h.tell('canceled', false)[1], 'Rejected'); assert.equal(h.tell('done', false)[1], 'Completed'); assert.deepEqual(h.tell('canceled', true), ['r', 'Rejected', false], 'Undo of the tick on a canceled card'); assert.equal(h.tell('pending', false)[1], 'Under Review');
 });
 test('a card is opened again before the list of the requests is here: the request hears of it when the list comes, before anything is deleted', () => {
-  const load = status => { const h = requests(status), list = h.c.reqs; h.c.reqs = []; h.c.answers = {}; h.come = () => { h.c.reqs = list.map(r => ({ ...r, status: (h.sent.at(-1) || [])[1] || r.status })); h.c.answers.requests = true; vm.runInContext(between('        Object.keys(rcLater)', '\n'), h.c); return h.sent; }; /* what was sent already is in the list */ return h; };
+  const load = status => { const h = requests(status), list = h.c.reqs; h.c.reqs = []; h.c.answers = {}; h.c.rcBefore = {}; h.come = () => { h.c.reqs = list.map(r => ({ ...r, status: (h.sent.at(-1) || [])[1] || r.status })); h.c.answers.requests = true; vm.runInContext(between('        Object.keys(rcLater)', '\n'), h.c); return h.sent; }; /* what was sent already is in the list */ return h; };
   for (const [status, now] of [['pending', 'Accepted'], ['on-hold', 'Accepted'], ['in-progress', 'In Progress']]) { const h = load('Completed'); h.tell(status, false); assert.deepEqual(h.come().at(-1), ['r', now, false], status); assert.equal(h.sent.length, 1, 'once'); h.come(); assert.equal(h.sent.length, 1); }
   /* A tick and its Undo in that time end as they should, too, and an open request is left alone. */
   const both = load('In Progress'); both.tell('done', false); both.tell('waiting', true); assert.deepEqual(both.come().map(x => x[1]), ['Completed', 'Awaiting Approval']); const still = load('Needs Clarification'); still.tell('pending', false); assert.deepEqual(still.come(), []);
+  /* What it was before is known once the list has been here; and what somebody has set by hand meanwhile stays. */
+  const undone = load('Completed'); undone.c.rcBefore = { r: 'Under Review' }; undone.tell('in-progress', true); assert.deepEqual(undone.come().map(x => x[1]), ['Under Review']); const byHand = load('Needs Clarification'); byHand.tell('in-progress', true); assert.deepEqual(byHand.come(), []);
   /* It is heard once: what somebody sets by hand after that stays, and a request that is gone is not told again. */
   const hand = load('Completed'); hand.tell('pending', false); hand.come(); hand.sent.push(['r', 'Completed', true]); hand.come(); assert.equal(hand.sent.at(-1)[1], 'Completed'); const gone = requests('Accepted'); gone.c.reqs = []; gone.tell('done', false); vm.runInContext(between('        Object.keys(rcLater)', '\n'), gone.c); assert.equal(gone.sent.length, 1);
   assert.ok(between("        answered('requests');", 'rcCleanup();').includes('Object.keys(rcLater)'), 'the list clears up only after that');
@@ -277,9 +279,21 @@ test('an original goes only when its copy has everything: not when somebody has 
   h.write('dew_tasks/y', { notes: 'typed offline' }); h.write('event_tasks/copy2', { notes: 'on the copy', lastEditedBy: 'dew@example.test' }); h.write('event_tasks/copy1', { status: 'done' }); delete h.docs['event_tasks/copy3']; const [text] = await h.clean();
   assert.equal(text, 'Removed 1 original task(s). 2 stay on their own boards, because somebody has worked on them there since the copy was made, or the copy has been deleted: Flyer <b> (Dew), Shoot (O). Where there is a copy on the Event Board, please compare the two and delete the one that is not needed.');
   assert.deepEqual(Object.keys(h.docs).sort(), ['dew_tasks/y', 'event_tasks/copy1', 'event_tasks/copy2', 'o_tasks/w']); assert.deepEqual([h.docs['event_tasks/copy2'].migratedFrom, h.docs['event_tasks/copy2'].notes, h.docs['event_tasks/copy2'].lastEditedBy, h.docs['event_tasks/copy1'].migratedFrom], ['', 'on the copy', 'admin@example.test', 'dew_tasks/x'], 'it is shown on its own board again');
-  /* Copied by an earlier version, which did not say when: then the last change of the copy counts. */
-  const old = tool({ 'dew_tasks/a': dewCard({ lastEditedAt: { toMillis: () => 50 } }), 'dew_tasks/b': dewCard({ topic: 'Newer', lastEditedAt: { toMillis: () => 90 } }), 'dew_tasks/c': dewCard(), 'dew_tasks/d': dewCard({ lastEditedAt: { toMillis: () => 50 } }), 'event_tasks/of-a': dewCard({ migratedFrom: 'dew_tasks/a', lastEditedAt: { toMillis: () => 60 } }), 'event_tasks/of-b': dewCard({ migratedFrom: 'dew_tasks/b', lastEditedAt: { toMillis: () => 60 } }), 'event_tasks/of-c': dewCard({ migratedFrom: 'dew_tasks/c' }), 'event_tasks/of-d': dewCard({ migratedFrom: 'dew_tasks/d', lastEditedAt: { toMillis: () => 60 } }) });
-  const [, foot] = await old.review(); assert.match(foot, /Step 3: remove 4 duplicated originals/); delete old.docs['dew_tasks/a']; const [said] = await old.clean(); assert.match(said, /^Removed 3 original task\(s\)\. 1 stays on its own board, because somebody has worked on it there since the copy was made, or the copy has been deleted: Newer \(Dew\)\./); assert.deepEqual(Object.keys(old.docs).filter(path => path.startsWith('dew_tasks/')), ['dew_tasks/b']);
+});
+test('a copy from before that does not say when it was made: its original goes only when all its work is on the copy, too', async () => {
+  const then = n => ({ seconds: n / 1000, toMillis: () => n }), steps = { b: { text: 'Shoot', place: 2 }, a: { place: 1, text: 'Plan' } }, turned = { a: { text: 'Plan', place: 1 }, b: { place: 2, text: 'Shoot' } };
+  const pairs = { a: [{}, {}, false], same: [{ checks: steps, notes: 'n' }, { checks: turned, notes: 'n', eventLabel: 'Fair', owner: 'dew', assignees: ['dew'], lastEditedAt: then(90), lastEditedByName: 'Boss', newFor: ['dew'], sortOrder: 4, doneAt: then(3) }, false], more: [{}, { notes: 'on the copy' }, false],
+    offline: [{ notes: 'arrived later' }, { status: 'done', lastEditedAt: then(999) }, true], copy: [{}, { status: 'in-progress' }, true], step: [{ checks: steps }, { checks: { ...turned, a: { text: 'Plan', place: 1, done: true } } }, true], gone: [{}, {}, false],
+    /* What the app itself has written differs in every field. */
+    apps: [{ createdBy: 'x', lastEditedBy: 'x', lastEditedByName: 'X', lastEditedAt: then(70), newFor: ['boss'], sortOrder: 3, doneAt: then(5), firstId: 'f', eventLabel: 'Old', owner: 'boss', assignees: ['boss'] }, { createdBy: 'y', lastEditedBy: 'y', lastEditedByName: 'Y', lastEditedAt: then(80), newFor: [], sortOrder: null, doneAt: then(6), firstId: 'g', eventLabel: 'Fair', owner: 'dew', assignees: ['dew'] }, false] };
+  const old = tool(Object.fromEntries(Object.entries(pairs).flatMap(([id, [own, copy]]) => [['dew_tasks/' + id, dewCard({ topic: 'Card ' + id, lastEditedAt: then(50), ...own })], ['event_tasks/of-' + id, dewCard({ topic: 'Card ' + id, lastEditedAt: then(60), ...own, ...copy, migratedFrom: 'dew_tasks/' + id })]])));
+  /* A note that was typed without a connection arrives long after the copy was made, and the copy is worked on after that. */
+  old.docs['event_tasks/of-offline'].notes = ''; const [, foot] = await old.review(); assert.match(foot, /Step 3: remove 8 duplicated originals/); delete old.docs['dew_tasks/gone']; const [text] = await old.clean(), stay = Object.keys(pairs).filter(id => pairs[id][2]);
+  assert.match(text, /^Removed 5 original task\(s\)\. 3 stay on their own boards, .*: Card offline \(Dew\), Card copy \(Dew\), Card step \(Dew\)\. /); assert.deepEqual(Object.keys(old.docs).filter(path => path.startsWith('dew_tasks/')), stay.map(id => 'dew_tasks/' + id)); assert.deepEqual(stay.map(id => old.docs['event_tasks/of-' + id].migratedFrom), ['', '', ''], 'both are shown, to be compared'); assert.equal(old.docs['dew_tasks/offline'].notes, 'arrived later');
+});
+test('the copy has arrived and only the answer of the database was lost: what somebody has written on it meanwhile stays', async () => {
+  const h = tool({ 'dew_tasks/x': dewCard() }), fs = h.c.FS(), run = fs.runTransaction; h.c.FS = () => fs; await h.review(); fs.runTransaction = async fn => { await run(fn); h.write('event_tasks/copy1', { notes: 'typed on the copy' }); return run(fn); };
+  const [text] = await h.copy(); assert.match(text, /^Copied: 1 of 1Verified on the Event Board: 1 migrated/); assert.deepEqual(h.copies().map(d => [d.topic, d.notes]), [['Poster', 'typed on the copy']]); fs.runTransaction = run; const [end] = await h.clean(); assert.equal(end, 'Removed 1 original task(s). The migration is complete.'); assert.equal(h.docs['event_tasks/copy1'].notes, 'typed on the copy');
 });
 test('what could not be copied is said, nothing is removed then, and it can be tried again; so it is with what could not be removed', async () => {
   const h = tool({ 'dew_tasks/x': dewCard() }); await h.review(); h.no = true; const [text, foot] = await h.copy(); assert.match(text, /^Copied: 0 of 1 \u00b7 failed: 1.*The counts do NOT match/); assert.ok(!/Step 3/.test(foot)); assert.deepEqual([h.c.plan.fresh.length, h.c.plan.leftover.length, h.copies()], [1, 0, []]);
@@ -294,4 +308,32 @@ test('the boards are drawn again when a new day begins, and only then', () => {
   const every = [], drawn = [], c = vm.createContext({ setInterval: (fn, ms) => every.push([fn, ms]), todayStr: () => c.now, now: '2026-12-17', members: () => ['boss', 'dew'], renderBoss: () => drawn.push('boss'), renderMember: w => drawn.push(w), renderAllMyDay: () => drawn.push('today'), decorateWidgets() {} });
   vm.runInContext(between('    var day=todayStr();', '  }\n  function start(){ whenAuthed(boot); }'), c); assert.deepEqual(every.map(e => e[1]), [60000]); const minute = () => { drawn.length = 0; every[0][0](); return drawn.join(); };
   assert.equal(minute(), 'today'); c.now = '2026-12-18'; assert.equal(minute(), 'boss,dew,today'); assert.equal(minute(), 'today');
+});
+
+/* ---- Codex's third look ---- */
+/* The transaction is asked twice, for somebody has written onto the card in between. */
+const twice = (h, meanwhile) => { const run = h.c.db.runTransaction; h.c.db.runTransaction = async fn => { h.c.db.runTransaction = run; await fn({ get: doc => doc.get(), update() {}, set() {}, delete() {} }); meanwhile(); return run(fn); }; };
+test('a card that becomes a shared one, or one of its board only, takes along the steps that were added, ticked or taken off until that very moment', async () => {
+  const s = (text, place, more) => ({ text, place, done: false, by: '', on: '', ...more }), then = { a: s('Shoot', 1), b: s('Edit', 2), c: s('Print', 3), d: s('Hang up', 4) }, dew = { done: true, by: 'dew', on: '2026-12-17' };
+  const typed = [{ id: 'a', text: 'Shoot at noon' }, { id: 'c', text: 'Print' }, { id: 'd', text: 'Hang up' }, { id: 'mine', text: 'From Boss' }], now = { a: { ...then.a, ...dew }, b: { ...then.b, text: 'Edit twice' }, d: { ...then.d, text: 'Hang it up' }, new1: s('From Dew', 5) };
+  for (const shared of [true, false]) for (const change of [true, false]) {
+    const h = one(shared, 'pending', { checks: then }), { c } = h; c.openEdit('boss', 'x'); h.field('m-evt-on').checked = change ? !shared : shared; c.evtPeopleGet = () => ['boss', 'dew']; if (change) c.MarcomChecks.putBack(typed); twice(h, () => { h.ahead.x = { checks: now }; }); c.saveTask(); await h.settle(); await h.settle();
+    if (!change) { assert.ok(!Object.keys(h.writes[0][2]).some(name => /^checks/.test(name)), 'nothing was changed on them, so nothing is written'); continue; }
+    const made = h.writes.find(w => w[3] === 'set'); assert.equal(made[0], shared ? 'boss_tasks' : 'event_tasks'); assert.ok(!Object.keys(made[2]).some(name => name.includes('.')), 'a whole card has no field with a point in its name'); const got = made[2].checks; assert.deepEqual(Object.keys(got).sort(), ['a', 'd', 'mine', 'new1'], 'c is off, for Dew has taken it off, and b, for Boss has'); assert.deepEqual([got.a, got.d.text, got.mine.text, got.new1], [{ ...then.a, ...dew, text: 'Shoot at noon' }, 'Hang it up', 'From Boss', now.new1]);
+    assert.deepEqual(h.c.MarcomChecks.words(made[2]).split('\n').sort(), ['From Boss', 'From Dew', 'Hang it up', 'Shoot at noon']);
+  }
+  /* The form is open for another card before the first one has reached its new place; and the last step can be taken off, too. */
+  const next = one(true, 'pending', { checks: then }); next.c.openEdit('boss', 'x'); next.field('m-evt-on').checked = false; next.c.MarcomChecks.putBack([{ id: 'a', text: 'Shoot at noon' }]); next.c.saveTask(); next.c.openAdd('boss'); next.c.MarcomChecks.putBack([{ id: 'z', text: 'Of another card' }]); await next.settle(); assert.deepEqual(next.writes.find(w => w[3] === 'set')[2].checks, { a: s('Shoot at noon', 1) });
+  const off = one(true, 'pending', { checks: { a: s('Shoot', 1) } }); off.c.openEdit('boss', 'x'); off.field('m-evt-on').checked = false; off.c.MarcomChecks.putBack([]); off.c.saveTask(); await off.settle(); assert.deepEqual(off.writes.find(w => w[3] === 'set')[2].checks, {});
+  /* New words for a step that somebody has taken off: they are not lost. One without a checklist gets none. */
+  const h = one(true, 'pending', { checks: then }); h.c.openEdit('boss', 'x'); h.field('m-evt-on').checked = false; h.c.MarcomChecks.putBack([{ id: 'a', text: 'Shoot at noon' }, { id: 'b', text: 'Edit' }, { id: 'c', text: 'Print' }, { id: 'd', text: 'Hang up' }]); h.ahead.x = { checks: {} }; h.c.saveTask(); await h.settle(); assert.deepEqual(h.writes.find(w => w[3] === 'set')[2].checks, { a: s('Shoot at noon', 1) });
+  const bare = one(true, 'pending'); bare.c.openEdit('boss', 'x'); bare.field('m-evt-on').checked = false; bare.c.saveTask(); await bare.settle(); assert.ok(!('checks' in bare.writes.find(w => w[3] === 'set')[2]));
+});
+test('finished without a connection, it has the day of the press, also when the database hears of it on another day', async () => {
+  for (const shared of [false, true]) for (const [name, way] of Object.entries(ways)) {
+    const h = one(shared, 'pending'); way(h, 'done'); await h.settle(); h.clock.now = '2026-12-18T09:00:00'; said(h).wait(3000); assert.deepEqual([h.c.doneDay(h.find('x')), h.find('x').doneOn], [TODAY, TODAY], name);
+    h.clock.now = '2026-12-24T09:00:00'; h.draw(); assert.equal(h.column('x'), 'done'); h.clock.now = '2026-12-25T09:00:00'; h.draw(); assert.equal(h.field('boss-list').querySelectorAll('.task-card').length, 0, 'it leaves the shelf after its own week');
+  }
+  /* From before this step: the menus did not write the day, so it can still be that of the first time. */
+  assert.equal(page().c.doneDay({ status: 'done', doneOn: '2026-12-01', doneAt: at('2026-12-16') }), '2026-12-16');
 });

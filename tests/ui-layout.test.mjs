@@ -1649,7 +1649,9 @@ test('the app opens on navy: the font and icon style sheets no longer hold back 
 /* Step 67: completion remembers the status and leaves Today rows in place. */
 function doneFixture(task){
   const writes=[],toasts=[],lingers=[],moments=[];
-  const c=vm.createContext({tasksOf:()=>[task],eventTasks:[],taskRef:()=>({doc:()=>({update:fields=>{writes.push({...fields});return Promise.resolve();}})}),
+  /* The moment of the press, as text. */
+  class Clock extends Date{constructor(...a){super(...(a.length?a:['2026-10-26T09:00:00Z']));}}
+  const c=vm.createContext({Date:Clock,tasksOf:()=>[task],eventTasks:[],taskRef:()=>({doc:()=>({update:fields=>{writes.push({...fields,...(fields.doneAt?{doneAt:fields.doneAt.toISOString()}:{})});return Promise.resolve();}})}),
     window:{},todayStr:()=> '2026-10-26',stampEdit:()=>({edited:true}),dbSaveFailed:()=>{},
     firebase:{firestore:{FieldValue:{serverTimestamp:()=>'now'}}},
     tcLinger:(...args)=>lingers.push(args),tcMoment:(...args)=>moments.push(args),uiToast:(msg,opts)=>toasts.push({msg,...opts})});
@@ -1660,7 +1662,7 @@ test('completion saves the earlier status and Undo restores it before or after t
   const task={id:'a',status:'waiting',topic:'x'.repeat(41)};
   const {c,writes,toasts,lingers,moments}=doneFixture(task);
   c.toggleTaskDone('dew','a');
-  assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'waiting',doneOn:'2026-10-26',doneAt:'now',edited:true});
+  assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'waiting',doneOn:'2026-10-26',doneAt:'2026-10-26T09:00:00.000Z',edited:true});
   assert.equal(toasts[0].msg,'Done: '+'x'.repeat(40)+'…');
   assert.equal(toasts[0].duration,6000);
   toasts[0].undo();
@@ -1683,7 +1685,7 @@ test('un-ticking restores a valid earlier status or pending without a toast',()=
 test('the status menu saves completion metadata from in-progress',()=>{
   const {c,writes}=doneFixture({id:'a',status:'in-progress'});
   c.setTaskStatus('dew','a','done');
-  assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'in-progress',doneOn:'2026-10-26',doneAt:'now',edited:true});
+  assert.deepEqual(writes[0],{status:'done',done:true,statusBefore:'in-progress',doneOn:'2026-10-26',doneAt:'2026-10-26T09:00:00.000Z',edited:true});
   const already=doneFixture({id:'a',status:'done'});
   already.c.setTaskStatus('dew','a','done');
   assert.deepEqual(already.writes[0],{status:'done',done:true,edited:true},'selecting done again keeps existing completion metadata');

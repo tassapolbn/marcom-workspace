@@ -226,6 +226,13 @@ test('while it is being saved a second press does nothing, and it may be closed'
 test('when the database starts again in the middle, each card is still made once', async () => {
   const h = make(page({ tasks: [t('a'), t('b')] })), real = h.c.db.runTransaction; h.c.db.runTransaction = async run => { await run({ get: doc => doc.get(), set() {} }); return real(run); }; await add(h); assert.deepEqual([written(h).length, last(h).text, h.sheet[0][1].length], [2, '2 cards added to Sports Day', 2]);
 });
+test('the cards are there and only the answer of the database was lost: they count as added, the Google Sheet is told of them, and Undo takes them back', async () => {
+  const h = make(page({ tasks: [t('a'), t('b')] })); await add(h.lose(hear)); assert.deepEqual([h.writes, h.c.eventTasks.length, last(h).text, h.sheet.map(x => [x[0], x[1].map(k => k.id)])], [[], 2, '2 cards added to Sports Day', [['add', ['p_ev_a', 'p_ev_b']]]]);
+  h.lose(hear); last(h).undo(); await h.settle(); assert.deepEqual([h.writes, h.c.eventTasks.length, h.sheet[1], h.toasts.length], [[], 0, ['cancel', ['p_ev_a', 'p_ev_b']], 1]);
+  /* Eye has made the same plan a moment before: those are not his. */
+  const two = make(page({ tasks: [t('a'), t('b')] })), run = two.c.db.runTransaction; two.c.db.runTransaction = async fn => { two.c.db.runTransaction = run; await fn({ get: doc => doc.get(), set: ({ id }, data) => two.c.eventTasks.push({ __src: 'event', id, ...data, createdBy: 'junior@example.test' }) }); return run(fn); }; await add(two);
+  assert.deepEqual([written(two), two.sheet, last(two).text], [[], [], 'All of these cards are there already.']);
+});
 test('a plan that is opened while the last one is being saved stays open', async () => {
   const h = make(page()); h.press(h.field('plan-add')); h.c.MarcomPlan.leave(); make(h, { event: '', tpl: 'e3' }); await h.settle(); assert.ok(isOpen(h)); assert.deepEqual([names(h), last(h).text], [['Task k'], '1 card added to Sports Day']);
 });

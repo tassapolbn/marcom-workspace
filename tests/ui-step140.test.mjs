@@ -165,6 +165,10 @@ test('a change that is refused goes from the page again, and "Try again" makes i
   h.refuse = false; last(h).action(); await h.settle(); const { id, ...tent } = first(h).at(-1); assert.deepEqual(tent, { title: 'Tent', day: -42, who: ['dew'] });
   const run = h.c.db.runTransaction; h.c.db.runTransaction = async fn => { await run(fn); throw new Error('the answer was lost'); }; press(h, 'Template task'); h.type(h.field('ep-name'), 'Bus'); await save(h); h.c.db.runTransaction = run; other(h, e => { e.tasks.at(-1).title = 'By Eye'; }); last(h).action(); await h.settle(); assert.deepEqual(first(h).map(k => k.title).slice(-2), ['Tent', 'By Eye'], 'it was saved after all: once, and as Eye has it by now');
 });
+test('a task is deleted, or moved, and only the answer of the database was lost: nobody else is said to have done it, and it is done once', async () => {
+  const h = page(); h.lose(hear); press(h, 'Delete'); await answer(h); assert.deepEqual([titles(h), h.toasts.map(x => x.text).filter(text => /somebody/.test(text)), h.writes], [['Task b', 'Task c'], [], []]); const { rev } = h.docs[MAIN];
+  h.lose(hear); press(h, 'Move down'); await h.settle(); await h.settle(); assert.deepEqual([titles(h), first(h).map(x => x.id), h.docs[MAIN].rev], [['Task c', 'Task b'], ['c', 'b'], rev + 1]);
+});
 /* The next change does not get through until the test says so; those after it are the database's business again. */
 const held = h => { const run = h.c.db.runTransaction, line = { async refuse() { await h.settle(); line.no(new Error('no line')); await h.settle(); } }; h.c.db.runTransaction = () => new Promise((ok, no) => { line.no = no; h.c.db.runTransaction = run; }); return line; };
 const gate = h => { const run = h.c.db.runTransaction; let go; const wait = new Promise(open => { go = open; }); h.c.db.runTransaction = fn => { h.c.db.runTransaction = run; return wait.then(() => run(fn)); }; return go; };

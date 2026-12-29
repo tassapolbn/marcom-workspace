@@ -431,7 +431,7 @@
       uiToast(e.night ? 'A new day has begun, so no card was added yet. Please look at the dates once more.' : e.gone ? 'Somebody has deleted this event in the meantime, so no card was added.' : 'Somebody has just moved this event to another day, so no card was added yet. Please look at the dates again.',
         {duration:9000, action:e.gone && p.by === 'event' ? undefined : action, actionLabel:'Open again'});
     }
-    db.runTransaction(function(turn){
+    MarcomOnce.save(function(turn){
       return (ev ? turn.get(p.shown.events.doc(ev.id)) : Promise.resolve()).then(function(doc){
         if(doc && (!doc.exists || (doc.data().date || '') !== (ev.date || '')))throw {gone:!doc.exists, moved:true};
         return Promise.all(cards.map(function(c){return place(turn, ref, c.id, mine, 1);}));
@@ -464,7 +464,7 @@
     /* Only what is still as it was made: a card on which somebody has worked since stays. */
     function undo(){
       var gone, stay;
-      db.runTransaction(function(turn){
+      MarcomOnce.save(function(turn){
         return Promise.all(made.map(function(c){return turn.get(ref.doc(c.id));})).then(function(docs){
           gone = [];
           stay = 0;

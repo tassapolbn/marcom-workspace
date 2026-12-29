@@ -26,8 +26,8 @@ function harness(task={id:'t1',topic:'Saved title',description:'Saved descriptio
     ownTasksOf:w=>w===board&&task&&task.__src!=='event'?[task]:[],
     taskAssignees:t=>t.assignees||(t.owner?[t.owner]:[]),refOf:w=>refs[w],
     memberName:w=>({boss:'Boss',dew:'Dew',o:'O'})[w]||w,
-    sheetSyncCancel:(...args)=>calls.push(['sheet',...args]),sheetSyncRestore:(...args)=>calls.push(['restore',...args]),
-    gcsDeleteFor:(...args)=>calls.push(['calendar',...args]),deleteWithUndo:async(...args)=>{calls.push(['delete',...args]);return !c.refused;},
+    MEMBER_ORDER:['boss','dew','o','junior'],sheetSyncCancel:(...args)=>calls.push(['sheet',...args]),sheetSyncEdit:(...args)=>calls.push(['edit',...args]),sheetSyncRestore:(...args)=>calls.push(['restore',...args]),
+    gcsDeleteFor:(...args)=>{calls.push(['calendar',...args]);return 'what became of it';},gcsRestoreFor:(...args)=>calls.push(['back',...args]),deleteWithUndo:async(...args)=>{calls.push(['delete',...args]);return !c.refused;},
     escHtml:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
     setTimeout:fn=>timers.push(fn),taskMarkSeen(){},resetRoleDetails(){},taskForFill(){},
     todayStr:()=> '2026-11-16',setTaskCategory(){},evtFill(){},renderModalLinks(){},styleModal(){},
@@ -83,24 +83,23 @@ test('duplicate, quick add and SOP template forms use Add and hide Delete',()=>{
   assert.equal(assignments.length,2,'only the initial state and openAdd create a new-card state');
 });
 
-test('deleteTask returns a pending Promise, then true; the Sheet hears of it once the card is gone, and of its Undo',async()=>{
+test('deleteTask returns a pending Promise, then true; the calendar and the Sheet hear of it once the card is gone, and of its Undo',async()=>{
   const task={id:'t1',topic:'Saved title',sheetRows:{dew:{row:7}},gcalEventId:'cal1'};
   const h=harness(task),pending=h.c.deleteTask('dew','t1');
   assert.equal(typeof pending.then,'function');assert.deepEqual(h.calls,[]);
   assert.match(h.field('uxp-modal-title').innerHTML,/Delete task/);
   assert.equal(h.field('uxp-modal-body').innerHTML,'<div class="uxp-msg">&quot;Saved title&quot; will be deleted.</div>');
   h.confirm(true);assert.equal(await pending,true);
-  assert.deepEqual(h.calls.map(x=>x[0]),['calendar','delete','sheet']);
-  assert.deepEqual(h.calls[0],['calendar','dew',task,'t1']);
-  assert.deepEqual(h.calls[2],['sheet','dew','t1',task]);
-  const [,ref,id,snapshot,label,afterUndo]=h.calls[1];
+  await settle();assert.deepEqual(h.calls.map(x=>x[0]),['delete','calendar','sheet']);
+  assert.deepEqual(h.calls.slice(1),[['calendar','dew',task,'t1',null],['sheet','dew','t1',task]]);
+  const [,ref,id,snapshot,label,afterUndo]=h.calls[0];
   assert.equal(ref,h.refs.dew);assert.equal(id,'t1');assert.equal(snapshot,task);assert.equal(label,'Task deleted');
-  afterUndo();assert.deepEqual(h.calls[3],['restore','dew','t1',task]);
+  afterUndo();assert.deepEqual(h.calls.slice(3),[['back','dew',task,'t1','what became of it'],['restore','dew','t1',task]]);
 });
 
-test('a deletion that the database refuses changes nothing in the Google Sheet',async()=>{
+test('a deletion that the database refuses changes nothing in the calendar nor in the Google Sheet',async()=>{
   const h=harness({id:'t1',topic:'Saved title',sheetRows:{dew:{row:7}}}),pending=h.c.deleteTask('dew','t1');h.c.refused=true;
-  h.confirm(true);assert.equal(await pending,true);await settle();assert.deepEqual(h.calls.map(x=>x[0]),['calendar','delete']);
+  h.confirm(true);assert.equal(await pending,true);await settle();assert.deepEqual(h.calls.map(x=>x[0]),['delete']);
 });
 
 test('deleteTask returns false after Cancel or for a missing card without starting deletion',async()=>{
@@ -112,20 +111,33 @@ test('deleteTask returns false after Cancel or for a missing card without starti
 });
 
 test('the Sheet hears of a deleted card when it has a row there; the calendar always, for only that part knows what it has of a card',async()=>{
-  for(const [extra,expected] of [[{},['calendar','delete']],[{calendarAddedAt:123},['calendar','delete']],
-    [{sheetRow:{row:9}},['calendar','delete','sheet']]]){
+  for(const [extra,expected,undone] of [[{},['delete','calendar'],['back']],[{calendarAddedAt:123},['delete','calendar'],['back']],
+    [{sheetRow:{row:9}},['delete','calendar','sheet'],['back','restore']]]){
     const h=harness({id:'t1',...extra}),pending=h.c.deleteTask('dew','t1');
-    h.confirm(true);assert.equal(await pending,true);assert.deepEqual(h.calls.map(x=>x[0]),expected);
-    assert.equal(typeof h.calls[1][5],extra.sheetRow?'function':'undefined');
+    h.confirm(true);assert.equal(await pending,true);await settle();assert.deepEqual(h.calls.map(x=>x[0]),expected);
+    h.calls.splice(0)[0][5]();assert.deepEqual(h.calls.map(x=>x[0]),undone);
   }
 });
 
 test('the card is deleted as it is when that is confirmed: its row and its calendar entry may have come while the question stood there',async()=>{
   const h=harness(),pending=h.c.deleteTask('dew','t1'),now={...h.task,sheetRow:{row:9},gcalEventId:'g1'};
-  h.c.ownTasksOf=w=>w==='dew'?[now]:[];h.confirm(true);assert.equal(await pending,true);
-  assert.deepEqual(h.calls.map(x=>x[0]),['calendar','delete','sheet']);assert.equal(h.calls[0][2],now);assert.equal(h.calls[1][3],now);assert.equal(h.calls[2][3],now);
+  h.c.ownTasksOf=w=>w==='dew'?[now]:[];h.confirm(true);assert.equal(await pending,true);await settle();
+  assert.deepEqual(h.calls.map(x=>x[0]),['delete','calendar','sheet']);assert.equal(h.calls[0][3],now);assert.equal(h.calls[1][2],now);assert.equal(h.calls[2][3],now);
   /* Somebody else has deleted it by then: it goes as it was. */
-  const gone=harness(),wait=gone.c.deleteTask('dew','t1');gone.c.ownTasksOf=()=>[];gone.confirm(true);assert.equal(await wait,true);assert.equal(gone.calls.at(-1)[3],gone.task);
+  const gone=harness(),wait=gone.c.deleteTask('dew','t1');gone.c.ownTasksOf=()=>[];gone.confirm(true);assert.equal(await wait,true);assert.equal(gone.calls[0][3],gone.task);
+});
+
+test('a card that the migration tool has left beside its copy keeps the row and the entry they both have, whichever of the two is deleted',async()=>{
+  const links={sheetRows:{dew:{row:7}},gcalEventId:'g1'},own={id:'x',topic:'Own',...links},copy={id:'c',__src:'event',firstId:'x',assignees:['dew'],owner:'dew',topic:'Copy',...links};
+  for(const [gone,left,who] of [[copy,own,'dew'],[own,copy,'dew'],[{...own,assignees:['o']},{...copy,assignees:[],owner:''},'boss']]){
+    const h=harness();h.c.eventTasks=[copy,own].filter(t=>t.__src&&(t===gone||t===left));if(left.__src)h.c.eventTasks=[left];h.c.ownTasksOf=w=>w==='dew'?[gone,left].filter(t=>!t.__src):[];
+    const ref=left.__src?h.refs.event:h.refs.dew,pending=h.c.deleteTask('dew',gone.id);h.confirm(true);assert.equal(await pending,true);await settle();
+    assert.deepEqual(h.calls.map(x=>x[0]),['delete','calendar','edit']);const twin=h.calls[1][4];assert.equal(twin.card,left);assert.equal(twin.who,who);
+    assert.deepEqual(h.calls[2].slice(1,3),[who,left.id]);assert.equal(h.calls[2][3],gone);assert.equal(h.calls[2][4],left);assert.equal(h.calls[2][5],ref);
+    h.calls.splice(0)[0][5]();assert.deepEqual(h.calls.map(x=>x[0]),['back'],'nothing was marked Canceled, so nothing is put back');
+  }
+  /* Two cards that only look alike, or one that got rows of its own since, are no pair. */
+  for(const other of [{id:'y',topic:'Own',...links},{...copy,firstId:null},{...copy,firstId:'z'}]){const h=harness(own);h.c.eventTasks=[other];const pending=h.c.deleteTask('dew','x');h.confirm(true);await pending;await settle();assert.deepEqual(h.calls.map(x=>x[0]),['delete','calendar','sheet']);assert.equal(h.calls[1][4],null);}
 });
 
 test('modal delete uses the open card identity and closes only after a confirmed delete starts',async()=>{
@@ -133,7 +145,7 @@ test('modal delete uses the open card identity and closes only after a confirmed
   const pending=h.c.modalDeleteTask();assert.equal(h.field('modal').classList.contains('open'),true);
   assert.deepEqual(h.calls,[]);h.confirm(true);assert.equal(await pending,true);
   assert.equal(h.field('modal').classList.contains('open'),false);
-  const gone=h.calls.at(-1);assert.equal(gone[1],h.refs.dew);assert.equal(gone[2],'t1');
+  const gone=h.calls[0];assert.equal(gone[1],h.refs.dew);assert.equal(gone[2],'t1');
   assert.equal(gone[3].topic,'Saved title','Undo receives the saved card');
 });
 
@@ -178,10 +190,10 @@ test('shared event cards are deleted from their central collection even under an
     assert.match(h.field('uxp-modal-title').innerHTML,/Delete a shared event task/);
     assert.match(h.field('uxp-modal-body').innerHTML,/shared team task on the central Event Board/);
     assert.match(h.field('uxp-modal-body').innerHTML,/Sports Day/);
-    h.confirm(true);assert.equal(await pending,true);
-    assert.deepEqual(h.calls.map(x=>x[0]),['calendar','delete','sheet']);
-    assert.equal(h.calls[0][1],'boss');assert.equal(h.calls[1][1],h.refs.event);
-    assert.equal(h.calls[1][3],task);assert.equal(h.calls[2][1],'boss');assert.equal(h.field('modal').classList.contains('open'),false);
+    h.confirm(true);assert.equal(await pending,true);await settle();
+    assert.deepEqual(h.calls.map(x=>x[0]),['delete','calendar','sheet']);
+    assert.equal(h.calls[0][1],h.refs.event);assert.equal(h.calls[0][3],task);
+    assert.equal(h.calls[1][1],'boss');assert.equal(h.calls[2][1],'boss');assert.equal(h.field('modal').classList.contains('open'),false);
   }
 });
 

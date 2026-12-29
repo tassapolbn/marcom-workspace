@@ -4,7 +4,8 @@
    (sheet-page.mjs). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fixture, page, plain, tick } from './sheet-page.mjs';
+import vm from 'node:vm';
+import { fixture, page, plain, read, tick } from './sheet-page.mjs';
 
 /* The page of Boss with Settings open. h.said: the lines of Refresh all; h.no: ticks taken off, by their number. */
 function settings(t) {
@@ -24,7 +25,8 @@ function settings(t) {
   };
   /* The rows of the Sheet that belong to a card: [tab, row, status, the ids it carries]. */
   h.rows = title => [['Boss', 2, 3], ['Dew', 2, 5], ['O', 1, 4], ['Eye', 2, 3]].flatMap(([tab, name, status]) => f.sheets[tab].rows.flatMap((r, i) => (r.cells[name - 1] || {}).v === title ? [[tab, i + 1, r.cells[status - 1].v, r.metadata.map(m => m.value).join('+')]] : []));
-  h.links = path => Object.fromEntries(Object.entries(db.get(path).sheetRows || {}).map(([who, link]) => [who, link.row]));
+  /* The rows that a card knows; late: also those that were put down under the id for which the Sheet was asked. */
+  h.links = (path, late) => Object.fromEntries(Object.entries(db.get(path).sheetRows || {}).map(([who, link]) => [late ? who.replace(late + ':', '') : who, link.row]));
   return h;
 }
 const counts = said => Object.fromEntries(said.filter(x => / \d+$/.test(x) && !/row \d+$/.test(x)).map(x => [x.replace(/ \d+$/, ''), Number(x.match(/\d+$/)[0])]).filter(([, n]) => n));
@@ -122,12 +124,15 @@ test('an answer of the Sheet that comes only after two cards were separated does
 });
 
 test('two answers of the Sheet for one card, that of this computer and that of another one, whichever comes first: the card knows all its rows', async t => {
-  for (const late of [1, 2]) {
-    const h = settings(t), waits = [], wait = async () => { for (let i = 0; i < 6; i++) await tick(); }; await h.made('a', 'boss', { __src: 'event', assignees: ['boss'] }); const was = { __src: 'event', ...plain(h.db.get('event_tasks/a')) }, ref = h.w.eventTasksRef; h.answer = async body => { const reply = await h.f.post(body); await new Promise(yes => { waits.push(yes); }); return reply; };
+  for (const late of [1, 2]) for (const down of [null, 'unavailable']) {
+    const h = line(settings(t)), waits = [], wait = async () => { for (let i = 0; i < 6; i++) await tick(); }; await h.made('a', 'boss', { __src: 'event', assignees: ['boss'] }); const was = { __src: 'event', ...plain(h.db.get('event_tasks/a')) }, ref = h.w.eventTasksRef; h.answer = async body => { const reply = await h.f.post(body); await new Promise(yes => { waits.push(yes); }); return reply; };
     /* Dew comes in here, and right after that O on another computer, before Google has answered. */
-    const one = h.w.sheetSyncEdit('boss', 'a', was, { ...was, assignees: ['boss', 'dew'] }, ref), there = page(body => h.answer(body), h.db), two = there.w.sheetSyncEdit('boss', 'a', { ...was, assignees: ['boss', 'dew'] }, { ...was, assignees: ['boss', 'dew', 'o'] }, there.w.eventTasksRef); await wait(); for (const [i, done] of late === 1 ? [[1, two], [0, one]] : [[0, one], [1, two]]) { const before = waits.length; waits[i](); await wait(); for (let k = before; k < waits.length; k++) { waits[k](); await wait(); } await done; }
-    assert.deepEqual(Object.keys(h.links('event_tasks/a')).sort(), ['boss', 'dew', 'o'], 'late: ' + late);
+    const one = h.w.sheetSyncEdit('boss', 'a', was, { ...was, assignees: ['boss', 'dew'] }, ref), there = page(body => h.answer(body), h.db), two = there.w.sheetSyncEdit('boss', 'a', { ...was, assignees: ['boss', 'dew'] }, { ...was, assignees: ['boss', 'dew', 'o'] }, there.w.eventTasksRef); await wait(); for (const [i, done] of late === 1 ? [[1, two], [0, one]] : [[0, one], [1, two]]) { const before = waits.length; if (done === one) h.down = down; /* the database cannot be asked when this one comes */ waits[i](); await wait(); for (let k = before; k < waits.length; k++) { waits[k](); await wait(); } await done; h.down = null; }
+    const known = h.links('event_tasks/a', 'a'); assert.deepEqual([Object.keys(known).sort(), Object.keys(h.db.get('event_tasks/a').sheetRows).some(key => key.includes(':'))], [['boss', 'dew', 'o'], !!down && late === 1], late + ' ' + down);
   }
+  /* A new title from a computer that has not heard of Dew yet: the row that was put down without a look at the card stays known. */
+  const h = line(settings(t)), { ref } = await h.made('a', 'boss', { __src: 'event', assignees: ['boss'] }), was = { __src: 'event', ...plain(h.db.get('event_tasks/a')) }; h.down = 'unavailable'; await h.w.sheetSyncEdit('boss', 'a', was, { ...was, assignees: ['boss', 'dew'] }, ref); await tick(); h.down = null;
+  assert.deepEqual(h.links('event_tasks/a'), { boss: 5, 'a:dew': 6 }); await h.w.sheetSyncEdit('boss', 'a', was, { ...was, topic: 'New' }, ref); await tick(); assert.deepEqual(h.links('event_tasks/a'), { boss: 5, dew: 6 });
 });
 
 /* ---- Codex's seventh look ---- */
@@ -135,16 +140,49 @@ test('two answers of the Sheet for one card, that of this computer and that of a
 const line = h => { const db = h.w.firebase.firestore(); h.down = null; h.w.firebase = { firestore: () => ({ ...db, runTransaction: run => h.down ? Promise.reject(Object.assign(new Error('offline'), { code: h.down })) : db.runTransaction(run) }) }; return h; };
 test('the connection is lost right after a row was added: the card gets its link all the same, beside those that it has, and its later changes reach the Sheet', async t => {
   for (const src of [{}, { __src: 'event' }]) {
-    const h = line(settings(t)), list = src.__src ? 'event_tasks' : 'boss_tasks'; h.down = 'unavailable'; const c = await h.made('a', 'boss', { ...src, assignees: ['boss'], dueDate: '2027-02-01' }); assert.deepEqual([h.links(list + '/a'), h.errors, h.toasts], [{ boss: 5 }, [], []]);
-    assert.deepEqual(h.updates.map(u => u.change), [{ 'sheetRows.boss': { tab: 'Boss', row: 5, title: 'Task a' }, ...(src.__src ? { lastEditedBy: 'editor', lastEditedAt: 'stamp' } : {}) }], 'only its own part is written');
+    const h = line(settings(t)), list = src.__src ? 'event_tasks' : 'boss_tasks'; h.down = 'unavailable'; const c = await h.made('a', 'boss', { ...src, assignees: ['boss'], dueDate: '2027-02-01' }); assert.deepEqual([h.links(list + '/a', 'a'), h.errors, h.toasts], [{ boss: 5 }, [], []]);
+    assert.deepEqual(h.updates.map(u => u.change), [{ 'sheetRows.a:boss': { tab: 'Boss', row: 5, title: 'Task a' }, ...(src.__src ? { lastEditedBy: 'editor', lastEditedAt: 'stamp' } : {}) }], 'only its own part is written');
     /* Dew comes in while it is still down: the row of Boss stays known. */
-    if (src.__src) { const was = { ...src, ...plain(h.db.get('event_tasks/a')) }, now = { ...was, assignees: ['boss', 'dew'] }; h.db.get('event_tasks/a').assignees = now.assignees; await h.w.sheetSyncEdit('boss', 'a', was, now, c.ref); await tick(); assert.deepEqual(h.links('event_tasks/a'), { boss: 5, dew: 6 }); }
-    h.down = null; const was = { ...src, ...plain(h.db.get(list + '/a')) }, now = { ...was, dueDate: '2027-02-08' }; await h.w.sheetMoveMany([{ id: 'a', who: 'boss', ref: c.ref, before: was, after: now }]); assert.deepEqual([new Date(h.f.cell('Boss', 5, 4).v).getTime(), h.toasts], [Date.parse('2027-02-08T00:00:00+07:00'), []]);
+    if (src.__src) { const was = { ...src, ...plain(h.db.get('event_tasks/a')) }, now = { ...was, assignees: ['boss', 'dew'] }; h.db.get('event_tasks/a').assignees = now.assignees; await h.w.sheetSyncEdit('boss', 'a', was, now, c.ref); await tick(); assert.deepEqual(h.links('event_tasks/a', 'a'), { boss: 5, dew: 6 }); }
+    h.down = null; const was = { ...src, ...plain(h.db.get(list + '/a')) }, now = { ...was, dueDate: '2027-02-08' }, status = () => h.f.cell('Boss', 5, 3).v;
+    await h.w.sheetSyncCancel('boss', 'a', was); assert.equal(status(), 'Canceled'); await h.w.sheetSyncRestore('boss', 'a', was); assert.notEqual(status(), 'Canceled', 'deleted, and back by Undo');
+    await h.w.sheetMoveMany([{ id: 'a', who: 'boss', ref: c.ref, before: was, after: now }]); assert.deepEqual([new Date(h.f.cell('Boss', 5, 4).v).getTime(), h.toasts], [Date.parse('2027-02-08T00:00:00+07:00'), []]);
+    /* The next one that can look at the card first puts them down in the usual way. */
+    const once = { ...src, ...plain(h.db.get(list + '/a')) }; h.calls.length = 0; await h.w.sheetSyncEdit('boss', 'a', once, { ...once, topic: 'New' }, c.ref); await tick(); assert.ok(h.calls.every(m => m.action === 'update'), 'nobody gets a second row'); assert.deepEqual(h.db.get(list + '/a').sheetRows, { boss: { tab: 'Boss', row: 5, title: 'New' }, ...(src.__src ? { dew: { tab: 'Dew', row: 6, title: 'New' } } : {}) });
+  }
+});
+/* Codex's eighth look: the answer comes when two cards have been separated, here or on another computer, and the card cannot be looked at. */
+test('rows that were put down without a look at the card are its own only as long as it answers to the id for which the Sheet was asked', async t => {
+  const h = line(settings(t)), wait = async () => { for (let i = 0; i < 6; i++) await tick(); }, of = who => h.rows('Task a').concat(h.rows('New'), h.rows('Newest')).filter(r => r[0] === who).map(r => [r[2], r[3]]), b = () => plain(h.db.get('boss_tasks/b')), LATE = { tab: 'Dew', row: 5, title: 'New' };
+  await h.made('a', 'boss', { __src: 'event', assignees: ['boss', 'dew'] }); let go; h.answer = async body => { const reply = await h.f.post(body); if (body.action === 'update' && body.who === 'boss' && !go) await new Promise(yes => { go = yes; }); return reply; };
+  /* It goes onto Boss's own board with a new title, the old one stays there by a mishap, and Google is slow with the answer about Boss's row. */
+  const moved = h.retype('event_tasks/a', 'boss_tasks/b', { assignees: null, topic: 'New' }, { stay: true }); await wait(); assert.ok(go); await h.check(); await h.apply(); const own = b().sheetRows.boss; h.down = 'unavailable'; go(); await moved; await wait(); h.down = null;
+  assert.deepEqual([b().firstId, b().sheetRows.boss, Object.keys(b().sheetRows)], [null, own, ['boss', 'a:boss']], 'they came after the separation, and those of its own stay'); h.db.get('boss_tasks/b').sheetRows['a:dew'] = LATE; const rows = [of('Dew'), of('Boss').find(r => r[1] === 'a')];
+  for (const step of ['sheetSyncCancel', 'sheetSyncRestore']) await h.w[step]('boss', 'b', b()); assert.deepEqual([of('Dew'), of('Boss').find(r => r[1] === 'a')], rows, 'the rows of the other card'); assert.equal(h.calls.at(-1).row, own.row);
+  for (const change of [{ status: 'in-progress' }, { topic: 'Newest' }]) { const was = b(); Object.assign(h.db.get('boss_tasks/b'), change); await h.w.sheetSyncEdit('boss', 'b', was, { ...was, ...change }, h.w.refOf('boss')); await wait(); assert.deepEqual([of('Dew'), of('Boss').find(r => r[1] === 'a')], rows, JSON.stringify(change)); }
+  assert.deepEqual([Object.keys(b().sheetRows), h.rows('Newest').map(r => r.slice(1))], [['boss'], [[own.row, 'In progress', 'b']]], 'its own row has heard of everything, and the late ones are off with that');
+  const { linksOf, linkFor } = h.w.MarcomSheet, card = more => ({ sheetRows: { dew: { tab: 'Dew', row: 7 }, 'a:dew': LATE, 'a:o': LATE }, ...more });
+  for (const [more, id, there] of [[{}, 'a', true], [{}, 'b', false], [{ firstId: 'a' }, 'b', true], [{ firstId: null }, 'b', false], [{ id: 'a' }, undefined, true], [{ id: 'b' }, undefined, false], [{ id: 'b', firstId: 'a' }, undefined, true]]) assert.deepEqual([linksOf(card(more), id).length, linkFor(card(more), 'dew', id).row, !!linkFor(card(more), 'o', id)], there ? [2, 5, true] : [1, 7, false], JSON.stringify([more, id]));
+});
+/* Codex's third look at step 144: the migration tool leaves an original beside its copy when somebody has worked on it, and both
+   answer to the same rows. The Delete button of the page itself, with the real script of the Sheet. */
+test('one of two cards that have the same rows is deleted: the rows stay and say what the other one says, and Undo leaves them so', async t => {
+  const html = read('../index.html'), DELETE = html.slice(html.indexOf('function hasSheetLink('), html.indexOf('function duplicateTask('));
+  for (const gone of ['dew_tasks/a', 'event_tasks/b', 'alone']) {
+    const h = settings(t), { w, db } = h, c = await h.made('a', 'dew', { dueDate: '2027-02-01' }); if (gone !== 'alone') db.set('event_tasks/b', { ...plain(db.get('dew_tasks/a')), firstId: 'a', owner: 'dew', assignees: ['dew'] });
+    /* Dew goes on with the original, and the Sheet hears of it. */
+    const was = plain(db.get('dew_tasks/a')), more = { topic: 'By Dew', status: 'in-progress', dueDate: '2027-02-09' }; Object.assign(db.get('dew_tasks/a'), more); await w.sheetSyncEdit('dew', 'a', was, { ...was, ...more }, c.ref); await tick(); assert.deepEqual(h.rows('By Dew'), [['Dew', 6, 'In progress', 'a']]);
+    let undo; Object.assign(w, { cardOn: (who, id) => [...w.eventTasks, ...w.ownTasksOf('dew')].find(x => x.id === id), isEventTask: x => !!x.__src, taskRef: x => x.__src ? w.eventTasksRef : w.refOf('dew'), taskAssignees: x => x.assignees || [], memberName: x => x, uiConfirm: async () => true, deleteWithUndo: async (ref, id, card, text, back) => { const path = ref.id + '/' + id, data = db.get(path); db.delete(path); undo = () => { db.set(path, data); back(); }; return true; } });
+    vm.runInContext(DELETE, w); const [list, id] = (gone === 'alone' ? 'dew_tasks/a' : gone).split('/'); w.deleteTask('dew', id); for (let i = 0; i < 12; i++) await tick();
+    /* What its row says: the original gone, it is as the copy has it, and the other way round. */
+    const [title, day, off] = { 'dew_tasks/a': ['Task a', '01'], 'event_tasks/b': ['By Dew', '09'], alone: ['By Dew', '09', true] }[gone], row = () => h.rows(title).map(r => [r[0], r[1], /cancel/i.test(r[2]), new Date(h.f.cell('Dew', r[1], 4).v).toISOString()]), due = new Date('2027-02-' + day + 'T00:00:00+07:00').toISOString();
+    assert.deepEqual([db.has(list + '/' + id), row(), h.errors, h.toasts], [false, [['Dew', 6, !!off, due]], [], []], gone);
+    h.calls.length = 0; undo(); for (let i = 0; i < 12; i++) await tick(); assert.deepEqual([h.calls.length, row()], [off ? 1 : 0, [['Dew', 6, false, due]]], gone);
   }
 });
 /* Step 144: a shared card that was finished long ago keeps its day, so the card is handed to the stamp. */
 test('the link of a shared card is stamped with the card it is written on, with and without a connection', async t => {
-  for (const down of [null, 'unavailable']) { const h = line(settings(t)), kinds = []; h.w.stampEdit = card => { kinds.push(card && card.status); return {}; }; h.down = down; await h.made('a', 'boss', { __src: 'event', assignees: ['boss'], status: 'done' }); assert.deepEqual([kinds, h.links('event_tasks/a')], [['done'], { boss: 5 }], String(down)); }
+  for (const down of [null, 'unavailable']) { const h = line(settings(t)), kinds = []; h.w.stampEdit = card => { kinds.push(card && card.status); return {}; }; h.down = down; await h.made('a', 'boss', { __src: 'event', assignees: ['boss'], status: 'done' }); assert.deepEqual([kinds, h.links('event_tasks/a', 'a')], [['done'], { boss: 5 }], String(down)); }
 });
 test('and when the database refuses the link in the end, that is said and can be tried again; of a card that has gone nothing is said', async t => {
   const h = line(settings(t)), said = []; h.w.dbSaveFailed = (e, what, again, label) => said.push([e.message, what, again, label]); h.down = 'unavailable'; h.save = async () => { throw new Error('refused'); }; await h.made('a', 'boss'); await tick(); assert.deepEqual([said.map(x => [x[0], x[1], x[3]]), h.links('boss_tasks/a')], [[['refused', 'the link between a card and its row in the Google Sheet', 'Try again']], {}]);

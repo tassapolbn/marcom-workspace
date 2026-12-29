@@ -482,29 +482,45 @@
   }
 
   /* What goes on the card with "Save": only what was changed here, so that a step which somebody ticked, added or took
-     off in the meantime stays as it is. whole: the card is a new one, and takes all of them along. */
-  function fromForm(card, whole){
-    var list = steps.filter(function(s){return tidy(s.text);}), all = Object.assign({}, card && card.checks), out = {}, place = 0, kept = {};
+     off in the meantime stays as it is. */
+  function changed(){
+    var list = steps.filter(function(s){return tidy(s.text);}), place = 0, kept = {}, out;
     var places = list.map(function(s){return place = before[s.id] ? before[s.id].place : place + 1;});
     if(places.some(function(p, i){return i && p <= places[i - 1];}))places = list.map(function(s, i){return i + 1;});
-    list.forEach(function(s, i){
+    out = list.map(function(s, i){
       var was = before[s.id], now = {text:tidy(s.text), place:places[i], done:s.done}, change = {};
       if(s.done || was)Object.assign(now, {by:s.by, on:s.on});
       kept[s.id] = true;
       Object.keys(now).forEach(function(name){if(!was || now[name] !== was[name])change[name] = now[name];});
-      all[s.id] = Object.assign({}, was && all[s.id], change);
-      Object.assign(out, was ? parts(s.id, change) : {});
-      if(!was)out['checks.' + s.id] = now;
+      return {id:s.id, was:was, now:now, change:change};
     });
-    Object.keys(before).forEach(function(id){
-      if(kept[id])return;
-      delete all[id];
-      out['checks.' + id] = firebase.firestore.FieldValue.delete();
+    return out.concat(Object.keys(before).filter(function(id){return !kept[id];}).map(function(id){return {id:id, off:true};}));
+  }
+  function fromForm(){
+    var out = {};
+    changed().forEach(function(s){
+      if(s.was)Object.assign(out, parts(s.id, s.change));
+      else out['checks.' + s.id] = s.off ? firebase.firestore.FieldValue.delete() : s.now;
     });
-    return !whole ? out : Object.keys(all).length || card && card.checks ? {checks:all} : {};
+    return out;
+  }
+  /* The same for a card that is written as a whole: a new one, or one that goes to another list. That one is read again in that
+     moment, when the form is closed already. So this answers with a function that lays what was changed over the steps it has. */
+  function toWhole(){
+    var list = changed();
+    return function(card){
+      var all = Object.assign({}, card.checks);
+      list.forEach(function(s){
+        if(s.off)delete all[s.id];
+        else if(all[s.id])Object.assign(all[s.id] = Object.assign({}, all[s.id]), s.change);
+        else if(!s.was || 'text' in s.change)all[s.id] = s.now; /* somebody has taken it off meanwhile: it is there again only with new words */
+      });
+      if(Object.keys(all).length || card.checks)card.checks = all;
+      return card;
+    };
   }
 
   root.MarcomChecks = {cardHTML:cardHTML, words:words, fold:fold, tick:tick, finish:finish, add:add, leave:leave, paste:paste,
     lines:linesOf, offer:offer, choose:choose, useList:useList, ofList:ofList,
-    fillForm:fillForm, onto:onto, inForm:inForm, putBack:putBack, fromForm:fromForm, begin:begin, more:more, typed:typed, key:key, pasteRows:pasteRows, drop:drop, mark:mark, nudge:nudge, grab:grab};
+    fillForm:fillForm, onto:onto, inForm:inForm, putBack:putBack, fromForm:fromForm, toWhole:toWhole, begin:begin, more:more, typed:typed, key:key, pasteRows:pasteRows, drop:drop, mark:mark, nudge:nudge, grab:grab};
 })(window);

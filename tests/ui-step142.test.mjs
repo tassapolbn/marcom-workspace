@@ -355,6 +355,11 @@ test('a transaction that has to be tried again counts each card once, as it is t
   assert.deepEqual([due(h), last(h).text, h.follow[0].slice(1).map(x => x[1])], [{ b: '2027-02-09', c: '2027-02-10' }, '2 cards moved along with Sports Day. 1 stays where it is: somebody has changed it in the meantime.', ['b', 'c']]);
 });
 
+test('the cards were moved and only the answer of the database was lost: the message, the Google Sheet and the calendar have them all the same, and so has Undo', async () => {
+  const h = page(three()); await move(h, '2027-02-22'); await go(hear(h).lose(hear));
+  assert.deepEqual([h.writes, last(h).text, h.follow], [[], '3 cards moved along with Sports Day', [['sheet', ...['a', 'b', 'c'].map((id, i) => ['boss', id, '2027-02-0' + (1 + i), h.find(id).dueDate, 'event', 'event_tasks'])], ['calendar', 'a', 'b', 'c']]]);
+  h.follow.length = 0; h.lose(hear); last(h).undo(); await h.settle(); await h.settle(); assert.deepEqual(['a', 'b', 'c'].map(id => h.find(id).dueDate), ['2027-02-01', '2027-02-02', '2027-02-03']); assert.deepEqual([h.toasts.length, h.follow.map(x => x[0])], [1, ['sheet', 'calendar']], 'and nothing is said to have stayed');
+});
 test('when somebody has moved or deleted the event in the meantime its cards stay', async () => {
   const h = page(three()); await move(h, '2027-02-22'); h.doc('school_events/ev', { date: '2027-03-01' }); await go(h);
   assert.deepEqual([written(h), isOpen(h), last(h).text], [[], false, 'Somebody has moved this event to another day in the meantime, so its cards stay where they are.']);

@@ -257,7 +257,7 @@
      for all that is read may take its time, and the database may have to start over. */
   function write(cards, first, last, again){
     var done;
-    return db.runTransaction(function(turn){
+    return MarcomOnce.save(function(turn){
       return first(turn).then(function(){
         return Promise.all(cards.map(function(c){return turn.get(c.ref.doc(c.id));}));
       }).then(function(docs){

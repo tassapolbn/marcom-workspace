@@ -403,37 +403,33 @@ function between(from,to){
   return source.slice(at,end);
 }
 const baseDelete=between('function deleteWithUndo(', '// TASK MODAL');
-const calendarDelete=between('  var turns={};','  /* The calendar has no such entry')+between('  var _dwu=window.deleteWithUndo;', '  /* ---------- Settings panel ---------- */');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
-for(const calendar of [false,true]){
-  test((calendar?'calendar':'base')+' deletion Undo runs afterUndo only after a successful restore',async()=>{
-    for(const fail of [false,true]){
-      let undo,resolveSet,rejectSet,restored;
-      const events=[];
-      const pending=new Promise((resolve,reject)=>{resolveSet=resolve;rejectSet=reject;});
-      const colRef={doc:id=>{
-        assert.equal(id,'card-1');
-        return {delete:async()=>events.push('delete'),set:data=>{restored=plain(data);events.push('set');return pending;}};
-      }};
-      const c=vm.createContext({Promise,console:{error:()=>{}},
-        uiToast:(message,options)=>{undo=options?.undo;},
-        dbSaveFailed:()=>events.push('failed'),gcsConfigured:()=>false,
-        meEmail:()=>'',stampEdit:()=>({})
-      });c.window=c;
-      vm.runInContext(baseDelete+(calendar?'\n'+calendarDelete:''),c);
-      const item={id:'card-1',__src:'event',...card(),...(calendar?{gcalEventId:'event-1'}:{})};
-      await c.deleteWithUndo(colRef,'card-1',item,'Task deleted',()=>events.push('afterUndo'));
-      await flush();assert.equal(typeof undo,'function');
-      undo();assert.deepEqual(events,['delete','set']);
-      assert.equal(restored.id,undefined);assert.equal(restored.__src,undefined);
-      assert.deepEqual(restored.sheetRow,item.sheetRow);
-      if(fail)rejectSet(new Error('permission denied'));else resolveSet();
-      await flush();
-      assert.deepEqual(events,['delete','set',fail?'failed':'afterUndo']);
-    }
-  });
-}
+test('deletion Undo runs afterUndo only after a successful restore',async()=>{
+  for(const fail of [false,true]){
+    let undo,resolveSet,rejectSet,restored;
+    const events=[];
+    const pending=new Promise((resolve,reject)=>{resolveSet=resolve;rejectSet=reject;});
+    const colRef={doc:id=>{
+      assert.equal(id,'card-1');
+      return {delete:async()=>events.push('delete'),set:data=>{restored=plain(data);events.push('set');return pending;}};
+    }};
+    const c=vm.createContext({Promise,console:{error:()=>{}},
+      uiToast:(message,options)=>{undo=options?.undo;},
+      dbSaveFailed:()=>events.push('failed'),meEmail:()=>'',stampEdit:()=>({})
+    });c.window=c;
+    vm.runInContext(baseDelete,c);
+    const item={id:'card-1',__src:'event',...card(),gcalEventId:'event-1'};
+    await c.deleteWithUndo(colRef,'card-1',item,'Task deleted',()=>events.push('afterUndo'));
+    await flush();assert.equal(typeof undo,'function');
+    undo();assert.deepEqual(events,['delete','set']);
+    assert.equal(restored.id,undefined);assert.equal(restored.__src,undefined);
+    assert.deepEqual([restored.sheetRow,restored.gcalEventId],[item.sheetRow,'event-1']);
+    if(fail)rejectSet(new Error('permission denied'));else resolveSet();
+    await flush();
+    assert.deepEqual(events,['delete','set',fail?'failed':'afterUndo']);
+  }
+});
 
 test('edit, move, menu and done hooks stay in the requested paths and preserve existing behavior',()=>{
   /* The form is closed when the answer comes: what is needed then is kept before. */
@@ -458,18 +454,14 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
   }
 });
 
-test('the Sheet hears of a deleted card that it has, the calendar of every one, and both Undo implementations accept the callback',()=>{
+test('the Sheet hears of a deleted card that it has, the calendar of every one, and there is one way to delete with Undo',()=>{
   const deletion=between('function deleteTask(','function duplicateTask(');
-  assert.match(deletion,/if\(!ok\)return false;[\s\S]*\.then\(function\(gone\)\{[\s\S]*if\(gone&&hasSheetLink\(t\)&&window.sheetSyncCancel\)sheetSyncCancel\(who,id,t\)/);
-  assert.match(deletion,/var afterUndo=hasSheetLink\(t\)\?function\(\)\{try\{if\(window.sheetSyncRestore\)sheetSyncRestore\(who,id,t\);\}catch\(e\)/);
-  assert.equal((deletion.match(/deleteWithUndo\(_cref,id,t,'Task deleted',afterUndo\)/g)||[]).length,1);
+  assert.match(deletion,/if\(!ok\)return false;[\s\S]*\.then\(function\(gone\)\{\s*if\(!gone\)return;[\s\S]*if\(!hasSheetLink\(t\)\|\|!window.sheetSyncCancel\)return;[\s\S]*else sheetSyncCancel\(who,id,t\)/);
+  assert.match(deletion,/deleteWithUndo\(_cref,id,t,'Task deleted',function\(\)\{\s*if\(window.gcsRestoreFor\)gcsRestoreFor\(who,t,id,taken\);\s*try\{if\(!twin&&hasSheetLink\(t\)&&window.sheetSyncRestore\)sheetSyncRestore\(who,id,t\);\}catch\(e\)/);
   assert.match(baseDelete,/function deleteWithUndo\(colRef,id,item,label,afterUndo\)/);
-  assert.match(calendarDelete,/window.deleteWithUndo=function\(colRef,id,item,label,afterUndo\)/);
-  assert.match(calendarDelete,/_dwu.apply\(this,arguments\)/);
-  for(const block of [baseDelete,calendarDelete]){
-    assert.match(block,/set\(data\).then\(function\(\)\{\s*if\(typeof afterUndo==='function'\)afterUndo\(\)/);
-    assert.match(block,/dbSaveFailed\(e,'the restored item'\)/);
-  }
+  assert.match(baseDelete,/set\(data\).then\(function\(\)\{\s*if\(typeof afterUndo==='function'\)afterUndo\(\)/);
+  assert.match(baseDelete,/dbSaveFailed\(e,'the restored item'\)/);
+  assert.equal((source.match(/deleteWithUndo\s*=/g)||[]).length,0);
 });
 
 test('a card is drawn without any helper outside taskCardHTML (the card tests draw it on its own)',()=>{
