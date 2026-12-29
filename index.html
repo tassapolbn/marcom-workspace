@@ -14930,15 +14930,16 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   }
   /* A card, and where it stands (at): whose board, which list, which id, and the card as it was. As it is now, null when it has gone:
      here, or on another list (carryCard), where it has another id and still the mark of its entry. unsure: the answer when the
-     database cannot be asked; on the other list the card is then as this page knows it. Either of them says so (unseen). */
+     database cannot be asked; on the other list the card is then as this page knows it. Either of them says so (unseen). fresh (in
+     at): only what the server says counts, and not what this page still knows of the card without a connection. */
   function nowOf(at,unsure){
     function read(at,unsure){
-      return at.ref.doc(at.id).get().then(function(doc){
+      return at.ref.doc(at.id).get(at.fresh?{source:'server'}:undefined).then(function(doc){
         return doc.exists&&isIt(doc.data(),at)?Object.assign({},at,{card:Object.assign({__src:at.card.__src},doc.data()),unseen:false}):null;
       },function(){return unsure?Object.assign({},unsure,{unseen:true}):null;});
     }
     return read(at,unsure).then(function(here){
-      var twin=here?null:twinOf(at.card,at.id),there=twin&&{who:twin.who,ref:taskRef(twin.card,twin.who),id:twin.card.id,card:twin.card};
+      var twin=here?null:twinOf(at.card,at.id),there=twin&&{who:twin.who,ref:taskRef(twin.card,twin.who),id:twin.card.id,card:twin.card,fresh:at.fresh};
       return twin&&isIt(twin.card,at)?read(there,there):here;
     });
   }
@@ -15164,15 +15165,19 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   window.gcsByHand=function(who,id,task,known){
     var slow=setTimeout(function(){uiToast('One moment, the app is checking the card first.');},1500);
     function anew(at){return gcsByHand(at.who,at.id,at.card,known);}
-    /* One answer of the database can get lost, so it is asked a second time. */
-    function see(at){return orBack(at,true,at).then(function(here){return here&&here.unseen?orBack(here,true,here):here;});}
+    /* An answer can get lost, or the connection for a moment, so the database is asked again a little later. */
+    function see(at){
+      return orBack(at,true,at).then(function(here){
+        return here&&here.unseen?new Promise(function(go){setTimeout(go,2000);}).then(function(){return orBack(here,true,here);}):here;
+      });
+    }
     function look(at){
       return see(at).then(function(here){
         if(!here)return uiToast('This card has been deleted in the meantime, so Google Calendar was not opened.');
         if(here.unseen)return uiToast('The app could not look at the card just now, so Google Calendar was not opened.',{duration:12000,actionLabel:'Try again',action:function(){anew(here);}});
         var said=!!placeOf(here.card),since={calendarAddedAt:new Date().toISOString()},was=heard();
         function on(card){return taskCalendarPayload(card,here.who);}
-        function says(card){return card?JSON.stringify(sentIn(on(card))):'';}
+        function says(card){return card?uxpCalendarUrl(on(card)):'';} /* the address of Google's page has all that the entry begins with */
         function heard(){return says(cardOn(here.who,here.id,true));}
         /* A browser opens a page by itself only in the seconds after a press, so there may have to be one more. That one opens it at
            once, for a look before it takes too long for some browsers, and the app looks right after it. Only when this page has heard
@@ -15181,7 +15186,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
           uiConfirm({title:'Open Google Calendar',icon:'ti-calendar-plus',message:message,okLabel:'Open it',cancelLabel:'Not now'}).then(function(ok){
             if(!ok)return;
             if([was,says(card)].indexOf(heard())<0)return anew(here);
-            window.open(uxpCalendarUrl(on(card)),'_blank','noopener');
+            window.open(says(card),'_blank','noopener');
             return see(here).then(function(now){
               if(now&&(now.unseen||says(now.card)===says(card)))return;
               return uiConfirm({title:'The card has just changed',icon:'ti-calendar-event',okLabel:'Open it again',cancelLabel:'Close',
@@ -15195,7 +15200,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
           if(!now)return look(here);
           known=true;
           var page=null;
-          try{page=window.open(uxpCalendarUrl(on(now)),'_blank');page.opener=null;}catch(e){}
+          try{page=window.open(says(now),'_blank');page.opener=null;}catch(e){}
           if(!page)ask(now,'If it has not opened by itself, please open it here. The entry is filled in already.');
         },function(e){
           console.error('[calendar] note write failed',e);
@@ -15203,7 +15208,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         });
       });
     }
-    return look({who:who,ref:taskRef(task,who),id:id,card:task}).catch(function(e){console.error('[calendar]',e);}).then(function(){clearTimeout(slow);});
+    return look({who:who,ref:taskRef(task,who),id:id,card:task,fresh:true}).catch(function(e){console.error('[calendar]',e);}).then(function(){clearTimeout(slow);});
   };
 
   /* As long as an Undo is offered for a deleted card its entry stays, with everything that somebody has written on it in Google. It

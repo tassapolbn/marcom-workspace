@@ -5208,6 +5208,12 @@ moves by itself.
     changed. It stays until it is answered, and opens the page again as the card is now. An
     answer that gets lost is asked for again on the list to which the card has gone, too.
     And a card whose day is taken away while the note is being written gets no note.
+  - Codex's seventeenth look (29 Dec 2026), two points at this answer, right again: when the
+    connection breaks for a moment at that look, what this computer still knew of the card
+    was taken for an answer; and a changed description was not noticed, because only the day,
+    the times, the title and the place were compared. Now only the server's own answer
+    counts, it is asked for again two seconds later, and the whole address of Google's page
+    is compared.
   - Checked with a small world of several computers, one database and the calendar's
     real script (`tests/calendar-world.mjs`): 61 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
@@ -5231,7 +5237,8 @@ moves by itself.
     "Move to..." tells the Google Sheet nothing at that moment, as before; "Refresh all"
     finds it. When the app is closed in the middle of its work, what came after that
     waits for the next press of the button. When a card is deleted on a computer without
-    a connection while a colleague puts it into the calendar, that entry stays. And an
+    a connection, or while the connection breaks, just as it is being put into the
+    calendar, that entry stays. And an
     entry that was put in by hand, whose card nobody has linked to it, is not found any
     more once the card moves by more than 400 days, for so far does the script look.
 - [ ] **143. Check of round 3:** as step 136.

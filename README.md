@@ -467,8 +467,8 @@ columns of the Google Sheet stay as they are.
 - **What the calendar cannot do.** The app closed in the middle of its work, or before
   the connection was back: the next press of the calendar button puts it right; only
   when the card was deleted, its entry stays and has to be taken out by hand. The same
-  when a card is deleted without a connection while a colleague puts it into the
-  calendar. An entry that nobody has linked, more than 400 days away from the day of its
+  when a card is deleted without a connection, or while the connection breaks, just as it
+  is being put into the calendar. An entry that nobody has linked, more than 400 days away from the day of its
   card: it is not found. And when an answer of Google gets lost, Google may finish that
   piece of work minutes later, after a newer change: then the entry stands on the older
   day, or is gone. One more press of the button some minutes later puts that right, too.
