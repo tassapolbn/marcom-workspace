@@ -85,6 +85,18 @@ test('what is written about the entry is stamped with the card it is written on,
   const h = form(), { c } = h, kinds = []; h.put('boss', 's', 'done', { topic: 'Poster', dueDate: '2027-02-01' }); c.stampEdit = card => { kinds.push(card && card.status); return {}; }; c.gcsPut('boss', 's', h.find('s')); await h.settle(); await h.settle(); assert.deepEqual([kinds.splice(0), h.links().length], [['done', 'done'], 2], 'that it was asked for, and the link');
   h.share('t', 'done', ['boss'], { topic: 'Poster', dueDate: '2027-02-01', createdBy: 'x' }); c.deleteWithUndo(c.eventTasksRef, 't', h.find('t'), 'Task deleted'); await h.settle(); h.toasts.at(-1).undo(); await h.settle(); assert.deepEqual(kinds, ['done']);
 });
+test('a card that is being deleted is pale until the database has answered; it goes, or is there as before when that is refused', async () => {
+  for (const refused of [false, true]) {
+    const h = form(), { c } = h, run = c.db.runTransaction; h.put('boss', 's', 'pending', { topic: 'Poster' }); h.put('boss', 't', 'pending', { topic: 'Leaflet' }); h.draw(); const pale = () => ['s', 't'].map(id => h.card(id).classList.contains('is-going')); assert.deepEqual(pale(), [false, false]);
+    let go; c.db.runTransaction = fn => new Promise((yes, no) => { go = () => refused ? no(Object.assign(new Error('no'), { code: 'permission-denied' })) : yes(run(fn)); }); const gone = c.deleteWithUndo(c.refOf('boss'), 's', h.find('s'), 'Task deleted'); await h.settle(); assert.deepEqual([pale(), h.toasts], [[true, false], []]);
+    go(); assert.deepEqual([!!await gone, h.toasts.length, h.writes.map(w => [w[1], w[3]])], refused ? [false, 1, []] : [true, 1, [['s', 'delete']]]); assert.deepEqual(pale(), [!refused, false]);
+    /* By then the card has gone from the board. When a plan has made it anew meanwhile, it stands there, and it can be used. */
+    h.wait(5000); assert.deepEqual(pale(), [false, false]);
+  }
+  /* It had gone already, because somebody else was quicker: that is said, and no Undo is offered. */
+  const h = form(), { c } = h; h.put('boss', 's', 'pending', { topic: 'Poster' }); h.draw(); c.db.runTransaction = fn => fn({ get: async () => ({ exists: false, data: () => undefined }), delete: () => assert.fail('nothing is there') }); assert.equal(await c.deleteWithUndo(c.refOf('boss'), 's', h.find('s'), 'Task deleted'), false);
+  assert.deepEqual([h.toasts.map(t => [t.text || t.msg || t.message, !!t.undo]), h.card('s').classList.contains('is-going')], [[['It was gone already: somebody else has deleted it, or moved it to another list.', false]], false]);
+});
 test('the copy of a card keeps a category that is not in the menu any more', () => {
   const h = boardPage({ templates: true }), { c } = h; vm.runInContext(between('function setTaskCategory(', 'function designEventName('), c); c.duplicateTask ||= vm.runInContext('(' + between('function duplicateTask(', '\n// TASK RENDERING') + ')', c); h.put('boss', 's', 'pending', { topic: 'Poster', category: 'Home' }); c.duplicateTask('boss', 's'); assert.deepEqual([h.field('m-topic').value, h.field('m-cat').value], ['Poster (copy)', 'Home']);
 });

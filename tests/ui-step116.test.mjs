@@ -27,7 +27,7 @@ function harness(task={id:'t1',topic:'Saved title',description:'Saved descriptio
     taskAssignees:t=>t.assignees||(t.owner?[t.owner]:[]),refOf:w=>refs[w],
     memberName:w=>({boss:'Boss',dew:'Dew',o:'O'})[w]||w,
     MEMBER_ORDER:['boss','dew','o','junior'],sheetSyncCancel:(...args)=>calls.push(['sheet',...args]),sheetSyncEdit:(...args)=>calls.push(['edit',...args]),sheetSyncRestore:(...args)=>calls.push(['restore',...args]),
-    gcsDeleteFor:(...args)=>{calls.push(['calendar',...args]);return 'what became of it';},gcsRestoreFor:(...args)=>calls.push(['back',...args]),deleteWithUndo:async(...args)=>{calls.push(['delete',...args]);return !c.refused;},
+    gcsDeleteFor:(...args)=>{calls.push(['calendar',...args]);return 'what became of it';},gcsRestoreFor:(...args)=>calls.push(['back',...args]),deleteWithUndo:async(...args)=>{calls.push(['delete',...args]);return !c.refused&&(c.taken||args[2]);}, /* c.taken: the card as it stood in the database */
     escHtml:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
     setTimeout:fn=>timers.push(fn),taskMarkSeen(){},resetRoleDetails(){},taskForFill(){},
     todayStr:()=> '2026-11-16',setTaskCategory(){},evtFill(){},renderModalLinks(){},styleModal(){},
@@ -94,7 +94,15 @@ test('deleteTask returns a pending Promise, then true; the calendar and the Shee
   assert.deepEqual(h.calls.slice(1),[['calendar','dew',task,'t1',null],['sheet','dew','t1',task]]);
   const [,ref,id,snapshot,label,afterUndo]=h.calls[0];
   assert.equal(ref,h.refs.dew);assert.equal(id,'t1');assert.equal(snapshot,task);assert.equal(label,'Task deleted');
-  afterUndo();assert.deepEqual(h.calls.slice(3),[['back','dew',task,'t1','what became of it'],['restore','dew','t1',task]]);
+  /* The calendar hears of the press at once, for it has not begun yet; the Sheet once the card is back. */
+  let done;const back=new Promise(yes=>{done=yes;});afterUndo(back);assert.deepEqual(h.calls.slice(3),[['back','dew',task,'t1','what became of it',back]]);
+  done(true);await settle();assert.deepEqual(h.calls.slice(4),[['restore','dew','t1',task]]);
+  afterUndo(Promise.resolve(false));await settle();assert.deepEqual(h.calls.slice(5).map(x=>x[0]),['back'],'the card could not be restored: its row stays Canceled');
+});
+
+test('what the calendar and the Sheet hear is the card as it stood in the database, with a row and an entry of which this page did not know',async()=>{
+  const h=harness(),pending=h.c.deleteTask('dew','t1'),taken=h.c.taken={...h.task,sheetRows:{dew:{row:9}},gcalEventId:'g1'};h.confirm(true);await pending;await settle();
+  assert.deepEqual(h.calls.slice(1),[['calendar','dew',taken,'t1',null],['sheet','dew','t1',taken]]);h.calls.splice(0)[0][5](Promise.resolve(true));await settle();assert.deepEqual(h.calls.map(x=>[x[0],x[1]==='dew'&&(x[0]==='back'?x[2]:x[3])]),[['back',taken],['restore',taken]]);
 });
 
 test('a deletion that the database refuses changes nothing in the calendar nor in the Google Sheet',async()=>{
@@ -115,7 +123,7 @@ test('the Sheet hears of a deleted card when it has a row there; the calendar al
     [{sheetRow:{row:9}},['delete','calendar','sheet'],['back','restore']]]){
     const h=harness({id:'t1',...extra}),pending=h.c.deleteTask('dew','t1');
     h.confirm(true);assert.equal(await pending,true);await settle();assert.deepEqual(h.calls.map(x=>x[0]),expected);
-    h.calls.splice(0)[0][5]();assert.deepEqual(h.calls.map(x=>x[0]),undone);
+    h.calls.splice(0)[0][5](Promise.resolve(true));await settle();assert.deepEqual(h.calls.map(x=>x[0]),undone);
   }
 });
 
@@ -134,7 +142,7 @@ test('a card that the migration tool has left beside its copy keeps the row and 
     const ref=left.__src?h.refs.event:h.refs.dew,pending=h.c.deleteTask('dew',gone.id);h.confirm(true);assert.equal(await pending,true);await settle();
     assert.deepEqual(h.calls.map(x=>x[0]),['delete','calendar','edit']);const twin=h.calls[1][4];assert.equal(twin.card,left);assert.equal(twin.who,who);
     assert.deepEqual(h.calls[2].slice(1,3),[who,left.id]);assert.equal(h.calls[2][3],gone);assert.equal(h.calls[2][4],left);assert.equal(h.calls[2][5],ref);
-    h.calls.splice(0)[0][5]();assert.deepEqual(h.calls.map(x=>x[0]),['back'],'nothing was marked Canceled, so nothing is put back');
+    h.calls.splice(0)[0][5](Promise.resolve(true));await settle();assert.deepEqual(h.calls.map(x=>x[0]),['back'],'nothing was marked Canceled, so nothing is put back');
   }
   /* Two cards that only look alike, or one that got rows of its own since, are no pair. */
   for(const other of [{id:'y',topic:'Own',...links},{...copy,firstId:null},{...copy,firstId:'z'}]){const h=harness(own);h.c.eventTasks=[other];const pending=h.c.deleteTask('dew','x');h.confirm(true);await pending;await settle();assert.deepEqual(h.calls.map(x=>x[0]),['delete','calendar','sheet']);assert.equal(h.calls[1][4],null);}

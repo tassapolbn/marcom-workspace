@@ -73,7 +73,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
   const c = vm.createContext({ document, Date: Clock, console: { error(...e) { h.errors.push(e.join(' ')); } }, innerWidth: 1200, innerHeight: 800, performance: { now: () => at },
     Event: class { constructor(type, more) { Object.assign(this, { type }, more); } }, localStorage: { getItem: key => h.saved[key] ?? null, setItem(key, value) { h.saved[key] = value; }, removeItem(key) { delete h.saved[key]; } }, navigator: {}, legacyCopy: () => false, requestAnimationFrame: fn => c.setTimeout(fn, 16),
     matchMedia: query => ({ matches: phone && /coarse/.test(query) }), addEventListener: (type, fn, capture) => heard.push([type, fn, capture]), motionBehavior: () => 'auto',
-    setTimeout(fn, ms) { timers.push({ fn, at: at + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
+    setTimeout(fn, ms, ...a) { timers.push({ fn: () => fn(...a), at: at + ms, id: ++next }); return next; }, clearTimeout(id) { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); },
     __cur: { role: role === 'admin' ? 'admin' : 'member', workspace: role === 'admin' ? '' : role, email: role + '@example.test' }, MEMBER_ORDER: people, eventTasks: [], eventTasksRef: ref('event_tasks'),
     /* What is written in a transaction goes out at its end, all of it or none: h.refuse refuses all that is written,
        h.refused(id, data) one of the writes of a transaction. */

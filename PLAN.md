@@ -5127,17 +5127,35 @@ moves by itself.
     still at work on that piece when the next change comes, the older one may end last.
     The app has said by then that it is not certain and when to press again, and that
     press puts it right. To rule it out, every change would have to wait for minutes.
+  - Reviewed by Codex a tenth time (29 Dec 2026): eight points, all right and mended.
+    Undo keeps the entry however long the card needs to come back, also when somebody
+    turns to another app right after pressing it. Before an entry counts as nobody's, the
+    app waits as long as an Undo may still come, from whichever computer. When a plan is
+    made again, its new cards do not take over the entries of the old ones. After "Add
+    manually" the app asks before it makes an entry of its own. When two cards share one
+    entry and one of them is deleted, the entry stays as it is, and the app says so when
+    the two cards say different things. "Refresh all" waits for what this computer is
+    still sending.
+  - One root behind most of what was still found by chance: a computer deleted a card, or
+    brought it back, as that computer knew it, without what somebody else had written on
+    it a second before. A card, a link, a note or an event is now deleted as it stands in
+    the database at that moment, and Undo brings all of it back. It is pale until the
+    database has answered (about half a second; up to ten on a dead connection). What
+    somebody else has deleted or moved a moment before is said to be gone already, and no
+    Undo is offered: that Undo would have made a second card.
   - Checked with a small world of several computers, one database and the calendar's
-    real script (`tests/calendar-world.mjs`): 47 stories, and courses that chance makes
-    up, with cards that go to other lists, computers that sleep, apps that are closed and
-    answers that get lost. The tests play 900 of them each time. 60,000 were played once
-    on the final state: 59,998 ended right. In one, two computers pressed in the same
-    thousandth of a second, so there were two entries for a moment, of which the app took
-    out the second one and said so. In the other, a computer fell asleep for eight minutes
-    in the middle of its request. 64 deliberate small faults in these lines are each
-    noticed by a test. On the real database engine, with the real scripts of the Google
-    Sheet and of the calendar and with several computers at once, 558 single checks of
-    steps 141 and 142 are right.
+    real script (`tests/calendar-world.mjs`): 55 stories, and courses that chance makes
+    up, with cards that go to other lists, plans that are made again, computers that sleep,
+    apps that are closed and answers that get lost. The tests play 900 of them each time.
+    60,000 were played once on the final state, and 59,998 ended right. The other two are
+    the limit named above: Google was still at work on an older request, for more than half
+    a minute, after the app that had asked was closed. 116 deliberate small faults in these
+    lines are each noticed by a test. The checks on the real database engine are listed in
+    step 143.
+  - How many looks it took is said plainly: ten by Codex and as many by ourselves. Nearly
+    all of them were about one thing, two computers and a slow or lost answer of Google in
+    the same few seconds. What the last looks found is rare, and most of it is put right by
+    one more press of the button. That is why the closing look has a threshold.
   - Left as they are, with the reasons: when Boss and Eye save a template under the
     same name within the same second and one of them opens a task of it before the
     answer is there, that task has to be opened again; both templates are kept. And

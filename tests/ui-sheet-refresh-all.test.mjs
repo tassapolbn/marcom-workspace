@@ -129,7 +129,7 @@ test('60 cards check sequentially in 25/25/10 batches, then sweep, without write
   const h=sheet({own:{boss:cards(60)},replies:[batchReply(),batchReply(),batchReply(),sweep()]});
   await h.nodes['sheet-refresh'].click();
   assert.deepEqual(h.calls.map(c=>[c.action,c.check,c.cards?.length]),[['sync',true,25],['sync',true,25],['sync',true,10],['sweep',true,undefined]]);
-  assert.deepEqual(h.messages,['Checking 25 of 60...','Checking 50 of 60...','Checking 60 of 60...']);
+  assert.deepEqual(h.messages,['Waiting for the last changes to arrive in the sheet...','Checking 25 of 60...','Checking 50 of 60...','Checking 60 of 60...']);
   assert.equal(h.updates.length,0);assert.ok(h.nodes['sheet-refresh-apply']);
 });
 
@@ -204,7 +204,7 @@ test('Apply batches 60 cards sequentially and saves each batch before starting t
     body=>{assert.equal(h.updates.length,50);return batchReply()(body);},()=>{assert.equal(h.updates.length,60);return sweep(gone);},sweep()]});
   await h.check();await h.apply();
   assert.deepEqual(h.calls.slice(4).map(c=>[c.action,c.check,c.cards?.length]),[['sync',false,25],['sync',false,25],['sync',false,10],['sweep',true,undefined],['sweep',false,undefined]]);
-  assert.deepEqual(h.messages.slice(3,6),['Applying 25 of 60...','Applying 50 of 60...','Applying 60 of 60...']);
+  assert.deepEqual(h.messages.slice(4,7),['Applying 25 of 60...','Applying 50 of 60...','Applying 60 of 60...']);
   assert.match(h.output,/Done: added 60/);
 });
 

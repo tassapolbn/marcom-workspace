@@ -405,29 +405,31 @@ function between(from,to){
 const baseDelete=between('function deleteWithUndo(', '// TASK MODAL');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
-test('deletion Undo runs afterUndo only after a successful restore',async()=>{
+test('afterUndo hears of the press on Undo at once, and gets a promise: is it back?',async()=>{
   for(const fail of [false,true]){
     let undo,resolveSet,rejectSet,restored;
     const events=[];
     const pending=new Promise((resolve,reject)=>{resolveSet=resolve;rejectSet=reject;});
     const colRef={doc:id=>{
       assert.equal(id,'card-1');
-      return {delete:async()=>events.push('delete'),set:data=>{restored=plain(data);events.push('set');return pending;}};
+      return {get:async()=>({exists:true,data:()=>({...card(),gcalEventId:'event-1',notes:'Written just before'})}),delete:async()=>events.push('delete'),set:data=>{restored=plain(data);events.push('set');return pending;}};
     }};
-    const c=vm.createContext({Promise,console:{error:()=>{}},
+    const c=vm.createContext({Promise,setTimeout(){},console:{error:()=>{}},document:{querySelectorAll:()=>[]},db:{runTransaction:async run=>{const out=[];await run({get:doc=>doc.get(),delete:doc=>out.push(doc)});for(const doc of out)await doc.delete();}},
       uiToast:(message,options)=>{undo=options?.undo;},
       dbSaveFailed:()=>events.push('failed'),meEmail:()=>'',stampEdit:()=>({})
     });c.window=c;
     vm.runInContext(baseDelete,c);
-    const item={id:'card-1',__src:'event',...card(),gcalEventId:'event-1'};
-    await c.deleteWithUndo(colRef,'card-1',item,'Task deleted',()=>events.push('afterUndo'));
+    const item={id:'card-1',__src:'event',...card()};
+    const gone=await c.deleteWithUndo(colRef,'card-1',item,'Task deleted',back=>{events.push('afterUndo');back.then(ok=>events.push(ok));});
     await flush();assert.equal(typeof undo,'function');
-    undo();assert.deepEqual(events,['delete','set']);
+    /* What was taken away is the card as it stood in the database, with what this page had not heard of yet; and so it comes back. */
+    assert.deepEqual([gone.id,gone.__src,gone.gcalEventId,gone.notes],['card-1','event','event-1','Written just before']);
+    undo();assert.deepEqual(events,['delete','set','afterUndo']);
     assert.equal(restored.id,undefined);assert.equal(restored.__src,undefined);
-    assert.deepEqual([restored.sheetRow,restored.gcalEventId],[item.sheetRow,'event-1']);
+    assert.deepEqual([restored.sheetRow,restored.gcalEventId,restored.notes],[plain(item.sheetRow),'event-1','Written just before']);
     if(fail)rejectSet(new Error('permission denied'));else resolveSet();
     await flush();
-    assert.deepEqual(events,['delete','set',fail?'failed':'afterUndo']);
+    assert.deepEqual(events,['delete','set','afterUndo',...(fail?['failed',false]:[true])]);
   }
 });
 
@@ -457,9 +459,9 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
 test('the Sheet hears of a deleted card that it has, the calendar of every one, and there is one way to delete with Undo',()=>{
   const deletion=between('function deleteTask(','function duplicateTask(');
   assert.match(deletion,/if\(!ok\)return false;[\s\S]*\.then\(function\(gone\)\{\s*if\(!gone\)return;[\s\S]*if\(!hasSheetLink\(t\)\|\|!window.sheetSyncCancel\)return;[\s\S]*else sheetSyncCancel\(who,id,t\)/);
-  assert.match(deletion,/deleteWithUndo\(_cref,id,t,'Task deleted',function\(\)\{\s*if\(window.gcsRestoreFor\)gcsRestoreFor\(who,t,id,taken\);\s*try\{if\(!twin&&hasSheetLink\(t\)&&window.sheetSyncRestore\)sheetSyncRestore\(who,id,t\);\}catch\(e\)/);
+  assert.match(deletion,/deleteWithUndo\(_cref,id,t,'Task deleted',function\(back\)\{\s*if\(window.gcsRestoreFor\)gcsRestoreFor\(who,t,id,taken,back\);\s*back.then\(function\(ok\)\{\s*if\(ok&&!twin&&hasSheetLink\(t\)&&window.sheetSyncRestore\)sheetSyncRestore\(who,id,t\);/);
   assert.match(baseDelete,/function deleteWithUndo\(colRef,id,item,label,afterUndo\)/);
-  assert.match(baseDelete,/set\(data\).then\(function\(\)\{\s*if\(typeof afterUndo==='function'\)afterUndo\(\)/);
+  assert.match(baseDelete,/set\(data\).then\(function\(\)\{return true;\}/);
   assert.match(baseDelete,/dbSaveFailed\(e,'the restored item'\)/);
   assert.equal((source.match(/deleteWithUndo\s*=/g)||[]).length,0);
 });

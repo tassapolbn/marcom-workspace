@@ -11,7 +11,7 @@ export const START = Date.parse('2026-12-29T03:00:00Z'); /* ten o'clock at the s
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8'), html = read('index.html');
 const between = (from, to) => { const a = html.indexOf(from), b = html.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, from); return html.slice(a, b); };
 const APP = [between('function deleteWithUndo(', '// TASK MODAL'), between('function carryCard(', 'function saveTask(){'), between('function hasSheetLink(', 'function duplicateTask('),
-  between('<script id="gcs-script">', '</script>').replace(/^<script[^>]*>/, ''), read('assets/once.js')].map(code => new vm.Script(code));
+  between('<script id="gcs-script">', '</script>').replace(/^<script[^>]*>/, ''), between('  window.calOfferForTask=function(who,id,task,opts){', '  window.taskCalendarPayload='), read('assets/once.js')].map(code => new vm.Script(code));
 const dayText = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const fail = code => Object.assign(new Error(code), { code });
 
@@ -57,8 +57,8 @@ export function world(seed = 1) {
   const post = (who, m, plan) => { breaks = !!plan.breaks; shelf = W.calendars[who]; mint = () => 'g' + ++entries; clock = () => W.now; return JSON.parse(script.doPost({ postData: { contents: JSON.stringify({ ...m, secret: 'change-me-please' }) } }).text); };
   /* An entry that was there before, or that somebody has written by hand. mark: the card it belongs to. */
   W.write = (who, id, day, mark, more) => { W.calendars[who].set(id, { id, day, title: 'By hand', place: 'Hall', from: '', to: '', note: mark ? '[MARCOM-TASK:' + mark + ']' : '', ...more }); return W; };
-  /* What stands in the calendars for a card. */
-  W.entries = (card = 'c') => Object.entries(W.calendars).flatMap(([who, list]) => [...(list || new Map()).values()].filter(e => e.note.includes('[MARCOM-TASK:' + card + ']')).map(e => ({ who, id: e.id, day: e.day, title: e.title, place: e.place })));
+  /* What stands in the calendars for a card, for each run of its plan or for this mark only. */
+  W.entries = (card = 'c', only) => Object.entries(W.calendars).flatMap(([who, list]) => [...(list || new Map()).values()].filter(e => new RegExp('\\[MARCOM-TASK:' + card + (only ? '' : '(-[^\\]]*)?') + '\\]').test(e.note)).map(e => ({ who, id: e.id, day: e.day, title: e.title, place: e.place })));
 
   /* ---- The database. A page sees its own change at once, and the others a little later. ---- */
   const revisions = new Map(), put = (id, data) => { if (data) W.db.set(id, data); else W.db.delete(id); revisions.set(id, ++count); };
@@ -73,8 +73,8 @@ export function world(seed = 1) {
 
   /* ---- A computer: who sits there. ---- */
   W.page = who => {
-    const P = { who, name: who + (W.pages.filter(p => p.who === who).length + 1), online: true, asked: true, slow: 0, late: 0, asleep: 0, busy: 0, closed: false }, view = new Map();
-    let pending = [], undo = null; const on = {}, hear = (type, fn) => { (on[type] ||= []).push(fn); }, happens = type => (on[type] || []).forEach(fn => fn());
+    const P = { who, name: who + (W.pages.filter(p => p.who === who).length + 1), online: true, asked: true, slow: 0, late: 0, asleep: 0, busy: 0, closed: false, spent: false /* the database refuses every question: its allowance for the day is used up */ }, view = new Map(), pale = new Set();
+    let pending = [], undo = null; const on = {}, hear = (type, fn) => { (on[type] ||= []).push(fn); }, happens = type => (on[type] || []).forEach(fn => fn({ type }));
     W.pages.push(P);
     /* What reaches a page: nothing when it is closed, and all of it later when it sleeps. */
     const reach = fn => { if (P.closed) return; if (P.asleep > W.now) return at(P.asleep - W.now, () => reach(fn)); fn(); };
@@ -82,6 +82,7 @@ export function world(seed = 1) {
     const see = id => {
       let data = W.db.get(id);
       for (const w of pending) if (w.id === id) data = w.how === 'delete' ? undefined : w.how === 'set' ? { ...w.data } : data && { ...data, ...w.data };
+      if (JSON.stringify(data) !== JSON.stringify(view.get(id))) pale.delete(id); /* it is drawn anew */
       if (data) view.set(id, data); else view.delete(id);
     };
     const there = () => P.online && P.asked; /* asked: the database answers this page */
@@ -102,17 +103,18 @@ export function world(seed = 1) {
     const write = (id, how, data) => new Promise((yes, no) => { assert.ok(!Object.values(data || {}).includes(undefined), 'the database takes no undefined'); const w = { id, how, data: data && { ...data }, yes, no }; pending.push(w); see(id); push(w); });
     const shot = data => ({ exists: !!data, data: () => data && { ...data } });
     const doc = (id = 'new' + ++count) => ({ id, update: data => write(id, 'update', data), set: data => write(id, 'set', data), delete: () => work(write(id, 'delete')),
-      /* Without a connection a card that is listened to is still answered, out of what this page knows. */
-      get: () => work(new Promise(yes => at(W.some(20, 300), () => reach(() => { if (there()) see(id); yes(shot(view.get(id))); })))) });
+      /* Without a connection a card that is listened to is still answered, out of what this page knows; any other one is not. */
+      get: () => work(new Promise((yes, no) => at(W.some(20, 300), () => reach(() => { if (P.spent) return no(fail('resource-exhausted')); if (there()) see(id); else if (!view.has(id)) return no(fail('unavailable')); yes(shot(view.get(id))); })))) });
     /* A transaction reads the server only, comes again when somebody else was quicker, and gives up without a connection after a while. */
     const runTransaction = fn => work(new Promise((yes, no) => {
       let tries = 0;
       const wait = (ms, next) => at(ms, () => reach(next)), none = () => no(fail('unavailable'));
       (function turn() {
         if (!there()) return wait(W.some(500, 4000), none);
+        if (P.spent) return wait(W.some(20, 200), () => no(fail('resource-exhausted')));
         const seen = new Map(), out = [];
         Promise.resolve(fn({ get: ref => new Promise(ok => wait(W.some(20, 200), () => { seen.set(ref.id, revisions.get(ref.id)); ok(shot(W.db.get(ref.id))); })),
-          update: (ref, data) => out.push([ref.id, 'update', data]), set: (ref, data) => out.push([ref.id, 'set', data]), delete: ref => out.push([ref.id, 'delete']) })).then(result => wait(W.some(20, 200), () => {
+          update: (ref, data) => out.push([ref.id, 'update', data]), set: (ref, data) => out.push([ref.id, 'set', data]), delete: ref => out.push([ref.id, 'delete']) })).then(result => wait(P.slow || W.some(20, 200), () => {
           if (!there()) return wait(2 * SEC, none);
           if ([...seen].some(([id, revision]) => revisions.get(id) !== revision)) return ++tries < 5 ? turn() : no(fail('aborted'));
           try { out.forEach(w => commit(...w)); } catch (e) { return wait(W.some(10, 100), () => no(e)); }
@@ -137,19 +139,20 @@ export function world(seed = 1) {
     });
     const tell = (kind, text) => { log(P.name, 'reads', kind + ':', text.slice(0, 160)); W.told.push({ page: P.name, at: W.now, text }); };
     const box = vm.createContext({ Date: clockOf(() => W.now), console: { error() {} }, MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], memberName: w => w, escHtml: x => x, __cur: { role: who === 'boss' ? 'admin' : 'member', workspace: who === 'boss' ? '' : who }, meEmail: () => who + '@example.test',
-      navigator: { get onLine() { return P.online; } }, document: { hidden: false, readyState: 'complete', getElementById: () => null, querySelector: () => null, addEventListener: hear }, addEventListener: hear, setTimeout(fn, ms = 0) { if (ms < SEC) work(new Promise(over => at(ms, over))); at(ms, () => reach(fn)); }, /* the longer ones are those of a note and of Undo */ clearTimeout() {}, whenAuthed: fn => fn(), openSettings() {},
+      navigator: { get onLine() { return P.online; } }, document: { hidden: false, readyState: 'complete', getElementById: () => null, querySelector: () => null, addEventListener: hear,
+        querySelectorAll: which => [{ classList: { toggle: (name, on) => { pale[on ? 'add' : 'delete'](/"(.*)"/.exec(which)[1]); } } }] /* a card that is being deleted is pale, and nobody can press it */ }, addEventListener: hear, setTimeout(fn, ms = 0, ...a) { if (ms < SEC) work(new Promise(over => at(ms, over))); at(ms, () => reach(() => fn(...a))); }, /* the longer ones are those of a note and of Undo */ clearTimeout() {}, whenAuthed: fn => fn(), openSettings() {},
       db, firebase: { firestore: () => db }, fetch(url, options) { if (options.keepalive) W.kept.push(JSON.parse(options.body).action); return work(send(url, options.body)); }, taskRef: () => ref, isEventTask: () => true, ownTasksOf: () => [], taskAssignees: t => t.assignees, cardOn: (w, id) => P.card(id), stampEdit: () => ({ lastEditedBy: who + '@example.test' }),
       dbSaveFailed: (e, what) => tell('refused', 'Could not save ' + what + ': ' + e.code), taskCalendarPayload: t => ({ title: t.topic, date: t.dueDate || '', startTime: t.mdStart || '', endTime: t.mdEnd || '', location: t.mdLocation || '', notes: '' }),
       uiToast(text, options) { tell('note', text); if (options && options.undo) undo = { until: W.now + 5 * SEC, go: options.undo }; }, uiConfirm(question) { if (question.okLabel === 'Delete') return Promise.resolve(true); tell('dialog', question.title + ': ' + question.message); const yes = W.answer(question); return yes === undefined ? new Promise(() => {}) : Promise.resolve(yes); } });
     box.window = box; Object.defineProperty(box, 'eventTasks', { get: () => [...view.keys()].map(P.card) });
     P.card = id => view.has(id) ? { id, __src: 'event', ...view.get(id) } : null;
     APP.forEach(code => code.runInContext(box));
-    const does = (what, id) => { const card = P.card(id); log(P.name, card ? what : 'has no card to ' + what, id); return card; };
+    const does = (what, id) => { const card = P.card(id), no = !card ? 'has no card to ' : pale.has(id) && !/event/.test(what) ? 'cannot press a pale card to ' : ''; log(P.name, no + what, id); return no ? null : card; };
     Object.assign(P, { box, ref,
       /* The calendar button of a card, on whose board; "Save and add to calendar"; Delete, and its Undo as long as it is offered. */
       press(id = 'c', board = who) { const card = does('presses the calendar button', id); if (card) box.gcsPut(board, id, card); return P; },
-      save(change, id = 'c', board = who) { if (does('saves ' + JSON.stringify(change), id)) ref.doc(id).update(change).then(() => box.gcsPut(board, id, P.card(id)), () => tell('refused', 'Could not save the task')); return P; }, /* the card has gone */
-      edit(change, id = 'c') { if (does('edits ' + JSON.stringify(change), id)) ref.doc(id).update(change).catch(() => {}); return P; },
+      save(change, id = 'c', board = who) { const card = does('saves ' + JSON.stringify(change), id); W.movedTo = null; if (card) ref.doc(id).update(change).then(() => box.gcsPut(board, id, P.card(id) || { ...card, ...change }), () => tell('refused', 'Could not save the task')); return P; }, /* the card has gone */
+      edit(change, id = 'c') { W.movedTo = null; if (does('edits ' + JSON.stringify(change), id)) ref.doc(id).update(change).catch(() => {}); return P; },
       remove(id = 'c', board = who) { if (does('deletes', id)) { if (!P.online) W.offlineDelete = true; P.removed = W.now; box.deleteTask(board, id); } return P; },
       undo() { if (!undo || undo.until < W.now) return false; log(P.name, 'takes that back'); undo.go(); undo = null; return true; },
       /* The event moves, and with it this card, unless it is due then already: in one go, as in assets/event-cards.js, and then its

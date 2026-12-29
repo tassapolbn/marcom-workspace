@@ -3162,3 +3162,6 @@ button.pl-line{cursor:pointer;}
 .ews-keep{margin-bottom:12px;}
 @media(hover:hover){#cards-list>.pl-row:hover .pl-name{color:var(--accent-ink);}}
 @media(max-width:600px),(pointer:coarse){html body #cards-modal :is(.form-input,.form-select){font-size:16px;}}
+
+/* Step 143: what is being deleted is pale until the database has answered. */
+[data-id].is-going{opacity:.4;pointer-events:none;transition:opacity var(--m-small) var(--m-enter);}

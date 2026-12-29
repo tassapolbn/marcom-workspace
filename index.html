@@ -2908,22 +2908,44 @@ function uiToast(msg,opts){
 }
 function deleteWithUndo(colRef,id,item,label,afterUndo){
   if(!colRef)return Promise.resolve(false);
-  var data=null;
-  if(item){ data={}; Object.keys(item).forEach(function(k){ if(k!=='id'&&k!=='__src')data[k]=item[k]; }); }
-  /* Undo re-creates the document, and the event_tasks create rule requires
-     createdBy to be the signed-in user. A shared card restored by someone
-     other than its creator would be refused, so the restorer becomes the
-     creator of record (the original author stays visible in lastEditedByName
-     history until this edit). */
-  if(data&&item&&item.__src==='event'){
-    var _me=meEmail();
-    if(_me){ data.createdBy=_me; Object.assign(data,stampEdit(data)); }
-  }
-  return colRef.doc(id).delete().then(function(){
-    if(data)uiToast(label||'Deleted',{undo:function(){ colRef.doc(id).set(data).then(function(){if(typeof afterUndo==='function')afterUndo();}).catch(function(e){ console.error(e); dbSaveFailed(e,'the restored item'); }); }});
-    else uiToast(label||'Deleted');
-    return true;
-  }).catch(function(e){ console.error(e); dbSaveFailed(e,'the deletion'); return false; });
+  const going=on=>document.querySelectorAll('[data-id="'+id+'"]').forEach(el=>el.classList.toggle('is-going',on));
+  going(true); /* pale until the database has answered */
+  return takeAway(colRef.doc(id),item).then(function(was){
+    if(!was){going(false);uiToast('It was gone already: somebody else has deleted it, or moved it to another list.',{duration:8000});return false;}
+    if(!item){uiToast(label||'Deleted');return true;}
+    setTimeout(going,5000,false); /* by then another one may stand in its place: that of a plan that was made again */
+    var data=Object.assign({},was);
+    delete data.id;delete data.__src;
+    was=Object.assign({},data,{id:id},item.__src?{__src:item.__src}:null);
+    /* Undo re-creates the document, and the event_tasks create rule requires
+       createdBy to be the signed-in user. A shared card restored by someone
+       other than its creator would be refused, so the restorer becomes the
+       creator of record (the original author stays visible in lastEditedByName
+       history until this edit). */
+    if(item.__src==='event'){
+      var _me=meEmail();
+      if(_me){ data.createdBy=_me; Object.assign(data,stampEdit(data)); }
+    }
+    /* afterUndo hears of the press at once, and gets a promise: is it back? */
+    uiToast(label||'Deleted',{undo:function(){
+      going(false);
+      var back=colRef.doc(id).set(data).then(function(){return true;},function(e){ console.error(e); dbSaveFailed(e,'the restored item'); return false; });
+      if(typeof afterUndo==='function')afterUndo(back);
+    }});
+    return was;
+  }).catch(function(e){ going(false); console.error(e); dbSaveFailed(e,'the deletion'); return false; });
+}
+/* Answers with what was taken away as it was in that very moment: what somebody else has written on it just before is there, and an
+   Undo brings it back as well. null: it was not there any more, so there is nothing to bring back; a card that a plan has made anew
+   in the same place is another one. When only the answer gets lost it is asked again, and by then it has gone: that was us (was).
+   Without a connection it goes as this page knows it, once there is one. */
+function takeAway(ref,item){
+  let was=null;
+  const run=x=>(x||{}).planRun||'';
+  const now=turn=>turn.get(ref).then(doc=>{if(!doc.exists||run(doc.data())!==run(item))return;was=doc.data();turn.delete(ref);});
+  const blind=()=>ref.delete().then(()=>{was=was||item||{};});
+  return ((window.navigator||{}).onLine===false?blind()
+    :db.runTransaction(now).catch(e=>{if(e.code!=='unavailable')throw e;return blind();})).then(()=>was);
 }
 
 // TASK MODAL
@@ -3405,11 +3427,14 @@ function deleteTask(who,id){
     var _cref=taskRef(t,who);
     var taken,twin;
     /* The calendar and the Google Sheet hear of it once the card is gone, for the database may refuse that; and once it is back. */
-    deleteWithUndo(_cref,id,t,'Task deleted',function(){
-      if(window.gcsRestoreFor)gcsRestoreFor(who,t,id,taken);
-      try{if(!twin&&hasSheetLink(t)&&window.sheetSyncRestore)sheetSyncRestore(who,id,t);}catch(e){console.error('[sheet] step failed',e);}
+    deleteWithUndo(_cref,id,t,'Task deleted',function(back){
+      if(window.gcsRestoreFor)gcsRestoreFor(who,t,id,taken,back);
+      back.then(function(ok){
+        if(ok&&!twin&&hasSheetLink(t)&&window.sheetSyncRestore)sheetSyncRestore(who,id,t);
+      }).catch(function(e){console.error('[sheet] step failed',e);});
     }).then(function(gone){
       if(!gone)return;
+      t=gone;
       twin=twinOf(t,id);
       if(window.gcsDeleteFor)taken=gcsDeleteFor(who,t,id,twin);
       try{
@@ -8992,6 +9017,12 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       refreshPreview=null;
       if(!refreshReady())return;
       refreshButtons(true);
+      /* What is still on its way to the sheet comes first, or the preview would show it as it was before that. */
+      refreshMessage('Waiting for the last changes to arrive in the sheet...');
+      for(var last=null;last!==sheetPlanQueue||Object.keys(sheetTurns).length;){
+        last=sheetPlanQueue;
+        await Promise.all([last].concat(Object.keys(sheetTurns).map(function(key){return sheetTurns[key];})));
+      }
       var cards=refreshCards(), preview={entries:[],members:refreshMembers(cards),titles:Object.create(null),cancel:{},results:[],rows:[],config:JSON.stringify(CFG)};
       MEMBER_ORDER.forEach(function(w){preview.cancel[w]=MarcomSheet.cancelWord(w);});
       cards.forEach(function(x){
@@ -14823,7 +14854,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
      - gcalEventId and gcalOwner: the entry, and whose calendar has it; calendarAddedAt: since when;
      - calendarAskedAt: at that time an entry was asked for (or was to be taken out), for the day calendarAskedDay, and nobody knows
        yet what became of it;
-     - calendarAddedAt alone: somebody has put it in by hand.
+     - calendarAddedAt alone: somebody has put it in by hand, or was shown the way to do it (calOfferForTask).
      It is written before the calendar is asked for an entry, and whoever comes later looks for that one first. So there are never
      two, and none that no card knows of, also when an answer gets lost or the app is closed in that moment. */
   var FIELDS=['gcalEventId','gcalOwner','calendarAddedAt','calendarAskedAt','calendarAskedDay'];
@@ -14837,8 +14868,14 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     if(!card||!(card.gcalEventId||card.calendarAskedAt||card.calendarAddedAt))return null;
     return {entry:card.gcalEventId||'',gcalOwner:card.gcalOwner,day:card.calendarAskedDay||''};
   }
-  /* The mark is the id with which the card was made, however often it went to another list since (carryCard). */
-  function markOf(card,id){return card.firstId||id;}
+  /* It has this entry, or one of which nobody knows which it is. */
+  function shares(card,entry){
+    var its=placeOf(card);
+    return !!its&&(!its.entry||!entry||its.entry===entry);
+  }
+  /* The mark is the id with which the card was made, however often it went to another list since (carryCard); and by which run of a
+     plan, for one that is made again gives its cards the same ids. */
+  function markOf(card,id){return (card.firstId||id)+(card.planRun?'-'+card.planRun:'');}
   /* Google stops a script after six minutes; one more for clocks that do not agree. So long an entry can still come for which it was
      asked, though its answer was lost. The answer is until when, or 0. */
   var RUNS=7*60*1000;
@@ -14847,7 +14884,6 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     return until>Date.now()?until:0;
   }
 
-  function pause(ms){return new Promise(function(go){setTimeout(go,ms);});}
   /* What is done for a card waits until everything that was begun for it here before is through, and hears what came of that (came). */
   var turns={};
   function inTurn(mark,step){
@@ -14857,18 +14893,25 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     });
     return turn;
   }
-  /* A card, and where it stands (at): whose board, which list, which id. As it is now, null when it has gone. otherwise: the answer
-     when the database cannot be asked. */
-  function nowOf(at,otherwise){
-    return at.ref.doc(at.id).get().then(function(doc){return doc.exists?Object.assign({},at,{card:doc.data()}):null;},function(){return otherwise||null;});
+  /* A card, and where it stands (at): whose board, which list, which id, and the card as it was. As it is now, null when it has gone:
+     here, or on another list (carryCard), where it has another id and still the mark of its entry. unsure: the answer when the
+     database cannot be asked. */
+  function nowOf(at,unsure){
+    function read(at,unsure){
+      return at.ref.doc(at.id).get().then(function(doc){return doc.exists&&isIt(doc.data(),at)?Object.assign({},at,{card:doc.data()}):null;},function(){return unsure||null;});
+    }
+    return read(at,unsure).then(function(here){
+      var twin=here?null:twinOf(at.card,at.id);
+      return twin&&isIt(twin.card,at)?read({who:twin.who,ref:taskRef(twin.card,twin.who),id:twin.card.id,card:twin.card}):here;
+    });
   }
-  /* The same, also when it went to another list in the meantime (carryCard): there it has another id, and still the mark of its entry.
-     This page may hear of that a moment later. */
-  function whereIs(at,looks){
+  /* A plan that is made again makes another card in the same place (event-plan.js). */
+  function isIt(now,at){return (now.planRun||'')===(at.card.planRun||'');}
+  /* As long as an Undo can bring it back, on whichever computer it was deleted, it has not gone. By then this page has also heard when
+     it went to another list. */
+  function orBack(at){
     return nowOf(at,at).then(function(here){
-      if(here||looks===3)return here;
-      var other=twinOf(at.card,at.id),next=(looks||0)+1;
-      return other?whereIs({who:other.who,ref:taskRef(other.card,other.who),id:other.card.id,card:other.card},next):pause(700).then(function(){return whereIs(at,next);});
+      return here||hold(UNDO).then(function(leaving){return leaving==='pagehide'?null:nowOf(at);});
     });
   }
   /* What came of it: what the card says of its entry, and where it stands. sent: what the entry was given. out: it was taken out. */
@@ -14881,7 +14924,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     if((window.navigator||{}).onLine===false)return Promise.reject(Object.assign(new Error('this device is offline'),{code:'unavailable'}));
     return db.runTransaction(function(turn){
       return turn.get(at.ref.doc(at.id)).then(function(doc){
-        if(!doc.exists)return false;
+        if(!doc.exists||!isIt(doc.data(),at))return false;
         var now=doc.data(),next=typeof fields==='function'?fields(now):fields;
         /* It says so already: somebody else has found the same entry, or only the answer to this one was lost and it is done again. */
         if(next.calendarAskedAt?now.calendarAskedAt===next.calendarAskedAt:next.gcalEventId&&now.gcalEventId===next.gcalEventId&&!now.calendarAskedAt)return now;
@@ -14921,7 +14964,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var tries=4;
     return step().then(function check(out){
       if(!out||!out.sent||!--tries)return out;
-      return whereIs(out.at).then(function(here){
+      return nowOf(out.at).then(function(here){
         var o=here&&payloadFor(here.card,here.id,here.who);
         return o&&o.date&&SAYS.some(function(k){return out.sent[k]!==undefined&&(o[k]||'')!==out.sent[k];})?step().then(check):out;
       });
@@ -14955,8 +14998,8 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         if(!quiet)uiToast('Added to '+(res.calendar||'the calendar'));
         return came(at,link,{sent:res.sent});
       }
-      return whereIs(at).then(function(here){
-        /* It was asked for once more meanwhile, or the card stands on another list: this is still its entry. */
+      return orBack(at).then(function(here){
+        /* It was asked for once more meanwhile, or the card stands on another list, or it is back: this is still its entry. */
         if(here&&(!here.card.gcalEventId||here.card.gcalEventId===res.eventId))return looks===3?notSaved(here.card):linkTo(here,target,title,res,quiet,(looks||0)+1);
         /* Without the mark of a card the script takes out this entry and no other. */
         return call(target,{action:'delete',eventId:res.eventId}).then(function(gone){
@@ -15009,7 +15052,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   window.gcsPut=function(who,id,task,anew){
     var tries=3;
     function look(){
-      return whereIs({who:who,ref:taskRef(task,who),id:id,card:task}).then(function(at){
+      return orBack({who:who,ref:taskRef(task,who),id:id,card:task}).then(function(at){
         if(!at)return;
         var card=at.card,place=placeOf(card),target=gcsTargetWs(at.who,place||card),body=payloadFor(card,at.id,at.who),until=mayCome(card);
         if(!body.date||!target)return came(at,card);
@@ -15051,7 +15094,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       function dayOf(t){return taskCalendarPayload(t,card.who);}
       if(!placeOf(card.before)||dayOf(card.after).date===dayOf(card.before).date)return;
       function step(){
-        return whereIs({who:card.who,ref:card.ref,id:card.id,card:card.after}).then(function(at){
+        return orBack({who:card.who,ref:card.ref,id:card.id,card:card.after}).then(function(at){
           var now=at&&at.card, place=placeOf(now), until=mayCome(now), o=place&&dayOf(now), target;
           if(!place)return; /* deleted while it waited here, or in no calendar any more */
           if(!o.date)o=dayOf(card.after); /* it may have been given another day since, also the old one */
@@ -15076,47 +15119,50 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   };
 
   /* As long as an Undo is offered for a deleted card its entry stays, with everything that somebody has written on it in Google. It
-     goes at once when the page is left before that (leaving). */
-  var UNDO=6000,held={};
-  function hold(mark,ms){
+     goes at once when the page is left before that (leaving: how), and without another look at the card when it is being closed. */
+  var UNDO=6000,held=[];
+  function hold(ms){
+    var wake;
     return new Promise(function(go){
-      held[mark]=go;
+      wake=go;
+      held.push(go);
       setTimeout(function(){go();},ms);
-      if(document.hidden)leave();
+      if(document.hidden)leave({type:'hidden'});
     }).then(function(leaving){
-      delete held[mark];
+      held=held.filter(function(go){return go!==wake;});
       return leaving;
     });
   }
-  function leave(){Object.keys(held).forEach(function(mark){held[mark](true);});}
-  document.addEventListener('visibilitychange',function(){if(document.hidden)leave();});
+  function leave(e){held.forEach(function(go){go(e.type);});}
+  document.addEventListener('visibilitychange',function(e){if(document.hidden)leave(e);});
   window.addEventListener('pagehide',leave);
 
-  /* Called when a task carrying a linked event is deleted (task: as it was). Answers with what became of the entry, for an Undo.
-     twin: another card that is left (twinOf in deleteTask). When the entry is that one's as well it goes to its day instead. So it is
-     with a copy that has rows of its own in the Google Sheet by now. */
+  /* Called when a task carrying a linked event is deleted (task: as it was). Answers with what an Undo needs (gcsRestoreFor): undo, to
+     be told of it at once, and came, what became of the entry.
+     twin: another card that is left (twinOf in deleteTask). When the entry is that one's as well it stays. The app does not touch it:
+     it cannot tell on whose day it is, nor which times were typed there by hand. So it is with a copy that has rows of its own in
+     the Google Sheet by now, too. */
   window.gcsDeleteFor=function(who,task,id,twin){
-    var at={who:who,ref:taskRef(task,who),id:id,card:task}, mark=markOf(task,id), over=Date.now()+UNDO, its;
-    twin=task.gcalEventId&&otherCard(id,function(t){return t.gcalEventId===task.gcalEventId;})||twin;
-    its=twin&&placeOf(twin.card);
-    if(its&&(!its.entry||!task.gcalEventId||its.entry===task.gcalEventId)){
-      gcsMoveMany([{who:twin.who,id:twin.card.id,ref:taskRef(twin.card,twin.who),before:task,after:twin.card}]);
+    var at={who:who,ref:taskRef(task,who),id:id,card:task}, mark=markOf(task,id), over=Date.now()+UNDO, undone=null, pressed, told=new Promise(function(go){pressed=go;}), its, of;
+    twin=task.gcalEventId&&otherCard(id,function(t){return t.gcalEventId===task.gcalEventId;})||twin&&isIt(twin.card,at)&&twin; /* not one of another run */
+    if(twin&&shares(twin.card,task.gcalEventId)){
+      its=payloadFor(twin.card,twin.card.id,twin.who);of=payloadFor(task,id,who);
+      if(SAYS.some(function(k){return (its[k]||'')!==(of[k]||'');}))uiToast('The calendar entry stays: it is also that of "'+its.title+'" on the board of '+nm(twin.who)+'. If its day there is wrong, please press the calendar button on that card.',{duration:10000});
       return;
     }
-    if(!placeOf(task)&&!turns[mark])return;
-    return inTurn(mark,function(before){
-      before=before&&before.at&&before.at.id===id?before:null;
-      if(before&&before.out)return before; /* it came when the card had gone, and was taken out at once */
-      return hold(mark,over-Date.now()).then(function(leaving){return leaving?null:nowOf(at);}).then(function(back){
-        if(back)return; /* by an Undo */
-        var card=before?Object.assign({},task,state(before)):task, place=placeOf(card), target=place&&(place.gcalOwner||gcsTargetWs(who)), until=mayCome(card);
-        if(!place)return;
-        if(!gcsConfigured(target)){
-          /* Added by hand through Google Calendar: the app cannot reach it. */
-          if(!place.entry)uiToast('The task was deleted. That calendar entry was added by hand, so please remove it in Google Calendar yourself.',{duration:10000});
-          return;
-        }
-        var day=place.day||payloadFor(card,id,who).date;
+    var place=placeOf(task), target=place&&(place.gcalOwner||gcsTargetWs(who)), until=mayCome(task);
+    if(!place)return;
+    function byHand(){uiToast('The task was deleted. If it has an entry in a Google Calendar, please take that out there by hand.',{duration:10000});}
+    return {undo:function(back){undone=back;pressed();}, came:inTurn(mark,function(before){
+      if(before&&before.out&&before.at.id===id)return before; /* it came when the card had gone, and was taken out */
+      return Promise.race([hold(over-Date.now()),told]).then(function(leaving){
+        return leaving?null:nowOf(at); /* it may be on another list */
+      }).then(function(here){
+        return undone||!!here&&shares(here.card,place.entry);
+      }).then(function(back){
+        if(back)return;
+        if(!gcsConfigured(target)){byHand();return;}
+        var day=place.day||payloadFor(task,id,who).date;
         return call(target,place.entry?{action:'delete',eventId:place.entry}:{action:'delete',taskId:mark,date:day}).then(function(res){
           var none=missing(res)||(res.ok&&!res.deleted);
           if(res.lost){
@@ -15124,25 +15170,26 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
             return came(at,asked(target,day,'',place.entry));
           }
           if(none&&until)uiToast('The task was deleted, but Google may still be adding its calendar entry. Please look there in a few minutes, and take it out by hand.',{duration:10000});
+          else if(none&&!place.entry&&!place.day)byHand();
           else if(none)uiToast('The task was deleted. No matching calendar event was found, so nothing was removed.',{duration:9000});
           else if(res.ok){
             uiToast('Calendar event removed');
             return came(at,{gcalOwner:target},{out:true});
           }
           else uiToast('The task was deleted, but the calendar event could not be removed: '+(res.error||'no response'),{duration:10000});
-          return came(at,card);
+          return came(at,task);
         });
       });
-    });
+    })};
   };
-  /* The card is back by an Undo, as it was (task). When its entry has gone already (taken: what gcsDeleteFor has answered) it comes
-     back, too. */
-  window.gcsRestoreFor=function(who,task,id,taken){
-    var mark=markOf(task,id);
+  /* Undo was pressed: the card comes back as it was (task; back: a promise, true once it is there). When its entry has gone already
+     (taken: the answer of gcsDeleteFor) it comes back, too. */
+  window.gcsRestoreFor=function(who,task,id,taken,back){
     if(!taken)return;
-    if(held[mark])held[mark]();
-    return inTurn(mark,function(){
-      return Promise.all([taken,nowOf({who:who,ref:taskRef(task,who),id:id})]).then(function(both){
+    taken.undo(back);
+    var at={who:who,ref:taskRef(task,who),id:id,card:task};
+    return inTurn(markOf(task,id),function(){
+      return Promise.all([taken.came,back.then(function(){return nowOf(at,at);})]).then(function(both){
         var was=both[0], back=both[1];
         /* Google may take its time over taking it out: then somebody can still have found it there, and linked it to the card. */
         var found=!!was&&!!back&&was.out&&!!was.gcalEventId&&back.card.gcalEventId===was.gcalEventId;
@@ -15303,30 +15350,33 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
   window.calOfferForTask=function(who,id,task,opts){
     opts=opts||{};
     if(!task)return;
-    var linked=!!(task.gcalEventId||task.calendarAddedAt);
     var o=taskCalendarPayload(task,who);
     if(!o||!o.date){
       if(opts.quiet)return;
       try{uiToast('This task has no date yet, so it cannot go in the calendar. Add a due date (or a shoot date) and use the calendar button on the card.',{duration:8000});}catch(e){}
       return;
     }
-    var target=gcsTargetWs(who,task);
+    var target=gcsTargetWs(who,task), linked=!!(task.gcalEventId||task.calendarAddedAt);
     function go(){
       if(target){ gcsPut(who,id,task); return; }
       uiConfirm({
         title:'No Google Calendar is connected',
         icon:'ti-plug-x',
-        message:'The task was saved, but no calendar is connected for '+((typeof memberName==='function'&&memberName(who))||who)+' or for your own account, so the event could not be created automatically. Open Settings (gear icon), section Google Calendar sync, paste the Web app URL and secret, then press Save. Or add this one manually now.',
+        message:(opts.ask?'No':'The task was saved, but no')+' calendar is connected for '+((typeof memberName==='function'&&memberName(who))||who)+' or for your own account, so the event could not be created automatically. Open Settings (gear icon), section Google Calendar sync, paste the Web app URL and secret, then press Save. Or add this one manually now.'
+          +(linked?' It was added to a calendar before: if its entry is there, please change that one instead, or there will be two.':''),
         okLabel:'Add manually', cancelLabel:'Close'
       }).then(function(ok){
         if(!ok)return;
         var url=(window.uxpCalendarUrl?uxpCalendarUrl(o):'');
+        /* Whether it is saved there nobody can tell. So the card says that it may be, and the app asks before it makes an entry of
+           its own once a calendar is connected (gcsPut). On the card of somebody else the database may refuse that. */
+        if(!linked)taskRef(task,who).doc(id).update(Object.assign({calendarAddedAt:new Date().toISOString()},stampEdit(task))).catch(function(e){console.error('[calendar] note write failed',e);});
         if(url){try{window.open(url,'_blank','noopener');}catch(e){location.href=url;}}
       });
     }
-    if(!opts.ask){ go(); return; }
+    if(!opts.ask||!target){ go(); return; }
     var when=o.date+(o.startTime?(' at '+o.startTime+(o.endTime?' - '+o.endTime:'')):'');
-    var calNm=target?(((typeof memberName==='function'&&memberName(target))||target)+"'s calendar"):'a calendar';
+    var calNm=((typeof memberName==='function'&&memberName(target))||target)+"'s calendar";
     uiConfirm({
       title:linked?'Update the calendar event?':'Add this task to the calendar?',
       icon:linked?'ti-calendar-event':'ti-calendar-plus',

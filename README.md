@@ -445,9 +445,16 @@ columns of the Google Sheet stay as they are.
   also when the card goes to another list. When a card is deleted, its entry stays
   as long as Undo is offered, with all that was written on it, and goes then. It goes
   at once when the app is closed or another one is opened before that; Undo makes it
-  anew then.
+  anew then. An entry that two cards share stays as it is when one of them is deleted.
+  When the other card has another day, time, title or place, the app says so.
+- A card, a link or an event is deleted as it stands in the database at that moment,
+  with what somebody else has written on it just before, and Undo brings all of that
+  back. Until the database has answered, a card or a link is pale. When somebody else
+  has deleted it a moment before, or moved it to another list, the app says that it was
+  gone already, and offers no Undo.
 - When a card says that it is in the calendar and no entry of it is found there
-  (somebody has put it in by hand), the app asks before it makes one.
+  (somebody has put it in by hand), the app asks before it makes one. So it is after
+  "Add manually", too: once a calendar is connected, the app asks first.
 - **What the calendar cannot do.** The app closed in the middle of its work, or before
   the connection was back: the next press of the calendar button puts it right; only
   when the card was deleted, its entry stays and has to be taken out by hand. The same
@@ -481,7 +488,7 @@ columns of the Google Sheet stay as they are.
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 | Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |
 | A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. `planDay` (how many days from the event) and `planDue` (the date that came out of it) stay on it too: as long as the card is due on `planDue`, a new day of the event is worked out from its plan and not from the date it has. When that card was given to another event since, the next one has `_2` at the end. One that went to another list got a new id; it keeps the first one (see the next line), so that no other card gets that |
-| A card in the Google Calendar | On the card: `gcalEventId` (its entry), `gcalOwner` (whose calendar has it) and `calendarAddedAt`. Before Google is asked for a new entry the card gets `calendarAskedAt` (since when) and `calendarAskedDay` (for which day), and they go when the answer is there. As long as they stand on the card nobody knows whether the entry was made: for seven minutes no second one is asked for, and after that it is still looked for first, around that day, by the mark of the card in its description. A card with `calendarAddedAt` alone was put in by hand |
+| A card in the Google Calendar | On the card: `gcalEventId` (its entry), `gcalOwner` (whose calendar has it) and `calendarAddedAt`. Before Google is asked for a new entry the card gets `calendarAskedAt` (since when) and `calendarAskedDay` (for which day), and they go when the answer is there. As long as they stand on the card nobody knows whether the entry was made: for seven minutes no second one is asked for, and after that it is still looked for first, around that day, by the mark of the card in its description. That is the id the card was made with, and for the card of a plan also its `planRun`. A card with `calendarAddedAt` alone was put in by hand, or somebody has pressed "Add manually" |
 | A card that went to another list | From the Event Board to the board of one person, back, to somebody else's board, or with the tool that moves old event cards onto the Event Board: it gets a new id there, and keeps the one it was made with as `firstId`. Its rows in the Google Sheet answer to that one for good, so they stay its own. Only when another card has that id as well (an original that this tool has kept beside its copy, for example), "Refresh all" gives it rows of its own, and its `firstId` is empty from then on |
 
 ## 10. Google Sheet link (November 2026)
@@ -530,8 +537,9 @@ both have one), the card is linked to that row instead of being added twice;
 several rows with that name are left for a person to sort out.
 
 **Refresh all** (Settings > Google Sheet link, Boss only) compares open cards and
-cards already in the sheet with the sheet, in batches of 25. It shows what would
-change first (to add, to link, to update, already matching, need a look, rows of
+cards already in the sheet with the sheet, in batches of 25. What this page is still
+sending to the sheet arrives first. It then shows what would
+change (to add, to link, to update, already matching, need a look, rows of
 deleted cards) and writes nothing until **Apply**. It works per card and
 person, so shared cards that were only in their first person's tab get their
 missing rows. Differences are listed unticked, except the Status of a card that
