@@ -35,7 +35,7 @@ export function overview({ own = {}, shared = [], names = people, sick = {}, lie
   const dom = miniDom({ layout }), { document } = dom, opened = [];
   document.body.innerHTML = '<div class="tab-panel active"><div class="ov-first"><section class="ov-card" id="ov-dl-card"><div id="ov-week-sum"></div>'
     + '<div class="ov-week" id="ov-week"><div id="ov-week-days"></div></div><div id="ov-deadlines"></div></section>'
-    + '<section class="ov-team" id="ov-team"><span id="team-sum"></span><span id="ov-team-next"></span><div id="team-list"></div></section></div></div>';
+    + '<section class="ov-team" id="ov-team"><span id="team-sum"></span><span id="ov-team-report"></span><span id="ov-team-next"></span><div id="team-list"></div></section></div></div>';
   /* As in a browser: only what is asked for, and nothing has the focus when what had it is gone. */
   const c = vm.createContext({ document, Date: Clock, console, bossTasks: [], DATA: { dew: { tasks: [] }, o: { tasks: [] }, junior: { tasks: [] } }, eventTasks: [],
     memberName: w => { assert.ok(names[w], 'memberName was asked for ' + w); return names[w]; }, tabLabel: w => names[w], isAutoArchived: t => !!t.archived || t.done > 7, evTagHTML: label => '<span class="mb mb-event">' + label + '</span>',

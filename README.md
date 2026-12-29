@@ -347,6 +347,7 @@ once. Google Sheet, request form and Team Chat follow as always.
 | `approval.js` | Asking Boss or the Director for approval, and the answer (section 9a) |
 | `event-plan.js` | What a task of a template brings along (its day, people, priority and checklist), and "Make the plan" (section 9a) |
 | `event-cards.js` | The cards of an event move along with it, or are kept as a template (section 9a) |
+| `weekly-report.js` | The weekly report: what is finished, next and stuck, to be copied (section 9a) |
 
 Each helper has a matching `tests/ui-*.test.mjs` file.
 
@@ -475,6 +476,27 @@ columns of the Google Sheet stay as they are.
   again, while the form was open. Nothing that was typed is lost: one more press
   makes a new card of it, or puts it onto the one that is there now. A new card
   that is refused is said too, and "Try again" saves the same one once more.
+
+**Weekly report** (round 4, Boss only)
+
+- "Weekly report" stands in the head of "Team this week" on the Overview. It takes
+  this week or last week (on a Monday it opens with last week), by person or by event,
+  in English or in Thai.
+- **Finished** is what was finished from Monday to Sunday of that week. **Next** is
+  what is in progress, and what is due by the end of the week after. **Stuck** is what
+  waits (for whom, and for how many working days), what is on hold and what is late.
+  Next and Stuck are as they stand today, also in the report on last week. A shared card
+  counts once, under its first person, with the names of the others. Canceled cards and
+  leave are not in it.
+- A press on a line changes its words, and the cross leaves it out. The card itself
+  stays as it is. Both hold until the page is loaded again, for that week and, for the
+  words, that language. An empty field brings the words of the app back.
+- "Copy for e-mail" keeps the headings and points. "Copy for Google Sheets" gives one
+  row for each line: Week (its Monday), Person, Event, Task, Status, Due, Finished, Note.
+  Copied below each other, week by week and without headings from the second time on,
+  they become a list to count in. How many jobs Dew has finished since 1 December:
+  `=COUNTIFS(B:B,"Dew",E:E,"Finished",A:A,">="&DATE(2026,12,1))`
+- The app sends nothing by itself.
 
 **Where it is kept** (no rule of the database had to change)
 

@@ -5308,6 +5308,28 @@ stuck, ready to paste.
     finished). Leave is not in the report. Nothing is sent by the app.
   - Test: the numbers against the boards; a shared card counted once; a week
     over New Year; pasted into an e-mail and into a sheet.
+  - Result (29 Dec 2026, built by Claude): the button "Weekly report" stands in the head
+    of "Team this week" on the Overview, for Boss only. The report opens at once, out of
+    the boards as they are now. This week or last week (on a Monday it begins with the
+    week that is over), by person or by event, in English or Thai; the choice is kept on
+    the device.
+  - What belongs into it: "Finished" is what was finished from Monday to Sunday of that
+    week. "Next" is what is in progress, and what is due up to the Sunday after it.
+    "Stuck" is what is waiting (for whom, and for how many working days), on hold or
+    late, the oldest first. A shared card stands once, under its first person, and says
+    who else is on it. Canceled cards and leave are not in it.
+  - A press on a line changes its words, and the × leaves the line out. Both can be taken
+    back, and hold until the page is loaded again. The boards are not touched.
+  - "Copy for e-mail" gives headings and points that look like the rest of the e-mail.
+    "Copy for Google Sheets" gives a row for each line, with real dates; what somebody
+    has typed never becomes a formula there. README.md has a formula that counts what
+    each person has finished.
+  - One number is meant to differ: the "done" of the Overview counts the last seven days,
+    as the Done shelf does, and the report counts the calendar week.
+  - Checked: 21 tests; 102 deliberate small faults, each noticed by a test; a real
+    browser, light and dark, at four widths from a computer to a small phone (1,290 single
+    checks in each), with the real clipboard. How it looks in a real e-mail and a real
+    Google Sheet can only be tried by Boss.
 
 ## Plan 23: Workload planner
 

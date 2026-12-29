@@ -113,7 +113,7 @@ export function miniDom({ layout = () => null } = {}) {
           while (!straight && up instanceof Element && !up.matches(outer)) up = up.parentNode;
           if (!(up instanceof Element && up.matches(outer))) return false;
         }
-        const m = last.match(/^(\*|[a-z]*)((?:[.#][\w-]+)*)((?:\0\d+\0)*)$/);
+        const m = last.match(/^(\*|[a-z0-9]*)((?:[.#][\w-]+)*)((?:\0\d+\0)*)$/);
         if (!m) throw Error('selector not known here: ' + selector);
         return (!m[1] || m[1] === '*' || m[1] === this.localName)
           && (m[2].match(/[.#][\w-]+/g) || []).every(name => name[0] === '#' ? this.id === name.slice(1) : this.classList.contains(name.slice(1)))

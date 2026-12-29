@@ -1322,6 +1322,30 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
   </div>
 </div>
 
+<!-- WEEKLY REPORT MODAL -->
+<div class="modal-overlay" id="report-modal" onclick="if(event.target===this)MarcomReport.close()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Weekly report</div>
+      <button class="modal-close" aria-label="Close" onclick="MarcomReport.close()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="report-picks">
+        <div class="tc-ask-names" role="group" aria-label="Week"><button type="button" class="tc-ask-name" data-pick="ago" data-to="0" onclick="MarcomReport.pick(this)">This week</button><button type="button" class="tc-ask-name" data-pick="ago" data-to="1" onclick="MarcomReport.pick(this)">Last week</button></div>
+        <div class="tc-ask-names" role="group" aria-label="In the order of"><button type="button" class="tc-ask-name" data-pick="by" data-to="person" onclick="MarcomReport.pick(this)">By person</button><button type="button" class="tc-ask-name" data-pick="by" data-to="event" onclick="MarcomReport.pick(this)">By event</button></div>
+        <div class="tc-ask-names" role="group" aria-label="Language"><button type="button" class="tc-ask-name" data-pick="lang" data-to="en" onclick="MarcomReport.pick(this)">English</button><button type="button" class="tc-ask-name" data-pick="lang" data-to="th" onclick="MarcomReport.pick(this)"><span lang="th">ไทย</span></button></div>
+      </div>
+      <p class="rep-hint">Finished: from Monday to Sunday. Next and stuck: as of today. Press a line to change its words.</p>
+      <div id="report-page"></div>
+    </div>
+    <div class="modal-footer">
+      <label class="rep-head"><input type="checkbox" id="report-head" onchange="MarcomReport.head(this.checked)">Headings in the sheet</label>
+      <button type="button" class="btn btn-ghost" id="report-rows" onclick="MarcomReport.copy('rows')"><i class="ti ti-table" aria-hidden="true"></i> Copy for Google Sheets</button>
+      <button type="button" class="btn btn-navy" id="report-mail" onclick="MarcomReport.copy('mail')"><i class="ti ti-mail" aria-hidden="true"></i> Copy for e-mail</button>
+    </div>
+  </div>
+</div>
+
 <!-- READY-MADE LIST MODAL -->
 <div class="modal-overlay" id="list-modal" onclick="if(event.target===this)MarcomLists.close()">
   <div class="modal">
@@ -6157,7 +6181,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
    +    '<div id="ov-deadlines"></div>'
    +  '</section>'
    +  '<section class="ov-team" id="ov-team" aria-labelledby="ov-team-title">'
-   +    '<div class="ov-team-head"><div class="ov-team-title" id="ov-team-title">Team this week</div><span class="ov-team-sum" id="team-sum"></span><button type="button" class="ov-mini-btn" onclick="avlRefresh(true)" title="Refresh availability" aria-label="Refresh availability"><i class="ti ti-refresh"></i></button><span class="ov-team-next" id="ov-team-next"></span></div>'
+   +    '<div class="ov-team-head"><div class="ov-team-title" id="ov-team-title">Team this week</div><span class="ov-team-sum" id="team-sum"></span><span class="ov-team-report" id="ov-team-report"></span><button type="button" class="ov-mini-btn" onclick="avlRefresh(true)" title="Refresh availability" aria-label="Refresh availability"><i class="ti ti-refresh"></i></button><span class="ov-team-next" id="ov-team-next"></span></div>'
    +    '<div class="ov-team-list" id="team-list"></div>'
    +  '</section>'
    +'</div>'
@@ -6396,6 +6420,8 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     }).join('');
     MarcomUI.setHTML(el,html,{rings:'.mh-part'});
     MarcomUI.setHTML(document.getElementById('team-sum'),doneWk?doneWk+' done':'');
+    var rep=document.getElementById('ov-team-report'); /* the weekly report is Boss's */
+    if(rep)MarcomUI.setHTML(rep,(window.__cur||{}).role==='admin'?'<button type="button" class="btn btn-ghost btn-sm" aria-label="Weekly report" onclick="MarcomReport.open()"><span class="rep-long">Weekly report</span><span class="rep-short" aria-hidden="true">Report</span></button>':'');
     var nx=nextMeeting(new Date()),nxEl=document.getElementById('ov-team-next');
     /* "Next meeting: 14:00 Title", which opens Google Calendar as the old
        Meetings tile did; a phone keeps the time and as much title as fits. */
@@ -16392,6 +16418,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/approval.js"></script>
 <script src="assets/event-plan.js"></script>
 <script src="assets/event-cards.js"></script>
+<script src="assets/weekly-report.js"></script>
 <script>
 /* Step 124: on a phone a swipe over a card is a short way to its own tick and its own status button. */
 MarcomMotion.swipe(document,{

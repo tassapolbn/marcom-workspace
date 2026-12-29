@@ -3165,3 +3165,61 @@ button.pl-line{cursor:pointer;}
 
 /* Step 143: what is being deleted is pale until the database has answered. */
 [data-id].is-going{opacity:.4;pointer-events:none;transition:opacity var(--m-small) var(--m-enter);}
+
+/* Step 145: the weekly report. It reads like the page that it becomes; what can be done with a line shows when it is needed. */
+.ov-team-report{margin-left:auto;}
+.ov-team-report:empty{display:none;}
+.ov-team-report:not(:empty)+.ov-mini-btn{margin-left:0;}
+.rep-short{display:none;}
+#report-modal .modal{max-width:680px;}
+#report-picks{display:flex;flex-wrap:wrap;gap:8px 20px;}
+.rep-hint{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--muted);}
+#report-page{margin-top:14px;padding-top:16px;border-top:1px solid var(--card-border);}
+.rep-title{margin:0;font-size:17px;font-weight:800;line-height:1.35;color:var(--text);}
+.rep-counts{margin:3px 0 0;font-size:13.5px;color:var(--muted);}
+.rep-group{margin-top:18px;}
+.rep-group h4{margin:0 0 2px;font-size:15px;font-weight:700;color:var(--text);}
+.rep-group h4 small{font-size:13.5px;font-weight:500;color:var(--muted);}
+.rep-part{display:grid;grid-template-columns:84px minmax(0,1fr);gap:0 8px;padding:3px 0;}
+.rep-part+.rep-part{border-top:1px solid var(--card-border);}
+.rep-part>b{padding-top:5px;font-size:13px;font-weight:700;line-height:1.5;color:var(--muted);}
+.rep-done>b{color:var(--st-done);}
+.rep-stuck>b{color:var(--st-waiting-ink,var(--st-waiting));}
+.rep-part ul{margin:0;padding:0;list-style:none;}
+.rep-part li{display:flex;align-items:center;gap:4px;}
+.rep-part li>b{padding-left:8px;font-size:14px;line-height:1.5;}
+.rep-words{
+  flex:1;min-width:0;padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--text);
+  font:inherit;font-size:14px;line-height:1.5;text-align:left;overflow-wrap:anywhere;cursor:text;
+}
+.rep-words b{font-weight:700;}
+.rep-words small{font-size:inherit;color:var(--muted);}
+html body #report-page .rep-field{flex:1;min-width:0;min-height:0;margin:0;padding:3px 7px;border-radius:8px;font-size:14px;line-height:1.5;resize:none;overflow:hidden;}
+.rep-out.icon-btn{flex:none;width:30px;min-width:30px;height:30px;}
+.rep-back{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:6px 0;border:0;background:none;color:var(--accent-ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;}
+.rep-head{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:13px;color:var(--text);cursor:pointer;}
+.rep-head input{flex:none;width:18px;height:18px;margin:0;cursor:pointer;}
+@media(hover:hover){
+  .rep-words:hover{background:var(--hs-btn-hover);}
+  .rep-back:hover{text-decoration:underline;}
+  .rep-out{opacity:0;}
+  :is(li:hover,li:focus-within)>.rep-out{opacity:1;}
+}
+@media(max-width:600px),(pointer:coarse){
+  .rep-words{min-height:40px;padding-block:9px;}
+  html body #report-page .rep-field{padding-block:8px;font-size:16px;}
+  .rep-part>b{padding-top:10px;}
+  .rep-out.icon-btn{width:40px;min-width:40px;height:40px;}
+  .rep-back{min-height:40px;}
+}
+@media(max-width:600px){
+  .rep-long{display:none;}
+  .rep-short{display:inline;}
+  .rep-part{grid-template-columns:minmax(0,1fr);}
+  .rep-part>b{padding-top:8px;}
+  .rep-words{margin-left:-8px;}
+  #report-modal .modal-footer{flex-wrap:wrap;gap:4px 8px;padding-top:6px;}
+  .rep-head{flex:1 0 100%;min-height:40px;}
+  #report-modal .modal-footer>.btn{flex:1 1 auto;justify-content:center;padding-inline:12px;}
+  #report-modal .modal-footer>.btn>i{display:none;}
+}
