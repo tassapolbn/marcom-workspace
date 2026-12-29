@@ -171,19 +171,32 @@ test('the event moves while the entry of a card is being made, and then the data
   for (const cut of [false, true]) { const h = await start(m => ({ ok: true, eventId: m.eventId })); assert.deepEqual([await h.go({ ok: true, eventId: 'g1' }, cut), h.toasts], [[['update', 'g1', '2027-02-08']], ['Added to the calendar']], String(cut)); }
   /* Nobody knows whether it was made: it is looked for. */
   const lost = { ok: false, lost: true, error: 'network' }; let times = 0; const there = await start(m => times++ ? { ok: true, eventId: 'g1' } : lost); assert.deepEqual([await there.go(lost, false), there.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['No answer from the calendar']]);
-  const none = await start(() => ({ ok: false, error: 'not found' })); assert.deepEqual([await none.go(lost, false), none.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['No answer from the calendar']], 'there is none on a wrong day');
+  const none = await start(() => ({ ok: false, error: 'not found' })); assert.deepEqual([await none.go(lost, false), none.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['No answer from the calendar', '1 of these cards may still be on the old day in the Google Calendar. Please look there, and move it by hand.']], 'it may still come, onto the old day');
 });
 
 test('when something breaks on the way, the next ones go all the same', async () => {
-  const two = calendar((who, m) => { if (m.taskId === 'a') throw new Error('broken'); return { ok: true }; }), due = { ...linked, dueDate: '2027-02-01' }; await two.move(['a', 'boss', due, later], ['b', 'boss', due, later]); assert.deepEqual([two.sent().length, two.errors.length, two.toasts], [2, 1, ['1 of these cards is still on the old day in the Google Calendar. Please move it there by hand.']]);
+  const two = calendar((who, m) => { if (m.taskId === 'a') throw new Error('broken'); return { ok: true }; }), due = { ...linked, dueDate: '2027-02-01' }; await two.move(['a', 'boss', due, later], ['b', 'boss', due, later]); assert.deepEqual([two.sent().length, two.errors.length, two.toasts], [2, 1, ['1 of these cards may still be on the old day in the Google Calendar. Please look there, and move it by hand.']]);
   const h = calendar(() => { throw new Error('broken'); }), card = { ...linked, dueDate: '2027-02-01' }; await h.move(['a', 'boss', card, later]); assert.equal(h.errors.length, 1); await h.move(['b', 'boss', card, later]); assert.deepEqual(h.sent(), [['a', '2027-02-08'], ['b', '2027-02-08']]);
 });
 
 test('entries that stayed on the old day are said once', async () => {
-  const refused = calendar(who => ({ ok: false, error: 'wrong secret' })); await refused.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later], ['b', 'boss', { ...linked, dueDate: '2027-02-01' }, later]); assert.deepEqual(refused.toasts, ['2 of these cards are still on the old day in the Google Calendar. Please move them there by hand.']);
-  const byHand = calendar(() => ({ ok: false, error: 'not found' })); await byHand.move(['a', 'boss', { calendarAddedAt: 'then', dueDate: '2027-02-01' }, later], ['b', 'boss', { ...linked, dueDate: '2027-02-01' }, later]); assert.deepEqual(byHand.toasts, ['1 of these cards is still on the old day in the Google Calendar. Please move it there by hand.'], 'one that was taken out of the calendar by hand is on no wrong day');
+  const refused = calendar(who => ({ ok: false, error: 'wrong secret' })); await refused.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later], ['b', 'boss', { ...linked, dueDate: '2027-02-01' }, later]); assert.deepEqual(refused.toasts, ['2 of these cards may still be on the old day in the Google Calendar. Please look there, and move them by hand.']);
+  const byHand = calendar(() => ({ ok: false, error: 'not found' })); await byHand.move(['a', 'boss', { calendarAddedAt: 'then', dueDate: '2027-02-01' }, later], ['b', 'boss', { ...linked, dueDate: '2027-02-01' }, later]); assert.deepEqual(byHand.toasts, ['1 of these cards may still be on the old day in the Google Calendar. Please look there, and move it by hand.'], 'one that was taken out of the calendar by hand is on no wrong day');
   const none = calendar(undefined, []); await none.move(['a', 'boss', { ...linked, gcalOwner: '', dueDate: '2027-02-01' }, later]); assert.deepEqual([none.calls, none.toasts.length], [[], 1]);
   const lost = calendar(() => undefined); await lost.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later]); assert.equal(lost.toasts.length, 1);
+});
+
+test('an entry for which Google has lost its answer moves along: it is looked for where it was asked for, and from then on the card knows it', async () => {
+  const asked = { gcalOwner: 'o', calendarAskedAt: new Date().toISOString(), dueDate: '2027-02-01' }, none = { ok: false, error: 'not found' }, STAYED = ['1 of these cards may still be on the old day in the Google Calendar. Please look there, and move it by hand.'];
+  for (const cut of [false, true]) { const h = calendar(() => ({ ok: true, eventId: 'late' })); h.cut = cut; await h.move(['a', 'boss', asked, later]); await tick(); assert.deepEqual([h.calls, h.toasts, h.now.a.gcalEventId, h.now.a.gcalOwner, h.now.a.calendarAskedAt], [[['o', { action: 'update', taskId: 'a', eventId: '', date: '2027-02-08', startTime: '', endTime: '' }]], [], 'late', 'o', null]); }
+  const early = calendar(() => none); await early.move(['a', 'boss', asked, later]); assert.deepEqual([early.calls[0][0], early.toasts, 'gcalEventId' in early.now.a], ['o', STAYED, false]);
+  const past = calendar(() => none); await past.move(['a', 'boss', { ...asked, calendarAskedAt: '2026-12-01T10:00:00.000Z' }, later]); assert.deepEqual([past.calls.length, past.toasts], [1, []], 'by now it is certain that there is none');
+  /* An old entry was taken out by hand, and the answer about the new one was lost. */
+  const again = calendar(() => ({ ok: true, eventId: 'new' })); await again.move(['a', 'boss', { ...asked, gcalEventId: 'old' }, later]); await tick(); assert.equal(again.now.a.gcalEventId, 'new'); const not = calendar(() => none); await not.move(['a', 'boss', { ...asked, gcalEventId: 'old' }, later]); assert.deepEqual(not.toasts, STAYED);
+  /* A card that knows its entry is not written again, whatever the script says of the id. */
+  for (const said of [{ eventId: 'e1' }, {}]) { const h = calendar(() => ({ ok: true, ...said })); await h.move(['a', 'boss', { ...linked, dueDate: '2027-02-01' }, later]); await tick(); assert.deepEqual([h.now.a.calendarAddedAt, h.now.a.gcalEventId, h.errors.length], ['then', 'e1', 0]); }
+  /* The link is refused: it has moved all the same. */
+  const no = calendar(() => ({ ok: true, eventId: 'late' })); const moved = no.move(['a', 'boss', asked, later]); Object.freeze(no.now.a); await moved; await tick(); assert.deepEqual([no.toasts, no.errors.length], [[], 1]);
 });
 
 test("an entry in the calendar of a colleague that is not connected here is not looked for in one's own", async () => {

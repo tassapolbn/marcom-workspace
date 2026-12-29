@@ -35,7 +35,11 @@ export function page(answer=added,db=new Map()){
           await tick();
           if(h.save)await h.save(key,change);
           if(!db.has(path))throw Object.assign(new Error('gone'),{code:'not-found'});
-          Object.assign(db.get(path),plain(change));
+          // A key with dots names a part of the card, as in Firestore.
+          Object.entries(plain(change)).forEach(function(entry){
+            var parts=entry[0].split('.'), last=parts.pop(), at=parts.reduce(function(x,part){return x[part]=x[part]||{};},db.get(path));
+            at[last]=entry[1];
+          });
         }
         finally{h.saving--;}
       },get:async function(){

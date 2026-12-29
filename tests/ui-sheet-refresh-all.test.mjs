@@ -39,7 +39,7 @@ function sheet({own={},shared=[],role='admin',cfg={url,secret:'phrase'},loaded=t
     };
   }
   const refs=Object.fromEntries([...members,'event'].map(w=>[w,{id:w==='event'?'event_tasks':w+'_tasks',doc:id=>({card:()=>(w==='event'?shared:own[w]||[]).find(x=>x.id===id),update:async upd=>{
-    if(updateError)throw new Error('update denied');
+    if(updateError)throw Object.assign(new Error('update denied'),{code:'permission-denied'});
     updates.push({collection:w==='event'?'event_tasks':w+'_tasks',id,upd:plain(upd)});
   }})}]));
   const body={appendChild:node=>{nodes[node.id]=node;}};
@@ -381,7 +381,7 @@ test('sweep previews deleted and removed people in separate ticked groups and ap
   await h.apply();
   assert.deepEqual(h.calls[4].apply,[{cardId:'gone',who:'boss'},{cardId:'shared',who:'o'}]);
   assert.deepEqual(h.calls[4].members,{closed:['o'],arrived:['o'],shared:['boss','dew'],unassigned:[]});
-  assert.deepEqual(h.calls[4].cardIds,['closed','shared','unassigned','arrived']);
+  assert.deepEqual(h.calls[4].cardIds,['closed','arrived','shared','unassigned'],'those that are there now');
   assert.match(h.output,/marked Canceled 2\. Differences left as they are: 0\. 1 row has changed in the meantime and was left alone\.$/);
 });
 

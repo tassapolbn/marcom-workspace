@@ -35,7 +35,7 @@ function sheet({cfg={url,secret:'saved phrase'},reply={ok:true,tab:'Boss',row:5}
   assert.equal(watches.length,0,'watch waits for authentication');
   authed();authed();
   assert.deepEqual(watches,[['dept_settings','sheetsync']]);
-  const colRef={get id(){return known.__src==='event'?'event_tasks':'boss_tasks';},doc:id=>({update:async upd=>{if(updateError)throw new Error('update denied');updates.push({id,upd:plain(upd)});}})};
+  const colRef={get id(){return known.__src==='event'?'event_tasks':'boss_tasks';},doc:id=>({update:async upd=>{if(updateError)throw Object.assign(new Error('update denied'),{code:'permission-denied'});updates.push({id,upd:plain(upd)});}})};
   return {context,nodes,calls,toasts,updates,saves,logs,colRef,setConfig:cfg=>snapshot({exists:!!cfg,data:()=>cfg}),opened:()=>opened};
 }
 

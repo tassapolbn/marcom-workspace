@@ -105,13 +105,21 @@ test('deleteTask returns false after Cancel or for a missing card without starti
   assert.equal(h.field('uxp-modal').classList.contains('open'),false);
 });
 
-test('unlinked and older linked cards retain the existing optional Sheet and calendar behaviour',async()=>{
-  for(const [extra,expected] of [[{},['delete']],[{calendarAddedAt:123},['calendar','delete']],
-    [{sheetRow:{row:9}},['sheet','delete']]]){
+test('the Sheet hears of a deleted card when it has a row there; the calendar always, for only that part knows what it has of a card',async()=>{
+  for(const [extra,expected] of [[{},['calendar','delete']],[{calendarAddedAt:123},['calendar','delete']],
+    [{sheetRow:{row:9}},['sheet','calendar','delete']]]){
     const h=harness({id:'t1',...extra}),pending=h.c.deleteTask('dew','t1');
     h.confirm(true);assert.equal(await pending,true);assert.deepEqual(h.calls.map(x=>x[0]),expected);
     assert.equal(typeof h.calls.at(-1)[5],extra.sheetRow?'function':'undefined');
   }
+});
+
+test('the card is deleted as it is when that is confirmed: its row and its calendar entry may have come while the question stood there',async()=>{
+  const h=harness(),pending=h.c.deleteTask('dew','t1'),now={...h.task,sheetRow:{row:9},gcalEventId:'g1'};
+  h.c.ownTasksOf=w=>w==='dew'?[now]:[];h.confirm(true);assert.equal(await pending,true);
+  assert.deepEqual(h.calls.map(x=>x[0]),['sheet','calendar','delete']);assert.equal(h.calls[1][2],now);assert.equal(h.calls[2][3],now);
+  /* Somebody else has deleted it by then: it goes as it was. */
+  const gone=harness(),wait=gone.c.deleteTask('dew','t1');gone.c.ownTasksOf=()=>[];gone.confirm(true);assert.equal(await wait,true);assert.equal(gone.calls.at(-1)[3],gone.task);
 });
 
 test('modal delete uses the open card identity and closes only after a confirmed delete starts',async()=>{
@@ -119,8 +127,8 @@ test('modal delete uses the open card identity and closes only after a confirmed
   const pending=h.c.modalDeleteTask();assert.equal(h.field('modal').classList.contains('open'),true);
   assert.deepEqual(h.calls,[]);h.confirm(true);assert.equal(await pending,true);
   assert.equal(h.field('modal').classList.contains('open'),false);
-  assert.equal(h.calls[0][1],h.refs.dew);assert.equal(h.calls[0][2],'t1');
-  assert.equal(h.calls[0][3].topic,'Saved title','Undo receives the saved card');
+  const gone=h.calls.at(-1);assert.equal(gone[1],h.refs.dew);assert.equal(gone[2],'t1');
+  assert.equal(gone[3].topic,'Saved title','Undo receives the saved card');
 });
 
 test('Cancel leaves every typed field and the dialog intact and returns focus to Delete',async()=>{
@@ -141,7 +149,7 @@ test('a repeat press cannot open another confirmation, and Cancel permits a fres
   let count=0;const confirm=h.c.uiConfirm;h.c.uiConfirm=o=>{count++;return confirm(o);};
   const pending=h.c.modalDeleteTask();assert.equal(h.c.modalDeleteTask(),undefined);assert.equal(count,1);
   h.confirm(false);await pending;const next=h.c.modalDeleteTask();assert.equal(count,2);
-  h.confirm(true);await next;assert.equal(h.calls.length,1);
+  h.confirm(true);await next;assert.equal(h.calls.filter(x=>x[0]==='delete').length,1);
 });
 
 test('modal delete does nothing for Add, a closed dialog or a missing saved card',async()=>{

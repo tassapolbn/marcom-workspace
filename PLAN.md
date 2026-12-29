@@ -4998,6 +4998,15 @@ moves by itself.
     press. The checklist: the limit of 60 steps counts only for adding, so no step is
     lost when a refused save is put back or a ready-made list has no room. A refused
     new card is no longer said to be added, and its category comes back with it.
+  - Reviewed by Codex a ninth time (29 Dec 2026): four points about the calendar, all
+    right and mended. When Google's answer about a new entry gets lost, the card itself
+    now remembers since when and for whose calendar it was asked for. As long as it may
+    still come (Google stops a script after six minutes) no second one is made, on
+    every computer and also after the app was closed; the message says from what time on
+    the button makes a new one. An entry that was there before stays when only its link
+    could not be saved. Undo leaves an entry alone that Google has not taken out, with
+    all that was written there by hand. Without a connection the app says that nothing
+    was sent, and the next press makes the entry at once.
   - Left as they are, with the reasons: (1) the form of a card writes all of its
     fields, so it can put back what somebody else has changed while it was open.
     That is so for every card and older than this step; see "Small steps to offer
@@ -5077,15 +5086,23 @@ moves by itself.
     canceled; and a row that carries the marks of two cards is offered and counted
     once. The calendar: an entry that is being made while its event moves goes to the
     new day, too, and what could not be found is said to be on the old day.
+  - Reviewed by Codex a seventh time (29 Dec 2026): four points, all right and mended;
+    two of them came from the last corrections. When the event moves while nobody knows
+    whether an entry has been made, it is looked for in the calendar for which it was
+    asked: when it is there it moves, and the card knows it from then on; when it may
+    still come onto the old day, that is said. A card keeps the link to its row in the
+    Google Sheet also when the connection drops right after the row was added. A ticked
+    row that carries the marks of two cards is canceled, too, when one of them is
+    deleted while the preview is open.
   - Left as they are, with the reasons: when Boss and Eye save a template under the
     same name within the same second and one of them opens a task of it before the
     answer is there, that task has to be opened again; both templates are kept. And
     the description of an entry in the Google Calendar keeps the old dates, because
     the calendar's own script cannot change it. That is so for every change of a date.
-    What the app knows about uncertain calendar entries it knows until it is closed:
-    when two answers of Google get lost and the app is opened anew before the next
-    press, a second entry can still be made. "Move to..." tells the Google Sheet
-    nothing at that moment, as before; "Refresh all" finds it.
+    When the app is closed in the very seconds in which Google makes an entry, the card
+    does not know of it, and the next press makes a second one, as before this step.
+    "Move to..." tells the Google Sheet nothing at that moment, as before; "Refresh all"
+    finds it.
 - [ ] **143. Check of round 3:** as step 136.
 
 ## Plan 22: Weekly report

@@ -18,7 +18,7 @@ function sheet({task=card(),cfg={url,secret:'phrase'},replies=[],answers=[],coll
   const calls=[],toasts=[],updates=[],logs=[],questions=[],toggles=[],events=[];
   let snapshot,stamps=0;
   const colRef={id:collection,doc:id=>({update:async upd=>{
-    if(updateError)throw new Error('update denied');
+    if(updateError)throw Object.assign(new Error('update denied'),{code:'permission-denied'});
     updates.push({id,upd:plain(upd)});
   }})};
   const db={collection:()=>({doc:()=>({onSnapshot(fn){snapshot=fn;fn({exists:!!cfg,data:()=>cfg});return ()=>{};}})}),...transactions(()=>task)};

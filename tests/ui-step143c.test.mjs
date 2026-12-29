@@ -101,7 +101,7 @@ test('two cards that were made of one keep apart, too, and so do three', async t
 
 test('a card that changes its list while Boss reads the preview is not cancelled either', async t => {
   const h = settings(t); await h.made('a', 'boss'); await h.made('z', 'boss'); h.db.delete('boss_tasks/z'); h.db.get('boss_tasks/a').notes = 'New'; h.calls.length = 0; const said = await h.check(); assert.deepEqual(counts(said), { 'To update': 1, 'Rows of deleted cards': 1 });
-  await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'] }, { tell: false }); h.errors.length = 0; const done = await h.apply(); assert.match(done[0], /marked Canceled 1\./); assert.deepEqual([h.rows('Task a')[0][2], h.rows('Task z')[0][2]], ['Not started', 'Canceled']); const sweep = h.calls.find(c => c.action === 'sweep' && !c.check); assert.deepEqual([sweep.cardIds, sweep.members.a, sweep.members.b], [['a', 'b'], ['boss'], ['boss']]);
+  await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'] }, { tell: false }); h.errors.length = 0; const done = await h.apply(); assert.match(done[0], /marked Canceled 1\./); assert.deepEqual([h.rows('Task a')[0][2], h.rows('Task z')[0][2]], ['Not started', 'Canceled']); const sweep = h.calls.find(c => c.action === 'sweep' && !c.check); assert.deepEqual([sweep.cardIds.sort(), sweep.members.a, sweep.members.b], [['a', 'b'], ['boss'], ['boss']]);
 });
 
 test('a card that got rows of its own knows those only: the row of somebody who was taken off it before belongs to the other card', async t => {
@@ -130,6 +130,35 @@ test('two answers of the Sheet for one card, whichever comes first: the card kno
   }
 });
 
+/* ---- Codex's seventh look ---- */
+/* The database cannot be asked for anything in one go: away() for as long as the connection is down. */
+const line = h => { const db = h.w.firebase.firestore(); h.down = null; h.w.firebase = { firestore: () => ({ ...db, runTransaction: run => h.down ? Promise.reject(Object.assign(new Error('offline'), { code: h.down })) : db.runTransaction(run) }) }; return h; };
+test('the connection is lost right after a row was added: the card gets its link all the same, beside those that it has, and its later changes reach the Sheet', async t => {
+  for (const src of [{}, { __src: 'event' }]) {
+    const h = line(settings(t)), list = src.__src ? 'event_tasks' : 'boss_tasks'; h.down = 'unavailable'; const c = await h.made('a', 'boss', { ...src, assignees: ['boss'], dueDate: '2027-02-01' }); assert.deepEqual([h.links(list + '/a'), h.errors, h.toasts], [{ boss: 5 }, [], []]);
+    assert.deepEqual(h.updates.map(u => u.change), [{ 'sheetRows.boss': { tab: 'Boss', row: 5, title: 'Task a' }, ...(src.__src ? { lastEditedBy: 'editor', lastEditedAt: 'stamp' } : {}) }], 'only its own part is written');
+    /* Dew comes in while it is still down: the row of Boss stays known. */
+    if (src.__src) { const was = { ...src, ...plain(h.db.get('event_tasks/a')) }, now = { ...was, assignees: ['boss', 'dew'] }; h.db.get('event_tasks/a').assignees = now.assignees; await h.w.sheetSyncEdit('boss', 'a', was, now, c.ref); await tick(); assert.deepEqual(h.links('event_tasks/a'), { boss: 5, dew: 6 }); }
+    h.down = null; const was = { ...src, ...plain(h.db.get(list + '/a')) }, now = { ...was, dueDate: '2027-02-08' }; await h.w.sheetMoveMany([{ id: 'a', who: 'boss', ref: c.ref, before: was, after: now }]); assert.deepEqual([new Date(h.f.cell('Boss', 5, 4).v).getTime(), h.toasts], [Date.parse('2027-02-08T00:00:00+07:00'), []]);
+  }
+});
+test('and when the database refuses the link in the end, that is said and can be tried again; of a card that has gone nothing is said', async t => {
+  const h = line(settings(t)), said = []; h.w.dbSaveFailed = (e, what, again, label) => said.push([e.message, what, again, label]); h.down = 'unavailable'; h.save = async () => { throw new Error('refused'); }; await h.made('a', 'boss'); await tick(); assert.deepEqual([said.map(x => [x[0], x[1], x[3]]), h.links('boss_tasks/a')], [[['refused', 'the link between a card and its row in the Google Sheet', 'Try again']], {}]);
+  h.down = h.save = null; said[0][2](); await tick(); await tick(); await tick(); assert.deepEqual([h.links('boss_tasks/a'), said.length], [{ boss: 5 }, 1]);
+  const gone = line(settings(t)); gone.w.dbSaveFailed = () => said.push('gone'); gone.down = 'unavailable'; gone.save = async () => { gone.db.clear(); }; await gone.made('a', 'boss'); await tick(); assert.equal(said.length, 1);
+  /* What the server refuses at once is not tried a second time. */
+  for (const code of ['permission-denied', 'not-found']) { const no = line(settings(t)); no.down = code; await no.made('a', 'boss'); assert.deepEqual([no.updates, no.errors.length], [[], 1], code); }
+});
+test('Refresh all goes on when the connection to the database fails for a moment: a card that keeps to its own id gets its rows as a whole', async t => {
+  const h = line(settings(t)); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'], sheetRow: { member: 'boss', tab: 'Boss', row: 5, title: 'Task a' } }, { tell: false, stay: true }); await h.check(); h.updates.length = 0; h.down = 'unavailable'; const [done] = await h.apply(); await tick();
+  assert.match(done, /^Done: added 1,/); const { change } = h.updates.find(u => u.id === 'b'); assert.deepEqual([Object.keys(change).sort(), change.firstId, change.sheetRow, Object.keys(change.sheetRows)], [['firstId', 'lastEditedAt', 'lastEditedBy', 'sheetRow', 'sheetRows'], null, null, ['boss']]);
+});
+test('a ticked row is cancelled though the card it was offered with is deleted while Boss reads the preview, and it counts once', async t => {
+  for (const both of [true, false]) {
+    const h = settings(t); await h.made('a', 'boss', both ? {} : { __src: 'event', assignees: ['boss', 'o'] }); if (both) await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'], notes: 'New' }, { first: false }); const path = both ? 'event_tasks/b' : 'event_tasks/a', row = () => h.rows('Task a').find(r => r[0] === 'Boss'); assert.equal(row()[3], both ? 'a+b' : 'a');
+    h.db.get(path).assignees = ['o']; assert.deepEqual([counts(await h.check())['Rows of people taken off a card'], listed(h.said).length], [1, 1]); h.db.delete(path); assert.match((await h.apply())[0], /marked Canceled 1\. Differences left as they are: 0\.$/); assert.equal(row()[2], 'Canceled');
+  }
+});
 test('a row that carries the ids of two deleted cards is one row: it is offered, unticked and counted once', async t => {
   const two = settings(t); for (const who of ['o', 'junior']) { await two.made(who + '1', who); two.db.delete(who + '_tasks/' + who + '1'); } assert.deepEqual(listed(await two.check()).map(x => x.split(' - ')[1].split(',')[0]), ['O row 7', 'Eye row 7'], 'the same number on two tabs is not one row');
   const h = settings(t); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'], notes: 'New' }, { first: false }); assert.equal(h.rows('Task a')[0][3], 'a+b'); h.db.delete('event_tasks/b'); const said = await h.check(); assert.deepEqual([counts(said)['Rows of deleted cards'], listed(said).length], [1, 1]);

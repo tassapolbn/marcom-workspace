@@ -37,7 +37,7 @@ function sheet({cfg={url,secret:'phrase'},reply={ok:true,tab:'Boss',row:5},fetch
   vm.runInContext(script,context);
   told(context,card=>{known=card;});
   const colRef={get id(){return known.__src==='event'?'event_tasks':'boss_tasks';},doc:id=>({update:async upd=>{
-    if(updateError)throw new Error('update denied');
+    if(updateError)throw Object.assign(new Error('update denied'),{code:'permission-denied'});
     updates.push({id,upd:plain(upd)});
   }})};
   return {context,calls,toasts,updates,logs,infos,notices,colRef};
@@ -401,7 +401,7 @@ function between(from,to){
   return source.slice(at,end);
 }
 const baseDelete=between('function deleteWithUndo(', '// TASK MODAL');
-const calendarDelete=between('  var _dwu=window.deleteWithUndo;', '  /* ---------- Settings panel ---------- */');
+const calendarDelete=between('  var turns={};','  /* The calendar has no such entry')+between('  var _dwu=window.deleteWithUndo;', '  /* ---------- Settings panel ---------- */');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
 for(const calendar of [false,true]){
@@ -457,11 +457,11 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
   }
 });
 
-test('delete hooks require a linked card and both Undo implementations accept the callback',()=>{
+test('the Sheet hears of a deleted card that it has, the calendar of every one, and both Undo implementations accept the callback',()=>{
   const deletion=between('function deleteTask(','function duplicateTask(');
   assert.match(deletion,/if\(!ok\)return false;[\s\S]*if\(hasSheetLink\(t\)&&window.sheetSyncCancel\)sheetSyncCancel\(who,id,t\)/);
   assert.match(deletion,/var afterUndo=hasSheetLink\(t\)\?function\(\)\{try\{if\(window.sheetSyncRestore\)sheetSyncRestore\(who,id,t\);\}catch\(e\)/);
-  assert.equal((deletion.match(/deleteWithUndo\(_cref,id,t,'Task deleted',afterUndo\)/g)||[]).length,2);
+  assert.equal((deletion.match(/deleteWithUndo\(_cref,id,t,'Task deleted',afterUndo\)/g)||[]).length,1);
   assert.match(baseDelete,/function deleteWithUndo\(colRef,id,item,label,afterUndo\)/);
   assert.match(calendarDelete,/window.deleteWithUndo=function\(colRef,id,item,label,afterUndo\)/);
   assert.match(calendarDelete,/_dwu.apply\(this,arguments\)/);
