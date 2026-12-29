@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {told,transactions} from './small-db.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const helper=readFileSync(new URL('../assets/sheet-sync.js',import.meta.url),'utf8');
@@ -16,11 +17,11 @@ function sheet({cfg={url,secret:'saved phrase'},reply={ok:true,tab:'Boss',row:5}
   const calls=[],toasts=[],updates=[],saves=[],logs=[],watches=[];
   const nodes=Object.fromEntries(['sheet-url','sheet-secret','sheet-test-out'].map(id=>[id,{value:'',textContent:'',innerHTML:'',style:{}}]));
   const body={appendChild:node=>{nodes[node.id]=node;}};
-  let snapshot,authed,opened=0;
+  let snapshot,authed,opened=0,known;
   const db={collection:name=>({doc:id=>({
     onSnapshot(fn){watches.push([name,id]);snapshot=fn;fn({exists:!!cfg,data:()=>cfg});return ()=>{};},
     async set(data,options){if(saveError)throw new Error('permission denied');saves.push({name,id,data:plain(data),options:plain(options)});}
-  })})};
+  })}),...transactions(()=>known)};
   const context=vm.createContext({document:{readyState:'complete',getElementById:id=>nodes[id],
     querySelector:selector=>selector==='#settings-modal .modal-body'?body:null,createElement:()=>({style:{},innerHTML:'',textContent:''})},
     firebase:{firestore:()=>db},console:{error:(...args)=>logs.push(args)},
@@ -30,10 +31,11 @@ function sheet({cfg={url,secret:'saved phrase'},reply={ok:true,tab:'Boss',row:5}
   context.window=context;
   vm.runInContext(helper,context);
   vm.runInContext(script,context);
+  told(context,card=>{known=card;});
   assert.equal(watches.length,0,'watch waits for authentication');
   authed();authed();
   assert.deepEqual(watches,[['dept_settings','sheetsync']]);
-  const colRef={id:'boss_tasks',doc:id=>({update:async upd=>{if(updateError)throw new Error('update denied');updates.push({id,upd:plain(upd)});}})};
+  const colRef={get id(){return known.__src==='event'?'event_tasks':'boss_tasks';},doc:id=>({update:async upd=>{if(updateError)throw new Error('update denied');updates.push({id,upd:plain(upd)});}})};
   return {context,nodes,calls,toasts,updates,saves,logs,colRef,setConfig:cfg=>snapshot({exists:!!cfg,data:()=>cfg}),opened:()=>opened};
 }
 
@@ -64,20 +66,16 @@ test('Boss append uses saved config and nonempty values, then stores an unstampe
 });
 
 test('shared cards append each assignee with their own columns and words, then save once with a stamp',async()=>{
-  for(const bySource of [false,true]){
-    const h=sheet({replies:[{ok:true,tab:'Dew',row:7},{ok:true,tab:'O',row:12}]});
-    if(!bySource)h.colRef.id='event_tasks';
-    const first=await h.context.sheetSyncNew('boss','shared',{
-      topic:'Poster',assignees:['dew','o'],status:'waiting',description:'Design details',mdCategory:'Photos',
-      ...(bySource?{__src:'event'}:{})
-    },h.colRef);
-    assert.deepEqual(plain(first),{ok:true,tab:'Dew',row:7});
-    assert.deepEqual(h.calls.map(c=>c.body),[
-      {action:'append',who:'dew',cardId:'shared',secret:'saved phrase',values:{task:'Poster',priority:'Medium',status:'Waiting for response','details provided':'Design details'}},
-      {action:'append',who:'o',cardId:'shared',secret:'saved phrase',values:{task:'Poster',status:'Blocked',media:'Photo'}}
-    ]);
-    assert.deepEqual(h.updates,[{id:'shared',upd:{sheetRows:{dew:{tab:'Dew',row:7,title:'Poster'},o:{tab:'O',row:12,title:'Poster'}},lastEditedBy:'boss@example.test',lastEditedAt:'stamp'}}]);
-  }
+  const h=sheet({replies:[{ok:true,tab:'Dew',row:7},{ok:true,tab:'O',row:12}]});
+  const first=await h.context.sheetSyncNew('boss','shared',{
+    topic:'Poster',assignees:['dew','o'],status:'waiting',description:'Design details',mdCategory:'Photos',__src:'event'
+  },h.colRef);
+  assert.deepEqual(plain(first),{ok:true,tab:'Dew',row:7});
+  assert.deepEqual(h.calls.map(c=>c.body),[
+    {action:'append',who:'dew',cardId:'shared',secret:'saved phrase',values:{task:'Poster',priority:'Medium',status:'Waiting for response','details provided':'Design details'}},
+    {action:'append',who:'o',cardId:'shared',secret:'saved phrase',values:{task:'Poster',status:'Blocked',media:'Photo'}}
+  ]);
+  assert.deepEqual(h.updates,[{id:'shared',upd:{sheetRows:{dew:{tab:'Dew',row:7,title:'Poster'},o:{tab:'O',row:12,title:'Poster'}},lastEditedBy:'boss@example.test',lastEditedAt:'stamp'}}]);
 });
 
 test('shared appends run one after another and save only after both replies',async()=>{

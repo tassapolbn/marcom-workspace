@@ -4988,6 +4988,16 @@ moves by itself.
   - Found with the real database after that: a shared card that is deleted in the very
     moment of a save is refused as if the account had no right to it. The app now looks
     whether the card is still there, and says that somebody has deleted it.
+  - Reviewed by Codex a sixth, seventh and eighth time (26 and 29 Dec 2026): all
+    points were right and are mended. The calendar: every card has one way into it
+    now, one step after the other. The app looks at the card once more before an entry
+    is made or moved, so two saves in a row, Undo together with the calendar button,
+    or an answer of Google that got lost no longer make two entries. A card that was
+    deleted while its entry was being made leaves none behind. When it is not certain
+    whether an entry was made, the app says so and looks for it first at the next
+    press. The checklist: the limit of 60 steps counts only for adding, so no step is
+    lost when a refused save is put back or a ready-made list has no room. A refused
+    new card is no longer said to be added, and its category comes back with it.
   - Left as they are, with the reasons: (1) the form of a card writes all of its
     fields, so it can put back what somebody else has changed while it was open.
     That is so for every card and older than this step; see "Small steps to offer
@@ -5060,11 +5070,22 @@ moves by itself.
     event is there at the moment when its form opens. When a new day begins while the
     cards are being moved, nothing is moved and the new dates are shown. A card that is
     shared with nobody gives up the row of its former owner.
+  - Reviewed by Codex a fourth, fifth and sixth time (26 and 29 Dec 2026): all points
+    were right and are mended. "Refresh all": two cards that answered to the same row
+    are separated for good, also when an older answer of the Google Sheet comes in
+    late; a row that has come to belong to a card while the preview is open is never
+    canceled; and a row that carries the marks of two cards is offered and counted
+    once. The calendar: an entry that is being made while its event moves goes to the
+    new day, too, and what could not be found is said to be on the old day.
   - Left as they are, with the reasons: when Boss and Eye save a template under the
     same name within the same second and one of them opens a task of it before the
     answer is there, that task has to be opened again; both templates are kept. And
     the description of an entry in the Google Calendar keeps the old dates, because
     the calendar's own script cannot change it. That is so for every change of a date.
+    What the app knows about uncertain calendar entries it knows until it is closed:
+    when two answers of Google get lost and the app is opened anew before the next
+    press, a second entry can still be made. "Move to..." tells the Google Sheet
+    nothing at that moment, as before; "Refresh all" finds it.
 - [ ] **143. Check of round 3:** as step 136.
 
 ## Plan 22: Weekly report

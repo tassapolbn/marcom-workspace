@@ -127,10 +127,10 @@ test('a row that could not be written goes by itself', async t => {
    database has them, which is asked when it is their turn; h.cut: without a connection it says nothing. */
 function calendar(answer = () => ({ ok: true, eventId: 'x' }), mine = ['boss', 'o']) {
   const h = { calls: [], toasts: [], errors: [], open: 0, most: 0, now: {}, cut: false };
-  const ref = { doc: id => ({ async get() { if (h.cut) throw new Error('offline'); return { exists: id in h.now, data: () => h.now[id] }; } }) };
-  const c = vm.createContext({ line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text), console: { error: (...e) => h.errors.push(e.join(' ')) },
+  const ref = { doc: id => ({ async get() { if (h.cut) throw new Error('offline'); return { exists: id in h.now, data: () => h.now[id] }; }, async update(change) { Object.assign(h.now[id], change); } }) };
+  const c = vm.createContext({ line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text), uiConfirm: question => h.toasts.push(question.title), taskRef: () => ref, stampEdit: () => ({}), console: { error: (...e) => h.errors.push(e.join(' ')) },
     async call(who, message) { h.calls.push([who, plain(message)]); h.most = Math.max(h.most, ++h.open); await tick(); h.open--; return answer(who, message); } });
-  c.window = c; vm.runInContext(between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  var turns={}', '  /* A new entry is noted') + between('  var moving=', '  /* Called when a task carrying'), c); h.c = c;
+  c.window = c; vm.runInContext(between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  function payloadFor(task,taskId,who){', '  /* Live availability for the Overview.') + between('  var moving=', '  /* Called when a task carrying'), c); h.c = c;
   h.move = (...cards) => c.gcsMoveMany(cards.map(([id, who, before, change]) => { const was = { topic: 'Task ' + id, ...before }; h.now[id] = { ...was, ...change }; return { id, who, ref, before: was, after: { ...was, ...change } }; }));
   h.sent = () => h.calls.map(([, m]) => [m.taskId, m.date]);
   return h;
@@ -164,6 +164,14 @@ test('an entry that is just being made moves along, too, as soon as it is there'
     let done; const h = calendar(), card = { dueDate: '2027-02-01' }; h.c.inTurn('a', () => new Promise(yes => { done = yes; })); const moved = h.move(['a', 'boss', card, later], ['b', 'boss', card, later]); for (let i = 0; i < 5; i++) await tick(); assert.deepEqual(h.calls, []);
     if (made) h.now.a = { ...h.now.a, ...linked }; done(); await moved; assert.deepEqual([h.calls.map(([who, m]) => [who, m.taskId, m.eventId, m.date]), h.toasts], [made ? [['o', 'a', 'e1', '2027-02-08']] : [], []]);
   }
+});
+
+test('the event moves while the entry of a card is being made, and then the database cannot be asked: the entry moves along all the same', async () => {
+  const start = async answer => { let go; const h = calendar((who, m) => m.action === 'create' && !go ? new Promise(yes => { go = value => yes(value); }) : answer(m)), card = { topic: 'Task a', dueDate: '2027-02-01' }; h.now.a = { ...card }; const wait = async () => { for (let i = 0; i < 5; i++) await tick(); }, made = h.c.gcsPut('boss', 'a', card); await wait(); const moved = h.move(['a', 'boss', card, later]); await wait(); assert.deepEqual(h.sent(), [['a', '2027-02-01']]); h.go = async (value, cut) => { h.cut = cut; go(value); await made; await moved; return h.calls.map(([, m]) => [m.action, m.eventId, m.date]).slice(1); }; return h; };
+  for (const cut of [false, true]) { const h = await start(m => ({ ok: true, eventId: m.eventId })); assert.deepEqual([await h.go({ ok: true, eventId: 'g1' }, cut), h.toasts], [[['update', 'g1', '2027-02-08']], ['Added to the calendar']], String(cut)); }
+  /* Nobody knows whether it was made: it is looked for. */
+  const lost = { ok: false, lost: true, error: 'network' }; let times = 0; const there = await start(m => times++ ? { ok: true, eventId: 'g1' } : lost); assert.deepEqual([await there.go(lost, false), there.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['No answer from the calendar']]);
+  const none = await start(() => ({ ok: false, error: 'not found' })); assert.deepEqual([await none.go(lost, false), none.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['Calendar event was NOT created']], 'there is none on a wrong day');
 });
 
 test('when something breaks on the way, the next ones go all the same', async () => {

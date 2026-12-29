@@ -150,6 +150,13 @@ test('a card holds 60 steps: of a list only what has room comes in, and the app 
   h.c.openEdit('boss', 'x'); h.press(h.field('ck-use')); use(h, 'Design'); assert.deepEqual(texts(h).slice(57), DESIGN.slice(0, 3)); assert.deepEqual(h.toasts.map(t => t.text), ['A card holds 60 steps at most.', 'Added "Design", 3 steps']); assert.equal(h.field('ck-more').hidden, true); same(h.document.activeElement, h.field('ck-use'), 'the keyboard has a place all the same');
   for (const [id, n] of [['y', 60], ['z', 62]]) { h.c.closeModal(); h.toasts.length = 0; h.c.openEdit('boss', id); h.press(h.field('ck-use')); use(h, 'Design'); assert.equal(rows(h).length, n); assert.deepEqual(h.toasts.map(t => t.text), ['A card holds 60 steps at most.']); }
 });
+test('a list for which there is no room leaves the form as it is, also a step that has just been cleared to write it anew', () => {
+  for (const n of [61, 62]) {
+    const steps = Object.fromEntries(Array.from({ length: n }, (_, i) => ['m' + i, { text: 'Step ' + i, place: i + 1, done: false }])), h = page().put('boss', 'x', 'pending', { checks: steps }).draw(); h.c.openEdit('boss', 'x'); type(h, 0, ''); h.press(h.field('ck-use')); use(h, 'Design'); assert.deepEqual([rows(h).length, texts(h)[0], h.toasts.map(t => t.text)], [n, '', ['A card holds 60 steps at most.']]);
+    type(h, 0, 'Written anew'); assert.deepEqual([h.errors, Object.entries(store(h)[2]).filter(([key]) => key.startsWith('checks'))], [[], [['checks.m0.text', 'Written anew']]], String(n));
+  }
+  const full = Object.fromEntries(Array.from({ length: 60 }, (_, i) => ['m' + i, { text: 'Step ' + i, place: i + 1, done: false }])), h = page().put('boss', 'x', 'pending', { checks: full }).draw(); h.c.openEdit('boss', 'x'); type(h, 0, ''); h.press(h.field('ck-use')); use(h, 'Design'); assert.deepEqual([rows(h).length, texts(h)[0], texts(h)[59]], [60, 'Step 1', 'Brief'], 'the place of the cleared one is free');
+});
 test('a list that is changed or deleted later leaves the cards alone', () => {
   const h = drafted(); use(h, 'Design'); store(h); const [[, , data]] = h.writes.splice(0); h.put('boss', 'x', 'pending', { checks: data.checks }).draw(); const card = () => h.c.MarcomChecks.words(h.find('x')); assert.equal(card(), DESIGN.join('\n'));
   pick(h, 'Design'); write(h, 'Artwork', 'Only this'); save(h); h.answer(); assert.equal(card(), DESIGN.join('\n')); h.doc(LISTS, { 'lists.design': null }); assert.equal(card(), DESIGN.join('\n')); h.c.openEdit('boss', 'x'); assert.deepEqual(texts(h), DESIGN); assert.ok(!JSON.stringify(data).includes('"design"'), 'the card does not know where they came from');

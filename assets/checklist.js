@@ -229,10 +229,10 @@
     steps.forEach(function(s){have[tidy(s.text).toLowerCase()] = true;});
     fresh = list.steps.filter(function(text){return !have[tidy(text).toLowerCase()];});
     if(!fresh.length)return uiToast('All the steps of "' + list.name + '" are there already.');
-    for(room = steps.length; room--;)if(!tidy(steps[room].text))steps.splice(room, 1);
-    room = Math.max(0, MOST - steps.length);
+    room = Math.max(0, MOST - steps.filter(function(s){return tidy(s.text);}).length);
     if(fresh.length > room)full();
-    if(!room)return;
+    if(!room)return; /* the form stays as it is, also a step that is empty just now */
+    for(var i = steps.length; i--;)if(!tidy(steps[i].text))steps.splice(i, 1);
     fresh = fresh.slice(0, room).map(function(text){return newStep(tidy(text));});
     fresh.forEach(function(s){steps.push(s);});
     asked = false;

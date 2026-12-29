@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {transactions} from './small-db.mjs';
 
 export function read(path){return readFileSync(new URL(path,import.meta.url),'utf8');}
 export function plain(value){return JSON.parse(JSON.stringify(value));}
@@ -27,7 +28,7 @@ export function page(answer=added,db=new Map()){
   function list(name){
     return lists[name]=lists[name]||{id:name,doc:function(key){
       var path=name+'/'+key;
-      return {update:async function(change){
+      return {path:path,update:async function(change){
         h.updates.push({collection:name,id:key,change:plain(change)});
         h.maxSaves=Math.max(h.maxSaves,++h.saving);
         try{
@@ -66,6 +67,8 @@ export function page(answer=added,db=new Map()){
     stampEdit:function(){return {lastEditedBy:'editor',lastEditedAt:'stamp'};}
   });
   w.window=w;
+  // What a transaction reads is not counted with h.reads: those are the looks at the cards themselves.
+  w.firebase={firestore:function(){return transactions(async function(ref){await tick();return db.get(ref.path);});}};
   vm.runInContext(helper,w);
   vm.runInContext(script,w);
   w.sheetReady=Promise.resolve();

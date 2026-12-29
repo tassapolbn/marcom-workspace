@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {told,transactions} from './small-db.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const helper=readFileSync(new URL('../assets/sheet-sync.js',import.meta.url),'utf8');
@@ -16,7 +17,8 @@ const card=(member='boss',extra={})=>({topic:'Campaign',status:'pending',
 
 function sheet({cfg={url,secret:'phrase'},reply={ok:true,tab:'Boss',row:5},fetchError=false,updateError=false,replies,confirm=false}={}){
   const calls=[],toasts=[],updates=[],logs=[],infos=[],notices=[];
-  const db={collection:()=>({doc:()=>({onSnapshot(fn){fn({exists:!!cfg,data:()=>cfg});return ()=>{};}})})};
+  let known;
+  const db={collection:()=>({doc:()=>({onSnapshot(fn){fn({exists:!!cfg,data:()=>cfg});return ()=>{};}})}),...transactions(()=>known)};
   const context=vm.createContext({
     document:{readyState:'complete',getElementById:()=>null},
     firebase:{firestore:()=>db},whenAuthed:fn=>fn(),
@@ -33,7 +35,8 @@ function sheet({cfg={url,secret:'phrase'},reply={ok:true,tab:'Boss',row:5},fetch
   context.window=context;
   vm.runInContext(helper,context);
   vm.runInContext(script,context);
-  const colRef={id:'boss_tasks',doc:id=>({update:async upd=>{
+  told(context,card=>{known=card;});
+  const colRef={get id(){return known.__src==='event'?'event_tasks':'boss_tasks';},doc:id=>({update:async upd=>{
     if(updateError)throw new Error('update denied');
     updates.push({id,upd:plain(upd)});
   }})};
@@ -94,16 +97,13 @@ test('a moved sheet row saves its returned location; unchanged or absent row doe
   }
 });
 
-test('shared row hint updates stamp edits for collection and source markers',async()=>{
-  for(const bySource of [false,true]){
-    const h=sheet({reply:{ok:true,row:8}});
-    if(!bySource)h.colRef.id='event_tasks';
-    await sync(h,'sheetSyncEdit',card('boss',bySource?{__src:'event'}:{}));
-    assert.deepEqual(h.updates,[{id:'card-1',upd:{
-      sheetRows:{boss:{tab:'Boss',row:8,title:'Campaign'}},
-      lastEditedBy:'boss@example.test',lastEditedAt:'stamp'
-    }}]);
-  }
+test('shared row hint updates stamp edits',async()=>{
+  const h=sheet({reply:{ok:true,row:8}});
+  await sync(h,'sheetSyncEdit',card('boss',{__src:'event'}));
+  assert.deepEqual(h.updates,[{id:'card-1',upd:{
+    sheetRows:{boss:{tab:'Boss',row:8,title:'Campaign'}},
+    lastEditedBy:'boss@example.test',lastEditedAt:'stamp'
+  }}]);
 });
 
 for(const [method,prefix] of [

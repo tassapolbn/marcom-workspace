@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {transactions} from './small-db.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const helper=readFileSync(new URL('../assets/sheet-sync.js',import.meta.url),'utf8');
@@ -13,14 +14,14 @@ const card=(extra={})=>({id:'card-1',topic:'Campaign',status:'pending',...extra}
 const linked=(extra={})=>card({assignees:['boss'],sheetRow:{member:'boss',tab:'Boss',row:5,title:'Campaign'},...extra});
 const result=(kind,extra={})=>({ok:true,results:[{cardId:'card-1',who:'boss',result:kind,tab:'Boss',row:5,written:[],conflicts:[],...extra}]});
 
-function sheet({task=card(),cfg={url,secret:'phrase'},replies=[],answers=[],collection='boss_tasks',updateError=false}={}){
+function sheet({task=card(),cfg={url,secret:'phrase'},replies=[],answers=[],collection=task?.__src==='event'?'event_tasks':'boss_tasks',updateError=false}={}){
   const calls=[],toasts=[],updates=[],logs=[],questions=[],toggles=[],events=[];
   let snapshot,stamps=0;
   const colRef={id:collection,doc:id=>({update:async upd=>{
     if(updateError)throw new Error('update denied');
     updates.push({id,upd:plain(upd)});
   }})};
-  const db={collection:()=>({doc:()=>({onSnapshot(fn){snapshot=fn;fn({exists:!!cfg,data:()=>cfg});return ()=>{};}})})};
+  const db={collection:()=>({doc:()=>({onSnapshot(fn){snapshot=fn;fn({exists:!!cfg,data:()=>cfg});return ()=>{};}})}),...transactions(()=>task)};
   const context=vm.createContext({
     document:{readyState:'complete',getElementById:()=>null,body:{classList:{toggle:(...args)=>toggles.push(args)}}},
     firebase:{firestore:()=>db},whenAuthed:fn=>fn(),
@@ -66,13 +67,13 @@ test('unlinked cards ask first; declining sends and saves nothing',async()=>{
 });
 
 test('adding uses the assigned member and full row values; only shared links receive a stamp',async()=>{
-  for(const shared of ['personal','collection','source']){
-    const task=card({assignees:['dew'],...(shared==='source'?{__src:'event'}:{})});
-    const h=sheet({task,collection:shared==='collection'?'event_tasks':'o_tasks',answers:[true],replies:[result('added',{who:'dew',tab:'Dew',row:9})]});
+  for(const shared of [false,true]){
+    const task=card({assignees:['dew'],...(shared?{__src:'event'}:{})});
+    const h=sheet({task,answers:[true],replies:[result('added',{who:'dew',tab:'Dew',row:9})]});
     await h.press();
     assert.deepEqual(h.events,['confirm','sync:false']);
     assert.deepEqual(h.calls,[{action:'sync',check:false,cards:[{cardId:'card-1',who:'dew',values:plain(h.context.MarcomSheet.rowFor(task,'o','dew').values)}],secret:'phrase'}]);
-    assert.equal(h.stamps,shared==='personal'?0:1);saved(h,'dew','Dew',9);
+    assert.equal(h.stamps,shared?1:0);saved(h,'dew','Dew',9);
     toast(h,'Added to the Google Sheet (Dew, row 9).');
   }
 });

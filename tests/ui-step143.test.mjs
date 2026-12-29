@@ -99,7 +99,7 @@ test('a card that has been deleted since gets no entry, and nothing of it comes 
 test('one that is deleted while its entry is being made leaves none behind; when that cannot be taken out again it is said', async () => {
   const h = own(slow()); await h.edit('2027-02-05'); h.gone.add('s'); await h.go(); assert.deepEqual([h.google.size, h.told[1]], [1, ['boss', 'delete', 's', 'g1', '2027-02-05']]); await h.go();
   assert.deepEqual([h.google.size, h.links(), h.toasts.at(-1).text], [0, [], 'The card has been deleted or moved in the meantime, so its new calendar entry was taken out again.']); assert.ok(!h.writes.some(w => w[3] === 'merge'));
-  const stays = own(form((m, script) => { if (m.action === 'delete') return { ok: false, error: 'network' }; stays.gone.add('s'); return script(); })); await stays.edit('2027-02-05'); assert.deepEqual([stays.google.size, stays.toasts.at(-1).text], [1, 'There is an entry "Poster" in the calendar that belongs to no card any more. Please take it out there by hand.']);
+  const stays = own(form((m, script) => { if (m.action === 'delete') return { ok: false, error: 'network' }; stays.gone.add('s'); return script(); })); await stays.edit('2027-02-05'); assert.deepEqual([stays.google.size, stays.toasts.at(-1).text], [1, 'There is an entry "Poster" in the calendar that is linked to no card. Please take it out there by hand.']);
 });
 test('an entry somebody took out of the calendar by hand is made again, once; one in another calendar stays there; without the database the card counts as it was saved', async () => {
   const h = own(form(), { gcalEventId: 'g0', gcalOwner: 'boss', calendarAddedAt: 'then' }); await h.edit('2027-02-05'); assert.deepEqual([h.told.map(t => t.slice(0, 4)), h.dates(), h.links().map(l => l[2]), h.toasts.at(-1).text], [[['boss', 'update', 's', 'g0'], ['boss', 'create', 's', undefined]], ['2027-02-05'], ['g1'], 'Added to Marcom']);
@@ -120,8 +120,73 @@ test('Undo makes the entry anew once the old one is out, and a card that is dele
   for (const again of [false, true]) {
     const h = own(slow(), { gcalEventId: 'g0', gcalOwner: 'boss', calendarAddedAt: 'then' }), { c } = h, card = h.find('s'); h.google.set('g0', { card: 's', date: '2027-01-20' }); c.gcsDeleteFor('boss', card, 's'); c.deleteWithUndo(c.refOf('boss'), 's', card, 'Task deleted'); h.gone.add('s'); await h.settle();
     h.gone.delete('s'); h.toasts.at(-1).undo(); await h.settle(); assert.deepEqual(h.told.map(t => t[1]), ['delete'], 'one after the other'); await h.go(); assert.deepEqual([h.told.map(t => t.slice(1, 4)), h.google.size], [[['delete', 's', 'g0'], ['create', 's', undefined]], 0]);
-    if (again) h.gone.add('s'); await h.go(); if (again) await h.go(); assert.deepEqual([h.google.size, h.links().map(l => l[2]), h.waits.length], again ? [0, [], 0] : [1, ['g1'], 0]);
+    if (again) h.gone.add('s'); await h.go(); if (again) await h.go(); assert.deepEqual([h.google.size, h.links().map(l => l[2]), h.waits.length], again ? [0, [], 0] : [1, ['g1'], 0]); assert.ok(!h.toasts.some(t => /^Added/.test(t.text)), 'that it is back is nothing to say');
   }
+});
+/* ---- Codex's sixth look: what the page has done itself counts when the database or Google does not answer ---- */
+const LOST = { ok: false, lost: true, error: 'Failed to fetch' }, linked = { gcalEventId: 'g0', gcalOwner: 'boss', calendarAddedAt: 'then' };
+const acts = h => h.told.map(t => [t[1], t[3], t[4]]), ids = h => h.links().map(l => l[2]), says = h => h.toasts.at(-1).text;
+test('only an answer that has not come at all counts as lost', async () => {
+  const c = vm.createContext({ console: { error() {} }, cfgOf: () => ({ url: 'https://calendar.example.test', secret: 'x' }) }); vm.runInContext(between('  function call(w,payload){', '  function payloadFor('), c); const ask = async fetch => { c.fetch = fetch; return plain(await c.call('boss', { action: 'create' })); };
+  assert.deepEqual(await ask(async () => ({ json: async () => ({ ok: false, error: 'unauthorised' }) })), { ok: false, error: 'unauthorised' }); assert.deepEqual(await ask(async () => ({ json: async () => ({ ok: true, eventId: 'g1' }) })), { ok: true, eventId: 'g1' });
+  assert.deepEqual(await ask(async () => { throw new Error('Failed to fetch'); }), LOST); assert.deepEqual(await ask(async () => ({ json: async () => { throw new Error('Unexpected token'); } })), { ...LOST, error: 'Unexpected token' });
+});
+test('a second save finds the entry of the first one, too, when the database cannot be asked at that moment', async () => {
+  const h = own(slow()); await h.edit('2027-02-05'); h.cut = true; await h.edit('2027-02-12'); await h.go(); await h.go(); assert.deepEqual([acts(h), h.dates(), ids(h)], [[['create', undefined, '2027-02-05'], ['update', 'g1', '2027-02-12']], ['2027-02-12'], ['g1', 'g1']]);
+  /* The entry was made anew by somebody else since: what the card knows itself counts more. */
+  const x = own(form()); await x.edit('2027-02-05'); x.change('s', { gcalEventId: 'g9', gcalOwner: 'o' }); x.google.set('g9', { card: 's' }); x.cut = true; await x.edit('2027-02-12'); assert.deepEqual(x.told.at(-1), ['o', 'update', 's', 'g9', '2027-02-12']);
+  /* An answer had been lost before the link was made: the link counts, with the calendar it belongs to. */
+  let lost = true; const y = own(form((m, script) => { const res = script(); return lost ? LOST : res; })), before = { ...y.find('s') }; await y.edit('2027-02-05'); lost = false; y.c.gcsTargetWs = (who, t) => t && t.gcalOwner || 'o'; await y.edit('2027-02-06'); y.c.gcsTargetWs = (who, t) => t && t.gcalOwner || 'boss'; y.cut = true; y.c.gcsPut('boss', 's', { ...before, dueDate: '2027-02-09' }); await y.settle(); assert.deepEqual([y.told.at(-1), y.google.size], [['o', 'update', 's', 'g1', '2027-02-09'], 1]);
+});
+test('the answer to a new entry is lost: the page looks whether it is there; when it is not, or not yet, it says that it does not know', async () => {
+  let made; const lose = own(form((m, script) => { if (m.action !== 'create') return script(); if (made) script(); return LOST; }));
+  made = true; await lose.edit('2027-02-05'); assert.deepEqual([acts(lose), lose.google.size, ids(lose), lose.asked, says(lose)], [[['create', undefined, '2027-02-05'], ['update', undefined, '2027-02-05']], 1, ['g1'], [], 'Added to the calendar']);
+  await lose.edit('2027-02-12'); assert.deepEqual([acts(lose).slice(2), lose.dates()], [[['update', 'g1', '2027-02-12']], ['2027-02-12']]);
+  const none = own(form((m, script) => m.action === 'create' && !made ? LOST : script())); made = false; await none.edit('2027-02-05'); assert.deepEqual([none.google.size, ids(none), none.asked.map(a => a[0])], [0, [], ['No answer from the calendar']]); assert.match(none.asked[0][1], /^No answer came from Google \("Failed to fetch"\)/);
+  /* The script may have been at it still: the next time it is looked for first. */
+  none.google.set('late', { card: 's', date: '2027-02-05' }); made = true; await none.edit('2027-02-06'); assert.deepEqual([acts(none).slice(2), none.dates(), ids(none), says(none)], [[['update', '', '2027-02-06']], ['2027-02-06'], ['late'], 'Added to the calendar']);
+});
+test('with no answer at all the page says that it does not know, and looks first when it is pressed again', async () => {
+  for (const there of [true, false]) {
+    let out = true; const h = own(form((m, script) => { if (!out) return script(); if (there && m.action === 'create') script(); return LOST; })); await h.edit('2027-02-05'); assert.deepEqual([h.links(), h.asked.map(a => a[0])], [[], ['No answer from the calendar']]);
+    assert.match(h.asked[0][1], /^No answer came from Google \("Failed to fetch"\), so it is not certain whether the entry was created\. Please press the calendar button on the card again in a moment: the app looks for the entry first, so there will not be two\.\n\nIf this happens every time, /); assert.doesNotMatch(h.asked[0][1], /secret/);
+    out = false; h.told.length = 0; h.c.gcsPut('boss', 's', h.find('s')); await h.settle(); assert.deepEqual([acts(h).map(a => a.slice(0, 2)), h.google.size, h.links().length, h.asked.length], [there ? [['update', '']] : [['update', ''], ['create', undefined]], 1, 1, 1]);
+    h.told.length = 0; await h.edit('2027-02-07'); assert.deepEqual([acts(h).map(a => a.slice(0, 2)), h.dates()], [[['update', 'g1']], ['2027-02-07']], 'from then on it is known');
+    h.told.length = 0; h.c.gcsDeleteFor('boss', { ...h.find('s'), gcalEventId: 'g1' }, 's'); await h.settle(); h.c.gcsPut('boss', 's', h.find('s')); await h.settle(); assert.deepEqual(acts(h).map(a => a[0]), ['delete', 'create'], 'and nothing has to be looked for');
+  }
+  /* The next answer: still none, a refusal, or the link is refused. */
+  for (const [answer, title] of [[LOST, 'No answer from the calendar'], [{ ok: false, error: 'unauthorised' }, 'Calendar event was NOT created']]) { let next = LOST; const h = own(form(() => next)); await h.edit('2027-02-05'); next = answer; await h.edit('2027-02-06'); assert.deepEqual([acts(h).length, h.asked[1][0]], [3, title]); if (answer === LOST) assert.match(h.asked[1][1], /whether the entry was created\./); }
+  let away = true; const no = own(form((m, script) => { const res = script(); return away ? LOST : res; })); await no.edit('2027-02-05'); away = false; no.told.length = 0; no.refuse = 'permission-denied'; no.c.gcsPut('boss', 's', no.find('s')); await no.settle(); no.refuse = false; no.c.gcsPut('boss', 's', no.find('s')); await no.settle(); assert.deepEqual([acts(no).map(a => a[0]), no.google.size], [['update', 'delete', 'create'], 1], 'one that was taken out again is not looked for');
+  const h = own(form(() => LOST), linked); await h.edit('2027-02-05'); assert.deepEqual([acts(h).length, h.asked[0][0]], [1, 'No answer from the calendar']); assert.match(h.asked[0][1], /whether the entry was updated\./);
+});
+test('an entry that somebody has taken out: the way Google may say it itself counts, a calendar that is not there does not', async () => {
+  for (const [error, again] of [['not found', true], ['Exception: The calendar event does not exist, or it has already been deleted.', true], ['calendar not found', false]]) { const h = own(form((m, script) => m.action === 'update' ? { ok: false, error } : script()), linked); await h.edit('2027-02-05'); assert.deepEqual([acts(h).map(a => a[0]), h.asked.length], again ? [['update', 'create'], 0] : [['update'], 1], error); }
+});
+/* A linked card that has just been deleted, with its entry g0 in the calendar. */
+const deleted = async h => { const { c } = own(h, linked), card = h.find('s'); h.google.set('g0', { card: 's', date: '2027-01-20' }); c.gcsDeleteFor('boss', card, 's'); c.deleteWithUndo(c.refOf('boss'), 's', card, 'Task deleted'); h.gone.add('s'); await h.settle(); h.back = h.toasts.find(t => t.undo).undo; return card; };
+test('Undo, and the calendar button of the card before the database has answered: one entry', async () => {
+  for (const cut of [false, true]) {
+    const h = slow(), card = await deleted(h), write = h.write; let ack; h.write = change => write(change).then(done => change[3] === 'set' ? new Promise(yes => { ack = yes; }) : done); h.gone.delete('s'); h.cut = cut; h.back(); h.c.gcsPut('boss', 's', card); await h.settle(); await h.go(); await h.go(); ack(); await h.settle(); await h.go();
+    assert.deepEqual([acts(h).map(a => a.slice(0, 2)), h.google.size, ids(h), h.waits.length], [[['delete', 'g0'], ['create', undefined], ['update', 'g1']], 1, ['g1', 'g1'], 0], String(cut)); assert.deepEqual(h.toasts.map(t => t.text), ['Task deleted', 'Calendar event removed', 'Added to Marcom'], 'Undo itself says nothing of it');
+  }
+});
+test('Undo of a card whose entry could not be taken out keeps that one; what goes wrong at Undo is said', async () => {
+  let no = 'delete'; const h = form((m, script) => m.action === no ? { ok: false, error: 'busy' } : script()); await deleted(h); assert.equal(says(h), 'The task was deleted, but the calendar event could not be removed: busy'); h.gone.delete('s'); h.back(); await h.settle(); assert.deepEqual([acts(h).map(a => a.slice(0, 2)), h.google.size], [[['delete', 'g0'], ['update', 'g0']], 1]);
+  no = 'create'; const x = form((m, script) => m.action === no ? { ok: false, error: 'busy' } : script()); await deleted(x); x.gone.delete('s'); x.back(); await x.settle(); assert.deepEqual([x.google.size, x.asked.map(a => a[0])], [0, ['Calendar event was NOT created']]);
+  const lost = form(m => LOST); await deleted(lost); assert.equal(says(lost), 'The task was deleted, but no answer came from the calendar. Please look there whether its entry is gone.');
+});
+test('a card that comes back and is deleted once more, before it knows its new entry: that one goes as well', async () => {
+  const h = form(), card = await deleted(h); h.gone.delete('s'); h.back(); await h.settle(); assert.equal(h.google.size, 1); h.told.length = 0; h.c.gcsDeleteFor('boss', card, 's'); await h.settle(); assert.deepEqual([acts(h).map(a => a.slice(0, 2)), h.google.size], [[['delete', '']], 0]);
+  for (const cut of [false, true]) { h.told.length = 0; h.cut = cut; h.c.gcsPut('boss', 's', card); await h.settle(); assert.deepEqual(acts(h).map(a => a[0]), ['create'], 'both are known to be out'); h.cut = false; h.c.gcsDeleteFor('boss', card, 's'); await h.settle(); assert.equal(h.google.size, 0); }
+});
+test('a link that cannot be saved on a card that is still there is not told as a deleted card', async () => {
+  for (const [code, gone, words] of [['permission-denied', false, 'The link between the card and its new calendar entry could not be saved, so the entry was taken out again. Please try once more.'], ['permission-denied', true, 'The card has been deleted or moved in the meantime, so its new calendar entry was taken out again.'], ['unavailable', null, 'The link between the card and its new calendar entry could not be saved, so the entry was taken out again. Please try once more.']]) {
+    const h = own(slow()), write = h.write; await h.edit('2027-02-05'); h.write = change => h.refuse ? Promise.reject(Object.assign(new Error('no'), { code: h.refuse })) : write(change); h.refuse = code; if (gone) h.gone.add('s'); h.cut = gone === null; await h.go(); await h.go(); assert.deepEqual([h.google.size, says(h), h.waits.length], [0, words, 0], code + gone); if (gone) continue;
+    h.refuse = h.cut = false; await h.edit('2027-02-06'); await h.go(); assert.deepEqual([acts(h).at(-1)[0], h.dates(), ids(h)], ['create', ['2027-02-06'], ['g2'.replace('2', h.google.size)]], 'the next time it is made');
+  }
+  /* And when it cannot be taken out either, the next time finds it by the mark of its card. */
+  const h = own(form((m, script) => m.action === 'delete' ? { ok: false, error: 'busy' } : script())); h.edit('2027-02-05'); h.refuse = false; const write = h.write; h.write = change => 'gcalEventId' in (change[2] || {}) ? Promise.reject(Object.assign(new Error('no'), { code: 'permission-denied' })) : write(change); await h.settle();
+  assert.deepEqual([h.google.size, says(h)], [1, 'There is an entry "Poster" in the calendar that is linked to no card. Please take it out there by hand.']); h.write = write; await h.edit('2027-02-06'); assert.deepEqual([acts(h).at(-1), h.google.size, ids(h)], [['update', '', '2027-02-06'], 1, ['g1']]);
 });
 test('the copy of a card keeps a category that is not in the menu any more', () => {
   const h = boardPage({ templates: true }), { c } = h; vm.runInContext(between('function setTaskCategory(', 'function designEventName('), c); c.duplicateTask ||= vm.runInContext('(' + between('function duplicateTask(', '\n// TASK RENDERING') + ')', c); h.put('boss', 's', 'pending', { topic: 'Poster', category: 'Home' }); c.duplicateTask('boss', 's'); assert.deepEqual([h.field('m-topic').value, h.field('m-cat').value], ['Poster (copy)', 'Home']);

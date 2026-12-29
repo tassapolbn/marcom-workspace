@@ -112,14 +112,38 @@ test('a card that got rows of its own knows those only: the row of somebody who 
   const was = plain(h.db.get('boss_tasks/b')); await h.w.sheetSyncEdit('boss', 'b', was, { ...was, notes: 'New' }, h.w.refOf('boss')); await tick(); assert.deepEqual(dew(), [['Ready to do!', 'a']]); assert.equal(h.rows('Task a').filter(r => r[0] === 'Boss').length, 2);
 });
 
+test('an answer of the Sheet that comes only after two cards were separated does not give one the rows of the other', async t => {
+  const h = settings(t), wait = async () => { for (let i = 0; i < 6; i++) await tick(); }, dew = () => h.rows('Task a').concat(h.rows('New')).filter(r => r[0] === 'Dew').map(r => [r[2], r[3]]); await h.made('a', 'boss', { __src: 'event', assignees: ['boss', 'dew'] }); const old = plain(h.db.get('event_tasks/a'));
+  /* It goes onto Boss's own board with a new title, the old one stays there by a mishap, and Google is slow with Dew's row. */
+  let go; h.answer = async body => { const reply = await h.f.post(body); if (body.action === 'update' && body.who === 'dew' && !go) await new Promise(yes => { go = yes; }); return reply; };
+  const moved = h.retype('event_tasks/a', 'boss_tasks/b', { assignees: null, topic: 'New' }, { stay: true }); await wait(); assert.ok(go); await h.check(); await h.apply(); const b = () => h.db.get('boss_tasks/b'); assert.deepEqual([Object.keys(h.links('boss_tasks/b')), b().firstId, dew()], [['boss'], null, [['Ready to do!', 'a']]]);
+  const known = plain(b()); go(); await moved; await wait(); assert.deepEqual(plain(b()), known, 'nothing of the late answer is kept'); h.db.delete('event_tasks/a'); await h.made('a', 'boss', { __src: 'event', assignees: old.assignees });
+  await h.w.sheetSyncEdit('boss', 'b', plain(b()), { ...plain(b()), notes: 'More' }, h.w.refOf('boss')); await wait(); assert.deepEqual(dew(), [['Ready to do!', 'a']]);
+});
+
+test('two answers of the Sheet for one card, whichever comes first: the card knows all its rows', async t => {
+  for (const late of [1, 2]) {
+    const h = settings(t), waits = [], wait = async () => { for (let i = 0; i < 6; i++) await tick(); }; await h.made('a', 'boss', { __src: 'event', assignees: ['boss'] }); const was = { __src: 'event', ...plain(h.db.get('event_tasks/a')) }, ref = h.w.eventTasksRef; h.answer = async body => { const reply = await h.f.post(body); await new Promise(yes => { waits.push(yes); }); return reply; };
+    /* Dew comes in, and right after that O, before Google has answered. */
+    const one = h.w.sheetSyncEdit('boss', 'a', was, { ...was, assignees: ['boss', 'dew'] }, ref), two = h.w.sheetSyncEdit('boss', 'a', { ...was, assignees: ['boss', 'dew'] }, { ...was, assignees: ['boss', 'dew', 'o'] }, ref); await wait(); for (const [i, done] of late === 1 ? [[1, two], [0, one]] : [[0, one], [1, two]]) { const before = waits.length; waits[i](); await wait(); for (let k = before; k < waits.length; k++) { waits[k](); await wait(); } await done; }
+    assert.deepEqual(Object.keys(h.links('event_tasks/a')).sort(), ['boss', 'dew', 'o'], 'late: ' + late);
+  }
+});
+
+test('a row that carries the ids of two deleted cards is one row: it is offered, unticked and counted once', async t => {
+  const two = settings(t); for (const who of ['o', 'junior']) { await two.made(who + '1', who); two.db.delete(who + '_tasks/' + who + '1'); } assert.deepEqual(listed(await two.check()).map(x => x.split(' - ')[1].split(',')[0]), ['O row 7', 'Eye row 7'], 'the same number on two tabs is not one row');
+  const h = settings(t); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss'], notes: 'New' }, { first: false }); assert.equal(h.rows('Task a')[0][3], 'a+b'); h.db.delete('event_tasks/b'); const said = await h.check(); assert.deepEqual([counts(said)['Rows of deleted cards'], listed(said).length], [1, 1]);
+  h.no = ['sheet-refresh-row-0']; assert.match((await h.apply())[0], /marked Canceled 0\./); assert.equal(h.rows('Task a')[0][2], 'Not started'); h.no = []; await h.check(); assert.match((await h.apply())[0], /marked Canceled 1\. Differences left as they are: 0\.$/); assert.equal(h.rows('Task a')[0][2], 'Canceled');
+});
+
 test('a row that has come to belong to a card again while Boss reads the preview is left alone, whichever id it was offered with', async t => {
   for (const known of [true, false]) {
     const h = settings(t); await h.made('a', 'boss'); await h.retype('boss_tasks/a', 'event_tasks/b', { assignees: ['boss', 'dew'], notes: 'New' }, { first: false }); await h.made('z', 'boss'); h.db.delete('boss_tasks/z'); const row = () => h.rows('Task a').find(r => r[0] === 'Boss'); assert.equal(row()[3], 'a+b');
     const card = h.db.get('event_tasks/b'), off = plain(card); card.assignees = ['dew']; await h.w.sheetSyncEdit('boss', 'b', { __src: 'event', ...off }, { __src: 'event', ...plain(card) }, h.w.eventTasksRef); await tick(); assert.equal(row()[2], 'Canceled');
     /* known: the row carries the living id already when the check is made; otherwise it gets it only afterwards. */
-    const tags = h.f.sheets.Boss.rows[row()[1] - 1].metadata, late = known ? [] : tags.splice(1, 1); assert.deepEqual([counts(await h.check())['Rows of deleted cards'], counts(h.said)['Rows of people taken off a card']], known ? [2, 1] : [2, undefined]); tags.push(...late);
+    const tags = h.f.sheets.Boss.rows[row()[1] - 1].metadata, late = known ? [] : tags.splice(1, 1); assert.deepEqual([counts(await h.check())['Rows of deleted cards'], counts(h.said)['Rows of people taken off a card']], known ? [1, 1] : [2, undefined]); tags.push(...late);
     const gone = plain(card); card.assignees = ['boss', 'dew']; await h.w.sheetSyncEdit('boss', 'b', { __src: 'event', ...gone }, { __src: 'event', ...plain(card) }, h.w.eventTasksRef); await tick(); assert.equal(row()[2], 'Not started');
-    assert.match((await h.apply())[0], known ? /marked Canceled 1\..* 2 rows have changed in the meantime and were left alone\.$/ : /marked Canceled 1\..* 1 row has changed in the meantime and was left alone\.$/); assert.deepEqual([row()[2], h.rows('Task z')[0][2]], ['Not started', 'Canceled'], String(known));
+    assert.match((await h.apply())[0], /marked Canceled 1\..* 1 row has changed in the meantime and was left alone\.$/); assert.deepEqual([row()[2], h.rows('Task z')[0][2]], ['Not started', 'Canceled'], String(known));
   }
 });
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {transactions} from './small-db.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const helper=readFileSync(new URL('../assets/sheet-sync.js',import.meta.url),'utf8');
@@ -37,12 +38,12 @@ function sheet({own={},shared=[],role='admin',cfg={url,secret:'phrase'},loaded=t
       },get textContent(){return text;},set textContent(value){clear();html='';text=value;if(id==='sheet-refresh-out')messages.push(value);}
     };
   }
-  const refs=Object.fromEntries([...members,'event'].map(w=>[w,{id:w==='event'?'event_tasks':w+'_tasks',doc:id=>({update:async upd=>{
+  const refs=Object.fromEntries([...members,'event'].map(w=>[w,{id:w==='event'?'event_tasks':w+'_tasks',doc:id=>({card:()=>(w==='event'?shared:own[w]||[]).find(x=>x.id===id),update:async upd=>{
     if(updateError)throw new Error('update denied');
     updates.push({collection:w==='event'?'event_tasks':w+'_tasks',id,upd:plain(upd)});
   }})}]));
   const body={appendChild:node=>{nodes[node.id]=node;}};
-  const db={collection:()=>({doc:()=>({onSnapshot(fn){snapshot=fn;fn({exists:!!cfg,data:()=>cfg});return ()=>{};},set:async data=>saves.push(data)})})};
+  const db={collection:()=>({doc:()=>({onSnapshot(fn){snapshot=fn;fn({exists:!!cfg,data:()=>cfg});return ()=>{};},set:async data=>saves.push(data)})}),...transactions(ref=>ref.card())};
   const context=vm.createContext({
     document:{readyState:'complete',getElementById:id=>nodes[id]||null,
       querySelector:selector=>selector==='#settings-modal .modal-body'?body:null,createElement:()=>element(),body:{classList:{toggle(){}}}},
