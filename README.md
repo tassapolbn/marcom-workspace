@@ -461,7 +461,9 @@ columns of the Google Sheet stay as they are.
   opens Google's page with what the card says at that moment. When the card has been
   deleted, or somebody has put it into a calendar just before, the app says so and opens
   nothing. A browser may open a page only right after a press: when it does not, the
-  app asks for one more.
+  app asks for one more. That one opens the page at once, and the app looks at the card
+  again right after it: when somebody has just changed or deleted it, a question says so,
+  stays until it is answered, and opens the page again with what is true now.
 - **What the calendar cannot do.** The app closed in the middle of its work, or before
   the connection was back: the next press of the calendar button puts it right; only
   when the card was deleted, its entry stays and has to be taken out by hand. The same

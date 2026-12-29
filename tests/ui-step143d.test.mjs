@@ -271,6 +271,7 @@ const open = (opened, late = 0, more) => {
 };
 const DELETED = 'This card has been deleted in the meantime, so Google Calendar was not opened.', UNSEEN = 'The app could not look at the card just now, so Google Calendar was not opened.', WAIT = 'One moment, the app is checking the card first.';
 const NONOTE = 'Open Google Calendar: The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.', BLOCKED = 'Open Google Calendar: If it has not opened by itself, please open it here. The entry is filled in already.';
+const CHANGED = 'The card has just changed: Somebody changed or deleted it a moment ago, and Google Calendar was opened with what it said before. Please close that page without saving, and open it again here. If you have saved it already, please correct the entry there.';
 /* The database does not answer the next looks at the card. */
 const deaf = (page, times) => { const doc = page.ref.doc; page.ref.doc = id => { const card = doc(id), get = card.get; return Object.assign(card, { get: () => times-- > 0 ? Promise.reject(new Error('no answer')) : get() }); }; return () => { page.ref.doc = doc; }; };
 test('no calendar is connected, and somebody adds the card by hand: it says so from then on, and once a calendar is connected the app asks before it makes an entry of its own', async () => {
@@ -326,15 +327,19 @@ test('the question whether to add it by hand stands there for a while: what some
   { const [W, A, O] = open(opened, 4500), lists = [], there = A.box.taskRef; O.press(); await W.wait(3 * SEC); A.box.taskRef = (card, w) => { lists.push(card.__src); return there(card, w); }; A.yes(true); await W.wait(SEC); const card = A.card; A.box.cardOn = () => null; A.yes(true); await W.wait(MIN); A.box.cardOn = (w, id) => card(id); assert.deepEqual([opened.pop(), [...new Set(lists)]], ['by hand', ['event']]); assert.ok(lists.length > 1); }
   /* It is just being deleted, and the answer of the database to that got lost: it is asked again, and Undo comes later than usual. By then nobody can tell any more, so nothing is opened. */
   { const [W, A, O] = open(opened); O.slow = 1200; W.google('commit', { lose: true }); O.remove(); await W.wait(2300); A.yes(true); await W.wait(6700); assert.deepEqual([opened, W.read(A).slice(1)], [[], [WAIT, DELETED]]); assert.ok(O.undo()); await W.wait(MIN); assert.deepEqual([opened, W.db.size, says(W)[2]], [[], 1, false]); }
-  /* It went to another list, and the look at it there gets no answer: it is noted all the same, on the card as this page knows it. When that does not go either, it is said. */
-  for (const goes of [true, false]) {
-    const [W, A, O] = open(opened, 4500), there = A.box.taskRef; await W.wait(3 * SEC); O.carry(); await W.wait(2500); A.yes(true); if (!goes) W.rules = () => false;
-    A.box.taskRef = (card, w) => card.firstId ? { doc: id => ({ ...A.ref.doc(id), get: () => Promise.reject(new Error('no answer')) }) } : there(card, w); await W.wait(MIN);
-    assert.deepEqual([opened.pop(), W.read(A).slice(1), says(W, W.carried)[2]], goes ? ['by hand', [WAIT], true] : [undefined, [WAIT, NONOTE], false]);
+  /* It went to another list, and the look at it there gets no answer: it is asked for once more, and opens as the card is there by now. When that gets lost, too, nothing is opened or noted, and it is said. The button looks at it there. */
+  for (const before of [undefined, '2026-12-01T00:00:00.000Z']) for (const times of [1, 2]) {
+    const [W, A, O] = open(opened, 4500, before && { calendarAddedAt: before }), there = A.box.taskRef; let lost = times; A.box.uxpCalendarUrl = o => o.date; await W.wait(3 * SEC); O.carry(); await W.wait(2500); A.yes(true); await W.wait(4 * SEC); O.edit({ dueDate: '2027-02-22' }, W.carried);
+    A.box.taskRef = (card, w) => card.firstId ? { doc: id => ({ ...A.ref.doc(id), get: () => lost-- > 0 ? Promise.reject(new Error('no answer')) : A.ref.doc(id).get() }) } : there(card, w); await W.wait(MIN);
+    assert.deepEqual([opened.splice(0), W.read(A).slice(1), says(W, W.carried)[2]], times === 1 ? [['2027-02-22'], [WAIT], true] : [[], [WAIT, UNSEEN], !!before]); if (times === 2) { A.offers.action(); await W.wait(MIN); assert.deepEqual([opened.splice(0), says(W, W.carried)[2]], [['2027-02-22'], true]); }
   }
 });
 test('Google Calendar opens only when the app has seen the card: an answer that gets lost is asked for again, and what the browser does not open takes one more press', async () => {
   const opened = [], start = more => { const [W, A, O] = open(opened, 4500, more); A.box.uxpCalendarUrl = o => o.date; return [W, A, O]; }, changed = async W => { await W.wait(3 * SEC); W.pages[1].edit({ dueDate: '2027-02-15' }); await W.wait(3 * SEC); return since(W); };
+  /* On a good line one question to the database is enough. */
+  { const [W, A] = start(), doc = A.ref.doc; let asked = 0; A.ref.doc = id => { const card = doc(id), get = card.get; return Object.assign(card, { get: () => { asked++; return get(); } }); }; A.yes(true); await W.wait(MIN); assert.deepEqual([opened.splice(0), asked], [[FEB10], 1]); }
+  /* It was just deleted, and the person looks at something else meanwhile: the Undo of the colleague still has its time. */
+  { const [W, A, O] = start(); O.remove(); await W.wait(SEC); A.yes(true); await W.wait(SEC); A.hide(); await W.wait(SEC); assert.ok(O.undo()); await W.wait(MIN); assert.deepEqual([opened.splice(0), W.read(A).slice(1), says(W)[2]], [[FEB10], [WAIT], true]); }
   /* One answer gets lost: it opens as the card is now, and notes it. */
   let [W, A] = start(), told = await changed(W); deaf(A, 1); A.yes(true); await W.wait(MIN); assert.deepEqual([opened.splice(0), told(), says(W)[2]], [['2027-02-15'], [], true]);
   /* Two in a row: nothing is opened, nothing is noted, and it is said. The button tries again. */
@@ -344,9 +349,10 @@ test('Google Calendar opens only when the app has seen the card: an answer that 
   { const [Y, B, O] = start(); O.remove(); await Y.wait(2500); B.yes(true); await Y.wait(3 * SEC); B.connect(false); await Y.wait(MIN); assert.deepEqual([opened, Y.read(B).slice(1)], [[], [WAIT, UNSEEN]]); }
   /* The note was written, and only the answer to it was lost: it is the own one, so it is opened. */
   { [W, A] = start(); told = since(W); W.google('commit', { lose: true }); A.yes(true); await W.wait(MIN); assert.deepEqual([opened.splice(0), told(), says(W)[2]], [[FEB10], [WAIT], true]); }
-  /* Between the look and the note somebody else puts it into a calendar: the app looks again, and asks. Or gives it another day: it opens with that one. */
-  for (const to of [{ gcalEventId: 'g9', gcalOwner: 'o' }, { dueDate: '2027-02-22' }]) {
-    [W, A] = start(); told = since(W); const run = A.box.db.runTransaction; let was = true; A.box.db.runTransaction = fn => { if (was) { was = false; Object.assign(W.db.get('c'), to); } return run(fn); }; A.yes(true); await W.wait(SEC); if (to.dueDate) { assert.deepEqual([opened.splice(0), told(), says(W)[2]], [[to.dueDate], [], true]); continue; }
+  /* Between the look and the note somebody else puts it into a calendar: the app looks again, and asks. Or gives it another day: it opens with that one. Or takes its day away: then there is nothing to open, and nothing to note. */
+  for (const [to, blocked] of [[{ gcalEventId: 'g9', gcalOwner: 'o' }], [{ dueDate: '2027-02-22' }], [{ dueDate: '2027-02-22' }, 1], [{ dueDate: '' }]]) {
+    [W, A] = start(); told = since(W); if (blocked) { const by = W.answer; W.answer = question => question.okLabel === 'Open it' || by(question); A.box.open = (url, where, how) => how && opened.push(url); } const run = A.box.db.runTransaction; let was = true; A.box.db.runTransaction = fn => { if (was) { was = false; Object.assign(W.db.get('c'), to); } return run(fn); }; A.yes(true); await W.wait(SEC); if (to.dueDate) { assert.deepEqual([opened.splice(0), told(), says(W)[2]], [[to.dueDate], blocked ? [BLOCKED] : [], true]); continue; }
+    if (!to.gcalEventId) { assert.deepEqual([opened, told().map(text => text.split(',')[0]), says(W)[2]], [[], ['This task has no date yet'], false]); continue; }
     assert.deepEqual([opened, told().length, says(W).slice(0, 3)], [[], 1, ['g9', 'o', false]]); assert.match(told()[0], /It was added to a calendar before/);
   }
   /* The browser opens no page so long after a press. The page that it opens cannot reach this one. */
@@ -357,6 +363,18 @@ test('Google Calendar opens only when the app has seen the card: an answer that 
     const [Y, B, O] = start(), tries = []; if (refused) Y.rules = (id, how, data) => !data.calendarAddedAt; B.box.open = (url, where, how) => { if (how) tries.push(url); return null; }; const by = Y.answer; let opens; Y.answer = question => question.okLabel === 'Open it' ? new Promise(go => { opens = go; }) : by(question); const was = Y.read(B).length; B.yes(true); await Y.wait(2 * SEC);
     does(O); await Y.wait(20 * SEC); opens(true); await Y.wait(SEC); if (texts === 2) { assert.deepEqual(tries, [], 'not as it was'); opens(true); } await Y.wait(MIN);
     assert.deepEqual([tries, Y.read(B).slice(was)], [then ? [then] : [], [...Array(texts).fill(refused ? NONOTE : BLOCKED), ...(then ? [] : [WAIT, DELETED])]]); if (then) assert.equal(says(Y, Y.db.has('c') ? 'c' : Y.carried)[2], !refused);
+  }
+  /* Somebody changes it just before that press, moves it to another list as well, or deletes it, and this page has not heard of it: the page opens at once, the app looks, and says so in a question that stays. "Open it again" begins anew, so it opens as the card is now, or says that it has gone, or has no day. When nothing has changed that the entry says, or two answers get lost, nothing more is said. Also when the card could not note it. */
+  const to = { dueDate: '2027-02-22' }, move = O => { O.carry(); O.edit(to, O.world.carried); };
+  for (const refused of [false, true]) for (const [does, lost, then] of [[O => O.edit(to), 0, to.dueDate], [O => O.edit(to), 1, to.dueDate], [O => O.edit(to), 2], [O => O.edit({ status: 'waiting' }), 0], [O => O.carry(), 0], [move, 0, to.dueDate], [move, 1, to.dueDate], [O => O.edit({ mdStart: '10:00' }), 0, FEB10], [O => O.edit({ mdLocation: 'Field' }), 0, FEB10], [O => O.edit({ topic: 'Banner' }), 0, FEB10], [O => O.edit({ dueDate: '' }), 0, 'This task has no date yet'], [O => O.remove(), 0, DELETED]]) for (const yes of then ? [true, false] : [true]) {
+    const [Y, B, O] = start(), tries = []; O.world = Y; if (refused) Y.rules = (id, how, data) => !data.calendarAddedAt; const by = Y.answer; let opens; Y.answer = question => /^Open it/.test(question.okLabel) ? new Promise(go => { opens = go; }) : by(question);
+    B.box.open = (url, where, how) => { if (how || tries.length) tries.push(url); return tries.length > 1 ? {} : null; }; B.yes(true); await Y.wait(2 * SEC); does(O); await Y.wait(SEC); const was = Y.read(B).length; deaf(B, lost); opens(true); await Y.wait(0); assert.deepEqual(tries, [FEB10], 'at once'); await Y.wait(15 * SEC); assert.deepEqual(Y.read(B).slice(was), then ? [CHANGED] : []);
+    if (then) { opens(yes); await Y.wait(MIN); const day = /^2027/.test(then), more = Y.read(B).slice(was + 1).filter(text => text !== WAIT && text !== NONOTE).map(text => text === DELETED ? text : text.split(',')[0]); if (yes && day && refused) { opens(true); await Y.wait(MIN); } assert.deepEqual([tries, more], [yes && day ? [FEB10, then] : [FEB10], yes && !day ? [then] : []]); }
+  }
+  /* It was changed between the look and the note, so the question has a newer card than this page. Whether this page has heard of that by the time of the press or not: it is no news, and the press opens it at once. */
+  for (const later of [0, 20]) {
+    const [Y, B] = start(), tries = [], by = Y.answer, run = B.box.db.runTransaction; let opens; Y.answer = question => question.okLabel === 'Open it' ? new Promise(go => { opens = go; }) : by(question); B.box.open = (url, where, how) => { if (how) tries.push(url); return null; }; Y.chance = () => false; B.box.db.runTransaction = fn => { Y.db.set('c', { ...Y.db.get('c'), ...to }); return run(fn); };
+    B.yes(true); await Y.wait((2 + later) * SEC); assert.equal(B.card('c').dueDate, later ? to.dueDate : FEB10); opens(true); await Y.wait(0); assert.deepEqual(tries, [to.dueDate]); await Y.wait(MIN); assert.deepEqual([tries.length, Y.read(B).slice(1)], [1, [BLOCKED]]);
   }
   /* "Not now" is an answer, whatever has become of the card. And when it could not be noted, and somebody else puts it into a calendar meanwhile, that is asked as ever. */
   for (const yes of [false, true]) {

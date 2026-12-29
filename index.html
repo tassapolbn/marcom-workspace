@@ -14930,12 +14930,12 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   }
   /* A card, and where it stands (at): whose board, which list, which id, and the card as it was. As it is now, null when it has gone:
      here, or on another list (carryCard), where it has another id and still the mark of its entry. unsure: the answer when the
-     database cannot be asked; on the other list the card is then as this page knows it. */
+     database cannot be asked; on the other list the card is then as this page knows it. Either of them says so (unseen). */
   function nowOf(at,unsure){
     function read(at,unsure){
       return at.ref.doc(at.id).get().then(function(doc){
-        return doc.exists&&isIt(doc.data(),at)?Object.assign({},at,{card:Object.assign({__src:at.card.__src},doc.data())}):null;
-      },function(){return unsure||null;});
+        return doc.exists&&isIt(doc.data(),at)?Object.assign({},at,{card:Object.assign({__src:at.card.__src},doc.data()),unseen:false}):null;
+      },function(){return unsure?Object.assign({},unsure,{unseen:true}):null;});
     }
     return read(at,unsure).then(function(here){
       var twin=here?null:twinOf(at.card,at.id),there=twin&&{who:twin.who,ref:taskRef(twin.card,twin.who),id:twin.card.id,card:twin.card};
@@ -14953,16 +14953,17 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   }
   /* What came of it: what the card says of its entry, and where it stands. sent: what the entry was given. out: it was taken out. */
   function came(at,card,more){return Object.assign(state(card),{at:at},more);}
-  /* Writes onto a card what is known of its entry (fields, or a function that makes them out of the card as it is now), but only when
-     it still says what it said before (at.card): of two computers that begin at the same time one comes second, and looks again. Or
-     when it says nothing: an Undo has brought it back as it was before anybody asked for an entry.
-     Answers with the card as it is then, or with false: it says something else, or has gone. */
+  /* Writes onto a card what is known of its entry (fields, or a function that makes them out of the card as it is now, or nothing when
+     the card is not as it has to be), but only when it still says what it said before (at.card): of two computers that begin at the
+     same time one comes second, and looks again. Or when it says nothing: an Undo has brought it back as it was before anybody asked
+     for an entry. Answers with the card as it is then, or with false: it says something else, or has gone. */
   function note(at,fields){
     if((window.navigator||{}).onLine===false)return Promise.reject(Object.assign(new Error('this device is offline'),{code:'unavailable'}));
     return db.runTransaction(function(turn){
       return turn.get(at.ref.doc(at.id)).then(function(doc){
         if(!doc.exists||!isIt(doc.data(),at))return false;
         var now=doc.data(),next=typeof fields==='function'?fields(now):fields;
+        if(!next)return false;
         /* It says so already: somebody else has found the same entry, or only the answer to this one was lost and it is done again. */
         if(same(now,next)||(next.calendarAskedAt?now.calendarAskedAt===next.calendarAskedAt:next.gcalEventId&&now.gcalEventId===next.gcalEventId&&!now.calendarAskedAt))return now;
         if(placeOf(now)&&!same(now,at.card))return false;
@@ -15162,30 +15163,44 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
      the person has read that. */
   window.gcsByHand=function(who,id,task,known){
     var slow=setTimeout(function(){uiToast('One moment, the app is checking the card first.');},1500);
-    /* A browser opens a page by itself only in the seconds after a press, so there may have to be one more. That question can stand
-       there for long: when this page has heard by then that the card was changed, all begins anew. */
-    function show(here,card,unsaid){
-      var url=uxpCalendarUrl(taskCalendarPayload(card,here.who)),page=null,was=heard();
-      function heard(){var now=cardOn(here.who,here.id,true);return now?JSON.stringify(sentIn(taskCalendarPayload(now,here.who))):'';}
-      if(!unsaid)try{page=window.open(url,'_blank');page.opener=null;}catch(e){}
-      if(!page)uiConfirm({title:'Open Google Calendar',icon:'ti-calendar-plus',okLabel:'Open it',cancelLabel:'Not now',
-        message:unsaid?'The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.':
-          'If it has not opened by itself, please open it here. The entry is filled in already.'
-      }).then(function(ok){
-        if(ok&&heard()!==was)gcsByHand(here.who,here.id,here.card,known||!unsaid);
-        else if(ok)window.open(url,'_blank','noopener');
-      });
-    }
-    function look(at,again){
-      return orBack(at,true,at).then(function(here){
-        if(here===at)return again?uiToast('The app could not look at the card just now, so Google Calendar was not opened.',
-          {duration:12000,actionLabel:'Try again',action:function(){gcsByHand(at.who,at.id,at.card,known);}}):look(at,true); /* one answer can get lost */
+    function anew(at){return gcsByHand(at.who,at.id,at.card,known);}
+    /* One answer of the database can get lost, so it is asked a second time. */
+    function see(at){return orBack(at,true,at).then(function(here){return here&&here.unseen?orBack(here,true,here):here;});}
+    function look(at){
+      return see(at).then(function(here){
         if(!here)return uiToast('This card has been deleted in the meantime, so Google Calendar was not opened.');
-        var says=!!placeOf(here.card);
-        if(says&&!known||!taskCalendarPayload(here.card,here.who).date)return calOfferForTask(here.who,here.id,here.card,{ask:true});
-        return (says?Promise.resolve(here.card):note(here,{calendarAddedAt:new Date().toISOString()})).then(function(now){
-          return now?show(here,now):look(here);
-        },function(e){console.error('[calendar] note write failed',e);show(here,here.card,true);});
+        if(here.unseen)return uiToast('The app could not look at the card just now, so Google Calendar was not opened.',{duration:12000,actionLabel:'Try again',action:function(){anew(here);}});
+        var said=!!placeOf(here.card),since={calendarAddedAt:new Date().toISOString()},was=heard();
+        function on(card){return taskCalendarPayload(card,here.who);}
+        function says(card){return card?JSON.stringify(sentIn(on(card))):'';}
+        function heard(){return says(cardOn(here.who,here.id,true));}
+        /* A browser opens a page by itself only in the seconds after a press, so there may have to be one more. That one opens it at
+           once, for a look before it takes too long for some browsers, and the app looks right after it. Only when this page has heard
+           of something new while the question stood there does the look come first. */
+        function ask(card,message){
+          uiConfirm({title:'Open Google Calendar',icon:'ti-calendar-plus',message:message,okLabel:'Open it',cancelLabel:'Not now'}).then(function(ok){
+            if(!ok)return;
+            if([was,says(card)].indexOf(heard())<0)return anew(here);
+            window.open(uxpCalendarUrl(on(card)),'_blank','noopener');
+            return see(here).then(function(now){
+              if(now&&(now.unseen||says(now.card)===says(card)))return;
+              return uiConfirm({title:'The card has just changed',icon:'ti-calendar-event',okLabel:'Open it again',cancelLabel:'Close',
+                message:'Somebody changed or deleted it a moment ago, and Google Calendar was opened with what it said before. Please close that page without saving, and open it again here. If you have saved it already, please correct the entry there.'
+              }).then(function(ok){if(ok)anew(here);});
+            });
+          }).catch(function(e){console.error('[calendar]',e);});
+        }
+        if(said&&!known||!on(here.card).date)return calOfferForTask(here.who,here.id,here.card,{ask:true});
+        return (said?Promise.resolve(here.card):note(here,function(now){return on(now).date&&since;})).then(function(now){
+          if(!now)return look(here);
+          known=true;
+          var page=null;
+          try{page=window.open(uxpCalendarUrl(on(now)),'_blank');page.opener=null;}catch(e){}
+          if(!page)ask(now,'If it has not opened by itself, please open it here. The entry is filled in already.');
+        },function(e){
+          console.error('[calendar] note write failed',e);
+          ask(here.card,'The card could not note that it may be in a calendar now. Before somebody adds it again, please look there first, or there will be two entries.');
+        });
       });
     }
     return look({who:who,ref:taskRef(task,who),id:id,card:task}).catch(function(e){console.error('[calendar]',e);}).then(function(){clearTimeout(slow);});

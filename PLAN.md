@@ -5201,15 +5201,23 @@ moves by itself.
     nothing is opened, and it is said. A browser opens a page by itself only in the seconds
     after a press. When it does not, the app asks for one more, and looks again if the card
     was changed while that question stood there.
+  - Codex's sixteenth look (29 Dec 2026), three more points at that press, all right and
+    mended. Somebody changes the card in the seconds before it, and this computer has not
+    heard of that: the page opens at once, for on an iPhone a look before it would cost one
+    press more each time; then the app looks, and a question says that the card has just
+    changed. It stays until it is answered, and opens the page again as the card is now. An
+    answer that gets lost is asked for again on the list to which the card has gone, too.
+    And a card whose day is taken away while the note is being written gets no note.
   - Checked with a small world of several computers, one database and the calendar's
     real script (`tests/calendar-world.mjs`): 61 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
     apps that are closed and answers that get lost. The tests play 900 of them each time.
-    80,000 were played once on the final state, and 79,998 ended right. The other two are
-    a limit that the README names: Google finished an older request minutes after its answer
-    had been lost. Some 200 deliberate small faults in these lines are each noticed by a test.
+    60,000 were played once on the final state, and 59,998 ended right. The other two are
+    limits that the README names: an entry that was put in by hand, whose card then moved by
+    more than 400 days, and an app that was closed in the middle of its work. Some 200
+    deliberate small faults in these lines are each noticed by a test.
     The checks on the real database engine are listed in step 143.
-  - How many looks it took is said plainly: fourteen by Codex and as many by ourselves. Nearly
+  - How many looks it took is said plainly: seventeen by Codex and as many by ourselves. Nearly
     all of them were about one thing, two computers and a slow or lost answer of Google in
     the same few seconds. What the last looks found is rare, and most of it is put right by
     one more press of the button. That is why the closing look had a threshold: a point
