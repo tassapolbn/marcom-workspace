@@ -171,7 +171,7 @@ test('the event moves while the entry of a card is being made, and then the data
   for (const cut of [false, true]) { const h = await start(m => ({ ok: true, eventId: m.eventId })); assert.deepEqual([await h.go({ ok: true, eventId: 'g1' }, cut), h.toasts], [[['update', 'g1', '2027-02-08']], ['Added to the calendar']], String(cut)); }
   /* Nobody knows whether it was made: it is looked for. */
   const lost = { ok: false, lost: true, error: 'network' }; let times = 0; const there = await start(m => times++ ? { ok: true, eventId: 'g1' } : lost); assert.deepEqual([await there.go(lost, false), there.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['No answer from the calendar']]);
-  const none = await start(() => ({ ok: false, error: 'not found' })); assert.deepEqual([await none.go(lost, false), none.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['Calendar event was NOT created']], 'there is none on a wrong day');
+  const none = await start(() => ({ ok: false, error: 'not found' })); assert.deepEqual([await none.go(lost, false), none.toasts], [[['update', undefined, '2027-02-01'], ['update', '', '2027-02-08']], ['No answer from the calendar']], 'there is none on a wrong day');
 });
 
 test('when something breaks on the way, the next ones go all the same', async () => {
