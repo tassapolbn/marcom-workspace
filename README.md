@@ -339,6 +339,7 @@ once. Google Sheet, request form and Team Chat follow as always.
 | `event-board.js` | Grouping and sorting for the Event Board |
 | `widget-summary.js` | Key numbers in widget headers |
 | `sheet-sync.js` | Google Sheet columns for each member's tab; tested in `tests/ui-sheet-sync.test.mjs` |
+| `once.js` | What is saved in one go counts once, also when the answer of the database gets lost and the same is asked for again |
 | `work-days.js` | The school's working days and the closed days in Settings |
 | `waiting.js` | Who a card waits for, the reminder, "Waiting for you" (section 9a) |
 | `checklist.js` | The steps of a card, on the card and in the form (section 9a) |

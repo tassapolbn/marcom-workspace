@@ -103,6 +103,11 @@ test('Approve is one press, with Undo; while it is on its way the button waits a
   h.refuse = 'unavailable'; const again = labelled(line(h), 'Approve'); h.press(again); await h.settle(); assert.equal(again.getAttribute('aria-busy'), null, 'refused, it can be pressed again'); assert.deepEqual(says(line(h))[0], 'Waiting for your approval');
 });
 
+test('the answer is on the card and only that of the database was lost: it counts, the Google Sheet and the request hear of it, and so it is with Undo', async () => {
+  const h = page('admin', 'dew').put('dew', 'a', 'waiting', question('boss', 'dew', '2026-12-16', { })); h.find('a').requestId = 'r1'; h.draw(); const told = []; h.c.sheetSyncEdit = (who, id, before, after) => told.push([before.status, after.status]); h.c.rcMirrorStatus = (id, status) => told.push([id, status]);
+  h.lose(); h.press(labelled(line(h), 'Approve')); await h.settle(); await h.settle(); assert.deepEqual([said(h), told, h.writes, says(line(h))], [['Approved: Task a'], [['waiting', 'in-progress'], ['r1', 'in-progress']], [], ['Approved by Boss, 17 Dec', '']]);
+  h.lose(); h.toasts[0].undo(); await h.settle(); await h.settle(); assert.deepEqual([said(h), told.slice(2), says(line(h))], [['Approved: Task a', 'Put back as it was'], [['in-progress', 'waiting'], ['r1', 'waiting']], ['Waiting for your approval', 'from Dew, 1 working day, since 16 Dec']]);
+});
 test('Take it back gives the card back as it was', async () => {
   const h = page('dew').put('dew', 'a', 'waiting', question('boss', 'dew', '2026-12-16')).draw(); h.press(labelled(line(h), 'Take it back')); await h.settle(); h.answer();
   assert.equal(h.column('a'), 'in-progress'); assert.ok(!line(h)); assert.ok(h.card('a').querySelector('.tc-appr-ask'));

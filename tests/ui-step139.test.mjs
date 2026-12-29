@@ -253,6 +253,11 @@ test('the app puts the answer on the card and closes its note in the same moment
   }
 });
 
+test('the answer is on the card and only that of the database was lost: the app that has put it there says so, and the Google Sheet and the request follow', async () => {
+  const h = inApp(app('dew', { n1: noteFor(changes) })); h.lose(); await settle(h.hearNotes()); await settle(h);
+  assert.deepEqual([h.said(), h.sheet.map(x => [x.before.status, x.after.status]), h.mirror, h.writes, h.find('a').status, h.docs['director_notes/n1'].status], [['The Director asks for changes: Open Day brochure'], [['waiting', 'in-progress']], [['r1', 'in-progress']], [], 'in-progress', 'done']);
+});
+
 test('an answer on its way to the card is not shown as a request; an ordinary request is, as before', async () => {
   const h = inApp(app('dew', { n1: noteFor(), n2: { status: 'new', taskColl: 'dew_tasks', taskId: 'a', taskKey: 'dew_tasks/a', taskTopic: 'Open Day brochure', sentence: 'Please prioritise this task', from: 'Khun Miki', owners: ['dew'] } }));
   let saves = 0; const run = h.c.db.runTransaction; h.c.db.runTransaction = fn => { saves++; return run(fn); };

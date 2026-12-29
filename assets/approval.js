@@ -88,7 +88,7 @@
     var here = cardOn(who, id, true), list = here && taskRef(here, who), key = here && isEventTask(here) ? id : who + '/' + id;
     if(!list || busy[key])return Promise.resolve(false);
     busy[key] = true;
-    return db.runTransaction(function(turn){
+    return MarcomOnce.save(function(turn){
       return turn.get(list.doc(id)).then(function(doc){
         var card = doc.exists ? Object.assign({id:id}, doc.data(), here.__src ? {__src:here.__src} : {}) : null, fields = card && make(card);
         if(!fields)throw {late:true, card:card};
@@ -156,7 +156,7 @@
     var list = n.question && db.collection(n.taskColl), who = (n.owners || [])[0] || '';
     function put(){
       var note = db.collection('director_notes').doc(n.id), ref = list.doc(n.taskId);
-      db.runTransaction(function(turn){
+      MarcomOnce.save(function(turn){
         return Promise.all([turn.get(note), turn.get(ref)]).then(function(docs){
           var card = Object.assign({id:n.taskId}, docs[1].exists && docs[1].data(), n.taskColl === 'event_tasks' ? {__src:'event'} : {}), fields;
           if(!docs[0].exists || docs[0].data().status !== 'new')return null; /* another app was first */
