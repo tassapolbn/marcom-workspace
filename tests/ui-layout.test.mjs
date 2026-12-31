@@ -1221,12 +1221,12 @@ test('a toast can offer one action ("Show") that runs once and closes it',()=>{
 });
 
 test('showTask opens the person\'s tab at the task, marks it, and resets a filter that hides it',()=>{
-  const calls=[],card={id:'t1',getAttribute:()=>'t1',classList:{list:[],add(x){this.list.push(x);},remove(){}},scrollIntoView:o=>calls.push('scroll:'+o.block),offsetWidth:1};
+  const calls=[],card={id:'t1',dataset:{id:'t1'},getClientRects:()=>[1],classList:{list:[],add(x){this.list.push(x);},remove(){}},scrollIntoView:o=>calls.push('scroll:'+o.block),offsetWidth:1};
   let filtered=true;
   const panel={classList:{contains:()=>false},querySelectorAll:()=>filtered?[]:[card]};
-  const c=vm.createContext({document:{getElementById:id=>id==='panel-dew'?panel:null,querySelector:s=>s==='.fpill[data-who="dew"][data-f="all"]'?{all:1}:null},
+  const c=vm.createContext({document:{getElementById:id=>id==='panel-dew'?panel:null,querySelector:()=>null},kbFilterPass:(t,f)=>f==='all',kbSearchGet:()=>'',kbSearchPass:()=>true,
     switchTab:w=>calls.push('tab:'+w),filterOf:()=>filtered?'pending':'all',setFilter:(w,f)=>{calls.push('filter:'+w+':'+f);filtered=false;},
-    openEdit:(w,id)=>calls.push('edit:'+w+':'+id),motionBehavior:()=>'auto',setTimeout:f=>f(),cardOn:()=>null,isAutoArchived:()=>false});
+    openEdit:(w,id)=>calls.push('edit:'+w+':'+id),motionBehavior:()=>'auto',setTimeout:f=>f(),cardOn:()=>({id:'t1',status:'in-progress'}),isAutoArchived:()=>false});
   vm.runInContext(slice('function showTask(who,id,opts){','\ndocument.addEventListener'),c);
   c.showTask('dew','t1',{open:true});
   assert.deepEqual(calls,['tab:dew','filter:dew:all','scroll:center','edit:dew:t1']);

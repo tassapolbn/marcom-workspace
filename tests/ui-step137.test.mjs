@@ -206,7 +206,7 @@ test('moved on by hand, with the menu or by dragging, the question ends and the 
 
 test('an old question never comes to life again when the card waits for the same person once more', async () => {
   for (const by of ['canceled', 'done']) {
-    const h = await asking(); h.c.setTaskStatus('dew', 'a', by); h.answer(); h.wait(1500); h.c.setTaskStatus('dew', 'a', 'waiting'); h.answer(); assert.ok(!open(h));
+    const h = await asking(); h.c.setTaskStatus('dew', 'a', by); h.answer(); h.wait(1500); h.c.kbFoldSet('dew', by, false); h.draw(); h.c.setTaskStatus('dew', 'a', 'waiting'); h.answer(); assert.ok(!open(h));
     h.c.MarcomWait.answer('Boss'); h.answer(); assert.equal(h.find('a').waitWho, 'boss'); assert.equal(h.find('a').approval.state, '', 'after ' + by); assert.ok(!open(h));
   }
 });

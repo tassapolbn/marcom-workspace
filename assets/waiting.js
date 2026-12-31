@@ -56,10 +56,11 @@
     el('wait-names').innerHTML = usedMost().slice(0, 50).map(function(name){return '<option value="' + escHtml(name) + '"></option>';}).join('');
     return names;
   }
+  /* The number only tells the buttons apart: the one that has the keyboard is found again by what it does (setBoardHTML). */
   function picksHTML(names, now, press){
-    return names.map(function(name){
+    return names.map(function(name, i){
       return '<button type="button" class="tc-ask-name" data-name="' + escHtml(name) + '" aria-pressed="' + (name.toLowerCase() === now.toLowerCase())
-        + '" onclick="MarcomWait.' + press + '(this.dataset.name)">' + escHtml(name) + '</button>';
+        + '" onclick="MarcomWait.' + press + '(this.dataset.name,' + i + ')">' + escHtml(name) + '</button>';
     }).join('');
   }
 
@@ -142,6 +143,12 @@
     if(tcShown(card.id).length)open(who, card, dropped ? '' : card.status || 'pending');
     return {waitFor:'', waitWho:'', waitSince:todayStr()};
   }
+  /* A card goes on from Waiting while its question is open (fields: what is saved). A name typed there goes along: when a tick is
+     taken back, it is waited for. */
+  function moved(who, card, fields){
+    var q = asked, name = q && q.who === who && q.id === card.id && tidy(q.typed);
+    return name && card.status === 'waiting' && fields.status !== 'waiting' && !approves(card) ? named(card, name) : {};
+  }
   /* The card shows its line where it stands for the moment of a tick, then it goes to Waiting. */
   function close(){
     var q = asked;
@@ -155,18 +162,28 @@
     document.querySelectorAll('.tc-ask input').forEach(function(field){field.value = '';field.blur();});
     evRedrawCards(q.who);
   }
+  /* Answers whether the name is on its way. */
   function answer(name){
     var q = asked, card = q && cardOn(q.who, q.id, true), ref = card && taskRef(card, q.who); /* also when somebody else has been given it since */
     name = tidy(name);
-    if(!ref || !name)return;
+    if(!ref || !name)return false;
     if(byKeys())back = {id:q.id, at:Date.now()};
     close();
+    if(approves(card)){
+      /* While it was typed the board stood still. Now the card waits for that answer, and nobody else takes its place. */
+      uiToast('An approval has been asked for on this card in the meantime, so \u201c' + name + '\u201d was not saved.', {duration:9000});
+      return false;
+    }
     ref.doc(q.id).update(Object.assign(named(card, name), taskSeenFields(card, q.who), stampEdit())).catch(function(e){
-      dbSaveFailed(e, 'who is waited for');
-      if(asked)return;
-      asked = Object.assign(q, {typed:name, fresh:true});
-      evRedrawCards(q.who);
+      function again(){
+        asked = Object.assign(q, {typed:name, fresh:true});
+        evRedrawCards(q.who);
+      }
+      /* Another question may be open by now: this one comes back when it is asked for. */
+      dbSaveFailed(e, 'who is waited for', asked && function(){leave();showTask(q.who, q.id);again();});
+      if(!asked)again();
     });
+    return true;
   }
   function typed(text){if(asked)asked.typed = text;}
   function save(form){
@@ -224,7 +241,7 @@
      of the name: a vowel stands behind them. */
   var KHUN = /^(?:khun\s+|k\.\s*|คุณ(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
   var TITLED = /^(?:mr|mrs|ms|miss|dr|prof|professor|ajarn|khru|kru|teacher|coach)\b|^(?:นาย|นาง|ครู|อาจารย์|อ\.|ดร\.|ผศ\.|รศ\.|ผอ\.|พี่|น้อง|ลุง|ป้า|ท่าน|ช่าง)(?![\u0e30-\u0e3a\u0e47-\u0e4e])/i;
-  var OFFICE = /^(?:accounts?|accounting|admin|finance|parents|printers?|reception|staff|suppliers?|students|teachers)$|.\s(?:agency|co\.?|committee|company|department|dept\.?|group|ltd\.?|office|print|printing|school|shop|store|studio|team)$|^(?:ผู้|ฝ่าย|แผนก|ทีม.|ห้อง|ร้าน|บริษัท|บจก|หจก|โรง|สำนัก|ศูนย์|กลุ่ม)/i;
+  var OFFICE = /^(?:accounts?|accounting|admin|admissions?|finance|library|maintenance|marketing|parents|printers?|purchasing|reception|security|staff|suppliers?|students|teachers)$|.\s(?:agency|cent(?:er|re)|co\.?|committee|company|department|dept\.?|desk|group|ltd\.?|office|print|printing|school|services?|shop|store|studio|support|team|unit)$|^(?:ผู้|ฝ่าย|แผนก|ทีม.|ห้อง|ร้าน|บริษัท|บจก|หจก|โรง|สำนัก|ศูนย์|กลุ่ม)/i;
   var touch = typeof root.matchMedia === 'function' ? root.matchMedia('(pointer:coarse)') : {matches:false};
   var letter = null; /* the reminder on the screen: {job, lang, en, th} */
 
@@ -233,7 +250,7 @@
     var whole = nameOn(card), name = tidy(whole.split(/[,(\/|:;]|\s-/)[0]) || whole, bare = name.replace(KHUN, '');
     if(card.waitWho === DIRECTOR)return th ? 'ท่านผู้อำนวยการ' : 'Director';
     if(!card.waitWho && /^the\s|@/i.test(name))return th ? 'ท่านผู้เกี่ยวข้อง' : 'Sir or Madam';
-    if(!card.waitWho && (TITLED.test(name) || OFFICE.test(name) || /^(?:HR|IT|PTA)$/.test(name)))return name;
+    if(TITLED.test(name) || !card.waitWho && (OFFICE.test(name) || /^(?:HR|IT|PTA)$/.test(name)))return name; /* one of us may be "Dr Lee" */
     return th ? 'คุณ' + (THAI.test(bare.charAt(0)) ? '' : ' ') + bare : 'Khun ' + bare;
   }
   function longDay(day, th){
@@ -356,15 +373,21 @@
     var s = modalState;
     return s.editId && cardOn(s.who, s.editId, true) || {};
   }
+  /* The name and the day the form was opened with, and the day (set) that it has put there last: another one was set by hand. */
+  var first = {};
+  function setDay(day){first.set = el('m-wait-since').value = day;}
   function fillForm(card, copy){
-    var waits = card && card.status === 'waiting', name = waits ? nameOn(card) : '';
-    if(waits && !copy && asked && asked.id === card.id && tidy(asked.typed)){name = tidy(asked.typed);answer(name);}
-    el('m-wait').value = name;
-    el('m-wait-since').value = waits && !copy && card.waitSince || '';
+    var now = card && card.status === 'waiting' ? card : {}, typed = !copy && asked && asked.id === now.id && tidy(asked.typed);
+    if(typed && answer(typed))now = Object.assign({}, now, named(now, typed));
+    first = {waitFor:nameOn(now), waitSince:!copy && now.waitSince || ''};
+    el('m-wait').value = first.waitFor;
+    setDay(first.waitSince);
   }
   function mark(){
-    var now = tidy(el('m-wait').value).toLowerCase();
-    el('m-wait-picks').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed', b.dataset.name.toLowerCase() === now);});
+    var name = tidy(el('m-wait').value);
+    /* As on the card, another name begins a new wait, and the old one has its day back. */
+    if(el('m-wait-since').value === first.set)setDay(name ? named(first, name).waitSince : first.waitSince || first.set);
+    el('m-wait-picks').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed', b.dataset.name.toLowerCase() === name.toLowerCase());});
   }
   /* It stands under the status it belongs to: Dew's design requests have their own. */
   function formSync(){
@@ -373,7 +396,7 @@
     group.hidden = (design ? dzToStatus(status.value) : status.value) !== 'waiting';
     if(group.hidden)return;
     if(row.nextElementSibling !== group)row.after(group);
-    if(card.status !== 'waiting' && !el('m-wait-since').value)el('m-wait-since').value = todayStr();
+    if(card.status !== 'waiting' && !el('m-wait-since').value)setDay(todayStr());
     el('m-wait-since').max = todayStr();
     names = picksFor(modalState.who, {waitFor:card.waitFor, waitWho:card.waitWho, eventId:el('m-event').value, eventLabel:el('m-evt-label').value,
       assignedBy:el(design ? 'm-dz-requestor' : 'm-assignedby').value});
@@ -394,13 +417,13 @@
   function fromForm(before){
     var name = tidy(el('m-wait').value), key = keyOf(name), since = el('m-wait-since').value, today = todayStr();
     if(asked && before && asked.id === before.id)close();
-    if(!since && !name && before && before.status === 'waiting')return {};
-    return {waitFor:key ? nameOf(key) : name, waitWho:key, waitSince:since && since < today ? since : today};
+    if(!name && !since && !first.waitFor && !first.waitSince && before && before.status === 'waiting')return {};
+    return {waitFor:key ? nameOf(key) : name, waitWho:key, waitSince:since && since < today ? since : name || since ? today : ''};
   }
   el('modal-body').addEventListener('change', formSync);
   el('m-wait').addEventListener('input', mark);
 
-  root.MarcomWait = {nameOf:nameOf, whenOf:whenOf, isLong:isLong, remindHTML:remindHTML, each:each, waits:waits, begin:begin, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
+  root.MarcomWait = {nameOf:nameOf, whenOf:whenOf, isLong:isLong, remindHTML:remindHTML, each:each, waits:waits, begin:begin, moved:moved, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
     heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
     used:used, copy:copy, share:share, remindClose:remindClose, forYou:forYou, dayHTML:dayHTML, go:go, more:more};
 })(window);

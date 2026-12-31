@@ -135,7 +135,7 @@
       keep(card, key, change['checks.' + key]);
       added.push(key);
     });
-    paint(form, card, who);
+    MarcomUI.afterPress(function(){paint(form, cardOn(who, id, true) || card, who);}); /* what was pressed to leave the field stays where it is */
     ref.doc(id).update(Object.assign(change, taskSeenFields(card, who), stampEdit(card))).catch(function(e){
       var at = form.isConnected ? form : tcShown(id).map(function(el){return el.querySelector('.tc-step-add');}).find(Boolean), field = at && at.querySelector('input');
       card = cardOn(who, id, true) || card;

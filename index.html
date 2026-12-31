@@ -2495,23 +2495,19 @@ function switchTab(t){
 }
 function motionBehavior(){return window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';}
 /* Step 60: bring a task into view on its person's tab and mark it for a moment,
-   from search, an Overview deadline or the "Show" after saving. A board filter
-   that hides it goes back to All; opts.open then opens its editor as before. */
+   from search, an Overview deadline or the "Show" after saving. What hides it there
+   gives way (step 168); opts.open then opens its editor as before. */
 function showTask(who,id,opts){
   opts=opts||{};
   var panel=document.getElementById('panel-'+who);
   if(!panel){if(opts.open)openEdit(who,id);return;}
   if(!panel.classList.contains('active'))switchTab(who);
-  var tries=0,reset=false;
+  var tries=0,free=false;
   (function find(){
-    var card=null;
-    panel.querySelectorAll('.task-card[data-id]').forEach(function(c){ if(!card&&c.getAttribute('data-id')===String(id))card=c; });
+    var card=Array.from(panel.querySelectorAll('.task-card[data-id]')).find(function(c){return c.dataset.id===String(id)&&c.getClientRects().length;});
     if(!card){
       if(opts.open&&isAutoArchived(cardOn(who,id,true)))return openEdit(who,id); /* it has left the Done shelf: no board shows it */
-      if(!reset&&filterOf(who)!=='all'){
-        reset=true;var all=document.querySelector('.fpill[data-who="'+who+'"][data-f="all"]');
-        if(all)setFilter(who,'all',all);
-      }
+      if(!free)free=taskUnhide(who,id);
       if(++tries<15)return setTimeout(find,80);
       if(opts.open)openEdit(who,id);
       return;
@@ -2522,6 +2518,17 @@ function showTask(who,id,opts){
     setTimeout(function(){card.classList.remove('tc-found');},2400);
     if(opts.open)openEdit(who,id);
   })();
+}
+/* Another part of the tab, a filter, a search or a folded shelf: whatever hides this task on its board. Answers whether the task
+   is known here yet. */
+function taskUnhide(who,id){
+  var task=cardOn(who,id,true),tab=document.querySelector('#panel-'+who+' .sub-nav .st-tasks');
+  if(!task)return false;
+  if(tab&&!tab.classList.contains('act'))switchSub(who,'tasks',tab);
+  if(!kbFilterPass(task,filterOf(who)))setFilter(who,'all');
+  if((task.status==='done'||task.status==='canceled')&&kbFoldGet(who,task.status)){kbFoldSet(who,task.status,false);renderMember(who);}
+  if(!kbSearchPass(task,kbSearchGet(who))){kbSearchSet(who,'');kbSearchRender(who);}
+  return true;
 }
 document.addEventListener('keydown',function(e){
   const tab=e.target.closest&&e.target.closest('.tab-nav .tab-btn');
@@ -3509,7 +3516,8 @@ function duplicateTask(who,id){
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
-  document.getElementById('m-dz-status').value=task.dzStatus||'Brief Received';
+  /* The stage that belongs to its status, as when it is opened: a design dragged to Waiting waits in the copy too. */
+  document.getElementById('m-dz-status').value=['pending','in-progress','waiting'].includes(task.status||'pending')?statusToDz(task.status||'pending',task.dzStatus):task.dzStatus||'Brief Received';
   modalLinks=JSON.parse(JSON.stringify(task.links||[]));renderModalLinks();
   populateEventSelect(who,task.eventId||'');
   let _mode='standard';
@@ -3580,7 +3588,7 @@ function statusFields(card,status){
 /* Saves it, for the tick, the menus, a drag and Undo alike, and gives back the card as it is then. The Google Sheet and the request
    of the card hear of it once it is saved, as from the form. */
 function saveStatus(who,card,fields,what){
-  const ref=taskRef(card,who),now=Object.assign({},card,Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who)));
+  const ref=taskRef(card,who),now=Object.assign({},card,Object.assign(fields,window.MarcomWait&&MarcomWait.moved(who,card,fields),window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who)));
   if(ref)ref.doc(card.id).update(Object.assign(fields,stampEdit(now))).then(function(){
     try{if(window.sheetSyncEdit)sheetSyncEdit(who,card.id,card,now,ref);}catch(e){console.error('[sheet] step failed',e);}
     tellRequest(card,now.status);
@@ -4040,6 +4048,7 @@ function taskShowNew(who){
 var __boardArgs={}, __boardTimer={};
 function boardBusy(list){
   try{
+    if((window.MarcomUI||{}).press)return true; /* the click is still to come: see ui-render.js */
     if(list.querySelector('.task-card.kb-dragging,.task-card.m-swipe'))return true;
     var ae=document.activeElement;
     if(ae&&list.contains(ae)){
@@ -7772,6 +7781,15 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     });
   }
   window.__rovRefresh=refresh;
+  /* What the mouse cannot press there does not answer to the keyboard either (step 168). */
+  function locked(e){return !!(e.target.closest&&e.target.closest('.rov-locked .main-col,.rov-locked .side-col'));}
+  ['keydown','keyup'].forEach(function(type){
+    document.addEventListener(type,function(e){
+      if((e.key!=='Enter'&&e.key!==' ')||!locked(e))return;
+      e.preventDefault();e.stopImmediatePropagation();
+    },true);
+  });
+  document.addEventListener('focusin',function(e){if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&locked(e))e.target.blur();});
   try{ var mo=new MutationObserver(function(){ refresh(); }); mo.observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
   refresh();
   var n=0, iv=setInterval(function(){ refresh(); if(++n>30)clearInterval(iv); },400);
@@ -10984,7 +11002,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   /* Somebody writes or chooses something here, or has a card in the hand. */
   function inUse(box){
     var at=document.activeElement;
-    return !!(box.querySelector('.kb-dragging,.m-swipe')||(at&&box.contains(at)&&FIELD.test(at.tagName))
+    return !!((window.MarcomUI||{}).press||box.querySelector('.kb-dragging,.m-swipe')||(at&&box.contains(at)&&FIELD.test(at.tagName))
       ||Array.prototype.some.call(box.querySelectorAll('.ews-body input,.ews-body textarea'),function(f){return f.value!==f.defaultValue;}));
   }
   /* After a change by anybody. What is in use stays as it is until it is let go; again: only to see

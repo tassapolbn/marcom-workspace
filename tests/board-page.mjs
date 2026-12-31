@@ -40,8 +40,8 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
   const docs = { [CLOSED]: closed && { days: closed }, 'sop_templates/lists': null, 'sop_templates/main': null, ...given }, told = {};
   class Clock extends Date { constructor(...given) { super(...(given.length ? given : [clock.now])); } static now() { return new Clock().getTime(); } }
   let at = 0, next = 0;
-  /* Every tab has its places; a page that is put away has none. */
-  const dom = miniDom({ layout: el => el.closest('.away') ? null : { left: 0, top: 0, width: 180, height: 120 } }), { document, Element } = dom;
+  /* Every tab has its places; a page that is put away has none, and neither has what is in a folded shelf. */
+  const dom = miniDom({ layout: el => el.closest('.away') || el.closest('.kb-col-folded .kb-col-body') ? null : { left: 0, top: 0, width: 180, height: 120 } }), { document, Element } = dom;
   Object.assign(Element.prototype, {
     addEventListener(type, fn) { (this.heard ||= []).push([type, fn]); },
     dispatchEvent(event) { event.target ||= this; for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
@@ -67,7 +67,10 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
   /* What one change makes of a card or a document: a.b.c changes that part only, and what is deleted there is gone. */
   const part = (thing, name, value) => {
     const parts = name.split('.'), last = parts.pop(), at = parts.reduce((into, key) => into[key] = { ...into[key] }, thing);
-    if (value === null && parts.length) delete at[last]; else at[last] = value;
+    if (value === null && parts.length) delete at[last];
+    else if (value && value.puts) at[last] = [...new Set([...at[last] || [], ...value.puts])];
+    else if (value && value.takes) at[last] = (at[last] || []).filter(x => !value.takes.includes(x));
+    else at[last] = value;
   };
   const deep = (into, more) => { for (const [name, value] of Object.entries(more)) into[name] = value && typeof value === 'object' && !Array.isArray(value) ? deep({ ...into[name] }, value) : value; return into; };
   const c = vm.createContext({ document, Date: Clock, console: { error(...e) { h.errors.push(e.join(' ')); } }, innerWidth: 1200, innerHeight: 800, performance: { now: () => at },
@@ -82,7 +85,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
       if (h.refused && out.some(([doc, data]) => h.refused(doc.id, data))) throw Object.assign(new Error('no'), { code: 'permission-denied' });
       for (const [, , go] of out) await go();
       return result;
-    } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now' } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
+    } }, firebase: { firestore: { FieldValue: { delete: () => null, serverTimestamp: () => 'now', arrayUnion: (...puts) => ({ puts }), arrayRemove: (...takes) => ({ takes }) } } }, modalState: { who: 'boss', editId: null }, modalLinks: [],
     ownTasksOf: w => own[w], refOf: w => ref(w + '_tasks'), eventsOf: () => h.events, memberName: nameOf, evOkClr: () => false, stampEdit: () => ({}), meEmail: () => role + '@example.test', moveSelectHTML: () => '',
     dueSortValue: t => t.dueDate || '9', showTask() {}, uiToast(text, options) { h.toasts.push({ text, ...options }); },
     listen(list, query, keep, draw) { query.onSnapshot(doc => { keep(doc); draw(); }); }, whenAuthed: fn => fn(), openSettings() { h.settings = true; },
@@ -136,7 +139,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
     settle: () => new Promise(done => setImmediate(done)) });
   document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
-  vm.runInContext(loading + code.join('\n') + '\n' + read('assets/once.js') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + read('assets/event-cards.js') + '\n' + (templates ? read('assets/ui-render.js') + templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
+  vm.runInContext(loading + read('assets/ui-render.js') + code.join('\n') + '\n' + read('assets/once.js') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + read('assets/event-cards.js') + '\n' + (templates ? templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
   document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
   document.body.focus();
   return h;

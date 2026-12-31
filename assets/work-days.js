@@ -25,7 +25,9 @@
     for(var t = Math.max(time(from), end - 1100 * DAY) + DAY; t <= end; t += DAY)if(!off(text(t)))n++;
     return n;
   }
+  var saved = false; /* Boss has saved a list */
   function set(days){
+    saved = !!days;
     closed = {};
     (days || SCHOOL).forEach(function(day){closed[day] = true;});
   }
@@ -56,30 +58,44 @@
     var rows = document.getElementById('cd-rows');
     if(rows)rows.innerHTML = rowsHTML();
   }
-  function save(days, said, undo){
-    var before = list();
-    db.collection('dept_settings').doc('closed_days').set({days:days}).then(function(){
-      uiToast(said, undo ? {undo:function(){save(before, 'The closed days are back');}} : undefined);
-    }).catch(function(e){dbSaveFailed(e, 'the closed days');});
+  /* These days are put into the list or taken out of it, and nothing else in it is touched: so Undo leaves alone what has come
+     since. The first time there is no list to change yet, and all of it is saved. */
+  function save(days, closes, said, undo){
+    var doc = db.collection('dept_settings').doc('closed_days'), value = firebase.firestore.FieldValue;
+    var going = saved ? doc.update({days:value[closes ? 'arrayUnion' : 'arrayRemove'].apply(value, days)})
+      : doc.set({days:list().filter(function(day){return days.indexOf(day) < 0;}).concat(closes ? days : []).sort()});
+    return going.then(function(){
+      uiToast(said, undo ? {undo:function(){save(days, !closes, 'The closed days are back');}} : undefined);
+      return true;
+    }, function(e){
+      dbSaveFailed(e, 'the closed days');
+      return false;
+    });
   }
   function say(message){document.getElementById('cd-msg').textContent = message;}
   function addDays(){
     var from = document.getElementById('cd-from'), to = document.getElementById('cd-to'), days = [];
-    var first = from.value, last = to.value || first;
+    var first = from.value, until = to.value, last = until || first;
+    function half(field){return !!field.validity && field.validity.badInput;} /* a date that is not complete has no value */
     if(!editable([LIST], 'The closed days'))return;
-    if(!first)return say('Please choose the first day.');
+    if(!first)return say(half(from) ? 'The first day is not complete.' : 'Please choose the first day.');
+    if(half(to))return say('The last day is not complete. Please finish it, or empty it for a single day.');
     if(last < first)return say('The last day is before the first.');
     if(time(last) - time(first) > 100 * DAY)return say('That is more than 100 days. Please check the year.');
     for(var day = first; day <= last; day = add(day, 1))if(!off(day))days.push(day);
     if(!days.length)return say('The school is already closed on those days.');
     say('');
     from.value = to.value = '';
-    save(list().concat(days).sort(), days.length === 1 ? 'Closed day added' : days.length + ' closed days added', true);
+    save(days, true, days.length === 1 ? 'Closed day added' : days.length + ' closed days added', true).then(function(ok){
+      if(ok || from.value || to.value)return;
+      from.value = first; /* to try once more */
+      to.value = until;
+    });
   }
   function remove(first){
     var holiday = holidays().filter(function(h){return h.from === first;})[0];
     if(!holiday || !editable([LIST], 'The closed days'))return;
-    save(list().filter(function(day){return holiday.days.indexOf(day) < 0;}), 'Removed: ' + name(holiday), true);
+    save(holiday.days, false, 'Removed: ' + name(holiday), true);
   }
   function inject(){
     var body = document.querySelector('#settings-modal .modal-body'), box;

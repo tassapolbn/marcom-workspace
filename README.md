@@ -333,7 +333,7 @@ once. Google Sheet, request form and Team Chat follow as always.
 |---|---|
 | `ui-motion.js` | Everything that moves: folding, cards that glide to their new place, the moment of a finished job, dragging, the swipe on a phone, dialogs that grow out of a card, the circle of the other theme. Also the dropdown helper. All of it stands still with reduced motion |
 | `ui-dialogs.js` | Background-click protection and the discard question; the keyboard's place in a dialog; the sheet that is pulled down on a phone |
-| `ui-render.js` | Draws a list again without losing the keyboard's place, the fields and what is on its way |
+| `ui-render.js` | Draws a list again without losing the keyboard's place, the fields and what is on its way. Holds the boards still between a press and its click, so that a button does not move away from under the finger |
 | `ui-tabs.js` | The marker that glides along the tabs |
 | `task-draft.js` | New-task drafts |
 | `event-board.js` | Grouping and sorting for the Event Board |
@@ -366,13 +366,15 @@ columns of the Google Sheet stay as they are.
   most and the suppliers of its event. The question can be left alone.
 - The card then says who holds it up and for how many working days. The first day
   is not counted, nor are weekends and closed days. From the third working day
-  the line is amber, never red.
+  the line is amber, never red. Another name is another wait and begins today, on the
+  card and in the form; there the first day can also be put right by hand.
 - The closed days are one list for the team, in Settings (Boss). Until one is
   saved, those of the school year 2026 to 2027 in `assets/work-days.js` count.
   **Once a year the closed days of the new school year must be added in Settings.**
 - "Remind" writes a polite text in English or Thai to copy, to share from a phone
   or to open as an e-mail. The app sends nothing by itself.
-- A teammate who is waited for sees "Waiting for you" in Today and on the bell.
+- A teammate who is waited for sees "Waiting for you" in Today and on the bell. A press
+  leads to the card; a search, a filter or a folded shelf that hides it there gives way.
 
 **Checklist in a card** (round 1)
 

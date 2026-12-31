@@ -137,7 +137,7 @@ test('a finished card leaves the Done shelf after a week, a shared one too, and 
 });
 test('a found card that has left the shelf opens at once, and one that is on a board is shown there first', () => {
   for (const shared of [false, true]) for (const [day, gone] of [['2026-11-02', true], ['2026-12-16', false]]) {
-    const h = one(shared, 'done', { done: true, doneOn: day, topic: 'Poster' }), later = []; vm.runInContext(between('function showTask(', '\ndocument.addEventListener'), h.c); h.c.setTimeout = fn => later.push(fn); h.field('panel-boss').querySelectorAll = () => []; const open = () => h.field('m-topic').value === 'Poster';
+    const h = one(shared, 'done', { done: true, doneOn: day, topic: 'Poster' }), later = []; vm.runInContext(between('function showTask(', '\ndocument.addEventListener'), h.c); h.c.setTimeout = fn => later.push(fn); Object.assign(h.c, { filterOf: () => 'all', renderMember() {} }); h.field('panel-boss').querySelectorAll = () => []; const open = () => h.field('m-topic').value === 'Poster';
     h.c.showTask('boss', 'x', { open: true }); assert.equal(open(), gone, day); while (later.length) later.shift()(); assert.ok(open());
   }
 });

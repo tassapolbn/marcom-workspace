@@ -5803,6 +5803,81 @@ they show names, too.
 - `TABS` in `assets/sheet-sync.js` has the names of the Google Sheet's tabs and stays.
 - These tests look at the places that change: `ui-step107`, `ui-step118`, `ui-step128`.
 
+## Plan 29: Second look at rounds 1 and 2 (1 Jan 2027)
+
+**What it is for:** steps 132 to 139 were built on 25 December, while Codex's usage was
+out. They went live with Claude's signature only. Codex has read them afterwards and named
+eight points for each of the three tools; Claude has read them once more too and found one.
+Each point was checked against the code. What can happen in ordinary use is put right here,
+with a test for each, in four small steps. Nothing new is added.
+
+- [x] **168. Waiting for whom**
+  - Files: `index.html` (`showTask`, the read-only boards, Duplicate, the drawing of the
+    boards), `assets/waiting.js`, `assets/work-days.js`, `assets/checklist.js` (only the
+    press after typing), new `tests/ui-step168.test.mjs`, tests that need fitting.
+  - Change:
+    1. A row in "Waiting for you", on the bell or in "To approve" always leads to its card:
+       a search that was left on that board is cleared, another part of the tab (Events,
+       Notes) gives way to the tasks, and a folded Done or Canceled opens.
+    2. A name typed for a card on which somebody has asked for an approval meanwhile does
+       not take that question away: it says so, and nothing is changed.
+    3. In the form another name begins a new wait from today, unless the day was changed by
+       hand; an emptied name and day are saved as empty.
+    4. A half typed name stays when the card is ticked and the tick taken back; a name that
+       could not be saved can be opened again.
+    5. Closed days are saved one by one, so Undo takes back only its own; a day that is
+       not complete is said; days that could not be saved stand in their fields again.
+    6. A copy of a design begins in the stage that belongs to its status, with the name.
+    7. A board that can only be read cannot be changed with the keyboard either.
+    8. A step typed on a card is followed by a press on another button: the button is met,
+       because nothing moves between the press and its click.
+    9. "Khun" stands before no office and before nobody with a title of their own; the
+       keyboard stays on the name it was on when the board is drawn again.
+  - Test: each of these as a story on the test page, with two people where two are needed;
+    the press with a real mouse and a finger in the browser.
+  - Done on 1 January 2027: 23 tests in `ui-step168`, 39 faults put in on purpose and all
+    noticed, 40 checks in the browser on computer and phone. The press is held in
+    `assets/ui-render.js`, for every board and for the page of an event.
+- [ ] **169. Checklists and ready-made lists**
+  - Files: `assets/checklist.js`, `assets/ready-lists.js`, `index.html` (the saving of the
+    form, the Templates page, the search), new `tests/ui-step169.test.mjs`.
+  - Change:
+    1. "Mark as done" only finishes, and a tick does what the box showed when it was
+       pressed, also when a teammate was quicker.
+    2. A step that could not be saved, or whose card has gone, is not lost: its words can be
+       put back, line by line, and never over something that is being typed.
+    3. The form: a step that a teammate took off comes back only when its words were
+       changed here, and then whole; one whose words a teammate has changed is not taken
+       off by an older form.
+    4. Enter before the first letter of a step puts an empty one above it; the step keeps
+       its tick.
+    5. What does not fit (60 steps, 160 letters) is said before anything is changed.
+    6. Ready-made lists: a list that somebody else has changed while it was open is asked
+       about before it is written over; Undo brings back what was there last; the first
+       save of all is made in one go.
+    7. A template whose list could not be loaded says so.
+    8. The search of the app also finds shared cards that nobody has been given yet.
+- [ ] **170. Approval**
+  - Files: `assets/approval.js`, `netlify/functions/lib/board-actions.js`,
+    `netlify/functions/team-board.js`, `index.html` (the bell, the Director's requests),
+    new `tests/ui-step170.test.mjs`.
+  - Change:
+    1. Every question has a mark of its own. An answer carries the mark of the question that
+       was on the screen, for Boss as for the Director, so it never goes to a later one.
+    2. The app puts on the card what the Director's answer says at that moment.
+    3. The day on the card is the day on which the Director answered; the bell counts from
+       the day it reached the card.
+    4. What was said keeps the words and the draft of every question, not only of the last.
+    5. Undo of an answer only as long as nobody has changed what it would put back.
+    6. A question about a shared card without people stands on the Team Board too.
+    7. A request or an answer whose card has gone can be read and closed on the bell; "and 2
+       more" there opens the rest.
+    8. A card that has gone while Boss writes what should change is said.
+- [ ] **171. Check, second signature, live**
+  - The whole suite, faults put in on purpose for every change, the real database engine,
+    the browser round in both themes on computer and phone, Codex's second look. Live once
+    both have signed it off (Boss, 26 and 29 December).
+
 ## Small steps to offer Boss (not approved, nothing is built)
 
 - **The form of a card writes only what was changed in it**, as the form of an event

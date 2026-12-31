@@ -234,7 +234,7 @@ test('a board is not drawn again under a card that is carried or swiped', () => 
   const h = board().lift('a').frame(); h.set('b', { status: 'waiting' }).draw(); assert.equal(h.card('b').closest('.kb-col').dataset.status, 'pending');
   h.drop(); h.arrive(); h.pass(150); assert.equal(h.card('b').closest('.kb-col').dataset.status, 'waiting');
   const p = board({ phone: true }); p.finger('a', steps(5, 10), { end: '' }); p.set('b', { status: 'waiting' }).draw(); assert.equal(p.card('b').closest('.kb-col').dataset.status, 'pending');
-  assert.match(html, /function inUse\(box\)\{\s*var at=document\.activeElement;\s*return !!\(box\.querySelector\('\.kb-dragging,\.m-swipe'\)/, 'the board of an event waits too (more in step 127)');
+  assert.match(html, /function inUse\(box\)\{\s*var at=document\.activeElement;\s*return !!\([^;]*box\.querySelector\('\.kb-dragging,\.m-swipe'\)/, 'the board of an event waits too (more in step 127)');
 });
 
 test('a column takes a card from the moment the pointer enters any part of it', () => {
