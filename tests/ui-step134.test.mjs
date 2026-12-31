@@ -133,8 +133,9 @@ test('a new step that is refused leaves the list, and its words stand in the fie
   assert.equal(rows(h).length, 5); assert.equal(adder(h).value, 'Send the link'); assert.match(h.toasts.at(-1).text, /^Could not save the new step: /);
   enter(h, field, 'Again'); h.type(field, 'the next one'); await h.settle(); assert.equal(field.value, 'the next one', 'not over what is typed by now');
 });
-test('a card holds 60 steps; the rest of a longer list is not added, and the app says so', () => {
-  const h = opened(many(58)), field = adder(h); assert.equal(rows(h).length, 58); h.type(field, ''); paste(h, field, 'one\ntwo\nthree'); assert.equal(Object.keys(h.writes[0][2]).length, 2); assert.match(h.toasts.at(-1).text, /60 steps at most/);
+test('a card holds 60 steps; of a longer list nothing is added, and the app says so', () => {
+  const h = opened(many(58)), field = adder(h); assert.equal(rows(h).length, 58); h.type(field, 'mine'); field.setSelectionRange(0, 0); paste(h, field, 'one\ntwo\nthree '); assert.deepEqual(h.writes, []); assert.equal(rows(h).length, 58); assert.equal(field.value, 'mine', 'and nothing that was typed is lost');
+  assert.equal(h.toasts.at(-1).text, 'A card holds 60 steps at most, and there is room for only 2 of these 3, so nothing was added.'); field.setSelectionRange(0, 4); paste(h, field, 'one\ntwo');
   assert.equal(rows(h).length, 60); assert.ok(!adder(h), 'no field any more'); assert.ok(adder(opened(many(59))));
 });
 test('thirty steps, in Thai and English, open and tick like five', () => {
@@ -206,7 +207,7 @@ test('a list is pasted into the form, at the caret', () => {
   h = write(drafted(boardPage()), 'One', 'Two'); field(h, 0).setSelectionRange(3, 3); paste(h, field(h, 0), ' a\nb'); assert.deepEqual(form(h), ['[ ] One a', '[ ] b', '[ ] Two']); assert.ok(!paste(h, field(h, 0), 'one line').prevented);
 });
 test('the form holds 60 steps at most, and says so', () => {
-  const h = page(many(59)); h.c.openEdit('boss', 'x'); assert.equal(h.field('ck-more').hidden, false); field(h, 58).focus(); field(h, 58).setSelectionRange(3, 3); paste(h, field(h, 58), 'x\ny\nz'); assert.equal(list(h).length, 60); assert.match(h.toasts.at(-1).text, /60 steps/); assert.equal(h.field('ck-more').hidden, true);
+  const h = page(many(59)); h.c.openEdit('boss', 'x'); assert.equal(h.field('ck-more').hidden, false); field(h, 58).focus(); field(h, 58).setSelectionRange(3, 3); paste(h, field(h, 58), 'x\ny\nz'); assert.equal(list(h).length, 59); assert.equal(h.toasts.at(-1).text, 'A card holds 60 steps at most, and there is room for only 2 of these 3, so nothing was added.'); paste(h, field(h, 58), 'x\ny'); assert.equal(list(h).length, 60); assert.equal(h.field('ck-more').hidden, true);
   h.toasts.length = 0; field(h, 0).focus(); field(h, 0).setSelectionRange(3, 3); assert.ok(key(h, field(h, 0), 'Enter').prevented); assert.equal(list(h).length, 60); assert.equal(h.toasts.length, 1); h.type(field(h, 0), 'a\nb'); assert.equal(list(h).length, 60);
   /* Two people who add at one time can go over it: then all are shown, and no more come in. */
   const over = page(many(63)); over.c.openEdit('boss', 'x'); assert.equal(list(over).length, 63); field(over, 0).focus(); field(over, 0).setSelectionRange(0, 0); paste(over, field(over, 0), 'x\ny\nz\nv\nw'); assert.equal(list(over).length, 63); assert.match(over.toasts.at(-1).text, /60 steps/);
@@ -269,7 +270,7 @@ test('a finger on the grip moves the step and not the sheet it lies on', () => {
 /* ---- Search, draft, movement, looks ---- */
 test('the search of a board and the search of the app find a job by the words of its steps', () => {
   const h = page(); for (const [text, found] of [['thai proof', true], ['final TASK', true], ['nowhere', false]]) assert.equal(h.c.kbSearchPass(h.find('x'), text), found, text);
-  const c = vm.createContext({ MORDER: ['boss'], topicOf: t => t.topic, nm: () => 'Boss', fdt: d => d, tOf: () => [h.find('x'), { id: 'y', topic: 'Old card' }], eOf: () => [], nOf: () => [], lkOf: () => [], MarcomChecks: h.c.MarcomChecks }); c.window = c;
+  const c = vm.createContext({ MORDER: ['boss'], eventTasks: [], topicOf: t => t.topic, nm: () => 'Boss', fdt: d => d, tOf: () => [h.find('x'), { id: 'y', topic: 'Old card' }], eOf: () => [], nOf: () => [], lkOf: () => [], MarcomChecks: h.c.MarcomChecks }); c.window = c;
   vm.runInContext(between('  function marcomFind(q){', '  /* ---------- master render'), c); for (const [text, ids] of [['thai proof', 'x'], ['old card', 'y'], ['nowhere', '']]) assert.equal(plain(c.marcomFind(text)).map(r => r.id).join(), ids, text);
 });
 test('a draft keeps the steps of a new card, also when nothing else is typed', () => {

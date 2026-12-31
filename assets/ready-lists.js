@@ -16,19 +16,22 @@
 
   function el(id){return document.getElementById(id);}
   function tidy(text){return String(text || '').replace(/\s+/g, ' ').trim();}
-  /* Until the database has answered nobody knows the lists. */
-  function all(){
-    var from = answers[LIST] ? saved || FIRST : {};
+  /* In their order, without what does not look like a list. */
+  function listed(from){
     return Object.keys(from).filter(function(id){return /^\w+$/.test(id) && from[id] && tidy(from[id].name) && Array.isArray(from[id].steps);})
       .map(function(id){return {id:id, name:tidy(from[id].name), place:from[id].place || 0, steps:from[id].steps.map(tidy).filter(Boolean)};})
       .sort(function(a, b){return a.place - b.place || (a.name < b.name ? -1 : 1);});
   }
+  /* Until the database has answered nobody knows the lists. */
+  function all(){return listed(answers[LIST] ? saved || FIRST : {});}
   function get(id){return all().find(function(l){return l.id === id;});}
-  /* A task that brings a list along has to wait until the lists are here. When they were refused it goes without. */
+  /* A task that brings a list along has to wait until the lists are here. When they were refused it goes without, and that is
+     said. */
   function wait(id){
-    if(!id || LIST in answers)return false;
-    uiToast('The checklists are still loading. Please try again in a moment.');
-    return true;
+    if(!id || answers[LIST])return false;
+    if(LIST in answers)uiToast('The checklists could not be loaded, so this card comes without its steps.', {duration:9000});
+    else uiToast('The checklists are still loading. Please try again in a moment.');
+    return !(LIST in answers);
   }
   /* The same two who look after the templates: Boss and the junior coordinator (firestore.rules). */
   function mine(){
@@ -36,17 +39,24 @@
     return !!(answers[LIST] && me && (me.role === 'admin' || me.workspace === 'boss' || me.workspace === 'junior'));
   }
 
-  /* ---- In the database. value: null takes the list away ---- */
-  function write(id, value){
-    var ref = db.collection('sop_templates').doc('lists'), change = {};
-    if(saved){
-      change['lists.' + id] = value || firebase.firestore.FieldValue.delete();
-      return ref.update(change);
-    }
-    change = Object.assign({}, FIRST);
-    if(value)change[id] = value;
-    else delete change[id];
-    return ref.set({lists:change}, {merge:true});
+  /* ---- In the database: one list, as it stands there at that moment. how(now, others) says what becomes of it: the new list,
+     null for none, or nothing to leave it. Answers with what stood there. ---- */
+  function write(id, how){
+    var ref = db.collection('sop_templates').doc('lists');
+    return MarcomOnce.save(function(turn){
+      return turn.get(ref).then(function(doc){
+        var there = doc.exists ? doc.data().lists || {} : Object.assign({}, FIRST), lists = listed(there), now = lists.find(function(l){return l.id === id;}), next = how(now, lists), change = {};
+        if(next === undefined)return now;
+        change['lists.' + id] = next || firebase.firestore.FieldValue.delete();
+        if(doc.exists)turn.update(ref, change);
+        else{
+          if(next)there[id] = next;
+          else delete there[id];
+          turn.set(ref, {lists:there}, {merge:true});
+        }
+        return now;
+      });
+    });
   }
   function draw(){
     if(root.__sopDraw)root.__sopDraw();
@@ -98,16 +108,44 @@
     uiToast(text);
   }
   function save(){
-    var name = tidy(el('list-name').value), text = el('list-steps').value, steps = MarcomChecks.lines(text), list = shown, last = all().pop();
-    var long = text.split('\n').find(function(line){return Array.from(tidy(line)).length > LETTERS;});
+    var name = tidy(el('list-name').value), text = el('list-steps').value, steps = MarcomChecks.lines(text), list = shown;
+    var long = steps.find(function(line){return Array.from(line).length > LETTERS;});
     if(!name)return need('list-name', 'Please give the checklist a name.');
     if(!steps.length)return need('list-steps', 'Please write at least one step.');
     if(steps.length > MOST)return need('list-steps', 'A checklist holds ' + MOST + ' steps at most. These are ' + steps.length + '.');
-    if(long)return need('list-steps', 'A step has ' + LETTERS + ' letters at most: "' + Array.from(tidy(long)).slice(0, 40).join('') + '..."');
+    if(long)return need('list-steps', 'A step has ' + LETTERS + ' letters at most: "' + Array.from(long).slice(0, 40).join('') + '..."');
     if(all().some(function(l){return l.id !== list.id && l.name.toLowerCase() === name.toLowerCase();}))return need('list-name', 'There is already a checklist with this name.');
     shut();
-    write(list.id || 'l' + Math.random().toString(36).slice(2, 10), {name:name, place:list.id ? list.place : last ? last.place + 1 : 1, steps:steps}).catch(function(e){
-      dbSaveFailed(e, 'the checklist', function(){open(list.id, {name:name, steps:text});});
+    put(list, {name:name, steps:steps}, text);
+  }
+  function alike(a, b){return String(a) === String(b);}
+  /* list: as it was when it was opened, mine: as it is to be. What was not changed here stays as somebody else has left it by
+     now. When both have changed the same, it is asked whose is to stay. text: the steps as they were typed. */
+  function put(list, mine, text){
+    var theirs;
+    function again(){back(list.id, {name:mine.name, steps:text});}
+    return write(list.id || 'l' + Math.random().toString(36).slice(2, 10), function(now, lists){
+      var last = lists[lists.length - 1], next = {name:mine.name, place:now ? now.place : list.place || (last ? last.place + 1 : 1), steps:mine.steps};
+      theirs = null;
+      if(now)['name', 'steps'].forEach(function(part){
+        if(alike(mine[part], list[part]))next[part] = now[part];
+        else if(!alike(now[part], list[part]) && !alike(now[part], mine[part]))theirs = now;
+      });
+      if(!theirs)return next;
+      if(!alike(next.steps, mine.steps))text = next.steps.join('\n');
+      mine = {name:next.name, steps:next.steps};
+    }).then(function(){
+      if(theirs)return uiConfirm({title:'Somebody else has changed it', okLabel:'Save mine', cancelLabel:'Keep theirs',
+        message:'While you had this checklist open, somebody else has saved it as "' + theirs.name + '", with these steps: ' + theirs.steps.join(', ') + '.'}).then(function(yes){
+        if(yes)return put(theirs, mine, text);
+        uiToast('Your changes to "' + mine.name + '" were not saved.', {duration:12000, actionLabel:'Open again', action:again});
+      });
+    }, function(e){dbSaveFailed(e, 'the checklist', again);});
+  }
+  /* What was not saved can be opened again, but never over another one that is being changed. */
+  function back(id, typed){
+    MarcomDialogs.requestClose('list-modal', 'Discard your changes?', function(){open(id, typed);}, function(){
+      uiToast('"' + typed.name + '" is not saved yet.', {duration:12000, actionLabel:'Open again', action:function(){back(id, typed);}});
     });
   }
   function remove(){
@@ -116,10 +154,16 @@
       + (uses ? ' ' + (uses > 1 ? uses + ' template tasks bring' : 'One template task brings') + ' it along and will come without a checklist.' : '')}).then(function(ok){
       if(!ok)return;
       shut();
-      write(list.id, null).catch(function(e){dbSaveFailed(e, 'the change');});
-      uiToast('Checklist deleted', {undo:function(){
-        write(list.id, {name:list.name, place:list.place, steps:list.steps}).catch(function(e){dbSaveFailed(e, 'the checklist');});
-      }});
+      write(list.id, function(now){return now ? null : undefined;}).then(function(was){
+        if(!was)return uiToast('Somebody else has deleted this checklist already.');
+        uiToast('Checklist deleted', {undo:function(){restore(was);}});
+      }, function(e){dbSaveFailed(e, 'the change');});
+    });
+  }
+  /* As it was in the moment it was deleted, which may be newer than what stood in the dialog. */
+  function restore(was){
+    write(was.id, function(now){return now ? undefined : {name:was.name, place:was.place, steps:was.steps};}).catch(function(e){
+      dbSaveFailed(e, 'the checklist', function(){restore(was);}, 'Try again');
     });
   }
 

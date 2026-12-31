@@ -95,7 +95,7 @@ test("Dew's lists beside the board show what is still to be done", () => {
 });
 
 /* ---- The day stays ---- */
-const step = h => h.c.MarcomChecks.tick(h.field('boss-list').querySelector('.tc-step') || h.document.createElement('button'), 'boss', 'x', 'a'); /* one that has left the shelf stands on no board */
+const step = h => { const made = h.document.createElement('button'); made.setAttribute('aria-checked', 'true'); h.c.MarcomChecks.tick(h.field('boss-list').querySelector('.tc-step') || made, 'boss', 'x', 'a'); }; /* one that has left the shelf stands on no board */
 test('a finished card keeps its day whatever else is changed on it, also when it goes to another list', async () => {
   const then = { statusBefore: 'waiting', done: true, doneOn: '2026-12-14', doneAt: at('2026-12-14'), checks: { a: { text: 'Shoot', place: 1, done: true, by: 'boss', on: '2026-12-13' } }, newFor: ['boss'] };
   for (const shared of [false, true]) for (const change of [h => form(h, 'boss', { 'm-topic': 'Another name' }), h => h.c.setTaskStatus('boss', 'x', 'done'), step, h => h.c.taskMarkSeen('boss', 'x')]) {
@@ -337,8 +337,8 @@ test('a card that becomes a shared one, or one of its board only, takes along th
   for (const shared of [true, false]) for (const change of [true, false]) {
     const h = one(shared, 'pending', { checks: then }), { c } = h; c.openEdit('boss', 'x'); h.field('m-evt-on').checked = change ? !shared : shared; c.evtPeopleGet = () => ['boss', 'dew']; if (change) c.MarcomChecks.putBack(typed); twice(h, () => { h.ahead.x = { checks: now }; }); c.saveTask(); await h.settle(); await h.settle();
     if (!change) { assert.ok(!Object.keys(h.writes[0][2]).some(name => /^checks/.test(name)), 'nothing was changed on them, so nothing is written'); continue; }
-    const made = h.writes.find(w => w[3] === 'set'); assert.equal(made[0], shared ? 'boss_tasks' : 'event_tasks'); assert.ok(!Object.keys(made[2]).some(name => name.includes('.')), 'a whole card has no field with a point in its name'); const got = made[2].checks; assert.deepEqual(Object.keys(got).sort(), ['a', 'd', 'mine', 'new1'], 'c is off, for Dew has taken it off, and b, for Boss has'); assert.deepEqual([got.a, got.d.text, got.mine.text, got.new1], [{ ...then.a, ...dew, text: 'Shoot at noon' }, 'Hang it up', 'From Boss', now.new1]);
-    assert.deepEqual(h.c.MarcomChecks.words(made[2]).split('\n').sort(), ['From Boss', 'From Dew', 'Hang it up', 'Shoot at noon']);
+    const made = h.writes.find(w => w[3] === 'set'); assert.equal(made[0], shared ? 'boss_tasks' : 'event_tasks'); assert.ok(!Object.keys(made[2]).some(name => name.includes('.')), 'a whole card has no field with a point in its name'); const got = made[2].checks; assert.deepEqual(Object.keys(got).sort(), ['a', 'b', 'd', 'mine', 'new1'], 'c is off, for Dew has taken it off; b stays with the new words of Dew, which Boss had not seen (step 169)'); assert.deepEqual([got.a, got.b, got.d.text, got.mine.text, got.new1], [{ ...then.a, ...dew, text: 'Shoot at noon' }, now.b, 'Hang it up', 'From Boss', now.new1]);
+    assert.deepEqual(h.c.MarcomChecks.words(made[2]).split('\n').sort(), ['Edit twice', 'From Boss', 'From Dew', 'Hang it up', 'Shoot at noon']);
   }
   /* The form is open for another card before the first one has reached its new place; and the last step can be taken off, too. */
   const next = one(true, 'pending', { checks: then }); next.c.openEdit('boss', 'x'); next.field('m-evt-on').checked = false; next.c.MarcomChecks.putBack([{ id: 'a', text: 'Shoot at noon' }]); next.c.saveTask(); next.c.openAdd('boss'); next.c.MarcomChecks.putBack([{ id: 'z', text: 'Of another card' }]); await next.settle(); assert.deepEqual(next.writes.find(w => w[3] === 'set')[2].checks, { a: s('Shoot at noon', 1) });

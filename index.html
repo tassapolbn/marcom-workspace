@@ -3361,7 +3361,7 @@ function saveTask(){
   const wasEvent=isEventTask(old);
   const carried=!!modalState.editId&&wasEvent!==evtOn,steps=window.MarcomChecks&&(carried||!modalState.editId)?MarcomChecks.toWhole():card=>card;
   if(!modalState.editId)steps(data);
-  else if(window.MarcomChecks&&!carried)Object.assign(data,MarcomChecks.fromForm());
+  else if(window.MarcomChecks&&!carried)Object.assign(data,MarcomChecks.fromForm(_prev));
   if(evtOn){
     /* Step 58: the Event Board files a shared card by this name; left empty, the
        event picked above names it. */
@@ -3600,10 +3600,16 @@ function tellRequest(card,status){
   const over=s=>s==='done'||s==='canceled',opened=!!card&&over(card.status)&&!over(status);
   try{if(card&&card.requestId&&window.rcMirrorStatus)rcMirrorStatus(card.requestId,status,opened,opened&&card.status==='done'&&status===card.statusBefore);}catch(e){}
 }
-function toggleTaskDone(who,id){
+/* ticked: what the tick shows. A board waits while somebody types on it, so a teammate can have been quicker (step 169): then
+   the card is as it was meant to be, and only has to be drawn. */
+function toggleTaskDone(who,id,ticked){
   const t=cardOn(who,id);
   if(!t||!taskRef(t,who))return;
   const was=t.status||'pending',completing=was!=='done';
+  if(ticked===completing){
+    uiToast(ticked?'Somebody else has opened this card again in the meantime.':'Somebody else has finished this card already.');
+    return evRedrawCards(who);
+  }
   tcLinger(who,id,was);
   tcMoment(id,completing);
   const done=saveStatus(who,t,taskDoneFields(t,completing),completing?'the completed task':'the reopened task');
@@ -3854,7 +3860,7 @@ function taskCardHTML(task,who,from){
     +actsBtn+quickSel+'</div>';
   return '<div class="task-card tc-'+status+(isNew?' tc-new':'')+(actsOpen?' acts-open':'')+'" draggable="true" data-id="'+task.id+'" onclick="taskCardClick(event,\''+who+'\',\''+task.id+'\')" ondragstart="taskDragStart(event,\''+who+'\',\''+task.id+'\')" ondragend="taskDragEnd(event)">'
     +'<div class="task-head">'
-      +'<button class="task-check '+(status==='done'?'checked':'')+'" onclick="event.stopPropagation();toggleTaskDone(\''+who+'\',\''+task.id+'\')" title="'+doneLbl+'" aria-label="'+doneLbl+'"><i class="ti ti-check"></i></button>'
+      +'<button class="task-check '+(status==='done'?'checked':'')+'" onclick="event.stopPropagation();toggleTaskDone(\''+who+'\',\''+task.id+'\',this.classList.contains(\'checked\'))" title="'+doneLbl+'" aria-label="'+doneLbl+'"><i class="ti ti-check"></i></button>'
       +'<div class="task-topic '+(finished?'struck':'')+'" title="'+escHtml(topic)+'">'+(finished?'<span><span class="tc-line">'+escHtml(topic)+'</span></span>':escHtml(topic))+'</div>'
     +'</div>'
     +(detHtml?'':'<div class="tc-body">')
@@ -5235,7 +5241,7 @@ function renderCmdk(){
       html+='<div class="cmdk-section">'+k[1]+' ('+rows.length+')</div>';
       rows.slice(0,k[2]).forEach(r=>{
         const i=cmdkItems.length;
-        cmdkItems.push({run:r.kind==='task'?()=>{closeCmdk();showTask(r.w,r.id,{open:true});}:()=>{closeCmdk();if(window.ovGoto)ovGoto(r.w);else switchTab(r.w);}});
+        cmdkItems.push({run:r.kind==='task'?()=>{closeCmdk();if(r.w)showTask(r.w,r.id,{open:true});else evbShowTask(r.id);}:()=>{closeCmdk();if(window.ovGoto)ovGoto(r.w);else switchTab(r.w);}});
         html+=cmdkRow(i,r.ic,'',escHtml(r.label),escHtml(r.sub),'');
       });
     });
@@ -6772,12 +6778,15 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   function marcomFind(q){
     q=(q||'').trim().toLowerCase();
     var res=[]; if(q.length<2)return res;
+    function task(t,w){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:w?nm(w):'Nobody yet'}); }
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:nm(w)}); });
+      tOf(w).forEach(function(t){ task(t,w); });
       eOf(w).forEach(function(e){ if(((e.name||'')+' '+(e.notes||'')+' '+(e.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'event',w:w,id:e.id,ic:'ti-confetti',label:e.name||'Event',sub:'Team event'+(e.date?' · '+fdt(e.date):'')}); });
       nOf(w).forEach(function(n){ if(((n.title||'')+' '+(n.content||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'note',w:w,id:n.id,ic:'ti-notes',label:n.title||'Untitled note',sub:nm(w)}); });
       lkOf(w).forEach(function(l){ if(((l.title||'')+' '+(l.url||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'link',w:w,id:l.id,ic:'ti-link',label:l.title||l.url||'Link',sub:nm(w)}); });
     });
+    /* Shared cards that nobody has been given yet are on no tab, only on the Event Board (step 169). */
+    eventTasks.forEach(function(t){ if(!taskAssignees(t).length)task(t,''); });
     return res;
   }
 
@@ -14425,6 +14434,13 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       wrapper.querySelector('.evb-g-h').setAttribute('aria-expanded',String(open));
     });
   };
+  /* Draws the board at once, also while one of its menus has the keyboard. */
+  function evbShow(){
+    var focused=document.activeElement;
+    if(focused&&focused.tagName==='SELECT'&&focused.blur)focused.blur();
+    window.evbRender();
+    var toggle=document.getElementById('evb-show-done');if(toggle)toggle.checked=evbShowDone;
+  }
   window.evbShowEvent=function(name){
     if(!window.MarcomEventBoard)return false;
     function norm(s){return String(s||'').trim().replace(/\s+/g,' ').toLowerCase();}
@@ -14435,10 +14451,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     evbOpen[label]=true;
     if(flt&&flt!==label)flt='';
     if(!group.open)evbShowDone=true;
-    var focused=document.activeElement;
-    if(focused&&focused.tagName==='SELECT'&&focused.blur)focused.blur();
-    window.evbRender();
-    var toggle=document.getElementById('evb-show-done');if(toggle)toggle.checked=evbShowDone;
+    evbShow();
     var body=document.getElementById('evb-body');
     if(body)Array.prototype.forEach.call(body.querySelectorAll('.evb-g[data-label]'),function(row){
       if(row.getAttribute('data-label')===label)evbPoint(row);
@@ -14450,10 +14463,11 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     if(!task)return;
     var label=MarcomEventBoard.labelOf(task)||'Other';
     evbOpen[label]=true;evbMore[label]=true;
+    if(task.status==='done'||task.status==='canceled')evbShowDone=true;
     if(flt&&flt!==MarcomEventBoard.labelOf(task))flt='';
     var panel=document.getElementById('panel-overview');
     if(panel&&!panel.classList.contains('active'))switchTab('overview');
-    window.evbRender();
+    evbShow();
     var body=document.getElementById('evb-body'); if(!body)return;
     Array.prototype.forEach.call(body.querySelectorAll('.evb-row[data-id]'),function(row){
       if(row.getAttribute('data-id')===String(id))evbPoint(row);

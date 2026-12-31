@@ -22,7 +22,7 @@ const pick = (h, name, who) => h.press(bar(h, who).querySelectorAll('button').fi
 const isOpen = h => h.field('list-modal').classList.contains('open');
 const inside = h => [h.field('list-name').value, h.field('list-steps').value];
 const write = (h, name, steps) => h.type(h.field('list-name'), name).type(h.field('list-steps'), steps);
-const save = h => h.press(h.field('list-save'));
+const save = h => h.press(h.field('list-save')).settle();
 const kept = h => plain(h.docs[LISTS]).lists;
 /* The app's own question: its words, and the answer. */
 const question = h => h.text(h.field('uxp-modal-body'));
@@ -46,35 +46,35 @@ test('what does not look like a list is left out; the others stand in their orde
 });
 
 /* ---- To change them ---- */
-test('a list is opened and changed; the first change saves all three, a later one only that list', () => {
+test('a list is opened and changed; the first change saves all three, a later one only that list', async () => {
   const h = page(); pick(h, 'Design'); assert.ok(isOpen(h)); assert.equal(h.text(h.field('list-title')), 'Change this checklist'); assert.deepEqual(inside(h), ['Design', DESIGN.join('\n')]); assert.equal(h.field('list-count').textContent, '6'); assert.equal(h.field('list-del').hidden, false);
-  write(h, '  Design   work ', DESIGN.concat('Archive').join('\n')); assert.equal(h.field('list-count').textContent, '7'); save(h); assert.ok(!isOpen(h));
+  write(h, '  Design   work ', DESIGN.concat('Archive').join('\n')); assert.equal(h.field('list-count').textContent, '7'); await save(h); assert.ok(!isOpen(h));
   const now = { name: 'Design work', place: 1, steps: [...DESIGN, 'Archive'] }; assert.deepEqual(h.writes, [['sop_templates', 'lists', { lists: { ...three(), design: now } }, 'merge']]); h.answer(); assert.deepEqual(names(h), ['Design work 7', 'Photo and video 6', 'Event 6', 'New checklist']);
-  pick(h, 'Event'); write(h, 'Event', 'Venue'); save(h); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.event': { name: 'Event', place: 3, steps: ['Venue'] } }]]); h.answer(); assert.deepEqual(names(h), ['Design work 7', 'Photo and video 6', 'Event 1', 'New checklist']); assert.deepEqual(kept(h), { ...three(), design: now, event: { name: 'Event', place: 3, steps: ['Venue'] } });
+  pick(h, 'Event'); write(h, 'Event', 'Venue'); await save(h); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.event': { name: 'Event', place: 3, steps: ['Venue'] } }]]); h.answer(); assert.deepEqual(names(h), ['Design work 7', 'Photo and video 6', 'Event 1', 'New checklist']); assert.deepEqual(kept(h), { ...three(), design: now, event: { name: 'Event', place: 3, steps: ['Venue'] } });
 });
-test('a new list comes last, in Thai as well, and the keyboard waits in its name', () => {
+test('a new list comes last, in Thai as well, and the keyboard waits in its name', async () => {
   const h = page({}, three()); pick(h, 'New'); assert.equal(h.text(h.field('list-title')), 'New checklist'); assert.equal(h.text(h.field('list-hint')), 'One step in each line.'); assert.deepEqual(inside(h), ['', '']); assert.equal(h.field('list-del').hidden, true); same(h.document.activeElement, h.field('list-name')); assert.equal(h.field('list-count').textContent, '');
-  write(h, 'งานวันพ่อ', 'จองห้องประชุม\nส่งจดหมายเชิญ'); save(h); const [[, , change]] = h.writes, [name] = Object.keys(change); assert.match(name, /^lists\.l\w{4,}$/); assert.deepEqual(change[name], { name: 'งานวันพ่อ', place: 4, steps: ['จองห้องประชุม', 'ส่งจดหมายเชิญ'] });
+  write(h, 'งานวันพ่อ', 'จองห้องประชุม\nส่งจดหมายเชิญ'); await save(h); const [[, , change]] = h.writes, [name] = Object.keys(change); assert.match(name, /^lists\.l\w{4,}$/); assert.deepEqual(change[name], { name: 'งานวันพ่อ', place: 4, steps: ['จองห้องประชุม', 'ส่งจดหมายเชิญ'] });
   h.answer(); assert.deepEqual(names(h).slice(-2), ['งานวันพ่อ 2', 'New checklist']); pick(h, 'Design'); assert.deepEqual(inside(h)[0], 'Design', 'the next one opens with its own words'); assert.equal(h.field('list-del').hidden, false);
-  const first = page({}, {}); pick(first, 'New'); write(first, 'One', 'a'); save(first); assert.equal(Object.values(first.writes[0][2])[0].place, 1);
+  const first = page({}, {}); pick(first, 'New'); write(first, 'One', 'a'); await save(first); assert.equal(Object.values(first.writes[0][2])[0].place, 1);
 });
-test('a list from a letter: each line is a step, without its dots, boxes and numbers', () => {
-  const h = page(); pick(h, 'New'); write(h, 'Letter', '- Gate\n\n  • Hall\n1. Pool\n[x] Library\n๒. ห้องศิลปะ\n3D print\n'); assert.equal(h.field('list-count').textContent, '6'); save(h);
+test('a list from a letter: each line is a step, without its dots, boxes and numbers', async () => {
+  const h = page(); pick(h, 'New'); write(h, 'Letter', '- Gate\n\n  • Hall\n1. Pool\n[x] Library\n๒. ห้องศิลปะ\n3D print\n'); assert.equal(h.field('list-count').textContent, '6'); await save(h);
   assert.deepEqual(Object.values(h.writes[0][2].lists).at(-1).steps, ['Gate', 'Hall', 'Pool', 'Library', 'ห้องศิลปะ', '3D print']);
 });
-test('what is missing or too much is said, and the dialog stays open with every word', () => {
+test('what is missing or too much is said, and the dialog stays open with every word', async () => {
   const h = page(), many = n => Array.from({ length: n }, (_, i) => 'Step ' + (i + 1)).join('\n'), refused = (name, steps, field, words) => {
     pick(h, 'New'); write(h, name, steps); h.toasts.length = 0; save(h); assert.ok(isOpen(h), name); assert.deepEqual(inside(h), [name, steps]); same(h.document.activeElement, h.field(field), words); assert.match(h.toasts[0].text, words); assert.deepEqual(h.writes, []);
   };
   refused('  ', 'a', 'list-name', /give the checklist a name/); refused('Open Day', ' \n- ', 'list-steps', /at least one step/); refused(' event', 'a', 'list-name', /already a checklist with this name/); refused('Open Day', many(61), 'list-steps', /60 steps at most\. These are 61/);
   refused('Open Day', 'a\n' + 'ก'.repeat(161) + '\nb', 'list-steps', new RegExp('160 letters at most: "ก{40}\\.\\.\\."$'));
-  pick(h, 'New'); write(h, 'Open Day', many(59) + '\n' + 'ก'.repeat(160)); save(h); assert.ok(!isOpen(h)); assert.equal(Object.values(h.writes[0][2].lists).at(-1).steps.length, 60); h.writes.length = 0;
-  pick(h, 'Event'); write(h, 'EVENT', 'Venue'); save(h); assert.equal(h.writes.length, 1, 'its own name is not in the way');
+  pick(h, 'New'); write(h, 'Open Day', many(59) + '\n' + 'ก'.repeat(160)); await save(h); assert.ok(!isOpen(h)); assert.equal(Object.values(h.writes[0][2].lists).at(-1).steps.length, 60); h.writes.length = 0;
+  pick(h, 'Event'); write(h, 'EVENT', 'Venue'); await save(h); assert.equal(h.writes.length, 1, 'its own name is not in the way');
 });
-test('two people change two lists at the same moment, and both changes stay', () => {
+test('two people change two lists at the same moment, and both changes stay', async () => {
   const h = page({}, three()); pick(h, 'Design'); write(h, 'Design', 'Brief'); h.doc(LISTS, { 'lists.event.steps': ['Venue', 'Food'], 'lists.new1': { name: 'By Eye', place: 4, steps: ['x'] } }); assert.deepEqual(inside(h), ['Design', 'Brief'], 'what is typed is not touched');
-  save(h); h.answer(); assert.deepEqual(names(h), ['Design 1', 'Photo and video 6', 'Event 2', 'By Eye 1', 'New checklist']);
-  const first = page(); pick(first, 'Design'); write(first, 'Design', 'Brief'); first.doc(LISTS, { lists: { ...three(), new1: { name: 'By Eye', place: 4, steps: ['x'] } } }, 'set'); save(first); first.answer(); assert.deepEqual(names(first), ['Design 1', 'Photo and video 6', 'Event 6', 'By Eye 1', 'New checklist'], 'also when both of them make the very first change');
+  await save(h); h.answer(); assert.deepEqual(names(h), ['Design 1', 'Photo and video 6', 'Event 2', 'By Eye 1', 'New checklist']);
+  const first = page(); pick(first, 'Design'); write(first, 'Design', 'Brief'); first.doc(LISTS, { lists: { ...three(), new1: { name: 'By Eye', place: 4, steps: ['x'] } } }, 'set'); await save(first); first.answer(); assert.deepEqual(names(first), ['Design 1', 'Photo and video 6', 'Event 6', 'By Eye 1', 'New checklist'], 'also when both of them make the very first change');
 });
 test('closing asks when something was typed, and only then', () => {
   const h = page(); pick(h, 'Design'); h.press(h.field('list-cancel')); assert.ok(!isOpen(h)); assert.deepEqual(h.asked, []);
@@ -89,23 +89,24 @@ test('who does not look after the templates reads the lists and changes nothing'
   assert.match(read('firestore.rules').replace(/ +/g, ' '), /match \/sop_templates\/\{doc\} \{\s*allow read: if authorized\(\);\s*allow write: if isAdmin\(\) \|\| roleVal\(\) == 'junior';/, 'the same two in the database');
 });
 test('a list that is not saved comes back with every word: "Open again"', async () => {
-  const h = page({}, three()); h.refuse = 'permission-denied'; pick(h, 'Design'); write(h, 'Design', 'Brief\n- Sketch'); save(h); await h.settle(); assert.ok(!isOpen(h)); const said = h.toasts.at(-1); assert.match(said.text, /^Could not save the checklist: /); assert.equal(said.actionLabel, 'Open again');
-  h.dirty = 0; said.action(); h.wait(0); assert.ok(isOpen(h)); assert.deepEqual(inside(h), ['Design', 'Brief\n- Sketch']); assert.equal(h.dirty, 1, 'closing asks first'); assert.equal(h.text(h.field('list-title')), 'Change this checklist'); h.refuse = false; save(h); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.design': { name: 'Design', place: 1, steps: ['Brief', 'Sketch'] } }]]); h.answer();
-  h.refuse = 'unavailable'; pick(h, 'New'); write(h, 'Open Day', 'Tour'); save(h); await h.settle(); h.toasts.at(-1).action(); assert.equal(h.text(h.field('list-title')), 'New checklist'); assert.deepEqual(inside(h), ['Open Day', 'Tour']);
-  pick(h, 'Event'); write(h, 'Event', 'Venue'); save(h); await h.settle(); h.doc(LISTS, { 'lists.event': null }); h.toasts.at(-1).action(); assert.equal(h.text(h.field('list-title')), 'New checklist', 'somebody deleted it in the meantime'); assert.deepEqual(inside(h), ['Event', 'Venue']); assert.equal(h.field('list-del').hidden, true);
-  h.refuse = false; save(h); assert.match(Object.keys(h.writes[0][2])[0], /^lists\.l\w+$/);
+  const h = page({}, three()); h.refuse = 'permission-denied'; pick(h, 'Design'); write(h, 'Design', 'Brief\n- Sketch'); await save(h); assert.ok(!isOpen(h)); const said = h.toasts.at(-1); assert.match(said.text, /^Could not save the checklist: /); assert.equal(said.actionLabel, 'Open again');
+  h.dirty = 0; said.action(); h.wait(0); assert.ok(isOpen(h)); assert.deepEqual(inside(h), ['Design', 'Brief\n- Sketch']); assert.equal(h.dirty, 1, 'closing asks first'); assert.equal(h.text(h.field('list-title')), 'Change this checklist'); h.refuse = false; await save(h); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.design': { name: 'Design', place: 1, steps: ['Brief', 'Sketch'] } }]]); h.answer();
+  h.refuse = 'unavailable'; pick(h, 'New'); write(h, 'Open Day', 'Tour'); await save(h); h.dirty = 0; h.toasts.at(-1).action(); assert.equal(h.text(h.field('list-title')), 'New checklist'); assert.deepEqual(inside(h), ['Open Day', 'Tour']);
+  pick(h, 'Event'); write(h, 'Event', 'Venue'); await save(h); h.doc(LISTS, { 'lists.event': null }); h.dirty = 0; h.toasts.at(-1).action(); assert.equal(h.text(h.field('list-title')), 'New checklist', 'somebody deleted it in the meantime'); assert.deepEqual(inside(h), ['Event', 'Venue']); assert.equal(h.field('list-del').hidden, true);
+  h.refuse = false; await save(h); assert.match(Object.keys(h.writes[0][2])[0], /^lists\.l\w+$/);
 });
 
 /* ---- To delete one ---- */
 test('a list is deleted after a question, and Undo puts it back as it was', async () => {
   const h = page({}, three()); pick(h, 'Photo'); h.press(h.field('list-del')); assert.equal(question(h), '"Photo and video" will be deleted. Cards that already have its steps stay as they are.'); await say(h, false); assert.ok(isOpen(h)); assert.deepEqual(h.writes, []);
   h.press(h.field('list-del')); await say(h, true); assert.ok(!isOpen(h)); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.photo': null }]]); h.answer(); assert.deepEqual(names(h), ['Design 6', 'Event 6', 'New checklist']);
-  const said = h.toasts.at(-1); assert.equal(said.text, 'Checklist deleted'); said.undo(); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.photo': three().photo }]]); h.answer(); assert.deepEqual(names(h), ['Design 6', 'Photo and video 6', 'Event 6', 'New checklist']);
+  const said = h.toasts.at(-1); assert.equal(said.text, 'Checklist deleted'); said.undo(); await h.settle(); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.photo': three().photo }]]); h.answer(); assert.deepEqual(names(h), ['Design 6', 'Photo and video 6', 'Event 6', 'New checklist']);
   const first = page(); pick(first, 'Photo'); first.press(first.field('list-del')); await say(first, true); const { photo, ...rest } = three(); assert.deepEqual(first.writes, [['sop_templates', 'lists', { lists: rest }, 'merge']], 'also as the very first change'); first.answer(); assert.deepEqual(names(first), ['Design 6', 'Event 6', 'New checklist']);
 });
 test('a deletion that is refused is said, and one that is not brought back as well', async () => {
   const h = page({}, three()); h.refuse = 'permission-denied'; pick(h, 'Photo'); h.press(h.field('list-del')); await say(h, true); assert.match(h.toasts.at(-1).text, /^Could not save the change: /); assert.ok(names(h).includes('Photo and video 6'));
-  h.toasts.find(t => t.undo).undo(); await h.settle(); assert.match(h.toasts.at(-1).text, /^Could not save the checklist: /);
+  assert.ok(!h.toasts.some(t => t.undo), 'there is nothing to undo'); h.refuse = false; pick(h, 'Photo'); h.press(h.field('list-del')); await say(h, true); h.answer(); h.refuse = 'unavailable'; h.toasts.find(t => t.undo).undo(); await h.settle(); const said = h.toasts.at(-1); assert.match(said.text, /^Could not save the checklist: /);
+  h.refuse = false; assert.equal(said.actionLabel, 'Try again'); said.action(); await h.settle(); h.answer(); assert.ok(names(h).includes('Photo and video 6'));
 });
 
 /* ---- In the form ---- */
@@ -197,7 +198,7 @@ test('a list that is deleted is gone from the templates too, without a word in t
   const h = template([{ id: 'k1', title: 'Poster', list: 'design' }, { id: 'k2', title: 'Flyer', list: 'design' }, { id: 'k3', title: 'Photos', list: 'photo' }], three()); pick(h, 'Design'); h.press(h.field('list-del')); assert.match(question(h), / 2 template tasks bring it along and will come without a checklist\.$/); await say(h, true); h.answer();
   assert.deepEqual(lines(h), ['Poster', 'Flyer', 'Photos Photo and video']); h.toasts.length = 0; h.press(button(h, 'Add Task')); assert.equal(rows(h).length, 0); assert.deepEqual([h.toasts.length, h.errors.length], [0, 0]);
   h.press(button(h, 'Edit')); assert.equal(h.field('ep-list').value, ''); h.c.MarcomPlan.save(); await h.settle(); assert.deepEqual(h.writes, [], 'nobody has chosen anything'); pick(h, 'Photo'); h.press(h.field('list-del')); assert.match(question(h), / One template task brings it along and will come without a checklist\.$/); await say(h, false);
-  const undone = template([{ id: 'k1', title: 'Poster', list: 'design' }], three()); pick(undone, 'Design'); undone.press(undone.field('list-del')); await say(undone, true); undone.answer(); assert.deepEqual(lines(undone), ['Poster']); undone.toasts.at(-1).undo(); undone.answer(); assert.deepEqual(lines(undone), ['Poster Design'], 'Undo brings it back to its templates');
+  const undone = template([{ id: 'k1', title: 'Poster', list: 'design' }], three()); pick(undone, 'Design'); undone.press(undone.field('list-del')); await say(undone, true); undone.answer(); assert.deepEqual(lines(undone), ['Poster']); undone.toasts.at(-1).undo(); await undone.settle(); undone.answer(); assert.deepEqual(lines(undone), ['Poster Design'], 'Undo brings it back to its templates');
 });
 test('the keyboard stays on its button when the lists or the templates are drawn again', () => {
   const h = template([{ id: 'k1', title: 'Poster' }, { id: 'k2', title: 'Tent' }], three()); h.document.byMouse = false;

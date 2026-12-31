@@ -5838,9 +5838,10 @@ with a test for each, in four small steps. Nothing new is added.
   - Done on 1 January 2027: 23 tests in `ui-step168`, 39 faults put in on purpose and all
     noticed, 40 checks in the browser on computer and phone. The press is held in
     `assets/ui-render.js`, for every board and for the page of an event.
-- [ ] **169. Checklists and ready-made lists**
-  - Files: `assets/checklist.js`, `assets/ready-lists.js`, `index.html` (the saving of the
-    form, the Templates page, the search), new `tests/ui-step169.test.mjs`.
+- [x] **169. Checklists and ready-made lists**
+  - Files: `assets/checklist.js`, `assets/ready-lists.js`, `assets/once.js` (parts of a
+    document), `index.html` (the saving of the form, the round tick, the Templates page, the
+    search, the Event Board), new `tests/ui-step169.test.mjs`.
   - Change:
     1. "Mark as done" only finishes, and a tick does what the box showed when it was
        pressed, also when a teammate was quicker.
@@ -5856,7 +5857,10 @@ with a test for each, in four small steps. Nothing new is added.
        about before it is written over; Undo brings back what was there last; the first
        save of all is made in one go.
     7. A template whose list could not be loaded says so.
-    8. The search of the app also finds shared cards that nobody has been given yet.
+    8. The search of the app also finds shared cards that nobody has been given yet, and
+       leads to them on the Event Board, also when they are finished.
+  - Done on 1 January 2027: 22 tests in `ui-step169`, 50 faults put in on purpose and all
+    noticed, 38 checks in the browser on computer and phone.
 - [ ] **170. Approval**
   - Files: `assets/approval.js`, `netlify/functions/lib/board-actions.js`,
     `netlify/functions/team-board.js`, `index.html` (the bell, the Director's requests),

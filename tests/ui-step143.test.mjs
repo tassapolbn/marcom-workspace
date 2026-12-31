@@ -15,7 +15,7 @@ const bare = text => text.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '').repla
 test('no long dash in anything that somebody reads', () => {
   const files = ['index.html', ...['assets', 'netlify/functions', 'netlify/functions/lib'].flatMap(dir => readdirSync(new URL('../' + dir, import.meta.url)).filter(name => /\.(m?js|css|html)$/.test(name)).map(name => dir + '/' + name))], found = [];
   assert.ok(files.length > 25);
-  for (const file of files) bare(read(file)).split('\n').forEach((line, i) => { if (/\u2014|\\u2014|&mdash;|&#(8212|x2014);/i.test(line) && !/return tidy\(line\.replace\(/.test(line)) found.push(file + ': ' + line.trim().slice(0, 120)); });
+  for (const file of files) bare(read(file)).split('\n').forEach((line, i) => { if (/\u2014|\\u2014|&mdash;|&#(8212|x2014);/i.test(line) && !/return spaced\(line\.replace\(/.test(line)) found.push(file + ': ' + line.trim().slice(0, 120)); });
   assert.deepEqual(found, [], 'a comma, a colon or a full stop does it; only the checklist knows the sign, to take it off a pasted list');
 });
 

@@ -7,7 +7,8 @@
   var shown = {}; /* the cards whose steps are open, by person and card */
 
   function el(id){return document.getElementById(id);}
-  function tidy(text){return Array.from(String(text || '').replace(/\s+/g, ' ').trim()).slice(0, LETTERS).join('');}
+  function spaced(text){return String(text || '').replace(/\s+/g, ' ').trim();}
+  function tidy(text){return Array.from(spaced(text)).slice(0, LETTERS).join('');}
   function newStep(text){return {id:'s' + Math.random().toString(36).slice(2, 10), text:text || '', done:false, by:'', on:''};}
   /* In their order. A step without words is none: somebody took it off while somebody else ticked it. */
   function stepsOf(card){
@@ -19,13 +20,25 @@
   function words(card){return stepsOf(card).map(function(s){return s.text;}).join('\n');}
   function ticked(steps){return steps.filter(function(s){return s.done;}).length;}
   function byMe(done){return done ? {done:true, by:myBoardKey() || meName(), on:todayStr()} : {done:false, by:'', on:''};}
-  /* A list from a letter or a chat: one step in each line, without its dots, boxes and numbers. */
+  /* A list from a letter or a chat: one step in each line, without its dots, boxes and numbers. A line may be too long: see
+     fits. */
   function linesOf(text){
     return text.split(/[\r\n\u2028]+/).map(function(line){
-      return tidy(line.replace(/^\s*(?:(?:[-*\u2013\u2014\u2022\u2023\u25aa\u25cf\u25cb\u25e6\u2610\u2611\u2713\u2714]|\[[ xX]?\]|\(?[\d\u0e50-\u0e59]{1,2}[.)])\s+)+/, ''));
+      return spaced(line.replace(/^\s*(?:(?:[-*\u2013\u2014\u2022\u2023\u25aa\u25cf\u25cb\u25e6\u2610\u2611\u2713\u2714]|\[[ xX]?\]|\(?[\d\u0e50-\u0e59]{1,2}[.)])\s+)+/, ''));
     }).filter(Boolean);
   }
-  function full(){uiToast('A card holds ' + MOST + ' steps at most.');}
+  function full(more){uiToast('A card holds ' + MOST + ' steps at most' + (more || '') + '.');}
+  /* What does not fit is said before anything is changed: here too many lines, or one that is too long. room: for how many
+     more steps there is place. */
+  function fits(lines, room){
+    var long = lines.find(function(line){return Array.from(line).length > LETTERS;});
+    if(long)uiToast('A step has ' + LETTERS + ' letters at most, so nothing was added. This line is longer: \u201c' + Array.from(long).slice(0, 40).join('') + '...\u201d', {duration:9000});
+    else if(lines.length > room)full(room > 0 && lines.length > 1 ? ', and there is room for only ' + room + ' of these ' + lines.length + ', so nothing was added' : ', so ' + these(lines, 'was', 'were') + ' not added');
+    else return true;
+    return false;
+  }
+  /* New steps in a message: one with its words, several by their number. */
+  function these(texts, one, more){return texts.length > 1 ? 'these ' + texts.length + ' steps ' + more : '\u201c' + texts[0] + '\u201d ' + one;}
 
   /* ---- On the card ---- */
   function stepHTML(step, press){
@@ -106,11 +119,14 @@
     if(root.MarcomMotion)root.MarcomMotion.toggle(box, 'open', open, {reveal:'.tc-checks-list'});
     else box.classList.toggle('open', open);
   }
+  /* It does what the box shows, not what the card says by now: a board waits while somebody types on it. When a teammate was
+     quicker, there is nothing left to do but to show it. */
   function tick(button, who, id, item){
-    var card = cardOn(who, id, true), step = card && (card.checks || {})[item], ref = step && taskRef(card, who), was, now;
-    if(!ref)return;
+    var card = cardOn(who, id, true), step = card && (card.checks || {})[item], ref = step && taskRef(card, who), want = button.getAttribute('aria-checked') !== 'true', was, now;
+    if(card && (!step || !!step.done === want))paint(button, card, who);
+    if(!ref || !!step.done === want)return;
     was = {done:!!step.done, by:step.by || '', on:step.on || ''};
-    now = byMe(!was.done);
+    now = byMe(want);
     keep(card, item, Object.assign({}, step, now));
     paint(button, card, who);
     ref.doc(id).update(Object.assign(parts(item, now), taskSeenFields(card, who), stampEdit(card))).catch(function(e){
@@ -122,46 +138,61 @@
   }
   /* The keyboard goes to the round tick: there the same key takes it back (step 122). */
   function finish(button, who, id){
+    var card = cardOn(who, id, true);
     button.closest('.task-card').querySelector('.task-check').focus({preventScroll:true});
-    toggleTaskDone(who, id);
+    if(!card || card.status !== 'canceled')return toggleTaskDone(who, id, false);
+    uiToast('Somebody else has canceled this card in the meantime.');
+    evRedrawCards(who);
   }
-  function put(form, who, id, texts){
+  /* Answers false when nothing was added; then the words are still where they were typed. */
+  function put(at, who, id, texts){
     var card = cardOn(who, id, true), ref = card && taskRef(card, who), steps = stepsOf(card), place = steps.length ? steps[steps.length - 1].place : 0, change = {}, added = [];
-    if(!ref)return;
-    if(steps.length + texts.length > MOST)full();
-    texts.slice(0, Math.max(0, MOST - steps.length)).forEach(function(text){
+    if(!ref)uiToast('This card is not there any more, so ' + these(texts, 'was', 'were') + ' not added.', {duration:9000});
+    if(!ref || !fits(texts, MOST - steps.length))return false;
+    texts.forEach(function(text){
       var key = newStep().id;
       change['checks.' + key] = {text:text, place:++place, done:false};
       keep(card, key, change['checks.' + key]);
       added.push(key);
     });
-    MarcomUI.afterPress(function(){paint(form, cardOn(who, id, true) || card, who);}); /* what was pressed to leave the field stays where it is */
+    if(at)MarcomUI.afterPress(function(){paint(at, cardOn(who, id, true) || card, who);}); /* what was pressed to leave the field stays where it is */
     ref.doc(id).update(Object.assign(change, taskSeenFields(card, who), stampEdit(card))).catch(function(e){
-      var at = form.isConnected ? form : tcShown(id).map(function(el){return el.querySelector('.tc-step-add');}).find(Boolean), field = at && at.querySelector('input');
+      var box = boxOf(at, id), field;
       card = cardOn(who, id, true) || card;
       added.forEach(function(key){keep(card, key);});
-      if(at)paint(at, card, who);
-      if(field && !field.value)field.value = texts.join(', '); /* what was typed is not lost */
-      dbSaveFailed(e, 'the new step');
+      if(box)paint(box, card, who);
+      /* What was typed is not lost. It stands in the field again when somebody still is there and has not typed on; else the
+         same can be added once more, line by line. */
+      field = box && box.querySelector('.tc-step-add input');
+      if(texts.length === 1 && field && document.activeElement === field && !field.value){
+        field.value = texts[0];
+        return dbSaveFailed(e, 'the new step');
+      }
+      dbSaveFailed(e, texts.length > 1 ? 'the ' + texts.length + ' new steps' : 'the new step \u201c' + texts[0] + '\u201d', function(){put(boxOf(at, id), who, id, texts);}, 'Try again');
     });
+    return true;
+  }
+  /* The checklist in which something was typed, or that of the same card as it stands there now. */
+  function boxOf(at, id){
+    return at && at.isConnected ? at.closest('.tc-checks') : tcShown(id).map(function(card){return card.querySelector('.tc-checks');}).find(Boolean);
   }
   function add(form, who, id){
     var field = form.querySelector('input'), text = tidy(field.value);
     field.value = '';
-    if(text)put(form, who, id, [text]);
+    if(text && !put(form, who, id, [text]))field.value = text;
   }
   function leave(event){
-    if(event.key !== 'Escape')return;
+    if(event.key !== 'Escape' || event.isComposing || event.keyCode === 229)return; /* one that only puts away the words of a keyboard for Thai or Chinese */
     event.stopPropagation();
     event.target.value = '';
     event.target.blur();
   }
   function paste(event, who, id){
-    var field = event.target, text = event.clipboardData.getData('text'), lines = linesOf(field.value.slice(0, field.selectionStart) + text + field.value.slice(field.selectionEnd));
+    var field = event.target, typed = field.value, lines = linesOf(typed.slice(0, field.selectionStart) + event.clipboardData.getData('text') + typed.slice(field.selectionEnd));
     if(lines.length < 2)return;
     event.preventDefault();
     field.value = '';
-    put(field.form, who, id, lines);
+    if(!put(field.form, who, id, lines))field.value = typed;
   }
 
   /* ---- In the form ---- */
@@ -288,15 +319,14 @@
     el('ck-rows').insertBefore(row, rows()[i] || null);
     write(i, step.text);
   }
-  /* This row takes the first of the lines, the others follow in rows of their own. */
-  function spread(i, lines, at){
-    var room = Math.max(0, MOST - steps.length);
-    if(lines.length - 1 > room)full();
-    write(i, lines[0]);
-    lines = lines.slice(1, room + 1);
-    lines.forEach(function(line, n){insert(i + 1 + n, newStep(line));});
+  /* This row takes the first of the lines, the others follow in rows of their own. above: what stood in the row comes last, so
+     the row stays with that line, with its tick and its name, and the others come above it. */
+  function spread(i, lines, at, above){
+    var own = above ? lines.length - 1 : 0;
+    write(i, lines[own]);
+    lines.forEach(function(line, n){if(n !== own)insert(i + n, newStep(line));});
     touched();
-    toField(i + lines.length, at);
+    toField(i + lines.length - 1, at);
   }
 
   function fillForm(card, copied){
@@ -353,10 +383,10 @@
     toField(last);
   }
   function typed(field){
-    var i = indexOf(field);
+    var i = indexOf(field), lines = field.value.split('\n');
     steps[i].text = field.value;
     /* The Enter of some phones is seen only by the line it makes. */
-    if(/\n/.test(field.value) && steps.length < MOST)return spread(i, field.value.split('\n'), 0);
+    if(lines.length > 1 && lines.length - 1 <= MOST - steps.length)return spread(i, lines, 0, lines.length < 3 && !tidy(lines[0]));
     fit(field);
     tally();
   }
@@ -367,8 +397,9 @@
       event.preventDefault();
       if(!tidy(value))return;
       if(end === value.length && steps[i + 1] && !tidy(steps[i + 1].text))toField(i + 1);
+      else if(!end && i && !tidy(steps[i - 1].text))toField(i - 1);
       else if(steps.length >= MOST)full();
-      else spread(i, [value.slice(0, start), value.slice(end)], 0);
+      else spread(i, [value.slice(0, start), value.slice(end)], 0, !tidy(value.slice(0, start)));
     }else if(event.key === 'Backspace' && !value && steps.length > 1){
       event.preventDefault();
       take(i);
@@ -384,10 +415,10 @@
     }
   }
   function pasteRows(event){
-    var field = event.target, text = event.clipboardData.getData('text'), lines = linesOf(field.value.slice(0, field.selectionStart) + text + field.value.slice(field.selectionEnd));
+    var field = event.target, head = field.value.slice(0, field.selectionStart), rest = field.value.slice(field.selectionEnd), lines = linesOf(head + event.clipboardData.getData('text') + rest);
     if(lines.length < 2)return;
     event.preventDefault();
-    spread(indexOf(field), lines);
+    if(fits(lines, MOST - steps.length + 1))spread(indexOf(field), lines, undefined, !tidy(head) && !!tidy(rest));
   }
   function take(i){
     rows()[i].remove();
@@ -401,7 +432,10 @@
     field = steps.length ? rows()[Math.min(i, steps.length - 1)].querySelector('.ck-del') : el('m-checks-add');
     field.focus({preventScroll:true});
     if(tidy(step.text))uiToast('Step removed', {undo:function(){
+      var empty = steps.findIndex(function(s){return !tidy(s.text);});
       if(steps !== mine || !el('modal').classList.contains('open'))return uiToast('The form is closed by now, so the step was not put back.');
+      if(steps.length >= MOST && empty < 0)return full(', so ' + these([tidy(step.text)], 'was') + ' not put back');
+      if(steps.length >= MOST)steps.splice(empty, 1);
       steps.splice(Math.min(i, steps.length), 0, step);
       draw();
       touched();
@@ -494,13 +528,23 @@
       Object.keys(now).forEach(function(name){if(!was || now[name] !== was[name])change[name] = now[name];});
       return {id:s.id, was:was, now:now, change:change};
     });
-    return out.concat(Object.keys(before).filter(function(id){return !kept[id];}).map(function(id){return {id:id, off:true};}));
+    return out.concat(Object.keys(before).filter(function(id){return !kept[id];}).map(function(id){return {id:id, was:before[id], off:true};}));
   }
-  function fromForm(){
-    var out = {};
+  /* there: this step on the card by now. One that somebody has taken off is there again only with new words, and then all of
+     it; one that somebody has given other words is not taken off by a form that has not seen them. */
+  function holds(s, there){
+    var text = tidy(there && there.text);
+    return s.off ? text === s.was.text : !!text || !s.was || 'text' in s.change;
+  }
+  function whole(s, there){return !s.was || !tidy(there && there.text);}
+  /* card: as it is now. */
+  function fromForm(card){
+    var all = card && card.checks || {}, out = {};
     changed().forEach(function(s){
-      if(s.was)Object.assign(out, parts(s.id, s.change));
-      else out['checks.' + s.id] = s.off ? firebase.firestore.FieldValue.delete() : s.now;
+      if(!holds(s, all[s.id]))return;
+      if(s.off)out['checks.' + s.id] = firebase.firestore.FieldValue.delete();
+      else if(whole(s, all[s.id]))out['checks.' + s.id] = s.now;
+      else Object.assign(out, parts(s.id, s.change));
     });
     return out;
   }
@@ -511,9 +555,9 @@
     return function(card){
       var all = Object.assign({}, card.checks);
       list.forEach(function(s){
+        if(!holds(s, all[s.id]))return;
         if(s.off)delete all[s.id];
-        else if(all[s.id])Object.assign(all[s.id] = Object.assign({}, all[s.id]), s.change);
-        else if(!s.was || 'text' in s.change)all[s.id] = s.now; /* somebody has taken it off meanwhile: it is there again only with new words */
+        else all[s.id] = whole(s, all[s.id]) ? s.now : Object.assign({}, all[s.id], s.change);
       });
       if(Object.keys(all).length || card.checks)card.checks = all;
       return card;

@@ -36,15 +36,19 @@ test('Event Board rows expose task ids and opening a task expands, scrolls and m
   const row={getAttribute:()=> 'shared',classList:{remove:c=>classes.delete(c),add:c=>classes.add(c)},scrollIntoView:()=>{scrolled=true;}};
   let folded=false,pressed=0;
   const card={classList:{contains:()=>folded},querySelector:()=>({click(){pressed++;folded=false;}})};
-  const ctx=vm.createContext({window:{evbRender:()=>{}},evtList:()=>[{id:'shared'}],MarcomEventBoard:{labelOf:()=>''},
-    evbOpen:{},evbMore:{},flt:'Another event',document:{getElementById:id=>id==='evb-body'?{querySelectorAll:()=>[row]}:id==='evb-card'?card:null},
+  const tick={checked:false},menu={tagName:'SELECT',blur(){doc.activeElement=null;}},drawn=[],task={id:'shared'};
+  const doc={activeElement:menu,getElementById:id=>id==='evb-body'?{querySelectorAll:()=>[row]}:id==='evb-card'?card:id==='evb-show-done'?tick:null};
+  const ctx=vm.createContext({window:{evbRender:()=>drawn.push([doc.activeElement,ctx.evbShowDone])},evtList:()=>[task],MarcomEventBoard:{labelOf:()=>''},
+    evbOpen:{},evbMore:{},evbShowDone:false,flt:'Another event',document:doc,
     motionBehavior:()=> 'auto',setTimeout:(f,d)=>{cleanup=f;delay=d;}});
-  vm.runInContext(slice('  window.evbShowTask=function(id){','  window.evbShowMore='),ctx);
+  vm.runInContext(slice('  function evbShow(){','  window.evbShowEvent=')+slice('  window.evbShowTask=function(id){','  window.evbShowMore='),ctx);
   ctx.window.evbShowTask('shared');
+  assert.ok(drawn.length===1&&drawn[0][0]===null&&drawn[0][1]===false,'drawn at once, also while a menu of the board had the keyboard; finished cards stay away');
   assert.equal(ctx.evbOpen.Other,true);assert.equal(ctx.evbMore.Other,true);
   assert.equal(ctx.flt,'');assert.ok(scrolled);assert.ok(classes.has('tc-found'));
   assert.equal(delay,2400);cleanup();assert.ok(!classes.has('tc-found'));
   assert.equal(pressed,0,'an open board stays as it is');
   folded=true;scrolled=false;ctx.window.evbShowTask('shared');
-  assert.ok(pressed===1&&scrolled&&!folded,'a folded board opens first');
+  assert.ok(pressed===1&&scrolled&&!folded,'a folded board opens first');assert.equal(tick.checked,false);
+  for(const status of ['done','canceled']){ctx.evbShowDone=tick.checked=false;task.status=status;ctx.window.evbShowTask('shared');assert.ok(drawn.at(-1)[1]&&tick.checked,'a card that is '+status+' brings the completed ones along');}
 });

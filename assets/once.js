@@ -16,11 +16,13 @@
     names = Object.keys(mine);
     return names.length === Object.keys(there).length && names.every(function(name){return same(mine[name], there[name]);});
   }
+  /* In a change of parts "a.b" is the part b of a. */
+  function partOf(there, name){return name.split('.').reduce(function(at, key){return at == null ? undefined : at[key];}, there);}
   function arrived(turn, out){
     return Promise.all(out.map(function(w){return turn.get(w.ref);})).then(function(docs){
       return out.length > 0 && docs.every(function(doc, i){
         var data = out[i].data, there = doc.exists && doc.data();
-        return data ? !!there && Object.keys(data).every(function(name){return same(data[name], there[name]);}) : !there;
+        return data ? !!there && Object.keys(data).every(function(name){return same(data[name], partOf(there, name));}) : !there;
       });
     });
   }

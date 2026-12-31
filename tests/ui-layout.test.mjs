@@ -747,7 +747,7 @@ test('every action is still on the card: the tick at the top, the rest in one ro
   const html=card(sample);
   const foot=html.slice(html.indexOf('<div class="task-foot">'));
   for(const call of [/moveCardTo\('dew','t1',this\.value\)/,/uxpTaskCalendar\('dew','t1'\)/,/duplicateTask\('dew','t1'\)/,/openEdit\('dew','t1'\)/,/deleteTask\('dew','t1'\)/])assert.match(foot,call);
-  assert.match(html,/toggleTaskDone\('dew','t1'\)/);
+  assert.match(html,/toggleTaskDone\('dew','t1',this\.classList\.contains\('checked'\)\)/);
   assert.match(html,/setTaskStatus\('dew','t1',this\.value\)/);
   assert.match(html,/tcToggleDetails\(this,'dew_t1'\)/,'details still open and close');
   assert.ok(html.indexOf('tc-open-hint')<html.indexOf('task-foot'),'a Director request lands above the foot, before the hint');
@@ -957,7 +957,7 @@ test('the "⋯" menu and the bell panel open under their own button',()=>{
 const step48=stepBlock(48);
 
 test('the finder covers every person: tasks and shared cards, events, notes and links',()=>{
-  const c=vm.createContext({MORDER:['boss','dew'],topicOf:t=>t.topic,nm:w=>({boss:'Boss',dew:'Dew'})[w],fdt:d=>d,
+  const c=vm.createContext({MORDER:['boss','dew'],eventTasks:[],topicOf:t=>t.topic,nm:w=>({boss:'Boss',dew:'Dew'})[w],fdt:d=>d,
     tOf:w=>w==='dew'?[{id:'d1',topic:'Poster for Open Day'},{id:'d2',topic:'Banner',description:'open day welcome'}]:[{id:'b1',topic:'Budget'}],
     eOf:w=>w==='boss'?[{id:'e1',name:'School Open Day',date:'2026-11-04'}]:[],
     nOf:w=>w==='dew'?[{id:'n1',title:'Ideas',content:'Open day photo wall'}]:[],
@@ -1234,7 +1234,7 @@ test('showTask opens the person\'s tab at the task, marks it, and resets a filte
   calls.length=0;c.showTask('ghost','x',{open:true});
   assert.deepEqual(calls,['edit:ghost:x'],'no tab: the editor still opens');
   assert.match(source,/if\(!panel\.classList\.contains\('active'\)\)\{try\{window\.scrollTo\(0,0\);\}catch\(e\)\{\}\}/,'every tab opens at its top');
-  assert.match(source,/cmdkItems\.push\(\{run:r\.kind==='task'\?\(\)=>\{closeCmdk\(\);showTask\(r\.w,r\.id,\{open:true\}\);\}:/,'search shows the task, then opens it');
+  assert.match(source,/cmdkItems\.push\(\{run:r\.kind==='task'\?\(\)=>\{closeCmdk\(\);if\(r\.w\)showTask\(r\.w,r\.id,\{open:true\}\);else evbShowTask\(r\.id\);\}:/,'search shows the task, then opens it');
   assert.match(source,/window\.ovShowTask=function\(w,id\)\{ try\{ showTask\(w,id\); \}catch\(e\)\{ window\.ovGoto\(w\); \} \};/);
 });
 

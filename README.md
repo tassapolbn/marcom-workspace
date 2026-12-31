@@ -380,12 +380,15 @@ columns of the Google Sheet stay as they are.
 
 - Steps are written in the form (Enter for the next one, the grip or the arrow
   keys to move one) or on the card itself. A list pasted from a letter becomes
-  one step for each line. At most 60 steps of 160 letters.
+  one step for each line. At most 60 steps of 160 letters: what does not fit is said
+  and nothing of it is added. A step that could not be saved can be added once more.
 - The card shows "2 of 5" with a bar; a press opens the steps to tick them there.
-  When all are ticked the app offers "Mark as done" and never does it by itself.
+  When all are ticked the app offers "Mark as done" and never does it by itself. That
+  button only finishes: when a teammate was quicker, it says so and changes nothing.
 - Ready-made lists (Design, Photo and video, Event, and any other) are kept on the
   Templates page. A task template may have one, and brings its steps along. A list
-  that is changed later leaves the cards alone.
+  that is changed later leaves the cards alone. When two people change the steps of one
+  list at the same time, the second one is asked whose are to stay.
 
 **Approval button** (round 2)
 
