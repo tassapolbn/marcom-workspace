@@ -5916,6 +5916,11 @@ with a test for each, in four small steps. Nothing new is added.
   - Found on the way: what is saved in one go could overtake an earlier plain change of the
     same page that was still on its way. The page's own changes go first now
     (`assets/once.js`), ten seconds at most.
+  - Found in Claude's own second reading of the approval: a question that came while the form
+    of its card stood open was ended by the form when another status was chosen there, though
+    nobody had seen it. It stands now, everything else in the form is saved, and it is said
+    what was not kept; Done and Canceled count as before. And on the Team Board an answer is
+    counted at once also when its window shows another task by the time it has arrived.
   - What stays as it is: when two people have ticked the same card within the same seconds
     and one of them takes the tick back, the card is open again for both. A tick is saved
     without waiting for the database, so that it also works on a phone that has no

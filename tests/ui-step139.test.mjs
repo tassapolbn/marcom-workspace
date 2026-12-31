@@ -192,6 +192,12 @@ test('changes need a few words; what was typed is still there after a look at th
   h.press(h.row(1).querySelector('[data-answer="changes"]')); assert.equal(h.row(1).querySelector('textarea').value, '', 'the words belong to their own card');
 });
 
+test('an answer is counted too when its window shows another task by the time it has arrived', async () => {
+  const h = await directorPage(board(), { name: 'Khun Miki' }), row = h.row(), inside = h.show(h.idOf(row)).querySelector('.ask'); h.press(inside.querySelector('[data-answer="approve"]'));
+  const going = h.submit(inside.querySelector('form')); h.show(h.idOf(h.row(1))); await going;
+  assert.ok(row.classList.contains('sent')); assert.equal(h.count(), '1'); assert.ok(!h.document.querySelector('[data-task-id="' + h.idOf(row) + '"] .asks-you')); assert.ok(h.document.querySelector('#dv-inner [data-answer]'), 'the other one can still be answered');
+});
+
 test('an answer that is refused, or finds no connection, says why and can be sent again', async () => {
   const collections = board(), h = await directorPage(collections, { name: 'Khun Miki' }), row = h.row(); h.press(row.querySelector('[data-answer="changes"]'));
   const form = row.querySelector('form'), message = form.querySelector('.act-msg'); h.type(form.querySelector('textarea'), 'Larger');

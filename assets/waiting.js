@@ -149,13 +149,8 @@
     var q = asked, name = q && q.who === who && q.id === card.id && tidy(q.typed);
     if(!name || card.status !== 'waiting' || fields.status === 'waiting')return {};
     if(!approves(card))return named(card, name);
-    notSaved(name);
+    root.MarcomApproval.notKept(card, '', name);
     return {};
-  }
-  /* While it was typed the board stood still, and an approval was asked for. The card waits for that answer, and nobody else takes
-     its place. When this page has not even heard of it yet, see giveBack in approval.js. */
-  function notSaved(name){
-    uiToast('An approval has been asked for on this card in the meantime, so \u201c' + name + '\u201d was not saved.', {duration:9000});
   }
   /* The card shows its line where it stands for the moment of a tick, then it goes to Waiting. */
   function close(){
@@ -177,8 +172,10 @@
     if(!ref || !name)return false;
     if(byKeys())back = {id:q.id, at:Date.now()};
     close();
+    /* While it was typed the board stood still, and an approval was asked for. The card waits for that answer, and nobody else takes
+       its place. When this page has not even heard of it yet, see giveBack in approval.js. */
     if(approves(card)){
-      notSaved(name);
+      root.MarcomApproval.notKept(card, '', name);
       return false;
     }
     ref.doc(q.id).update(Object.assign(named(card, name), taskSeenFields(card, q.who), stampEdit())).catch(function(e){

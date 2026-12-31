@@ -63,8 +63,40 @@ test('what the database holds by then counts, and it is done once; when it is re
 
 test('a name still in its field when the card is ticked is said too, once the page knows of the question', async () => {
   const h = card(); h.press(h.card('s').querySelector('.tc-wait-line')); h.type(box(h).querySelector('input'), 'Khun Ploy'); h.change('s', question()).draw(); assert.ok(box(h), 'the board stands still'); h.press(h.card('s').querySelector('.task-check')); await h.settle();
-  const [[, , change]] = h.writes; assert.deepEqual([change.status, 'waitFor' in change], ['done', false]); assert.equal(said(h)[0], 'An approval has been asked for on this card in the meantime, so \u201cKhun Ploy\u201d was not saved.');
+  const [[, , change]] = h.writes; assert.deepEqual([change.status, 'waitFor' in change], ['done', false]); assert.equal(said(h)[0], 'An approval has been asked for on \u201cOpen Day brochure\u201d in the meantime, so \u201cKhun Ploy\u201d was not saved.');
   const none = card('admin', 'waiting', question()); none.press(none.card('s').querySelector('.task-check')); assert.deepEqual(said(none).filter(t => /not saved/.test(t)), []);
+});
+
+/* The form is open, the page hears of the question, and only then the form is saved. */
+const SO = 'An approval has been asked for on \u201cOpen Day brochure\u201d in the meantime';
+const late = async (does, { status = 'in-progress', asked = question(), dz, more } = {}) => {
+  const h = dz ? page('dew').put('dew', 's', status, { topic: 'Open Day brochure', dzStatus: dz }).draw() : card('admin', status, more), who = dz ? 'dew' : 'boss';
+  h.c.openEdit(who, 's'); if (!dz) { h.field('m-evt-on').checked = true; h.c.evtPeopleGet = () => ['boss', 'dew']; }
+  does(h); h.field('m-notes').value = 'typed'; h.change('s', asked).draw(); h.c.saveTask(); await h.settle(); const [[, , saved]] = h.writes; h.answer(); return { h, saved };
+};
+test('a question that came while the form was open stands, whatever was chosen there, and what is not kept is said', async () => {
+  for (const [does, words, status, more] of [
+    [h => h.pick('m-status', 'on-hold'), '. The card waits for that answer, so it did not go to \u201cOn Hold\u201d.'],
+    [h => { h.pick('m-status', 'waiting'); h.type(h.field('m-wait'), 'Khun Ploy'); }, ', so \u201cKhun Ploy\u201d was not saved.'],
+    [h => h.type(h.field('m-wait'), 'Khun Ploy'), ', so \u201cKhun Ploy\u201d was not saved.', 'waiting'],
+    [h => h.pick('m-status', 'waiting'), ''], [() => {}, ''], [() => {}, '', 'waiting'], [() => {}, '', 'waiting', { waitFor: 'The printer', waitWho: '', waitSince: '2026-12-15' }]]) {
+    const { h, saved } = await late(does, { status, more }), what = String(does) + status;
+    assert.ok(!('approval' in saved), what); assert.deepEqual([saved.notes, saved.status, saved.done], ['typed', 'waiting', false], what); assert.ok(open(h), what); assert.deepEqual(said(h), words ? [SO + words] : [], what);
+    assert.deepEqual([h.find('s').waitFor, h.find('s').waitSince], ['Boss', '2026-12-16'], what); await heard(h); assert.deepEqual(h.writes, [], 'nothing has to be put back');
+  }
+  /* A design has its stage. Boss has not seen the draft either, so "Approved" is no answer to the question. */
+  const asks = { ...question('director', 'boss'), dzStatus: 'Review' };
+  for (const [stage, where] of [['Revision Required', 'Revision Required'], ['Approved', 'Approved'], ['__on-hold', 'On Hold'], ['Waiting for Brief', '']]) {
+    const { h, saved } = await late(x => x.pick('m-dz-status', stage), { dz: 'In Progress', asked: asks });
+    assert.deepEqual([saved.status, saved.dzStatus, saved.notes, 'approval' in saved], ['waiting', 'Review', 'typed', false], stage); assert.ok(open(h), stage); assert.deepEqual(said(h), where ? [SO + '. The card waits for that answer, so it did not go to \u201c' + where + '\u201d.'] : [], stage);
+  }
+  const boss = page().put('dew', 's', 'in-progress', { topic: 'Open Day brochure', dzStatus: 'In Progress' }).draw(); boss.c.openEdit('dew', 's'); boss.pick('m-dz-status', 'Approved'); boss.change('s', { ...question(), dzStatus: 'Review' }).draw(); boss.c.saveTask(); await boss.settle(); boss.answer(); assert.ok(open(boss)); assert.match(said(boss).join(), /did not go to \u201cApproved\u201d\.$/);
+});
+
+test('finished or canceled in the form it is that, also when a question has come; and one that was there from the start is ended by the form', async () => {
+  const done = await late(h => h.pick('m-status', 'done')); assert.deepEqual([done.saved.status, 'approval' in done.saved, said(done.h)], ['done', false, []]); done.h.wait(2000); done.h.c.toggleTaskDone('boss', 's', true); done.h.answer(); assert.ok(open(done.h), 'opened again, it asks on');
+  const off = await late(h => h.pick('m-status', 'canceled')); assert.deepEqual([off.saved.status, off.saved.approval.state, said(off.h)], ['canceled', '', []]);
+  const h = card('admin', 'waiting', question()); h.c.openEdit('boss', 's'); h.field('m-evt-on').checked = true; h.c.evtPeopleGet = () => ['boss', 'dew']; h.pick('m-status', 'on-hold'); h.c.saveTask(); await h.settle(); h.answer(); assert.deepEqual([h.find('s').status, h.find('s').approval.state], ['on-hold', '']); assert.deepEqual(said(h), []);
 });
 
 /* ---- 2. The first closed days ---- */

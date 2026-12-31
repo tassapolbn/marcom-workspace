@@ -183,10 +183,16 @@
     });
   }
 
+  /* A question ends with its answer, or by the hand of somebody who has seen it (then moved ends it). What somebody else has chosen
+     (where) or typed (name) for its card is not kept, and that is said. */
+  function notKept(card, where, name){
+    if(where || name)uiToast('An approval has been asked for on \u201c' + short(card.topic || card.title) + '\u201d in the meantime'
+      + (where ? '. The card waits for that answer, so it did not go to \u201c' + where + '\u201d.' : ', so \u201c' + name + '\u201d was not saved.'), {duration:9000});
+  }
+  function labelOf(status){return (SC[status] || SC.pending).l;}
   /* ---- A question that came in the very moment in which its card was changed here. A status, a name or a form that was saved
-     before this page had heard of it takes the card away from the one who is asked, and nobody would know. A question ends with
-     its answer, or by the hand of somebody who has seen it (then moved ends it). So the page that has done it puts the card back
-     as soon as it hears of the question, and says what was not kept. One that was canceled stays canceled. ---- */
+     before this page had heard of it takes the card away from the one who is asked, and nobody would know. So the page that has
+     done it puts the card back as soon as it hears of the question. One that was canceled stays canceled. ---- */
   var giving = {};
   function takenAway(card){
     var a = card.approval;
@@ -206,14 +212,11 @@
         return {card:card, fields:fields};
       });
     }).then(function(back){
-      var card = back && back.card, name, lost;
+      var card = back && back.card;
       delete giving[id];
       if(!card)return;
       if(back.fields.status)follow(who, id, card, Object.assign({}, card, back.fields), list);
-      name = card.waitWho ? MarcomWait.nameOf(card.waitWho) : card.waitFor;
-      lost = back.fields.status && card.status !== 'waiting' ? '. The card waits for that answer, so it did not go to \u201c' + (SC[card.status] || SC.pending).l + '\u201d.'
-        : name && ', so \u201c' + name + '\u201d was not saved.';
-      if(lost)uiToast('An approval has been asked for on \u201c' + short(card.topic || card.title) + '\u201d in the meantime' + lost, {duration:9000});
+      notKept(card, back.fields.status && card.status !== 'waiting' ? labelOf(card.status) : '', card.waitWho ? MarcomWait.nameOf(card.waitWho) : card.waitFor);
     }, function(e){
       delete giving[id];
       console.error('[approval] the question was not put back', e); /* the next answer of the lists tries it again */
@@ -517,16 +520,22 @@
   var ANSWERED = ['status', 'done', 'dzStatus', 'dzRevisions', 'waitFor', 'waitWho', 'waitSince']; /* what a question or an answer changes */
 
   function fillForm(card){
-    form = {id:card.id, stand:stand(card), status:el('m-status').value, stage:el('m-dz-status').value, waitWho:card.waitWho, revisions:el('m-dz-revisions').value};
+    form = {id:card.id, stand:stand(card), status:el('m-status').value, stage:el('m-dz-status').value, waitWho:card.waitWho, name:tidy(el('m-wait').value), revisions:el('m-dz-revisions').value};
   }
-  /* What saveTask adds. A question or an answer that came while the form was open stands, unless the status was
-     changed there. */
+  /* What saveTask adds. A question that came while the form was open was not seen there, so it stands whatever was chosen, but for
+     Done and Canceled. An answer that came stands too, unless the status was changed there. */
   function fromForm(who, card, data){
-    var design = 'dzStatus' in data, out = {};
-    form.touched = design ? el('m-dz-status').value !== form.stage : data.status !== form.status || data.status === 'waiting' && data.waitWho !== form.waitWho;
+    var design = 'dzStatus' in data, stage = el('m-dz-status').value, name = tidy(el('m-wait').value), out = {}, came;
+    form.touched = design ? stage !== form.stage : data.status !== form.status || data.status === 'waiting' && data.waitWho !== form.waitWho;
     form.counted = design && el('m-dz-revisions').value !== form.revisions; /* a number set by hand */
     if(!card || !card.approval)return out;
-    if(form.id !== card.id || form.stand === stand(card) || form.touched)out = moved(who, card, data);
+    came = form.id === card.id && form.stand !== stand(card);
+    if(came && isOpen(card) && data.status !== 'done' && data.status !== 'canceled'){
+      if(data.status === 'waiting')notKept(card, '', name !== form.name && name);
+      else if(form.touched)notKept(card, design && !/^__/.test(stage) ? stage : labelOf(data.status));
+      form.touched = false;
+    }
+    if(!came || form.touched)out = moved(who, card, data);
     else ANSWERED.forEach(function(name){if(name in data && name in card)out[name] = card[name];});
     if(form.counted && out.dzRevisions)out.dzRevisions = Math.max(out.dzRevisions, data.dzRevisions); /* a number typed by hand counts too */
     if(design && !form.counted && !out.dzRevisions && 'dzRevisions' in card)out.dzRevisions = card.dzRevisions; /* else that of the card, whatever stood in the form */
@@ -551,6 +560,6 @@
   function unasked(card){return isOpen(card) ? Object.assign({}, card, takes(card)) : card;}
 
   root.MarcomApproval = {isOpen:isOpen, moved:moved, goOn:goOn, ask:ask, approve:approve, change:change, back:back, fillForm:fillForm, fromForm:fromForm, fitting:fitting, lateFor:lateFor, unasked:unasked,
-    cardHTML:cardHTML, fold:fold, dayHTML:dayHTML, overview:overview, bellItems:bellItems, rowsHTML:rowsHTML, more:more, yes:yes, no:no, takeBack:takeBack, open:open,
+    cardHTML:cardHTML, notKept:notKept, fold:fold, dayHTML:dayHTML, overview:overview, bellItems:bellItems, rowsHTML:rowsHTML, more:more, yes:yes, no:no, takeBack:takeBack, open:open,
     send:send, sendChange:sendChange, close:close, hear:hear, whyNot:whyNot, again:again, waiting:waiting, isAbout:isAbout, placeOf:placeOf};
 })(window);

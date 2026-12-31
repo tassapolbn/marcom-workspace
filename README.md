@@ -435,7 +435,8 @@ columns of the Google Sheet stay as they are.
 - A question ends with its answer, or by the hand of somebody who has seen it. When a
   card is changed on one computer in the very moment in which an approval is asked for on
   another, the question comes back within seconds, and whoever changed the card is told
-  what was not kept.
+  what was not kept. It stands as well when it comes while the form of the card is open and
+  another status is chosen there, unless that is Done or Canceled.
 
 **Event plan** (round 3)
 
