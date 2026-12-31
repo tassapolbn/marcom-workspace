@@ -1,10 +1,12 @@
 /* Step 137: an approval. A card asks Boss or the Director, with a link to the draft and a line, and waits for the
    answer: approved, or changes wanted in a few words. Kept on the card as approval: state ('asked', 'approved' or
-   'changes'), of (who is asked), by (who asks), on (the day), round, link and say; from the answer at, name (of the
-   Director) and note; and log, a line for every move. A design goes through its stages with it: Review, then Approved
-   or Revision Required.
+   'changes'), of (who is asked), by (who asks), on (the day), round, link and say; from the answer at (the day), came
+   (the day it reached the card, when that was a later one), name (of the Director) and note; and log, a line for every
+   move, that of a question with its words, its link and a key of its own. A design goes through its stages with it:
+   Review, then Approved or Revision Required.
    Step 138: how it is asked and answered: on the card, and for Boss also in Today, on the Overview and on the bell.
-   Step 139: the Director answers on the Team Board, and the app puts the answer on the card. */
+   Step 139: the Director answers on the Team Board, and the app puts the answer on the card.
+   Step 170: an answer goes to the question that was on the screen, and to no other. */
 (function(root){
   'use strict';
   var LINES = 40, LINK = 2000, WORDS = 600; /* moves kept on a card; letters of a link, and of what is said */
@@ -19,12 +21,16 @@
     var a = card && card.approval;
     return !!a && a.state === 'asked' && card.status === 'waiting' && card.waitWho === a.of;
   }
-  /* How far the approval of a card has come. questionOf in netlify/functions/lib/board-actions.js says the same
-     of a question to the Director. */
+  function lastLine(a){return (a && a.log || []).slice(-1)[0] || {};}
+  /* The mark of a question: the round, how much was said, and the key it got when it was asked, so it can never be taken
+     for another one. questionOf in netlify/functions/lib/board-actions.js reads the same. */
+  function markOf(a){return [a.round || 1, (a.log || []).length].concat(lastLine(a).key || []).join('.');}
+  /* How far the approval of a card has come. */
   function stand(card){
     var a = card.approval || {};
-    return [a.state, a.round, (a.log || []).length].join('.');
+    return (a.state || '') + '.' + markOf(a);
   }
+  function asksThis(card, question){return isOpen(card) && stand(card) === 'asked.' + question;}
   /* The approval without a question that has had no answer. */
   function answered(a){
     a = Object.assign({}, a && a.state === 'asked' ? a.last : a);
@@ -42,19 +48,23 @@
     if(isOpen(card) || card.status === 'done' || card.status === 'canceled' || of === myBoardKey())return null;
     now = {state:'asked', of:of, by:myBoardKey(), on:todayStr(), round:(last.round || 0) + 1, link:tidy(link, LINK), say:tidy(say, WORDS), last:last,
       was:{status:card.status || 'pending', dzStatus:card.dzStatus || '', waitFor:card.waitFor || '', waitWho:card.waitWho || '', waitSince:card.waitSince || ''}};
-    now.log = logged(card.approval && card.approval.log, now, 'asked', now.by, {of:of});
+    now.log = logged(card.approval && card.approval.log, now, 'asked', now.by,
+      Object.assign({of:of, key:Math.random().toString(36).slice(2, 10)}, now.link && {link:now.link}, now.say && {say:now.say}));
     return Object.assign({approval:now, status:'waiting', done:false, waitFor:MarcomWait.nameOf(of), waitWho:of, waitSince:todayStr()},
       who === 'dew' || card.dzStatus ? {dzStatus:'Review'} : {});
   }
-  /* note: what should change; null approves. name: the Director's, as it was written on the Team Board. */
-  function answers(card, of, note, name){
-    var a = card.approval, yes = note === null, now;
+  /* note: what should change; null approves. name: the Director's, as it was written on the Team Board. day: when it was
+     answered there; without it, today. */
+  function answers(card, of, note, name, day){
+    var a = card.approval, yes = note === null, today = todayStr(), now;
     if(!isOpen(card) || a.of !== of)return null;
-    now = {state:yes ? 'approved' : 'changes', of:of, by:a.by, on:a.on, round:a.round, link:a.link, say:a.say, at:todayStr(), name:tidy(name, 60), note:tidy(note, WORDS)};
-    now.log = logged(a.log, a, now.state, of, {name:now.name, note:now.note});
+    now = {state:yes ? 'approved' : 'changes', of:of, by:a.by, on:a.on, round:a.round, link:a.link, say:a.say, at:day || today, name:tidy(name, 60), note:tidy(note, WORDS)};
+    if(now.at < today)now.came = today;
+    now.log = logged(a.log, a, now.state, of, {name:now.name, note:now.note, on:now.at});
     return Object.assign({approval:now, status:'in-progress', done:false},
-      !card.dzStatus ? {} : yes ? {dzStatus:'Approved'} : {dzStatus:'Revision Required', dzRevisions:(Math.max(0, card.dzRevisions) || 0) + 1});
+      !card.dzStatus ? {} : yes ? {dzStatus:'Approved'} : {dzStatus:'Revision Required', dzRevisions:revised(card)});
   }
+  function revised(card){return (Math.max(0, card.dzRevisions) || 0) + 1;}
   /* The card is again what it was before the question. */
   function takes(card){
     var a = card.approval, was;
@@ -78,15 +88,22 @@
   /* The Google Sheet and the request of a card follow it. */
   function follow(who, id, before, after, list){
     try{if(root.sheetSyncEdit)sheetSyncEdit(who, id, before, after, list);}catch(e){console.error('[sheet] step failed', e);}
-    try{if(before.requestId && root.rcMirrorStatus)rcMirrorStatus(before.requestId, after.status);}catch(e){}
+    tellRequest(before, after.status);
   }
 
   /* ---- Saved. The card is read again at that moment, so an answer counts once: who comes second is told ---- */
-  /* make: the fields out of the card as it stands now. words: what is saved, what is said then, and what is said to
-     who comes too late. was: only for Undo, the card as it is again. */
-  function save(who, id, make, words, was){
-    var here = cardOn(who, id, true), list = here && taskRef(here, who), key = here && isEventTask(here) ? id : who + '/' + id, from;
-    if(!list || busy[key])return Promise.resolve(false);
+  /* make: the fields out of the card as it stands now. words: what is saved (what), what is said then (said), to who comes too
+     late (late, else what lateFor says) and while another change of the card is on its way (wait, else nothing).
+     more.from: how the card has to stand still, else as it is found the first time. more.was: only for Undo, the card as it is
+     again. more.late: hears how the card stands for who comes too late. */
+  function save(who, id, make, words, more){
+    more = more || {};
+    var here = cardOn(who, id, true), list = here && taskRef(here, who), key = here && isEventTask(here) ? id : who + '/' + id, from = more.from;
+    if(!list || busy[key]){
+      if(!list)uiToast('Nothing was changed: this card is not there any more. Somebody has deleted or moved it.', {duration:9000});
+      else if(words.wait)uiToast(words.wait);
+      return Promise.resolve(false);
+    }
     busy[key] = true;
     return MarcomOnce.save(function(turn){
       return turn.get(list.doc(id)).then(function(doc){
@@ -100,29 +117,33 @@
       });
     }).then(function(done){
       delete busy[key];
-      follow(who, id, done.card, was || Object.assign({}, done.card, done.fields), list);
-      uiToast(words.said, was ? {} : {undo:function(){undo(who, id, done);}, duration:6000});
+      follow(who, id, done.card, more.was || Object.assign({}, done.card, done.fields), list);
+      uiToast(words.said, more.was ? {} : {undo:function(){undo(who, id, done);}, duration:6000});
       return true;
     }, function(e){
       delete busy[key];
-      if(e && e.late)uiToast('Nothing was changed: ' + (!e.card ? 'the card was deleted.' : words.late || lateFor(e.card)));
+      if(e && e.late)uiToast('Nothing was changed: ' + (!e.card ? 'the card was deleted.' : words.late || lateFor(e.card)), {duration:7000});
       else dbSaveFailed(e, words.what);
+      if(e && e.card && more.late)more.late(e.card);
       return false;
     });
   }
+  /* Why an answer, or a step of the asker, comes too late for this card. */
   function lateFor(card){
     var a = card.approval || {};
-    return isOpen(card) ? memberName(a.by) + ' has already asked for approval.' : a.state === 'approved' ? theOne(a.of) + ' has approved it already.'
-      : a.state === 'changes' ? theOne(a.of) + ' has asked for changes already.' : 'the card does not ask for approval any more.';
+    if(isOpen(card))return memberName(a.by) + ' has asked ' + (a.of === myBoardKey() ? 'again in the meantime. Please look at the new draft first.' : theOne(a.of) + ' in the meantime.');
+    return a.state === 'approved' ? theOne(a.of) + ' has approved it already.' : a.state === 'changes' ? theOne(a.of) + ' has asked for changes already.'
+      : 'the card does not ask for approval any more.';
   }
-  /* Everything as it was, as long as nobody has gone on from there. */
+  /* Everything as it was, as long as nobody has changed what would be put back. */
   function undo(who, id, done){
+    var names = Object.keys(done.fields);
     save(who, id, function(card){
       var back = {};
-      if(stand(card) !== stand(done.fields) || card.status !== done.fields.status)return null;
-      Object.keys(done.fields).forEach(function(name){back[name] = name in done.card ? done.card[name] : firebase.firestore.FieldValue.delete();});
+      if(!names.every(function(name){return MarcomOnce.same(done.fields[name], card[name]);}))return null;
+      names.forEach(function(name){back[name] = name in done.card ? done.card[name] : firebase.firestore.FieldValue.delete();});
       return back;
-    }, {what:'the change back', said:'Put back as it was', late:'somebody has gone on with the card.'}, done.card);
+    }, {what:'the change back', said:'Put back as it was', late:'somebody has gone on with the card.'}, {was:done.card});
   }
   function short(text){
     var title = Array.from(String(text || 'Task'));
@@ -136,58 +157,131 @@
     return save(who, id, function(card){return asks(card, who, of, link, say);},
       {what:'the question', said:'Asked ' + theOne(of) + ' to approve: ' + titleOf(who, id)});
   }
-  function approve(who, id){
-    return save(who, id, function(card){return answers(card, myBoardKey(), null);}, {what:'your approval', said:'Approved: ' + titleOf(who, id)});
+  /* Boss's answer to the question with this mark: it goes to no other one, and it follows the card to another list. */
+  function answer(who, id, question, note, what, did, late){
+    var at = !cardOn(who, id, true) && placeOf({question:question}) || {who:who, id:id};
+    return save(at.who, at.id, function(card){return answers(card, myBoardKey(), note);}, {what:what, said:did + ': ' + titleOf(at.who, at.id)},
+      {from:question && 'asked.' + question, late:late});
   }
-  function change(who, id, note){
-    if(!tidy(note, WORDS))return Promise.resolve(false);
-    return save(who, id, function(card){return answers(card, myBoardKey(), note);}, {what:'your answer', said:'Changes asked for: ' + titleOf(who, id)});
+  function approve(who, id, question){return answer(who, id, question, null, 'your approval', 'Approved');}
+  function change(who, id, note, question, late){
+    return tidy(note, WORDS) ? answer(who, id, question, note, 'your answer', 'Changes asked for', late) : Promise.resolve(false);
   }
   function back(who, id){
     return save(who, id, takes, {what:'the change', said:'Taken back: ' + titleOf(who, id)});
   }
+  /* A status or a stage set by hand that answers a question or leaves it (fields: with what moved has made of it). It is saved like
+     a press on the buttons: an answer that this page has not heard of yet stays, and it can be undone. */
+  function goOn(who, card, fields, what){
+    var did = {approved:'Approved: ', changes:'Changes asked for: '}[lastLine(fields.approval).did];
+    return save(who, card.id, function(there){
+      return did && !isOpen(there) ? null : Object.assign({}, fields, 'dzRevisions' in fields ? {dzRevisions:revised(there)} : {});
+    }, {what:what, said:(did || 'Went on without an answer: ') + titleOf(who, card.id), wait:'The last change of this card is still on its way. Please try again in a moment.'}, {from:stand(card)}).then(function(ok){
+      if(!ok)menusBack(card.id);
+      return ok;
+    });
+  }
+
+  /* ---- Where the card of a request or an answer from the Team Board stands ---- */
+  /* In another list a card has another id. There it is known by the one it was made with (firstId, see carryCard in
+     index.html), and by the key of the question. */
+  function isAbout(n, card, place){
+    var key = String(n.question || '').split('.')[2];
+    return n.taskKey === place || (n.firstId || String(n.taskKey).split('/')[1]) === (card.firstId || card.id)
+      || !!key && (card.approval && card.approval.log || []).some(function(l){return l.key === key;});
+  }
+  /* {who, coll, id, card}; null: it is not there any more; undefined: nobody knows, for a list is still on its way or was refused. */
+  function placeOf(n){
+    var found = null;
+    MarcomWait.each(myBoardKey(), function(card, on){
+      var coll = isEventTask(card) ? 'event_tasks' : on + '_tasks', place = coll + '/' + card.id;
+      if(isAbout(n, card, place) && (!found || n.taskKey === place))found = {who:on, coll:coll, id:card.id, card:card};
+    });
+    return found || (tasksAnswered() && !tasksRefused() ? null : undefined);
+  }
 
   /* ---- The Director's answers. The Team Board has no login and never edits a card, so an answer lies with the
-     Director's requests (director_notes) until the app of the card's owner, or of Boss, puts it on the card. Note and
-     card are changed together: with several apps open it counts once. What cannot be put there stays a request, so
-     that somebody reads it. ---- */
-  var heard = {}; /* the answers seen here, by the id of their note: '' for on its way or done, else why it is not */
+     Director's requests (director_notes) until an app puts it on the card: that of Boss, or of somebody it is for, on a
+     board which that person may change. Note and card are read and changed together, so with several apps open it counts
+     once, and the card gets what the answer says at that moment. What cannot be put there stays a request, so that
+     somebody reads it. ---- */
+  var heard = {}; /* the answers seen here, by the id of their note: {n, show, why, going, waits, timer} */
+  var LATE = ' (the card did not ask any more)', NOT_YET = ' (not on the card yet)', GONE = ' (the card is not there any more)';
 
-  function whyNot(n){return n.question ? heard[n.id] : undefined;}
-  /* show: draws the requests again. */
-  function hear(n, show){
-    var list = n.question && db.collection(n.taskColl), who = (n.owners || [])[0] || '';
-    function put(){
-      var note = db.collection('director_notes').doc(n.id), ref = list.doc(n.taskId);
-      MarcomOnce.save(function(turn){
-        return Promise.all([turn.get(note), turn.get(ref)]).then(function(docs){
-          var card = Object.assign({id:n.taskId}, docs[1].exists && docs[1].data(), n.taskColl === 'event_tasks' ? {__src:'event'} : {}), fields;
-          if(!docs[0].exists || docs[0].data().status !== 'new')return null; /* another app was first */
-          fields = stand(card) === 'asked.' + n.question && answers(card, 'director', n.action === 'approve' ? null : n.note, n.from);
-          if(!fields)throw {late:true};
-          turn.update(ref, Object.assign({}, fields, stampEdit())); /* a card that is new to somebody stays new */
-          turn.update(note, {status:'done', handledBy:meEmail(), handledAt:firebase.firestore.FieldValue.serverTimestamp()});
-          return {card:card, fields:fields};
-        });
-      }).then(function(done){
-        heard[n.id] = '';
-        if(!done)return;
-        uiToast((done.fields.approval.state === 'approved' ? 'The Director has approved: ' : 'The Director asks for changes: ') + short(n.taskTopic));
-        /* Straight after opening the app the settings of the Google Sheet may still be on their way. */
-        return Promise.resolve(root.sheetReady).then(function(){follow(who, n.taskId, done.card, Object.assign({}, done.card, done.fields), list);});
-      }, function(e){
-        var late = e && e.late;
-        heard[n.id] = late ? ' (the card did not ask any more)' : ' (not on the card yet)';
-        if(!late){
-          console.error('[approval] the answer was not put on the card', e);
-          setTimeout(put, 60000);
-        }
-        show();
-      });
+  /* Why it is not on its card: '' while it is on its way, and once it is there. */
+  function whyNot(n){return n.question && heard[n.id] ? heard[n.id].why : undefined;}
+  /* It will still be put there. */
+  function waiting(n){return whyNot(n) === NOT_YET;}
+  function settle(h, why){
+    var before = h.why;
+    h.why = why;
+    if(why !== before)h.show();
+  }
+  function put(h){
+    var n = h.n, at = placeOf(n) || {who:(n.owners || [])[0] || '', coll:n.taskColl, id:n.taskId}, me = myBoardKey();
+    var note = db.collection('director_notes').doc(n.id), list = db.collection(at.coll), ref = list.doc(at.id);
+    clearTimeout(h.timer);
+    h.timer = h.waits = 0;
+    if(me !== 'boss' && at.coll !== me + '_tasks' && at.coll !== 'event_tasks'){
+      settle(h, ''); /* it has gone to the board of somebody else: Boss's app puts the answer there */
+      return Promise.resolve(false);
     }
-    if(!list || n.id in heard)return;
-    heard[n.id] = '';
-    put();
+    h.going = true;
+    return MarcomOnce.save(function(turn){
+      return Promise.all([turn.get(note), turn.get(ref)]).then(function(docs){
+        var said = docs[0].exists ? docs[0].data() : {}, card, fields;
+        if(said.status !== 'new')return null; /* another app was first */
+        if(!docs[1].exists)throw {late:true, gone:true};
+        card = Object.assign({id:at.id}, docs[1].data(), at.coll === 'event_tasks' ? {__src:'event'} : {});
+        fields = asksThis(card, said.question) && answers(card, 'director', said.action === 'approve' ? null : said.note, said.from, MarcomDays.dayOf(said.createdAtIso));
+        if(!fields)throw {late:true};
+        turn.update(ref, Object.assign({}, fields, stampEdit())); /* a card that is new to somebody stays new */
+        turn.update(note, {status:'done', handledBy:meEmail(), handledAt:firebase.firestore.FieldValue.serverTimestamp()});
+        return {card:card, fields:fields};
+      });
+    }).then(function(done){
+      h.going = false;
+      h.why = '';
+      if(!done)return true;
+      uiToast((done.fields.approval.state === 'approved' ? 'The Director has approved: ' : 'The Director asks for changes: ') + short(n.taskTopic));
+      /* Straight after opening the app the settings of the Google Sheet may still be on their way. */
+      return Promise.resolve(root.sheetReady).then(function(){
+        follow(at.who, at.id, done.card, Object.assign({}, done.card, done.fields), list);
+        return true;
+      });
+    }, function(e){
+      var gone = !!(e && e.gone), now = gone ? placeOf(n) : undefined;
+      h.going = false;
+      if(now && now.coll + now.id !== at.coll + at.id)return put(h); /* it has just gone there */
+      if(gone && (now || !tasksAnswered()))h.waits = true; /* the lists will say where it is: see lookAgain */
+      else if(now === null)settle(h, GONE);
+      else if(e && e.late && !gone)settle(h, LATE);
+      else{
+        console.error('[approval] the answer was not put on the card', e);
+        h.timer = setTimeout(function(){put(h);}, 60000);
+        settle(h, NOT_YET);
+      }
+      return false;
+    });
+  }
+  /* show: draws the requests again. An answer that was given anew has the same note and another moment. */
+  function hear(n, show){
+    var h = heard[n.id];
+    if(!n.question || h && h.n.createdAtIso === n.createdAtIso)return;
+    if(h)clearTimeout(h.timer);
+    put(heard[n.id] = {n:n, show:show, why:''});
+  }
+  /* A card asks that question again (a tick was taken back), or the list with the card has come. */
+  function lookAgain(){
+    Object.keys(heard).forEach(function(id){
+      var h = heard[id], at = !h.going && !h.timer && (h.waits || h.why) ? placeOf(h.n) : undefined;
+      if(at ? h.waits || asksThis(at.card, h.n.question) : at === null && h.waits)put(h);
+    });
+  }
+  function again(pressed, id){
+    if(heard[id] && !heard[id].going)sent(pressed, put(heard[id])).then(function(ok){
+      if(!ok && heard[id].why === NOT_YET)uiToast('It is not on the card yet. The app tries again by itself every minute. Please check the connection.', {duration:9000});
+    });
   }
 
   /* ---- What is seen on a card: what it asks, or the answer. A press on the line opens what was said so far ---- */
@@ -197,19 +291,23 @@
   function button(look, icon, words, press){
     return '<button type="button" class="' + look + '" onclick="event.stopPropagation();MarcomApproval.' + press + '"><i class="ti ' + icon + '" aria-hidden="true"></i>' + words + '</button>';
   }
-  function linkHTML(a){
+  function linkHTML(a, words){
     var url = safeUrl(a.link);
-    return url === '#' ? '' : '<a class="ap-link" draggable="false" href="' + escHtml(url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()"><i class="ti ti-link" aria-hidden="true"></i>Open the draft</a>';
+    return url === '#' ? '' : '<a class="ap-link" draggable="false" href="' + escHtml(url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()"><i class="ti ti-link" aria-hidden="true"></i>' + (words || 'Open the draft') + '</a>';
   }
   function sayHTML(a){return a.say ? '<p class="ap-say">' + escHtml(a.say) + '</p>' : '';}
-  /* The two answers, wherever they are asked for. */
+  /* The two answers, wherever they are asked for, with the mark of the question that is on the screen. */
   function answerHTML(a, card){
-    return '<div class="ap-acts">' + linkHTML(a) + button('ap-yes', 'ti-check', 'Approve', 'yes(this,' + card + ')') + button('tc-remind', 'ti-pencil', 'Ask for changes', 'no(' + card + ')') + '</div>';
+    return '<div class="ap-acts" data-question="' + escHtml(markOf(a)) + '">' + linkHTML(a) + button('ap-yes', 'ti-check', 'Approve', 'yes(this,' + card + ')') + button('tc-remind', 'ti-pencil', 'Ask for changes', 'no(this,' + card + ')') + '</div>';
   }
+  /* A line for every move, a question with its words and its draft; those of the question that stands above are not said twice. */
   function saidHTML(a){
-    var did = {approved:'approved', changes:'asked for changes', back:'took it back', left:'went on without an answer'};
-    return '<ul class="ap-said">' + (a.log || []).map(function(l){
-      return '<li>' + dayOf(l.on) + ': ' + escHtml(theOne(l.by) + (l.name ? ' (' + l.name + ')' : '') + ' ' + (l.did === 'asked' ? 'asked ' + theOne(l.of) : did[l.did]) + ', round ' + l.round + (l.note ? ': ' + l.note : '')) + '</li>';
+    var did = {approved:'approved', changes:'asked for changes', back:'took it back', left:'went on without an answer'}, log = a.log || [];
+    var above = log.map(function(l){return l.did === 'asked' && l.round === a.round;}).lastIndexOf(true);
+    return '<ul class="ap-said">' + log.map(function(l, i){
+      var words = l.did === 'asked' && i !== above ? l.say : l.note;
+      return '<li>' + dayOf(l.on) + ': ' + escHtml(theOne(l.by) + (l.name ? ' (' + l.name + ')' : '') + ' ' + (l.did === 'asked' ? 'asked ' + theOne(l.of) : did[l.did]) + ', round ' + l.round + (words ? ': ' + words : ''))
+        + (l.did === 'asked' && i !== above ? linkHTML(l, 'Draft of round ' + l.round) : '') + '</li>';
     }).join('') + '</ul>';
   }
   function whenOf(card, from){
@@ -292,23 +390,23 @@
   /* It follows every board, once for several answers, as Today and the bell do. */
   var soon = 0;
   root.addEventListener('marcom-answer', function(){
-    if(!soon)soon = setTimeout(function(){soon = 0;overview();}, 300);
+    if(!soon)soon = setTimeout(function(){soon = 0;overview();lookAgain();}, 300);
   });
   /* On the bell: what to approve, and the answers to what this person has asked: changes as long as they are wanted,
-     a yes on that day and the working day after it. */
+     a yes on the day it reached the card and the working day after it. */
   function bellItems(who){
-    var out = toApprove(who).map(function(x){return {k:'approve ' + x.key + ' ' + x.card.approval.round, g:'To approve', x:x};});
+    var out = toApprove(who).map(function(x){return {k:'approve ' + x.key + ' ' + markOf(x.card.approval), g:'To approve', x:x};});
     MarcomWait.each(who, function(card, on){
-      var a = card.approval || {}, name = card.topic || card.title || 'Task', item = {k:'answer ' + on + '/' + card.id + ' ' + a.round, g:'Your approvals', go:on, id:card.id};
+      var a = card.approval || {}, name = card.topic || card.title || 'Task', item = {k:'answer ' + on + '/' + card.id + ' ' + markOf(a), g:'Your approvals', go:on, id:card.id};
       if(a.by !== who || card.status === 'done' || card.status === 'canceled')return;
       if(a.state === 'changes')out.push(Object.assign(item, {cls:'warn', ic:'ti-pencil', t:'Changes wanted: ' + name, s:a.note || 'from ' + theOne(a.of)}));
-      if(a.state === 'approved' && MarcomDays.between(a.at, todayStr()) < 2)out.push(Object.assign(item, {cls:'ok', ic:'ti-circle-check', t:'Approved: ' + name, s:'by ' + theOne(a.of) + ', ' + dayOf(a.at)}));
+      if(a.state === 'approved' && MarcomDays.between(a.came || a.at, todayStr()) < 2)out.push(Object.assign(item, {cls:'ok', ic:'ti-circle-check', t:'Approved: ' + name, s:'by ' + theOne(a.of) + ', ' + dayOf(a.at)}));
     });
     return out;
   }
 
   /* ---- The two questions: who should approve, and what should change ---- */
-  var about = null; /* the card they are about: {who, id} */
+  var about = null; /* the card they are about: {who, id}, and for an answer the question */
 
   /* An answer on its way: what was pressed waits with it, and cannot be pressed again. */
   function sent(pressed, move){
@@ -318,7 +416,8 @@
       return ok;
     });
   }
-  function yes(pressed, who, id){sent(pressed, approve(who, id));}
+  function markOn(pressed){return pressed.closest('.ap-acts').dataset.question;}
+  function yes(pressed, who, id){sent(pressed, approve(who, id, markOn(pressed)));}
   function takeBack(pressed, who, id){sent(pressed, back(who, id));}
   function show(modal, who, id, field){
     var card = cardOn(who, id, true);
@@ -339,11 +438,17 @@
     el('ask-director').className = 'btn ' + (boss ? 'btn-navy' : 'btn-ghost');
     show('ask-modal', who, id);
   }
-  function no(who, id){
-    var bell = el('uxp-bell-panel');
+  function no(pressed, who, id){
+    var bell = el('uxp-bell-panel'), question = markOn(pressed), card = cardOn(who, id, true);
     if(bell && bell.classList.contains('open'))uxpBellToggle(true); /* it would lie over the question */
     el('change-note').value = '';
     show('change-modal', who, id, el('change-note'));
+    if(card)toAnswer(card, question);
+  }
+  /* The question that Send answers, with its words and its draft. */
+  function toAnswer(card, question){
+    about.question = question;
+    el('change-about').innerHTML = sayHTML(card.approval || {}) + linkHTML(card.approval || {});
   }
   function shut(modal){el(modal).classList.remove('open');}
   function close(modal){MarcomDialogs.requestClose(modal, 'Discard what you wrote?', function(){shut(modal);});}
@@ -362,28 +467,50 @@
       note.focus();
       return uiToast('Please say in a few words what should change.');
     }
-    sent(pressed, change(here.who, here.id, note.value)).then(function(ok){if(ok && about === here)shut('change-modal');});
+    sent(pressed, change(here.who, here.id, note.value, here.question, function(card){
+      /* Somebody has asked again. Now the new question stands here, and the next press answers it. */
+      if(about === here && isOpen(card) && card.approval.of === myBoardKey())toAnswer(card, markOf(card.approval));
+    })).then(function(ok){if(ok && about === here)shut('change-modal');});
   }
 
   /* ---- In the form ---- */
+  var ANSWERED = ['status', 'done', 'dzStatus', 'dzRevisions', 'waitFor', 'waitWho', 'waitSince']; /* what a question or an answer changes */
+
   function fillForm(card){
-    form = {id:card.id, stand:stand(card), status:el('m-status').value, stage:el('m-dz-status').value, waitWho:card.waitWho};
+    form = {id:card.id, stand:stand(card), status:el('m-status').value, stage:el('m-dz-status').value, waitWho:card.waitWho, revisions:el('m-dz-revisions').value};
   }
   /* What saveTask adds. A question or an answer that came while the form was open stands, unless the status was
      changed there. */
   function fromForm(who, card, data){
-    var design = 'dzStatus' in data, out = {}, touched = design ? el('m-dz-status').value !== form.stage
-      : data.status !== form.status || data.status === 'waiting' && data.waitWho !== form.waitWho;
+    var design = 'dzStatus' in data, out = {};
+    form.touched = design ? el('m-dz-status').value !== form.stage : data.status !== form.status || data.status === 'waiting' && data.waitWho !== form.waitWho;
+    form.counted = design && el('m-dz-revisions').value !== form.revisions; /* a number set by hand */
     if(!card || !card.approval)return out;
-    if(form.id !== card.id || form.stand === stand(card) || touched)out = moved(who, card, data);
-    else ['status', 'done', 'dzStatus', 'dzRevisions', 'waitFor', 'waitWho', 'waitSince'].forEach(function(name){if(name in data && name in card)out[name] = card[name];});
-    if(out.dzRevisions && design)out.dzRevisions = Math.max(out.dzRevisions, data.dzRevisions); /* a number typed by hand counts too */
+    if(form.id !== card.id || form.stand === stand(card) || form.touched)out = moved(who, card, data);
+    else ANSWERED.forEach(function(name){if(name in data && name in card)out[name] = card[name];});
+    if(form.counted && out.dzRevisions)out.dzRevisions = Math.max(out.dzRevisions, data.dzRevisions); /* a number typed by hand counts too */
+    if(design && !form.counted && !out.dzRevisions && 'dzRevisions' in card)out.dzRevisions = card.dzRevisions; /* else that of the card, whatever stood in the form */
     return out;
+  }
+  /* The answer may stand on the card before this page has heard of it. So the form of a card that asks is saved with a look at the
+     card as it is at that moment (there), and this gives the fields that are saved then: what has become of the question stays,
+     unless its status was changed in the form. data is still being filled when this is asked for. null: for any other card. */
+  function fitting(card, data){
+    var a = card && card.approval, from = a && a.state === 'asked' && stand(card), answer = !!data.approval && lastLine(data.approval).did !== 'left';
+    var stage = form.touched && 'dzStatus' in data && !/^__/.test(el('m-dz-status').value);
+    var leave = ANSWERED.filter(function(name){return !(name === 'dzRevisions' ? form.counted : name === 'dzStatus' ? stage : form.touched);}).concat('approval');
+    return !from ? null : function(there){
+      var out = Object.assign({}, data), same = stand(there) === from;
+      if(answer && !(same && isOpen(there)))throw {late:true, card:there}; /* the form answers a question that does not stand there any more */
+      if(same)return data;
+      leave.forEach(function(name){delete out[name];});
+      return out;
+    };
   }
   /* A copy of a card that asks is the card before the question. */
   function unasked(card){return isOpen(card) ? Object.assign({}, card, takes(card)) : card;}
 
-  root.MarcomApproval = {isOpen:isOpen, moved:moved, ask:ask, approve:approve, change:change, back:back, fillForm:fillForm, fromForm:fromForm, unasked:unasked,
+  root.MarcomApproval = {isOpen:isOpen, moved:moved, goOn:goOn, ask:ask, approve:approve, change:change, back:back, fillForm:fillForm, fromForm:fromForm, fitting:fitting, lateFor:lateFor, unasked:unasked,
     cardHTML:cardHTML, fold:fold, dayHTML:dayHTML, overview:overview, bellItems:bellItems, rowsHTML:rowsHTML, more:more, yes:yes, no:no, takeBack:takeBack, open:open,
-    send:send, sendChange:sendChange, close:close, hear:hear, whyNot:whyNot};
+    send:send, sendChange:sendChange, close:close, hear:hear, whyNot:whyNot, again:again, waiting:waiting, isAbout:isAbout, placeOf:placeOf};
 })(window);

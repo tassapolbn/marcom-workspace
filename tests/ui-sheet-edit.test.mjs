@@ -436,8 +436,8 @@ test('afterUndo hears of the press on Undo at once, and gets a promise: is it ba
 test('edit, move, menu and done hooks stay in the requested paths and preserve existing behavior',()=>{
   /* The form is closed when the answer comes: what is needed then is kept before. */
   const form=between('  const who=modalState.who,id=modalState.editId,','/* Is this card in the Google Sheet?');
-  assert.match(form,/sheetSyncEdit\(who,newId,old,card,ref\)/);
-  assert.match(form,/update\(data\).then\(function\(\)\{\s*saved\(id,Object.assign\(\{\},old\|\|\{\},data\)\);/);
+  assert.match(form,/sheetSyncEdit\(who,newId,before,card,ref\)/);
+  assert.match(form,/doc.update\(data\).then\(\(\)=>\[old\|\|\{\},data\]\)[\s\S]*?\.then\(\(\[before,put\]\)=>saved\(id,Object.assign\(\{\},before,put\),before\),refused\);/);
   assert.match(form,/carryCard\(taskRef\(old,who\),ref,id,[\s\S]*\.then\(moved=>\{\s*saved\(moved.id,/);
   assert.doesNotMatch(form,/sheetSyncNew\(/);
   /* Step 144: the menus, the tick and its Undo save in one place, which tells the Sheet and the request afterwards. */
@@ -447,7 +447,7 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
     assert.doesNotMatch(block,/\.update\(|sheetSyncEdit|rcMirrorStatus/);
   }
   const done=between('function saveStatus(','function toggleTaskDone(');
-  assert.match(done,/update\(Object.assign\(fields,stampEdit\(now\)\)\).then\(function\(\)\{\s*try\{if\(window.sheetSyncEdit\)sheetSyncEdit\(who,card.id,card,now,ref\)/);
+  assert.match(done,/update\(Object.assign\(fields,seen,stampEdit\(now\)\)\).then\(function\(\)\{\s*try\{if\(window.sheetSyncEdit\)sheetSyncEdit\(who,card.id,card,now,ref\)/);
   assert.match(done,/tellRequest\(card,now.status\);\s*\},function\(e\)\{dbSaveFailed\(e,what\);\}\)/);
   assert.match(done,/rcMirrorStatus\(card.requestId/);
   for(const block of [form,done]){

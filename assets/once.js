@@ -48,5 +48,5 @@
     });
   }
 
-  root.MarcomOnce = {save:save};
+  root.MarcomOnce = {save:save, same:same};
 })(window);

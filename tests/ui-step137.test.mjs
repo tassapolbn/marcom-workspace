@@ -38,7 +38,7 @@ test('a question can be asked from every open status: the card waits for who is 
     const { last, was, log: lines, ...a } = saved.approval;
     assert.deepEqual(a, { state: 'asked', of, by: who, on: today, round: 1, link, say: 'The cover only' });
     assert.deepEqual(was, { status, dzStatus: '', waitFor: 'The printer', waitWho: '', waitSince: '2026-12-10' }); assert.deepEqual(last, {});
-    assert.deepEqual(lines, [{ did: 'asked', by: who, on: today, round: 1, of }]);
+    assert.deepEqual(lines, [{ did: 'asked', by: who, on: today, round: 1, of, key: lines[0].key, link, say: 'The cover only' }]); assert.match(lines[0].key, /^[a-z0-9]+$/, 'a mark of its own');
     h.answer(); assert.ok(open(h)); assert.equal(h.sheet.length, 1); assert.equal(h.sheet[0].before.status, status); assert.equal(h.sheet[0].after.status, 'waiting');
     assert.deepEqual(h.mirror, [['r1', 'waiting']]); assert.deepEqual(said(h), ['Asked ' + (of === 'boss' ? 'Boss' : 'the Director') + ' to approve: Task a']); assert.deepEqual(h.errors, []);
   }
@@ -50,7 +50,7 @@ test('nobody asks for a finished or canceled card, asks twice, or asks themselve
     assert.equal(h.find('a').status, status); assert.ok(!h.find('a').approval);
   }
   const twice = await asking(); assert.equal(await move(twice, 'ask', 'dew', 'a', 'director'), false);
-  assert.equal(twice.find('a').waitWho, 'boss'); assert.deepEqual(said(twice), ['Nothing was changed: Dew has already asked for approval.']);
+  assert.equal(twice.find('a').waitWho, 'boss'); assert.deepEqual(said(twice), ['Nothing was changed: Dew has asked Boss in the meantime.']);
   const self = page().put('boss', 'a', 'pending').draw(); assert.equal(await move(self, 'ask', 'boss', 'a', 'boss'), false); assert.equal(self.find('a').status, 'pending');
   assert.equal(await self.c.MarcomApproval.ask('boss', 'nowhere', 'director'), false, 'a card that is not there');
 });
@@ -196,30 +196,30 @@ test('moved on by hand, with the menu or by dragging, the question ends and the 
   const back = [['pending', 'Brief Received'], ['in-progress', 'In Progress'], ['on-hold', 'In Progress'], ['canceled', 'In Progress']];
   for (const [status, stage] of back) for (const how of ['menu', 'drag']) {
     const h = await asking(); if (how === 'menu') h.c.setTaskStatus('dew', 'a', status); else h.drop('dew', 'a', status);
-    assert.equal(h.writes.length, 1); h.answer(); const card = h.find('a');
+    await h.settle(); assert.equal(h.writes.length, 1); h.answer(); const card = h.find('a');
     assert.deepEqual([card.status, card.dzStatus, card.approval.state], [status, stage, ''], how + ' to ' + status); assert.deepEqual(log(h), ['asked dew 1', 'left dew 1']); assert.ok(!open(h));
   }
   const again = await asking(); as(again, 'boss'); await move(again, 'change', 'dew', 'a', 'Larger logo'); as(again, 'dew'); await move(again, 'ask', 'dew', 'a', 'boss');
-  again.c.setTaskStatus('dew', 'a', 'in-progress'); again.answer(); assert.deepEqual([again.find('a').dzStatus, again.find('a').approval.state, again.find('a').approval.note], ['Revision Required', 'changes', 'Larger logo']);
-  const o = await asking({}, 'o'); o.c.setTaskStatus('o', 'a', 'in-progress'); o.answer(); assert.ok(!('dzStatus' in o.find('a')));
+  again.c.setTaskStatus('dew', 'a', 'in-progress'); await again.settle(); again.answer(); assert.deepEqual([again.find('a').dzStatus, again.find('a').approval.state, again.find('a').approval.note], ['Revision Required', 'changes', 'Larger logo']);
+  const o = await asking({}, 'o'); o.c.setTaskStatus('o', 'a', 'in-progress'); await o.settle(); o.answer(); assert.equal(o.find('a').status, 'in-progress'); assert.ok(!('dzStatus' in o.find('a')));
 });
 
 test('an old question never comes to life again when the card waits for the same person once more', async () => {
   for (const by of ['canceled', 'done']) {
-    const h = await asking(); h.c.setTaskStatus('dew', 'a', by); h.answer(); h.wait(1500); h.c.kbFoldSet('dew', by, false); h.draw(); h.c.setTaskStatus('dew', 'a', 'waiting'); h.answer(); assert.ok(!open(h));
+    const h = await asking(); h.c.setTaskStatus('dew', 'a', by); await h.settle(); h.answer(); h.wait(1500); h.c.kbFoldSet('dew', by, false); h.draw(); h.c.setTaskStatus('dew', 'a', 'waiting'); await h.settle(); h.answer(); assert.ok(!open(h));
     h.c.MarcomWait.answer('Boss'); h.answer(); assert.equal(h.find('a').waitWho, 'boss'); assert.equal(h.find('a').approval.state, '', 'after ' + by); assert.ok(!open(h));
   }
 });
 
 test('the stage menu: Boss answers with it as before, anything else ends the question', async () => {
-  const yes = as(await asking(), 'boss'); yes.c.setDesignStatus('dew', 'a', 'Approved'); assert.equal(yes.writes.length, 1); yes.answer();
+  const yes = as(await asking(), 'boss'); yes.c.setDesignStatus('dew', 'a', 'Approved'); await yes.settle(); assert.equal(yes.writes.length, 1); yes.answer();
   assert.deepEqual([yes.find('a').status, yes.find('a').dzStatus, yes.find('a').approval.state, yes.find('a').dzRevisions], ['in-progress', 'Approved', 'approved', 1]); assert.deepEqual(log(yes), ['asked dew 1', 'approved boss 1']);
-  const no = as(await asking(), 'boss'); no.c.setDesignStatus('dew', 'a', 'Revision Required'); no.answer();
+  const no = as(await asking(), 'boss'); no.c.setDesignStatus('dew', 'a', 'Revision Required'); await no.settle(); no.answer();
   assert.deepEqual([no.find('a').status, no.find('a').dzStatus, no.find('a').approval.state, no.find('a').approval.note, no.find('a').dzRevisions], ['in-progress', 'Revision Required', 'changes', '', 2]);
   for (const [role, of] of [['dew', 'boss'], ['boss', 'director']]) {
-    const h = as(await asking({}, 'dew', of), role); h.c.setDesignStatus('dew', 'a', 'Approved'); h.answer(); assert.deepEqual([h.find('a').dzStatus, h.find('a').approval.state], ['Approved', ''], role + ' cannot answer for ' + of);
+    const h = as(await asking({}, 'dew', of), role); h.c.setDesignStatus('dew', 'a', 'Approved'); await h.settle(); h.answer(); assert.deepEqual([h.find('a').dzStatus, h.find('a').approval.state], ['Approved', ''], role + ' cannot answer for ' + of);
   }
-  const brief = await asking(); brief.c.setDesignStatus('dew', 'a', 'Waiting for Brief'); brief.answer(); const card = brief.find('a');
+  const brief = await asking(); brief.c.setDesignStatus('dew', 'a', 'Waiting for Brief'); await brief.settle(); brief.answer(); const card = brief.find('a');
   assert.deepEqual([card.status, card.dzStatus, card.approval.state, card.waitFor, card.waitWho, card.waitSince], ['waiting', 'Waiting for Brief', '', '', '', today]);
   assert.ok(brief.card('a', 'dew').querySelector('.tc-ask'), 'and the card asks whom it waits for now');
   const done = await asking(); done.c.setDesignStatus('dew', 'a', 'Delivered'); done.answer(); assert.equal(done.find('a').status, 'done'); assert.ok(!open(done));
@@ -233,47 +233,47 @@ test('a card without an approval is saved as before', () => {
 
 /* ---- In the form ---- */
 const edit = (h, who = 'dew') => { h.c.openEdit(who, 'a'); return h; };
-const saved = h => { h.c.saveTask(); const [, , data] = h.writes.at(-1); h.answer(); return data; };
+const saved = async h => { h.c.saveTask(); await h.settle(); const [, , data] = h.writes.at(-1); h.answer(); return data; };
 test('the form keeps a card that asks as it is', async () => {
   const h = edit(await asking()); assert.equal(h.field('m-dz-status').value, 'Review'); assert.ok(h.field('m-wait-group').hidden);
-  h.field('m-topic').value = 'New name'; const data = saved(h); assert.ok(!('approval' in data)); assert.deepEqual([data.status, data.dzStatus, data.waitWho, data.waitFor, data.waitSince], ['waiting', 'Review', 'boss', 'Boss', today]); assert.ok(open(h)); assert.equal(h.find('a').topic, 'New name');
-  edit(h); h.field('m-dz-revisions').value = '7'; saved(h); assert.equal(h.find('a').dzRevisions, 7); assert.ok(open(h));
-  const o = edit(await asking({}, 'o'), 'o'); assert.equal(o.field('m-status').value, 'waiting'); const other = saved(o); assert.ok(!('approval' in other)); assert.ok(open(o));
+  h.field('m-topic').value = 'New name'; const data = await saved(h); assert.ok(!('approval' in data)); assert.deepEqual([data.status, data.dzStatus, data.waitWho, data.waitFor, data.waitSince], ['waiting', 'Review', 'boss', 'Boss', today]); assert.ok(open(h)); assert.equal(h.find('a').topic, 'New name');
+  edit(h); h.field('m-dz-revisions').value = '7'; await saved(h); assert.equal(h.find('a').dzRevisions, 7); assert.ok(open(h));
+  const o = edit(await asking({}, 'o'), 'o'); assert.equal(o.field('m-status').value, 'waiting'); const other = await saved(o); assert.ok(!('approval' in other)); assert.ok(open(o));
   const old = page('dew').put('dew', 'a', 'waiting', { dzStatus: 'Review' }).draw(); edit(old); assert.equal(old.field('m-dz-status').value, 'Waiting for Brief', 'a card that asks nobody opens as before');
 });
 
 test('changed in the form, the status or the stage means the same as on the card', async () => {
-  const h = edit(await asking()); h.pick('m-dz-status', 'In Progress'); saved(h); assert.deepEqual([h.find('a').status, h.find('a').dzStatus, h.find('a').approval.state], ['in-progress', 'In Progress', '']);
-  const hold = edit(await asking()); hold.pick('m-dz-status', '__on-hold'); saved(hold); assert.deepEqual([hold.find('a').status, hold.find('a').dzStatus, hold.find('a').approval.state], ['on-hold', 'In Progress', '']);
-  const yes = edit(as(await asking(), 'boss')); yes.pick('m-dz-status', 'Approved'); saved(yes); assert.deepEqual([yes.find('a').approval.state, yes.find('a').dzRevisions], ['approved', 1]);
+  const h = edit(await asking()); h.pick('m-dz-status', 'In Progress'); await saved(h); assert.deepEqual([h.find('a').status, h.find('a').dzStatus, h.find('a').approval.state], ['in-progress', 'In Progress', '']);
+  const hold = edit(await asking()); hold.pick('m-dz-status', '__on-hold'); await saved(hold); assert.deepEqual([hold.find('a').status, hold.find('a').dzStatus, hold.find('a').approval.state], ['on-hold', 'In Progress', '']);
+  const yes = edit(as(await asking(), 'boss')); yes.pick('m-dz-status', 'Approved'); await saved(yes); assert.deepEqual([yes.find('a').approval.state, yes.find('a').dzRevisions], ['approved', 1]);
   for (const [typed, count] of [[1, 2], [2, 2], [6, 6]]) {
-    const no = edit(as(await asking(), 'boss')); no.pick('m-dz-status', 'Revision Required'); no.field('m-dz-revisions').value = String(typed); saved(no);
+    const no = edit(as(await asking(), 'boss')); no.pick('m-dz-status', 'Revision Required'); no.field('m-dz-revisions').value = String(typed); await saved(no);
     assert.deepEqual([no.find('a').approval.state, no.find('a').dzRevisions], ['changes', count], typed + ' typed');
   }
-  const other = edit(await asking({}, 'o'), 'o'); other.field('m-wait').value = 'The printer'; saved(other); assert.deepEqual([other.find('a').status, other.find('a').waitFor, other.find('a').approval.state], ['waiting', 'The printer', '']);
-  const done = edit(await asking({}, 'o'), 'o'); done.pick('m-status', 'done'); assert.ok(!('approval' in saved(done))); assert.ok(!open(done));
+  const other = edit(await asking({}, 'o'), 'o'); other.field('m-wait').value = 'The printer'; await saved(other); assert.deepEqual([other.find('a').status, other.find('a').waitFor, other.find('a').approval.state], ['waiting', 'The printer', '']);
+  const done = edit(await asking({}, 'o'), 'o'); done.pick('m-status', 'done'); assert.ok(!('approval' in await saved(done))); assert.ok(!open(done));
 });
 
 test('an answer that comes while the form is open stands, unless the status is changed there', async () => {
   for (const [who, does, more, stage, revisions] of [['dew', 'approve', [], 'Approved', 1], ['dew', 'change', ['Larger logo'], 'Revision Required', 2], ['o', 'approve', [], undefined, undefined]]) {
     const h = edit(await asking({}, who), who); as(h, 'boss'); await move(h, does, who, 'a', ...more); as(h, who);
-    h.field('m-topic').value = 'New name'; saved(h); const card = h.find('a');
+    h.field('m-topic').value = 'New name'; await saved(h); const card = h.find('a');
     assert.deepEqual([card.topic, card.status, card.dzStatus, card.dzRevisions, card.approval.state], ['New name', 'in-progress', stage, revisions, does === 'approve' ? 'approved' : 'changes'], who + ' ' + does);
   }
-  const count = edit(await asking()); as(count, 'boss'); await move(count, 'change', 'dew', 'a', 'Larger logo'); as(count, 'dew'); count.field('m-dz-revisions').value = '5'; saved(count); assert.deepEqual([count.find('a').dzRevisions, count.find('a').dzStatus], [5, 'Revision Required']);
-  const h = edit(await asking()); as(h, 'boss'); await move(h, 'approve', 'dew', 'a'); as(h, 'dew'); h.pick('m-dz-status', '__on-hold'); saved(h); assert.deepEqual([h.find('a').status, h.find('a').approval.state], ['on-hold', 'approved']);
+  const count = edit(await asking()); as(count, 'boss'); await move(count, 'change', 'dew', 'a', 'Larger logo'); as(count, 'dew'); count.field('m-dz-revisions').value = '5'; await saved(count); assert.deepEqual([count.find('a').dzRevisions, count.find('a').dzStatus], [5, 'Revision Required']);
+  const h = edit(await asking()); as(h, 'boss'); await move(h, 'approve', 'dew', 'a'); as(h, 'dew'); h.pick('m-dz-status', '__on-hold'); await saved(h); assert.deepEqual([h.find('a').status, h.find('a').approval.state], ['on-hold', 'approved']);
 });
 
 test('a card that was answered long ago is edited like any other', async () => {
-  const h = as(await asking({ dzRevisions: 5 }), 'boss'); await move(h, 'approve', 'dew', 'a'); edit(h); h.field('m-dz-revisions').value = '3'; const data = saved(h);
+  const h = as(await asking({ dzRevisions: 5 }), 'boss'); await move(h, 'approve', 'dew', 'a'); edit(h); h.field('m-dz-revisions').value = '3'; const data = await saved(h);
   assert.ok(!('approval' in data)); assert.equal(h.find('a').dzRevisions, 3, 'a number put right by hand'); assert.equal(h.find('a').approval.state, 'approved');
   const o = as(await asking({}, 'o'), 'boss'); await move(o, 'approve', 'o', 'a'); o.change('a', { status: 'waiting', waitFor: 'The printer', waitWho: '', waitSince: today }).draw();
-  edit(o, 'o'); o.field('m-wait').value = 'The courier'; saved(o); assert.deepEqual([o.find('a').status, o.find('a').waitFor, o.find('a').approval.state], ['waiting', 'The courier', 'approved']);
+  edit(o, 'o'); o.field('m-wait').value = 'The courier'; await saved(o); assert.deepEqual([o.find('a').status, o.find('a').waitFor, o.find('a').approval.state], ['waiting', 'The courier', 'approved']);
 });
 
 test('a question that somebody else asks while the form is open goes on', async () => {
   const h = page('dew').share('a', 'in-progress', ['dew', 'o'], { dzStatus: 'In Progress' }).draw(); edit(h); h.field('m-evt-on').checked = true; h.c.evtPeopleGet = () => ['dew', 'o'];
-  as(h, 'o'); await move(h, 'ask', 'o', 'a', 'boss'); as(h, 'dew'); h.field('m-topic').value = 'New name'; saved(h);
+  as(h, 'o'); await move(h, 'ask', 'o', 'a', 'boss'); as(h, 'dew'); h.field('m-topic').value = 'New name'; await saved(h);
   assert.ok(open(h)); assert.deepEqual([h.find('a').topic, h.find('a').dzStatus], ['New name', 'Review']);
 });
 

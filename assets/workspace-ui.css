@@ -2694,7 +2694,6 @@ html.dark .tl{--goal-mix:55%;}
 #uxp-bell-panel .gh-no{padding:14px 16px;}
 .gh-box .uxp-nt>span{flex:1;}
 @media(max-width:640px){#uxp-bell-panel{right:12px;left:12px;max-width:none;}}
-.uxp-nt-more{padding:2px 16px 8px 41px;color:var(--muted);font-size:12.5px;}
 /* After a day with nothing in it, the way to the next one that has something. */
 .ov-next{padding:9px 6px;border:0;background:none;color:var(--link-ink,var(--navy-ink));font:inherit;font-weight:700;cursor:pointer;}
 .ov-next:hover{text-decoration:underline;text-underline-offset:3px;}
@@ -3222,4 +3221,19 @@ html body #report-page .rep-field{flex:1;min-width:0;min-height:0;margin:0;paddi
   .rep-head{flex:1 0 100%;min-height:40px;}
   #report-modal .modal-footer>.btn{flex:1 1 auto;justify-content:center;padding-inline:12px;}
   #report-modal .modal-footer>.btn>i{display:none;}
+}
+
+/* Step 170: the drafts of the earlier rounds; the question above the words for changes; on the bell the rest of a group, and
+   a request whose card stands on no board. */
+.ap-said .ap-link{min-height:24px;margin-left:8px;font-size:inherit;}
+#change-about{margin:-8px 0 14px;}
+#change-about:empty{display:none;}
+.uxp-nt-more{display:block;margin:0;padding:0 16px 4px 41px;}
+div.uxp-nt{cursor:default;line-height:normal;}
+div.uxp-nt:hover{background:none;}
+.uxp-nt .dirq-ok{display:flex;width:fit-content;}
+.uxp-nt .dirq-ok i{margin:0;color:inherit;}
+@media(max-width:600px),(pointer:coarse){
+  .ap-said .ap-link{min-height:40px;}
+  .uxp-nt .dirq-ok{min-height:44px;}
 }

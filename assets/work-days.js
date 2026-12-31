@@ -11,6 +11,12 @@
   /* Counted in UTC, where every day has 24 hours. */
   function time(day){return Date.parse(day + 'T00:00:00Z');}
   function text(ms){return new Date(ms).toISOString().slice(0, 10);}
+  /* The day at the school of a moment as the server writes it down ('2026-12-16T19:00:00.000Z'): in Bangkok it is seven hours
+     later all the year round, so that is the 17th. */
+  function dayOf(moment){
+    var ms = Date.parse(moment);
+    return ms ? text(ms + 7 * 3600000) : '';
+  }
   function add(day, n){return text(time(day) + n * DAY);}
   function off(day){return new Date(time(day)).getUTCDay() % 6 === 0 || !!closed[day];}
   /* The day itself when the school is open, else the nearest one that is: before it (-1) or after it (1). */
@@ -125,5 +131,5 @@
     });
   });
 
-  root.MarcomDays = {off:off, add:add, move:move, between:between, set:set, list:list, addDays:addDays, remove:remove};
+  root.MarcomDays = {off:off, add:add, move:move, between:between, dayOf:dayOf, set:set, list:list, addDays:addDays, remove:remove};
 })(window);

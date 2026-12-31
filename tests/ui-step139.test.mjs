@@ -6,16 +6,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import { between, boardPage, html, plain } from './board-page.mjs';
+import { between, boardPage, plain } from './board-page.mjs';
+import { answerOf, app, asking, changes, inApp, lines, link, noteFor, settle, without } from './director-app.mjs';
 import { miniDom } from './mini-dom.mjs';
 import { boardActions, renderTeamBoard, sendBoardAction } from './team-board-fixture.mjs';
 
-const link = 'https://drive.example/draft', { questionOf } = boardActions;
-const lines = n => Array.from({ length: n }, (_, i) => ({ did: i % 2 ? 'changes' : 'asked', by: i % 2 ? 'director' : 'dew', on: '2026-12-10', round: 1, of: 'director' }));
-/* A card on Dew's board that asks the Director, for the second time. */
-const asking = (more = {}, approval = {}) => ({ __id: 'a', topic: 'Open Day brochure', status: 'waiting', waitWho: 'director', waitFor: 'The Director', waitSince: '2026-12-10', dueDate: '2026-12-20', ...more,
-  approval: { state: 'asked', of: 'director', by: 'dew', on: '2026-12-10', round: 2, link, say: 'The cover only', last: {}, log: lines(3), ...approval } });
-const without = (thing, ...names) => { const rest = { ...thing }; names.forEach(name => delete rest[name]); return rest; };
+const { questionOf } = boardActions;
 
 /* ---- The server ---- */
 const send = (body = {}, { card = asking(), coll = 'dew_tasks', ...more } = {}) => sendBoardAction({ collections: { [coll]: card ? [card] : [] }, ...more,
@@ -23,10 +19,10 @@ const send = (body = {}, { card = asking(), coll = 'dew_tasks', ...more } = {}) 
 
 test('an answer is kept as a note for the owner of the card, and told in Team Chat; the card itself is not touched', async () => {
   const yes = await send({ value: 'x' }), { director_notes: [note], chat_messages: [chat] } = yes.written;
-  assert.deepEqual([yes.statusCode, yes.body.ok, yes.body.sentence, yes.body.id], [200, true, 'Approved', 'answer_dew_tasks_a_2.3']);
+  assert.deepEqual([yes.statusCode, yes.body.ok, yes.body.sentence, yes.body.id], [200, true, 'Approved', 'answer_a_2.3']);
   assert.deepEqual(Object.keys(yes.written).sort(), ['chat_messages', 'director_notes']); assert.equal(yes.written.director_notes.length, 1);
-  assert.deepEqual(without(plain(note), 'createdAtIso'), { __id: 'answer_dew_tasks_a_2.3', action: 'approve', actionLabel: 'Approved', actionShort: 'Approved', sentence: 'Approved', value: '', note: '', from: 'Khun Miki',
-    taskKey: 'dew_tasks/a', taskColl: 'dew_tasks', taskId: 'a', taskTopic: 'Open Day brochure', owners: ['dew'], status: 'new', source: 'team-board', question: '2.3', createdAt: 'server-timestamp' });
+  assert.deepEqual(without(plain(note), 'createdAtIso'), { __id: 'answer_a_2.3', action: 'approve', actionLabel: 'Approved', actionShort: 'Approved', sentence: 'Approved', value: '', note: '', from: 'Khun Miki',
+    taskKey: 'dew_tasks/a', taskColl: 'dew_tasks', taskId: 'a', firstId: 'a', taskTopic: 'Open Day brochure', owners: ['dew'], status: 'new', source: 'team-board', question: '2.3', createdAt: 'server-timestamp' });
   assert.equal(chat.text, 'Khun Miki answered on the Team Board: Open Day brochure - Approved (for Dew)');
 
   const no = await send({ action: 'changes', note: ' 1. A larger logo\n2. The date\u0007 ' }, { card: asking({ assignees: ['o', 'junior'] }), coll: 'event_tasks' });
@@ -58,10 +54,10 @@ test('only the question that was on the screen can be answered', async () => {
 });
 
 test('pressed twice it counts once; once the team has dealt with it, it can be sent again', async () => {
-  const before = status => ({ notes: [{ __id: 'answer_dew_tasks_a_2.3', status, action: 'approve', question: '2.3' }] });
+  const before = status => ({ notes: [{ __id: 'answer_a_2.3', status, action: 'approve', question: '2.3' }] });
   for (const action of ['approve', 'changes']) { const again = await send({ action, note: 'Larger' }, before('new')); assert.equal(again.statusCode, 409); assert.match(again.body.error, /sent already/); assert.deepEqual(again.written, {}); }
   assert.equal((await send({}, before('done'))).statusCode, 200);
-  assert.equal((await send({}, { notes: [{ __id: 'answer_o_tasks_a_2.3', status: 'new' }] })).statusCode, 200, 'the answer to another card');
+  assert.equal((await send({}, { notes: [{ __id: 'answer_b_2.3', status: 'new' }] })).statusCode, 200, 'the answer to another card');
 });
 
 test('the card is looked at again at the moment of saving', async () => {
@@ -83,7 +79,6 @@ const draw = async (collections, notes = [], now = '2026-12-17T03:00:00Z') => (a
 const dataOf = body => Object.values(JSON.parse(body.match(/<script id="board-data" type="application\/json">([\s\S]*?)<\/script>/)[1]));
 const rowsOf = body => (body.match(/<article class="ask[\s\S]*?<\/article>/g) || []);
 const textOf = piece => piece.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-const answerOf = (card, more = {}) => ({ __id: 'n', status: 'new', action: 'approve', sentence: 'Approved', from: 'Khun Miki', note: '', taskKey: 'dew_tasks/a', taskColl: 'dew_tasks', taskId: 'a', taskTopic: card.topic, owners: ['dew'], question: questionOf(card), createdAtIso: '2026-12-16T19:00:00.000Z', ...more });
 
 test('what waits for the Director stands first, the longest wait on top, before the filters', async () => {
   const body = await draw({ dew_tasks: [asking()], o_tasks: [asking({ __id: 'b', topic: 'Photo list', dueDate: '' }, { by: 'o', on: '2026-12-01', round: 1, say: '', link: '' })], event_tasks: [asking({ __id: 'c', topic: 'Banner', assignees: ['boss', 'dew'] }, { by: 'boss', on: '2026-12-15' })] });
@@ -220,22 +215,6 @@ test('the menu of requests does not offer the two answers, and a task that does 
 });
 
 /* ---- The app ---- */
-const dirq = html.match(/<script id="dirq-script">([\s\S]*?)<\/script>/)[1];
-/* The app of whoever has signed in, with the block of the Director's requests. notes: what the database holds of them. */
-const app = (role, notes = {}) => {
-  const h = boardPage({ role, open: role === 'admin' ? 'boss' : role, docs: Object.fromEntries(Object.entries(notes).map(([id, note]) => ['director_notes/' + id, note])) }), { c } = h;
-  Object.assign(h, { sheet: [], mirror: [], said: () => h.toasts.map(t => t.text), hearNotes() { h.told({ docs: Object.entries(h.docs).filter(([path, data]) => path.startsWith('director_notes/') && data && data.status === 'new').map(([path, data]) => ({ id: path.split('/')[1], data: () => data })) }); return h; } });
-  c.sheetSyncEdit = (who, id, before, after, list) => h.sheet.push({ who, id, before: plain(before), after: plain(after), list: list.list }); c.rcMirrorStatus = (id, status) => h.mirror.push([id, status]);
-  c.renderBoss = () => h.draw(); c.stampEdit = () => ({ lastEditedBy: role + '@example.test' });
-  c.firebase.firestore = Object.assign(() => ({ collection: name => ({ where: () => ({ onSnapshot(fn) { h.told = fn; } }), doc: id => c.db.collection(name).doc(id) }) }), c.firebase.firestore);
-  c.answered = () => {}; vm.runInContext(dirq, c);
-  return h;
-};
-/* A card that asks, as it was asked in the app, and the note of the Director's answer as the server writes it. */
-const inApp = (h, who = 'dew', more = {}) => { const { __id, ...card } = asking({ dzStatus: who === 'dew' ? 'Review' : undefined, requestId: 'r1', ...more }); if (who === 'shared') h.share('a', card.status, ['o', 'junior'], card); else h.put(who, 'a', card.status, card); return h.draw(); };
-const noteFor = (more = {}, coll = 'dew_tasks', owners = ['dew']) => without(answerOf(asking(), { taskKey: coll + '/a', taskColl: coll, owners, ...more }), '__id');
-const changes = { action: 'changes', sentence: 'Changes wanted', note: 'A larger logo' };
-const settle = async h => { for (let i = 0; i < 4; i++) await h.settle(); return h; };
 
 test('the app puts the answer on the card and closes its note in the same moment; the Google Sheet and the request follow', async () => {
   for (const [role, who, coll, owners] of [['dew', 'dew', 'dew_tasks', ['dew']], ['admin', 'dew', 'dew_tasks', ['dew']], ['o', 'o', 'o_tasks', ['o']], ['junior', 'shared', 'event_tasks', ['o', 'junior']], ['admin', 'boss', 'boss_tasks', ['boss']]]) for (const no of [false, true]) {
@@ -246,7 +225,7 @@ test('the app puts the answer on the card and closes its note in the same moment
     assert.deepEqual(saved.approval.log.at(-1), { did: no ? 'changes' : 'approved', by: 'director', on: '2026-12-17', round: 2, name: 'Khun Miki', note: no ? 'A larger logo' : '' }, what);
     assert.equal(saved.dzStatus, who === 'dew' ? no ? 'Revision Required' : 'Approved' : undefined, what); assert.equal(saved.dzRevisions, who === 'dew' && no ? 1 : undefined, what);
     assert.deepEqual(h.said(), [(no ? 'The Director asks for changes: ' : 'The Director has approved: ') + 'Open Day brochure'], what); assert.ok(!h.toasts[0].undo);
-    assert.equal(h.sheet.length, 1, what); assert.deepEqual([h.sheet[0].who, h.sheet[0].id, h.sheet[0].list, h.sheet[0].before.status, h.sheet[0].after.status, h.sheet[0].before.__src], [owners[0], 'a', coll, 'waiting', 'in-progress', coll === 'event_tasks' ? 'event' : undefined], what);
+    assert.equal(h.sheet.length, 1, what); assert.deepEqual([h.sheet[0].who, h.sheet[0].id, h.sheet[0].list, h.sheet[0].before.status, h.sheet[0].after.status, h.sheet[0].before.__src], [who === 'shared' ? role : owners[0], 'a', coll, 'waiting', 'in-progress', coll === 'event_tasks' ? 'event' : undefined], what);
     assert.deepEqual(h.mirror, [['r1', 'in-progress']], what);
     h.answer().hearNotes(); await settle(h); assert.equal(h.writes.length, 0, what + ': once'); assert.equal(h.find('a').status, 'in-progress');
     assert.match(h.text(h.card('a', who === 'shared' ? 'junior' : who)), no ? /Changes wanted: A larger logo/ : /Approved by the Director/, what);
@@ -275,7 +254,7 @@ test('an answer that came too late changes nothing and stays a request, so that 
     assert.match(h.text(h.card('a')), /Changes wanted \(the card did not ask any more\).*Khun Miki.*A larger logo.*Mark as handled/, what);
     h.wait(300000); await settle(h.hearNotes()); assert.equal(h.writes.length, 0, what + ': it is not tried again');
   }
-  const gone = app('dew', { n1: noteFor() }); gone.draw(); await settle(gone.hearNotes()); assert.equal(gone.writes.length, 0); assert.deepEqual(plain(gone.c.dirqItems().map(x => x.t)), ['Approved (the card did not ask any more)'], 'the card was deleted');
+  const gone = app('dew', { n1: noteFor() }); gone.draw(); await settle(gone.hearNotes()); assert.equal(gone.writes.length, 0); assert.deepEqual(plain(gone.c.dirqItems().map(x => x.t)), ['Approved (the card is not there any more)'], 'the card was deleted');
 });
 
 test('with several apps open it counts once, and nobody touches the card of somebody else', async () => {
@@ -317,7 +296,7 @@ test('the app and the server name a question the same way', async () => {
     await h.c.MarcomApproval.ask('dew', 'a', 'director', link, ''); h.answer(); seen.push(questionOf(plain(h.find('a'))));
     if (!i) { await h.c.MarcomApproval.back('dew', 'a'); h.answer(); assert.equal(questionOf(plain(h.find('a'))), ''); }
   }
-  assert.deepEqual(seen, ['1.1', '1.3']); h.toasts.length = 0;
+  const keys = plain(h.find('a').approval.log).map(l => l.key || ''); assert.deepEqual(seen, ['1.1.' + keys[0], '1.3.' + keys[2]]); assert.ok(keys[0] && keys[2] && keys[0] !== keys[2]); h.toasts.length = 0;
   h.docs['director_notes/n1'] = noteFor({ question: seen[1] }); await settle(h.hearNotes()); assert.equal(h.answer().find('a').approval.state, 'approved');
   assert.equal(questionOf(null), ''); assert.equal(questionOf({}), '');
 });

@@ -123,7 +123,7 @@ function detailOf(t, whoName, colors, notes) {
      Nothing here is secret: the ids are only useful with the share token. */
   d.coll = t.__coll || '';
   d.docId = t.__id || '';
-  const all = (notes && notes[d.coll + '/' + d.docId]) || [], question = questionOf(t);
+  const question = questionOf(t), all = (notes || []).filter(n => n.at === d.coll + '/' + d.docId || n.first === (t.firstId || d.docId)).map(n => n.said);
   /* The answer to the question that stands on the card is on its way to it. One that came too late is a request like
      any other: somebody has to read it. */
   d.requests = all.filter(n => !n.question || n.question !== question);
@@ -251,7 +251,7 @@ exports.handler = async (event) => {
 
   /* Requests the Director has already sent and the team has not closed yet, so
      the same thing is not asked twice. Only work fields are read. */
-  const NOTES = {};
+  const NOTES = []; /* {at, first, said}: the place of its card, and the id the card was made with, which it keeps in another list */
   let openReq = 0;
   try {
     const ns = await db.collection('director_notes').where('status', '==', 'new').get();
@@ -259,13 +259,13 @@ exports.handler = async (event) => {
       const n = d.data() || {};
       const key = String(n.taskKey || '');
       if (!key) return;
-      (NOTES[key] = NOTES[key] || []).push({
+      NOTES.push({ at: key, first: n.firstId || key.split('/')[1], said: {
         sentence: String(n.sentence || n.actionLabel || ''),
         from: String(n.from || ''),
         note: String(n.note || ''),
         when: dayOf(n.createdAtIso),
         question: String(n.question || '')
-      });
+      } });
     });
   } catch (e) { console.error(e); }
 
@@ -289,20 +289,21 @@ exports.handler = async (event) => {
   const sharedCards = [];
 
   // A task shared with two or more people appears ONCE here, not repeated under
-  // every member. It shows who it is shared with.
-  const shared = eventTasks.filter(t => isActive(t) && isSharedMany(t))
+  // every member. It shows who it is shared with. One that nobody has been given
+  // yet stands here while it asks the Director: here alone it can be answered.
+  const shared = eventTasks.filter(t => isActive(t) && (isSharedMany(t) || !taskAssignees(t).length && questionOf(t)))
     .sort((a, b) => String(a.dueDate || '9999-12-31').localeCompare(String(b.dueDate || '9999-12-31')));
   if (shared.length) {
     shared.forEach(t => {
       const id = 't' + (idc++);
       const owners = taskAssignees(t).map(ws => ({ ws: ws, name: nameOf(ws) }));
-      TASKS[id] = detailOf(t, owners.map(o => o.name).join(', '), ['#F0B323', '#003057'], NOTES);
+      TASKS[id] = detailOf(t, owners.map(o => o.name).join(', ') || 'The team', ['#F0B323', '#003057'], NOTES);
       TASKS[id].members = taskAssignees(t);
       add(t, id, owners, 'shared');
     });
     sharedCards.push(groupCard({
       extra: 'shared', attr: ' style="--c:#F0B323;--c2:#003057"', avatar: PEOPLE_SVG,
-      name: 'Shared across the team', role: 'Assigned to more than one person',
+      name: 'Shared across the team', role: shared.every(isSharedMany) ? 'Assigned to more than one person' : 'Assigned to more than one person, or to nobody yet',
       count: shared.length, rows: '', listAttr: ' data-member-list="shared"',
       empty: 'No shared tasks in this view'
     }));

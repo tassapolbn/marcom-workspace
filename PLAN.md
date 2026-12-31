@@ -5861,10 +5861,12 @@ with a test for each, in four small steps. Nothing new is added.
        leads to them on the Event Board, also when they are finished.
   - Done on 1 January 2027: 22 tests in `ui-step169`, 50 faults put in on purpose and all
     noticed, 38 checks in the browser on computer and phone.
-- [ ] **170. Approval**
-  - Files: `assets/approval.js`, `netlify/functions/lib/board-actions.js`,
-    `netlify/functions/team-board.js`, `index.html` (the bell, the Director's requests),
-    new `tests/ui-step170.test.mjs`.
+- [x] **170. Approval**
+  - Files: `assets/approval.js`, `assets/once.js`, `assets/work-days.js` (the day of a
+    moment), `netlify/functions/board-action.js`, `netlify/functions/lib/board-actions.js`,
+    `netlify/functions/team-board.js`, `index.html` (the form, the menus, the bell, the
+    Director's requests), `assets/workspace-ui.css`, new `tests/ui-step170.test.mjs` and
+    `tests/director-app.mjs`, tests that need fitting.
   - Change:
     1. Every question has a mark of its own. An answer carries the mark of the question that
        was on the screen, for Boss as for the Director, so it never goes to a later one.
@@ -5876,7 +5878,19 @@ with a test for each, in four small steps. Nothing new is added.
     6. A question about a shared card without people stands on the Team Board too.
     7. A request or an answer whose card has gone can be read and closed on the bell; "and 2
        more" there opens the rest.
-    8. A card that has gone while Boss writes what should change is said.
+    8. A card that has gone while Boss writes what should change is said, and the words stay.
+    9. A status or a stage set by hand (menu, stage, dragging, the form) does not write over
+       an answer of which this page has not heard yet: nothing is changed and it is said; in
+       the form everything else is saved. An answer given with the stage can be undone too.
+    10. A request and an answer of the Director follow their card to another person or to the
+       Event Board, however often it goes: the note keeps the id the card was made with.
+  - Done on 1 January 2027: 28 tests in `ui-step170` and two more for the bell in
+    `ui-step128`, 111 faults put in on purpose and all noticed, 208 checks in the browser on
+    computer and phone in both themes, with the Director's page and the app joined.
+  - What stays as it is: only Boss or the earlier owner can close a request whose card has
+    gone to somebody else (the database rules go by the note); the history of a card keeps
+    40 lines; a tick on a page that has not heard of an answer keeps the answer, and only the
+    column to which the card would go back is the old one.
 - [ ] **171. Check, second signature, live**
   - The whole suite, faults put in on purpose for every change, the real database engine,
     the browser round in both themes on computer and phone, Codex's second look. Live once

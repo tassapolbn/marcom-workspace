@@ -230,18 +230,30 @@ sends. The same question stands in the window of the task. The filters leave thi
 part alone, and without a question it is not there.
 
 The page still never edits a card. The answer is kept in `director_notes`, like a
-request, with `question`: the round of the approval and how much was said by then.
-The server takes it only while the card asks this very question, and only once
-(the note has a fixed id for each question). As soon as the card's owner, or Boss,
-has the workspace open, the app puts the answer on the card and closes the note in
-the same moment (`hear` in `assets/approval.js`); with several apps open it counts
-once. Google Sheet, request form and Team Chat follow as always.
+request, with `question`: the round of the approval, how much was said by then, and
+the key which every question gets when it is asked. So a question that was taken back
+and asked again is another one. The server takes an answer only while the card asks
+this very question, and only once (the note has a fixed id for each question). As
+soon as the card's owner, or Boss, has the workspace open, the app puts on the card
+what the answer says at that moment and closes the note in the same go (`hear` in
+`assets/approval.js`); with several apps open it counts once. Google Sheet, request
+form and Team Chat follow as always. The day on the card is the day on which the
+Director answered.
 
 - An answer that comes too late, because the question was taken back meanwhile,
   changes nothing. It stays on the card as a Director request with the note "the
   card did not ask any more", so that somebody reads it.
-- An answer that could not be saved is shown the same way ("not on the card yet")
-  and tried again every minute.
+- An answer that could not be saved is shown the same way ("not on the card yet",
+  with "Try again") and tried again every minute.
+- A shared card that nobody has been given yet stands on the board as long as it asks
+  the Director, under "Shared across the team".
+
+A request and an answer follow their card when it goes to another person or to the
+Event Board: a note keeps `firstId`, the id the card was made with, and the card keeps
+it too. When the card has gone to the board of somebody else, Boss's app puts the
+answer there, and only Boss or the earlier owner can close a request (the database
+rules go by the `owners` of the note). When the card was deleted, or was finished more
+than a week ago, the bell shows the whole request with **Mark as handled**.
 
 ## 8. Recommended follow-ups (not yet implemented)
 
@@ -402,11 +414,17 @@ columns of the Google Sheet stay as they are.
   **Approve**, and **Ask for changes**, which needs a few words.
 - The Director answers on the Team Board, without signing in (section 7a). The
   answer comes to the card by itself.
+- An answer goes to the question that was on the screen. When the draft was sent anew
+  in the meantime, nothing is approved: the app says so and shows the new one.
 - Who has asked reads the answer on the card and on the bell: "Approved by Boss,
   26 Dec", or "Changes wanted:" with the words and "Ask again".
-- A press on that line opens everything that was said so far, round by round.
+- A press on that line opens everything that was said so far, round by round, with the
+  link to the draft of each round.
 - For a design the stage and the number of revisions move along: Review, Approved,
-  Revision Required.
+  Revision Required. Boss can also answer with the stage.
+- A status or a stage set by hand, on the card or in the form, never writes over an
+  answer that has just been given somewhere else. An answer and a move by hand have an
+  Undo, as long as nobody has gone on with the card.
 
 **Event plan** (round 3)
 
@@ -518,8 +536,8 @@ columns of the Google Sheet stay as they are.
 | Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
 | The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
 | When a card was finished | On the card: `doneOn` (the day) and `doneAt` (the moment of the press, also when it was made without a connection), with `statusBefore` and, for a design, `stageBefore`: what it goes back to when it is opened again. All of it is written together with the new status, on own and on shared cards alike. A card that was finished before that (December 2026) and has neither counts from its last change |
-| An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40) |
-| The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
+| An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`, and `came`, the day it reached the card, when that was a later one), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40); that of a question with its words, its link and its `key` |
+| The Director's answer, until it is on the card | `director_notes/answer_<firstId>_<question>`, with `question` (`<round>.<lines said>.<key>`) next to the fields of a request. Every note has `firstId`, the id its card was made with |
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 | Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |

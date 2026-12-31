@@ -1312,6 +1312,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     </div>
     <div class="modal-body">
       <p class="ap-for"></p>
+      <div id="change-about"></div>
       <label class="form-label" for="change-note">What should change?</label>
       <textarea class="form-textarea" id="change-note" rows="4" maxlength="600"></textarea>
     </div>
@@ -3344,6 +3345,7 @@ function saveTask(){
   }
   if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
   if(window.MarcomApproval)Object.assign(data,MarcomApproval.fromForm(modalState.who,_prev,data));
+  const fit=window.MarcomApproval&&MarcomApproval.fitting(_prev,data); /* for a card that asks for an approval */
   Object.assign(data,Object.assign(statusFields(_prev||{},data.status),data));
   const evSel=document.getElementById('m-event');
   if(evSel){
@@ -3388,15 +3390,16 @@ function saveTask(){
     try{calAfterSave(ref,id,card,who);}
     catch(e){console.error('[calendar] step failed',e);try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){}}
   }
-  /* The Google Sheet, the calendar and the request of the card hear of a change once it is saved. */
-  function saved(newId,card){
-    try{if(window.sheetSyncEdit)sheetSyncEdit(who,newId,old,card,ref);}catch(e){console.error('[sheet] step failed',e);}
+  /* The Google Sheet, the calendar and the request of the card hear of a change once it is saved. before: the card as it was. */
+  function saved(newId,card,before){
+    try{if(window.sheetSyncEdit)sheetSyncEdit(who,newId,before,card,ref);}catch(e){console.error('[sheet] step failed',e);}
     calendar(ref,newId,card);
-    if(old&&old.status!==card.status)tellRequest(old,card.status);
+    if(before&&before.status!==card.status)tellRequest(before,card.status);
   }
   /* What was typed is not lost. Another form may be open by now: when that one stays, this is said once more. */
   function refused(e){
     const again=typed&&function(){requestCloseModal(function(){openTyped(id,typed,first);},function(){refused(e);});};
+    if(e&&e.late)return uiToast('Your changes are not saved yet: '+MarcomApproval.lateFor(e.card),{duration:12000,action:again,actionLabel:'Open again'});
     console.error('[task] update failed',e);
     function say(there){
       if(there)return dbSaveFailed(e,'your changes',again);
@@ -3409,20 +3412,24 @@ function saveTask(){
   }
   if(id&&!carried){
     if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();
-    ref.doc(id).update(data).then(function(){
-      saved(id,Object.assign({},old||{},data));
-    },refused);
+    const doc=ref.doc(id);
+    (!fit?doc.update(data).then(()=>[old||{},data]):MarcomOnce.save(turn=>turn.get(doc).then(is=>{
+      if(!is.exists)throw Object.assign(new Error('the card is gone'),{code:'not-found'});
+      const there=Object.assign({id},is.data(),wasEvent?{__src:'event'}:{}),put=fit(there);
+      turn.update(doc,put);
+      return [there,put];
+    }))).then(([before,put])=>saved(id,Object.assign({},before,put),before),refused);
   }
   else if(id){
     /* It becomes a shared card, or one of this board only. */
     carryCard(taskRef(old,who),ref,id,is=>{
-      const card=steps(Object.assign(is,data));
+      const card=steps(Object.assign(is,fit?fit(is):data));
       if(!evtOn){delete card.eventLabel;delete card.owner;delete card.assignees;}
       /* The security rules want the signed-in person as the one who made a shared card (an admin may share another member's task). */
       if(evtOn||!card.createdBy)card.createdBy=meEmail();
       return card;
     }).then(moved=>{
-      saved(moved.id,evtOn?Object.assign({__src:'event'},moved.card):moved.card); /* as a shared one it is for nobody else than its people */
+      saved(moved.id,evtOn?Object.assign({__src:'event'},moved.card):moved.card,old); /* as a shared one it is for nobody else than its people */
       uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');
     },refused);
   }
@@ -3588,12 +3595,20 @@ function statusFields(card,status){
 /* Saves it, for the tick, the menus, a drag and Undo alike, and gives back the card as it is then. The Google Sheet and the request
    of the card hear of it once it is saved, as from the form. */
 function saveStatus(who,card,fields,what){
-  const ref=taskRef(card,who),now=Object.assign({},card,Object.assign(fields,window.MarcomWait&&MarcomWait.moved(who,card,fields),window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who)));
-  if(ref)ref.doc(card.id).update(Object.assign(fields,stampEdit(now))).then(function(){
+  const ref=taskRef(card,who),seen=taskSeenFields(card,who),now=Object.assign({},card,Object.assign(fields,window.MarcomWait&&MarcomWait.moved(who,card,fields),window.MarcomApproval&&MarcomApproval.moved(who,card,fields)),seen);
+  /* It answers a question, or leaves it: what somebody has answered meanwhile must not be lost (step 170). */
+  if(ref&&fields.approval)MarcomApproval.goOn(who,card,fields,what);
+  else if(ref)ref.doc(card.id).update(Object.assign(fields,seen,stampEdit(now))).then(function(){
     try{if(window.sheetSyncEdit)sheetSyncEdit(who,card.id,card,now,ref);}catch(e){console.error('[sheet] step failed',e);}
     tellRequest(card,now.status);
   },function(e){dbSaveFailed(e,what);});
   return now;
+}
+/* What was chosen in a menu of this card is not saved: its menus show again what it is. */
+function menusBack(id){
+  document.querySelectorAll('.task-card[data-id] select').forEach(function(s){
+    if(s.closest('.task-card').dataset.id===id)s.selectedIndex=Math.max(0,Array.prototype.findIndex.call(s.options,function(o){return o.defaultSelected;}));
+  });
 }
 /* The person who made a request sees what becomes of its card. */
 function tellRequest(card,status){
@@ -9337,7 +9352,9 @@ html.dark .dirq-ok{color:#f0b95f;}
    one once it has been actioned.
    The Director's answer to a card that asks for approval comes the same way. The
    app puts it on the card (MarcomApproval.hear); it is shown as a request only
-   when the card does not ask any more. */
+   when the card does not ask any more, or while it cannot be saved.
+   Step 170: a request follows its card to another list. One whose card stands on
+   no board any more is read and closed on the bell. */
 (function(){
   if(window.__dirqInit)return; window.__dirqInit=true;
   var NOTES=[], unsub=null, busy={};
@@ -9348,12 +9365,14 @@ html.dark .dirq-ok{color:#f0b95f;}
   function myWs(){ var c=me(); if(!c)return ''; return c.role==='admin'?'boss':(c.workspace||''); }
   function myEmail(){ var c=me(); return c?(c.email||''):''; }
   function mn(w){ try{ return (typeof memberName==='function')?(memberName(w)||w):w; }catch(e){ return w; } }
-  function day(iso){ try{ return iso?fmtDate(String(iso).slice(0,10)):''; }catch(e){ return ''; } }
+  function day(iso){ try{ return iso?fmtDate(window.MarcomDays?MarcomDays.dayOf(iso):String(iso).slice(0,10)):''; }catch(e){ return ''; } }
   function requestText(n){
     return n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||'')
       ?(n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value)
       :(n.sentence||n.actionLabel||'Request')+(n.question&&whyNot(n)||'');
   }
+  /* Where its card is now: null when it is not there any more, undefined while nobody can say. */
+  function place(n){ return window.MarcomApproval?MarcomApproval.placeOf(n):undefined; }
   /* The admin sees every request; a member sees only the ones addressed to them. */
   function whyNot(n){ return window.MarcomApproval?MarcomApproval.whyNot(n):undefined; }
   function mine(n){ if(isAdmin())return true; var w=myWs(); return !!(w&&(n.owners||[]).indexOf(w)>=0); }
@@ -9363,15 +9382,20 @@ html.dark .dirq-ok{color:#f0b95f;}
     try{ shared=(typeof isEventTask==='function')&&isEventTask(task); }catch(e){}
     return (shared?'event_tasks':(who+'_tasks'))+'/'+((task&&task.id)||'');
   }
-  function openFor(key){ return NOTES.filter(function(n){ return n.taskKey===key&&visible(n); }); }
-  /* Feeds the existing notification bell, which groups by the g field. */
+  function openFor(task,who){
+    var key=keyOf(task,who);
+    return NOTES.filter(function(n){ return (window.MarcomApproval?MarcomApproval.isAbout(n,task,key):n.taskKey===key)&&visible(n); });
+  }
+  /* Feeds the existing notification bell, which groups by the g field. A press goes to the card. One that has
+     been deleted, or has left the Done shelf, stands on no board: there the bell shows all of the request (html),
+     with the button that closes it. */
   window.dirqItems=function(){
     return NOTES.filter(visible).map(function(n){
-      var owners=(n.owners||[]).map(mn).join(', ');
-      return { k:'director '+n.id, g:'Director requests', cls:'warn', ic:'ti-user-star',
-        t:requestText(n),
+      var owners=(n.owners||[]).map(mn).join(', '), at=place(n), left=!!at&&isAutoArchived(at.card), none=at===null||left;
+      return Object.assign({ k:'director '+n.id, g:'Director requests', cls:'warn', ic:'ti-user-star',
+        t:requestText(n)+(!none||whyNot(n)?'':left?' (the card is finished)':' (the card is not there any more)'),
         s:(n.taskTopic||'Task')+' \u00b7 from '+(n.from||'the Director')+(owners?' \u00b7 for '+owners:''),
-        go:((n.owners||[])[0]||myWs()||'boss') };
+        go:((n.owners||[])[0]||myWs()||'boss') },none?{html:noteHTML(n)+closeHTML(n)}:at?{go:at.who,id:at.id}:{});
     });
   };
   window.dirqHandled=function(id){
@@ -9384,14 +9408,19 @@ html.dark .dirq-ok{color:#f0b95f;}
       .catch(function(e){ busy[id]=false; console.error(e);
         try{uiToast('Could not update this request: '+((e&&e.message)||'unknown error'));}catch(_){} });
   };
+  function noteHTML(n){ return n.note?'<div class="dirq-note">'+esc(n.note)+'</div>':''; }
+  /* An answer that is still to be put on its card must not be closed: it would be lost. */
+  function closeHTML(n){
+    var later=window.MarcomApproval&&MarcomApproval.waiting(n);
+    return '<button type="button" class="dirq-ok" onclick="event.stopPropagation();'+(later?'MarcomApproval.again(this,&quot;':'dirqHandled(&quot;')+esc(n.id)+'&quot;)">'
+      +(later?'<i class="ti ti-refresh"></i> Try again':'<i class="ti ti-check"></i> Mark as handled')+'</button>';
+  }
   function panelHTML(list){
     if(!list.length)return '';
     var rows=list.map(function(n){
       return '<div class="dirq-i"><div class="dirq-s">'+esc(requestText(n))+'</div>'
         +'<div class="dirq-m">'+esc([n.from||'Director',day(n.createdAtIso)].filter(Boolean).join(' \u00b7 '))+'</div>'
-        +(n.note?'<div class="dirq-note">'+esc(n.note)+'</div>':'')
-        +'<button type="button" class="dirq-ok" onclick="event.stopPropagation();dirqHandled(&quot;'+esc(n.id)+'&quot;)">'
-        +'<i class="ti ti-check"></i> Mark as handled</button></div>';
+        +noteHTML(n)+closeHTML(n)+'</div>';
     }).join('');
     return '<div class="dirq" onclick="event.stopPropagation()"><div class="dirq-h">'
       +'<i class="ti ti-user-star"></i> '+(list.length>1?list.length+' Director requests':'Director request')+'</div>'+rows+'</div>';
@@ -9405,7 +9434,7 @@ html.dark .dirq-ok{color:#f0b95f;}
     var wrapped=function(task,who){
       var html=inner.apply(this,arguments);
       try{
-        var list=openFor(keyOf(task,who));
+        var list=openFor(task,who);
         if(!list.length)return html;
         var panel=panelHTML(list);
         var mark='<i class="ti ti-arrow-up-right tc-open-hint"';
@@ -13255,6 +13284,15 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     });
     return out;
   }
+  /* The groups that show all they have, until the bell is closed. The keyboard goes on at the first row that has come. */
+  var bellWhole={};
+  window.uxpBellMore=function(button,g){
+    var p=document.getElementById('uxp-bell-panel'),at=Array.prototype.indexOf.call(p.querySelectorAll('.uxp-nt'),button.previousElementSibling)+1,row;
+    bellWhole[g]=true;
+    renderPanel();
+    row=p.querySelectorAll('.uxp-nt')[at];
+    if(row)(row.localName==='button'?row:row.querySelector('button')).focus({preventScroll:true});
+  };
   function renderPanel(){
     var p=document.getElementById('uxp-bell-panel');
     if(!p){
@@ -13274,11 +13312,13 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     var groups=['To approve','Your approvals','Director requests','Waiting for you','Overdue','Due today','New requests','Waiting / needs clarification'];
     var html='';
     groups.forEach(function(g){
-      var all=list.filter(function(x){return x.g===g;}),gi=all.slice(0,6);
+      var all=list.filter(function(x){return x.g===g;}),gi=bellWhole[g]?all:all.slice(0,6);
       if(!gi.length)return;
       html+='<div class="uxp-nt-h">'+esc(g)+'</div>'+(gi[0].x?MarcomApproval.rowsHTML(all.map(function(x){return x.x;}),'uxpBellGo','bell'):gi.map(function(x){
-        return '<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\''+(x.id?',\''+esc(x.id)+'\'':'')+')"><i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span></span></button>';
-      }).join('')+(all.length>6?'<div class="uxp-nt-more">and '+(all.length-6)+' more</div>':''));
+        var words='<i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span>'+(x.html||'')+'</span>';
+        return x.html?'<div class="uxp-nt '+x.cls+'">'+words+'</div>'
+          :'<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\''+(x.id?',\''+esc(x.id)+'\'':'')+')">'+words+'</button>';
+      }).join('')+(all.length>gi.length?'<button type="button" class="md-wait-all uxp-nt-more" onclick="uxpBellMore(this,\''+g+'\')">Show '+(all.length-gi.length)+' more</button>':''));
     });
     MarcomUI.setHTML(p,lost+html);
     return p;
@@ -13318,6 +13358,7 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     var btn=document.getElementById('uxp-bell');
     var open=forceClose===true?false:!p.classList.contains('open');
     p.classList.toggle('open',open);
+    if(!open)bellWhole={};
     if(btn)btn.setAttribute('aria-expanded',open?'true':'false');
     if(open&&window.uxpReanchor)window.uxpReanchor();
   };
