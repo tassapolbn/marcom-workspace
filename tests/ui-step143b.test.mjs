@@ -114,7 +114,7 @@ const RIGHT = 'Could not save your changes: your account does not have permissio
 test('a shared card is deleted in the very moment of the save: the database refuses that like a card without the right to it, so the page looks whether it is there', async () => {
   let eventTasks;
   for (const [what, look, text] of [['gone', async () => ({ exists: false }), GONE], ['there', async () => ({ exists: true }), RIGHT], ['no answer', () => Promise.reject(new Error('offline')), RIGHT], ['no answer, and the list has heard of it', () => { eventTasks.length = 0; return Promise.reject(new Error('offline')); }, GONE]]) {
-    const h = page(), { c } = h, asked = []; card(h, false); eventTasks = c.eventTasks; c.openEdit('boss', 's'); await h.settle(); type(h, false); h.refuse = 'permission-denied'; h.there = (list, id) => { asked.push([list, id]); return look(); }; await go(h);
+    const h = page(), { c } = h, asked = []; card(h, false); eventTasks = c.eventTasks; c.openEdit('boss', 's'); await h.settle(); h.type(h.field('m-notes'), 'typed'); c.evtPeopleSet(['boss', 'dew']); h.refuse = 'permission-denied'; h.there = (list, id) => { asked.push([list, id]); return look(); }; await go(h);
     assert.deepEqual([asked, h.toasts.length, last(h).text.slice(0, text.length), last(h).actionLabel, h.google], [[['event_tasks', 's']], 1, text, 'Open again', []], what);
     h.refuse = false; if (text === GONE) eventTasks.length = 0; await again(h); assert.deepEqual([title(h), val(h, 'm-notes'), plain(c.evtPeopleGet())], [text === GONE ? 'Add Task' : 'Edit Event Task', 'typed', ['boss', 'dew']], what);
   }

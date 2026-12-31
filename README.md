@@ -383,6 +383,8 @@ columns of the Google Sheet stay as they are.
 - The closed days are one list for the team, in Settings (Boss). Until one is
   saved, those of the school year 2026 to 2027 in `assets/work-days.js` count.
   **Once a year the closed days of the new school year must be added in Settings.**
+  Each change is made in the list as it stands in the database, so two windows that
+  change it at the same moment do not lose each other's days.
 - "Remind" writes a polite text in English or Thai to copy, to share from a phone
   or to open as an e-mail. The app sends nothing by itself.
 - A teammate who is waited for sees "Waiting for you" in Today and on the bell. A press
@@ -394,13 +396,18 @@ columns of the Google Sheet stay as they are.
   keys to move one) or on the card itself. A list pasted from a letter becomes
   one step for each line. At most 60 steps of 160 letters: what does not fit is said
   and nothing of it is added. A step that could not be saved can be added once more.
+- The form saves only the steps that were changed in it, on the card as it is at that
+  moment: a step to which a teammate has given other words is not taken off by a form
+  that was opened before. For that the form needs a connection. Without one it says so
+  and can be opened again with all that was typed.
 - The card shows "2 of 5" with a bar; a press opens the steps to tick them there.
   When all are ticked the app offers "Mark as done" and never does it by itself. That
   button only finishes: when a teammate was quicker, it says so and changes nothing.
 - Ready-made lists (Design, Photo and video, Event, and any other) are kept on the
   Templates page. A task template may have one, and brings its steps along. A list
   that is changed later leaves the cards alone. When two people change the steps of one
-  list at the same time, the second one is asked whose are to stay.
+  list at the same time, the second one is asked whose are to stay. No two lists have the
+  same name, also when both are made at the same moment.
 
 **Approval button** (round 2)
 
@@ -425,6 +432,10 @@ columns of the Google Sheet stay as they are.
 - A status or a stage set by hand, on the card or in the form, never writes over an
   answer that has just been given somewhere else. An answer and a move by hand have an
   Undo, as long as nobody has gone on with the card.
+- A question ends with its answer, or by the hand of somebody who has seen it. When a
+  card is changed on one computer in the very moment in which an approval is asked for on
+  another, the question comes back within seconds, and whoever changed the card is told
+  what was not kept.
 
 **Event plan** (round 3)
 

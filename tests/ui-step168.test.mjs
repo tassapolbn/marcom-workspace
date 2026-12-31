@@ -128,18 +128,18 @@ test('a name that could not be saved can be shown again, also when another quest
 /* ---- 5. Closed days ---- */
 const days = (closed, more) => { const h = boardPage({ closed, ...more }); h.c.openSettings(); return h; };
 const add = (h, from, to = '') => { h.field('cd-from').value = from; h.field('cd-to').value = to; h.c.MarcomDays.addDays(); return h; };
+const comes = async h => { await h.settle(); h.answer(); }; /* saved, and told to everybody */
 const kept = h => plain(h.docs['dept_settings/closed_days'] && h.docs['dept_settings/closed_days'].days);
 
 test('Undo of closed days takes back only its own, whatever has come since', async () => {
-  const h = days(['2027-02-19']); add(h, '2027-05-03', '2027-05-04').answer(); await h.settle(); add(h, '2027-05-10').answer(); await h.settle(); h.press(h.field('cd-rows').querySelector('button')); h.answer(); await h.settle();
-  assert.deepEqual(kept(h), ['2027-05-03', '2027-05-04', '2027-05-10']); h.toasts[0].undo(); h.answer(); assert.deepEqual(kept(h), ['2027-05-10']); h.toasts[2].undo(); h.answer(); assert.deepEqual(kept(h).sort(), ['2027-02-19', '2027-05-10']);
-  add(h, '2027-05-17'); add(h, '2027-05-18').answer(); assert.deepEqual(kept(h).slice(-2), ['2027-05-17', '2027-05-18'], 'also what this page has not heard of yet');
+  const h = days(['2027-02-19']); add(h, '2027-05-03', '2027-05-04'); await comes(h); add(h, '2027-05-10'); await comes(h); h.press(h.field('cd-rows').querySelector('button')); await comes(h);
+  assert.deepEqual(kept(h), ['2027-05-03', '2027-05-04', '2027-05-10']); h.toasts[0].undo(); await comes(h); assert.deepEqual(kept(h), ['2027-05-10']); h.toasts[2].undo(); await comes(h); assert.deepEqual(kept(h), ['2027-02-19', '2027-05-10']);
 });
 
 test('the first change of all saves the whole list, also when it takes days away', async () => {
-  const h = days(null), school = plain(h.c.MarcomDays.list()); add(h, '2027-05-03').answer(); await h.settle(); assert.deepEqual(kept(h), [...school, '2027-05-03'].sort()); h.toasts[0].undo(); h.answer(); assert.deepEqual(kept(h).sort(), school);
-  const away = days(null); away.c.MarcomDays.remove('2027-02-19'); away.answer(); assert.deepEqual(kept(away), school.filter(day => day !== '2027-02-19'));
-  const none = days([]); add(none, '2027-05-03').answer(); assert.deepEqual(kept(none), ['2027-05-03'], 'an empty list is one that was saved');
+  const h = days(null), school = plain(h.c.MarcomDays.list()); add(h, '2027-05-03'); await comes(h); assert.deepEqual(kept(h), [...school, '2027-05-03'].sort()); h.toasts[0].undo(); await comes(h); assert.deepEqual(kept(h), school);
+  const away = days(null); away.c.MarcomDays.remove('2027-02-19'); await comes(away); assert.deepEqual(kept(away), school.filter(day => day !== '2027-02-19'));
+  const none = days([]); add(none, '2027-05-03'); await comes(none); assert.deepEqual(kept(none), ['2027-05-03'], 'an empty list is one that was saved');
 });
 
 test('a day that is not complete is said and nothing is saved; days that were refused stand in their fields again', async () => {
@@ -155,7 +155,7 @@ test('a copy of a design has the stage of its status, so it waits when the desig
   const stage = card => { const h = boardPage({ open: 'dew' }).put('dew', 'd', card.status, { dzType: 'Poster', ...card }).draw(); h.c.duplicateTask('dew', 'd'); return h; };
   const h = stage({ status: 'waiting', dzStatus: 'In Progress', ...wait('Khun Miki') }); assert.equal(h.field('m-dz-status').value, 'Waiting for Brief'); assert.ok(!h.field('m-wait-group').hidden); assert.equal(h.field('m-wait').value, 'Khun Miki');
   h.c.saveTask(); const made = h.writes.at(-1)[2]; assert.deepEqual([made.status, made.dzStatus, made.waitFor, made.waitSince], ['waiting', 'Waiting for Brief', 'Khun Miki', today]);
-  for (const [status, dzStatus, says] of [['in-progress', 'Review', 'Review'], ['in-progress', 'Brief Received', 'In Progress'], ['pending', 'In Progress', 'Brief Received'], ['on-hold', 'Review', 'Review'], ['pending', '', 'Brief Received']]) assert.equal(stage({ status, dzStatus }).field('m-dz-status').value, says, status + ' ' + dzStatus);
+  for (const [status, dzStatus, says] of [['in-progress', 'Review', 'Review'], ['in-progress', 'Brief Received', 'In Progress'], ['pending', 'In Progress', 'Brief Received'], ['on-hold', 'Review', '__on-hold'], ['pending', '', 'Brief Received']]) assert.equal(stage({ status, dzStatus }).field('m-dz-status').value, says, status + ' ' + dzStatus);
 });
 
 /* ---- 7. A board that can only be read ---- */

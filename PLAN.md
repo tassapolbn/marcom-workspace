@@ -5895,6 +5895,31 @@ with a test for each, in four small steps. Nothing new is added.
   - The whole suite, faults put in on purpose for every change, the real database engine,
     the browser round in both themes on computer and phone, Codex's second look. Live once
     both have signed it off (Boss, 26 and 29 December).
+  - Codex's second look at Waiting for whom and at the checklists named eleven more points,
+    most of them about two people who work on the same thing in the same moment. Ten are
+    put right (new `tests/ui-step171.test.mjs`, and one story more in `ui-once`):
+    1. A name, a status or a form that is saved while somebody asks for an approval no
+       longer takes the question away: the page that has saved it puts the question back as
+       soon as it hears of it, and says what was not kept. A tick stays a tick.
+    2. The closed days are changed in the list as it stands in the database, also the very
+       first time (two windows of Boss lost each other's days there).
+    3. In Today of a board that can only be read a row leads to its card and opens no form.
+    4. The copy of a design that is finished or canceled begins with its brief.
+    5. No "Khun" before an office that stands alone, nor before Principal, Sister and others.
+    6. A form whose steps were changed is saved with a look at the card as it is by then. So
+       a step to which a teammate has just given other words is not taken off.
+    7. A pasted line of more than 160 letters is said and no longer cut off without a word.
+    8. Ready-made lists: a name that another list has got in the meantime is refused.
+    9. "Open again" is still compared with the list that its author had seen, so a step that
+       somebody else has added since is not written over.
+    10. A comma that becomes a new line in a ready-made list counts as a change.
+  - Found on the way: what is saved in one go could overtake an earlier plain change of the
+    same page that was still on its way. The page's own changes go first now
+    (`assets/once.js`), ten seconds at most.
+  - What stays as it is: when two people have ticked the same card within the same seconds
+    and one of them takes the tick back, the card is open again for both. A tick is saved
+    without waiting for the database, so that it also works on a phone that has no
+    connection for a moment; nothing typed is lost, and one more tick finishes the card.
 
 ## Small steps to offer Boss (not approved, nothing is built)
 

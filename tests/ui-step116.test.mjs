@@ -207,7 +207,8 @@ test('shared event cards are deleted from their central collection even under an
 
 test('Today, Event Board and search retain their routes into the same editor',()=>{
   const today=source('  function myDayTasks(','  function renderMyDay(');
-  assert.ok(today.includes(String.raw`onclick="openEdit(\''+w+'\',\''+x.id+'\')"`));
+  assert.equal(today.split(String.raw`onclick="'+opens+'(\''+w+'\',\''+x.id+'\')"`).length,3);
+  assert.match(today,/opens=!cur\|\|cur\.role==='admin'\|\|cur\.workspace===w\?'openEdit':'showTask'/);
   const board=source('  window.evbRender=function(){','  function boot(){');
   assert.match(board,/var owner=asg\[0\]\|\|''/);
   assert.match(board,/taskCardClick\(event,'\+JSON.stringify\(owner\|\|'boss'\)/);

@@ -76,14 +76,15 @@
     return list ? '<span class="sop-mark"><i class="ti ti-list-check" aria-hidden="true"></i> ' + escHtml(list.name) + '</span>' : '';
   }
 
-  /* ---- The dialog: a name, and one step in each line. typed: what could not be saved a moment ago. ---- */
+  /* ---- The dialog: a name, and one step in each line. typed: what could not be saved a moment ago, with the list that its
+     author had seen (from): it is still compared with that one, so what somebody else has changed since is not written over. ---- */
   function open(id, typed){
     var list = id && get(id), may = mine(), box = el('list-modal');
     if(!list){
       if(id && !typed)return;
       id = ''; /* somebody took it off in the meantime: what was typed becomes a new one */
     }
-    shown = list || {};
+    shown = list && typed && typed.from || list || {};
     el('list-title').textContent = !id ? 'New checklist' : may ? 'Change this checklist' : 'Checklist';
     el('list-name').value = typed ? typed.name : list ? list.name : '';
     el('list-steps').value = typed ? typed.steps : list ? list.steps.join('\n') : '';
@@ -114,16 +115,18 @@
     if(!steps.length)return need('list-steps', 'Please write at least one step.');
     if(steps.length > MOST)return need('list-steps', 'A checklist holds ' + MOST + ' steps at most. These are ' + steps.length + '.');
     if(long)return need('list-steps', 'A step has ' + LETTERS + ' letters at most: "' + Array.from(long).slice(0, 40).join('') + '..."');
-    if(all().some(function(l){return l.id !== list.id && l.name.toLowerCase() === name.toLowerCase();}))return need('list-name', 'There is already a checklist with this name.');
+    if(taken(all(), list.id, name))return need('list-name', TAKEN);
     shut();
     put(list, {name:name, steps:steps}, text);
   }
-  function alike(a, b){return String(a) === String(b);}
+  var TAKEN = 'There is already a checklist with this name.';
+  function taken(lists, id, name){return lists.some(function(l){return l.id !== id && l.name.toLowerCase() === name.toLowerCase();});}
+  function alike(a, b){return JSON.stringify(a) === JSON.stringify(b);}
   /* list: as it was when it was opened, mine: as it is to be. What was not changed here stays as somebody else has left it by
      now. When both have changed the same, it is asked whose is to stay. text: the steps as they were typed. */
   function put(list, mine, text){
-    var theirs;
-    function again(){back(list.id, {name:mine.name, steps:text});}
+    var theirs, from = list;
+    function again(){back(list.id, {name:mine.name, steps:text, from:from});}
     return write(list.id || 'l' + Math.random().toString(36).slice(2, 10), function(now, lists){
       var last = lists[lists.length - 1], next = {name:mine.name, place:now ? now.place : list.place || (last ? last.place + 1 : 1), steps:mine.steps};
       theirs = null;
@@ -131,6 +134,7 @@
         if(alike(mine[part], list[part]))next[part] = now[part];
         else if(!alike(now[part], list[part]) && !alike(now[part], mine[part]))theirs = now;
       });
+      if(!theirs && !alike(next.name, now && now.name) && taken(lists, now && now.id, next.name))throw {taken:true}; /* made in the meantime */
       if(!theirs)return next;
       if(!alike(next.steps, mine.steps))text = next.steps.join('\n');
       mine = {name:next.name, steps:next.steps};
@@ -138,9 +142,13 @@
       if(theirs)return uiConfirm({title:'Somebody else has changed it', okLabel:'Save mine', cancelLabel:'Keep theirs',
         message:'While you had this checklist open, somebody else has saved it as "' + theirs.name + '", with these steps: ' + theirs.steps.join(', ') + '.'}).then(function(yes){
         if(yes)return put(theirs, mine, text);
+        from = theirs; /* that one has been read by now */
         uiToast('Your changes to "' + mine.name + '" were not saved.', {duration:12000, actionLabel:'Open again', action:again});
       });
-    }, function(e){dbSaveFailed(e, 'the checklist', again);});
+    }, function(e){
+      if(e && e.taken)return uiToast('"' + mine.name + '" is not saved yet: ' + TAKEN, {duration:12000, actionLabel:'Open again', action:again});
+      dbSaveFailed(e, 'the checklist', again);
+    });
   }
   /* What was not saved can be opened again, but never over another one that is being changed. */
   function back(id, typed){

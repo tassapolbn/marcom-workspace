@@ -44,7 +44,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
   const dom = miniDom({ layout: el => el.closest('.away') || el.closest('.kb-col-folded .kb-col-body') ? null : { left: 0, top: 0, width: 180, height: 120 } }), { document, Element } = dom;
   Object.assign(Element.prototype, {
     addEventListener(type, fn) { (this.heard ||= []).push([type, fn]); },
-    dispatchEvent(event) { event.target ||= this; for (let el = this; el; el = event.bubbles && el.parentNode) (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); },
+    dispatchEvent(event) { event.target ||= this; for (let el = this; el; el = event.bubbles && el.parentNode) { if (el.getAttribute) h.run(el, 'on' + event.type, event); (el.heard || []).filter(([type]) => type === event.type).forEach(([, fn]) => fn.call(el, event)); } },
     scrollIntoView() { h.seen.push(this.className); }, setSelectionRange(from, to) { this.selectionStart = from; this.selectionEnd = to; } });
   Object.defineProperty(Element.prototype, 'form', { get() { return this.closest('form'); } });
   /* A menu has the value of the line that is chosen in it, and none when no line has that value; with new lines it forgets
@@ -127,7 +127,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
       return h.wait(0);
     },
     run(el, name, event = { preventDefault() {}, stopPropagation() {} }) { const does = el.getAttribute(name); if (does) vm.runInContext('(function(event){' + does + '})', c).call(el, event); return h; },
-    type(field, value) { document.byMouse = true; field.focus(); field.value = value; field.setSelectionRange(value.length, value.length); h.run(field, 'oninput'); field.dispatchEvent(new c.Event('input', { bubbles: true })); return h; },
+    type(field, value) { document.byMouse = true; field.focus(); field.value = value; field.setSelectionRange(value.length, value.length); field.dispatchEvent(new c.Event('input', { bubbles: true })); return h; },
     field: id => document.getElementById(id),
     /* What is saved in one go the next time arrives, and only the answer of the database gets lost: then it asks for the same once
        more. take: how the test puts down what has arrived. */

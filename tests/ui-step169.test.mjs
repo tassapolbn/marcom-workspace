@@ -71,12 +71,12 @@ test('a line that is too long is said with its first words, on the card and in t
 const list = h => h.field('ck-rows').children, field = (h, i) => list(h)[i].querySelector('.ck-text'), form = h => list(h).map(row => (row.querySelector('.ck-tick').getAttribute('aria-checked') === 'true' ? '[x] ' : '[ ] ') + row.querySelector('.ck-text').value);
 const edit = (checks = two()) => { const h = boardPage().put('boss', 's', 'in-progress', { checks }).draw(); h.c.openEdit('boss', 's'); return h; };
 const at = (h, i, from, to = from) => { field(h, i).focus(); field(h, i).setSelectionRange(from, to); return field(h, i); };
-const saved = h => { h.writes.length = 0; h.c.saveTask(); return Object.fromEntries(Object.entries(h.writes.at(-1)[2]).filter(([name]) => /^checks/.test(name))); };
+const saved = async h => { h.writes.length = 0; h.c.saveTask(); await h.settle(); return Object.fromEntries(Object.entries(h.writes.at(-1)[2]).filter(([name]) => /^checks/.test(name))); };
 
-test('Enter before the first letter of a step puts an empty one above it: the step keeps its tick and its name', () => {
+test('Enter before the first letter of a step puts an empty one above it: the step keeps its tick and its name', async () => {
   const h = edit(); key(h, at(h, 1, 0), 'Enter'); assert.deepEqual(form(h), ['[x] Brief', '[ ] ', '[x] Print']); assert.ok(h.document.activeElement === field(h, 2)); assert.equal(field(h, 2).selectionStart, 0, 'the caret goes with the words'); assert.equal(list(h)[2].dataset.step, 'b');
-  key(h, at(h, 2, 0), 'Enter'); assert.equal(list(h).length, 3); assert.ok(h.document.activeElement === field(h, 1), 'there is an empty one already'); h.type(field(h, 1), 'Thai proof'); const out = saved(h), [name] = Object.keys(out).filter(n => !/checks\.[ab]\b/.test(n));
-  assert.deepEqual(out, { [name]: { text: 'Thai proof', place: 2, done: false }, 'checks.b.place': 3 }); const none = edit(); key(none, at(none, 1, 0), 'Enter'); assert.deepEqual(saved(none), {}, 'an empty row that nobody fills changes nothing');
+  key(h, at(h, 2, 0), 'Enter'); assert.equal(list(h).length, 3); assert.ok(h.document.activeElement === field(h, 1), 'there is an empty one already'); h.type(field(h, 1), 'Thai proof'); const out = await saved(h), [name] = Object.keys(out).filter(n => !/checks\.[ab]\b/.test(n));
+  assert.deepEqual(out, { [name]: { text: 'Thai proof', place: 2, done: false }, 'checks.b.place': 3 }); const none = edit(); key(none, at(none, 1, 0), 'Enter'); assert.deepEqual(await saved(none), {}, 'an empty row that nobody fills changes nothing');
 });
 
 test('the same with a paste, with the Enter of a phone, and in the middle as before', () => {
@@ -91,14 +91,14 @@ test('Undo of a removed step never makes a sixty-first; an empty row gives way t
   h.press(list(h)[5].querySelector('.ck-del')); const again = h.toasts.at(-1).undo; h.press(h.field('ck-more')); h.type(field(h, 59), 'One more'); again(); assert.equal(list(h).length, 60); assert.equal(h.toasts.at(-1).text, 'A card holds 60 steps at most, so \u201cStep number 6\u201d was not put back.'); assert.equal(form(h)[59], '[ ] One more');
 });
 
-test('a step that a teammate has taken off comes back only with new words, and then all of it', () => {
+test('a step that a teammate has taken off comes back only with new words, and then all of it', async () => {
   const tick = h => h.press(list(h)[1].querySelector('.ck-tick')), words = h => h.type(field(h, 1), 'Print it twice');
-  for (const [change, want] of [[() => {}, {}], [tick, {}], [words, { 'checks.b': { text: 'Print it twice', place: 2, done: true, by: 'boss', on: today } }]]) for (const gone of [null, { done: false, by: '', on: '' }]) { const h = edit(); change(h); h.change('s', { 'checks.b': gone }); assert.deepEqual(saved(h), want); }
-  const both = edit(); h2(both); assert.deepEqual(saved(both), {}); function h2(h) { h.press(list(h)[1].querySelector('.ck-del')); h.change('s', { 'checks.b': null }); }
+  for (const [change, want] of [[() => {}, {}], [tick, {}], [words, { 'checks.b': { text: 'Print it twice', place: 2, done: true, by: 'boss', on: today } }]]) for (const gone of [null, { done: false, by: '', on: '' }]) { const h = edit(); change(h); h.change('s', { 'checks.b': gone }); assert.deepEqual(await saved(h), want); }
+  const both = edit(); h2(both); assert.deepEqual(await saved(both), {}); function h2(h) { h.press(list(h)[1].querySelector('.ck-del')); h.change('s', { 'checks.b': null }); }
 });
 
-test('an older form does not take off a step to which a teammate has given other words', () => {
-  const h = edit(); h.press(list(h)[1].querySelector('.ck-del')); h.change('s', { 'checks.b.text': 'Print it on Monday' }); assert.deepEqual(saved(h), {}); const ticked = edit(); ticked.press(list(ticked)[1].querySelector('.ck-del')); ticked.change('s', { 'checks.b.on': '2026-12-16' }); assert.deepEqual(saved(ticked), { 'checks.b': null }, 'another tick is no other step');
+test('an older form does not take off a step to which a teammate has given other words', async () => {
+  const h = edit(); h.press(list(h)[1].querySelector('.ck-del')); h.change('s', { 'checks.b.text': 'Print it on Monday' }); assert.deepEqual(await saved(h), {}); const ticked = edit(); ticked.press(list(ticked)[1].querySelector('.ck-del')); ticked.change('s', { 'checks.b.on': '2026-12-16' }); assert.deepEqual(await saved(ticked), { 'checks.b': null }, 'another tick is no other step');
 });
 
 test('an Escape that only ends a Thai or Chinese word leaves what is typed on the card', () => {

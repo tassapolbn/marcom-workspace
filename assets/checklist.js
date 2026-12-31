@@ -187,9 +187,20 @@
     event.target.value = '';
     event.target.blur();
   }
+  /* One line stands where the cursor is, as in any field. But there a browser would cut off what goes over the limit, and say
+     nothing: so a longer one is looked at here. */
+  function oneLine(event, head, rest){
+    var field = event.target, whole = head + event.clipboardData.getData('text') + rest, text = spaced(whole), at = text.length - spaced(rest).length;
+    if(whole.length <= LETTERS)return;
+    event.preventDefault();
+    if(!fits([text], 1))return;
+    field.value = text; /* only blanks were too many */
+    field.setSelectionRange(at, at);
+    field.dispatchEvent(new root.Event('input', {bubbles:true}));
+  }
   function paste(event, who, id){
-    var field = event.target, typed = field.value, lines = linesOf(typed.slice(0, field.selectionStart) + event.clipboardData.getData('text') + typed.slice(field.selectionEnd));
-    if(lines.length < 2)return;
+    var field = event.target, typed = field.value, head = typed.slice(0, field.selectionStart), rest = typed.slice(field.selectionEnd), lines = linesOf(head + event.clipboardData.getData('text') + rest);
+    if(lines.length < 2)return oneLine(event, head, rest);
     event.preventDefault();
     field.value = '';
     if(!put(field.form, who, id, lines))field.value = typed;
@@ -416,7 +427,7 @@
   }
   function pasteRows(event){
     var field = event.target, head = field.value.slice(0, field.selectionStart), rest = field.value.slice(field.selectionEnd), lines = linesOf(head + event.clipboardData.getData('text') + rest);
-    if(lines.length < 2)return;
+    if(lines.length < 2)return oneLine(event, head, rest);
     event.preventDefault();
     if(fits(lines, MOST - steps.length + 1))spread(indexOf(field), lines, undefined, !tidy(head) && !!tidy(rest));
   }
@@ -537,19 +548,23 @@
     return s.off ? text === s.was.text : !!text || !s.was || 'text' in s.change;
   }
   function whole(s, there){return !s.was || !tidy(there && there.text);}
-  /* card: as it is now. */
-  function fromForm(card){
-    var all = card && card.checks || {}, out = {};
-    changed().forEach(function(s){
-      if(!holds(s, all[s.id]))return;
-      if(s.off)out['checks.' + s.id] = firebase.firestore.FieldValue.delete();
-      else if(whole(s, all[s.id]))out['checks.' + s.id] = s.now;
-      else Object.assign(out, parts(s.id, s.change));
-    });
-    return out;
+  /* null when the steps are as they were. Else the card is read once more in the moment in which it is saved, when the form is
+     closed already: this answers with a function that says what to write on that card. */
+  function fromForm(){
+    var list = changed().filter(function(s){return s.off || Object.keys(s.change).length;});
+    return !list.length ? null : function(card){
+      var all = card.checks || {}, out = {};
+      list.forEach(function(s){
+        if(!holds(s, all[s.id]))return;
+        if(s.off)out['checks.' + s.id] = firebase.firestore.FieldValue.delete();
+        else if(whole(s, all[s.id]))out['checks.' + s.id] = s.now;
+        else Object.assign(out, parts(s.id, s.change));
+      });
+      return out;
+    };
   }
-  /* The same for a card that is written as a whole: a new one, or one that goes to another list. That one is read again in that
-     moment, when the form is closed already. So this answers with a function that lays what was changed over the steps it has. */
+  /* The same for a card that is written as a whole: a new one, or one that goes to another list. The function lays what was
+     changed over the steps it has. */
   function toWhole(){
     var list = changed();
     return function(card){

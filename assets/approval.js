@@ -92,6 +92,7 @@
   }
 
   /* ---- Saved. The card is read again at that moment, so an answer counts once: who comes second is told ---- */
+  function stored(doc, here){return Object.assign({id:here.id}, doc.data(), here.__src ? {__src:here.__src} : {});}
   /* make: the fields out of the card as it stands now. words: what is saved (what), what is said then (said), to who comes too
      late (late, else what lateFor says) and while another change of the card is on its way (wait, else nothing).
      more.from: how the card has to stand still, else as it is found the first time. more.was: only for Undo, the card as it is
@@ -107,7 +108,7 @@
     busy[key] = true;
     return MarcomOnce.save(function(turn){
       return turn.get(list.doc(id)).then(function(doc){
-        var card = doc.exists ? Object.assign({id:id}, doc.data(), here.__src ? {__src:here.__src} : {}) : null, fields;
+        var card = doc.exists ? stored(doc, here) : null, fields;
         /* When this is asked for once more (see once.js) and the approval has gone on since, that is somebody's answer: it stays. */
         from = from || card && stand(card);
         fields = card && stand(card) === from && make(card);
@@ -179,6 +180,43 @@
     }, {what:what, said:(did || 'Went on without an answer: ') + titleOf(who, card.id), wait:'The last change of this card is still on its way. Please try again in a moment.'}, {from:stand(card)}).then(function(ok){
       if(!ok)menusBack(card.id);
       return ok;
+    });
+  }
+
+  /* ---- A question that came in the very moment in which its card was changed here. A status, a name or a form that was saved
+     before this page had heard of it takes the card away from the one who is asked, and nobody would know. A question ends with
+     its answer, or by the hand of somebody who has seen it (then moved ends it). So the page that has done it puts the card back
+     as soon as it hears of the question, and says what was not kept. One that was canceled stays canceled. ---- */
+  var giving = {};
+  function takenAway(card){
+    var a = card.approval;
+    return !!a && a.state === 'asked' && card.status !== 'canceled' && card.lastEditedBy === meEmail()
+      && !isOpen(card.status === 'done' ? Object.assign({}, card, {status:'waiting'}) : card);
+  }
+  function giveBack(who, here){
+    var id = here.id, list = taskRef(here, who);
+    if(giving[id])return;
+    giving[id] = true;
+    MarcomOnce.save(function(turn){
+      return turn.get(list.doc(id)).then(function(doc){
+        var card = stored(doc, here), a = card.approval, over = card.status === 'done', fields;
+        if(!takenAway(card))return null;
+        fields = Object.assign({waitFor:MarcomWait.nameOf(a.of), waitWho:a.of, waitSince:a.on}, over ? {} : {status:'waiting', done:false}, over || !card.dzStatus ? {} : {dzStatus:'Review'});
+        turn.update(list.doc(id), Object.assign({}, fields, stampEdit(card)));
+        return {card:card, fields:fields};
+      });
+    }).then(function(back){
+      var card = back && back.card, name, lost;
+      delete giving[id];
+      if(!card)return;
+      if(back.fields.status)follow(who, id, card, Object.assign({}, card, back.fields), list);
+      name = card.waitWho ? MarcomWait.nameOf(card.waitWho) : card.waitFor;
+      lost = back.fields.status && card.status !== 'waiting' ? '. The card waits for that answer, so it did not go to \u201c' + (SC[card.status] || SC.pending).l + '\u201d.'
+        : name && ', so \u201c' + name + '\u201d was not saved.';
+      if(lost)uiToast('An approval has been asked for on \u201c' + short(card.topic || card.title) + '\u201d in the meantime' + lost, {duration:9000});
+    }, function(e){
+      delete giving[id];
+      console.error('[approval] the question was not put back', e); /* the next answer of the lists tries it again */
     });
   }
 
@@ -271,12 +309,14 @@
     if(h)clearTimeout(h.timer);
     put(heard[n.id] = {n:n, show:show, why:''});
   }
-  /* A card asks that question again (a tick was taken back), or the list with the card has come. */
+  /* A card asks that question again (a tick was taken back), or the list with the card has come. And a question that was
+     taken away here comes back. */
   function lookAgain(){
     Object.keys(heard).forEach(function(id){
       var h = heard[id], at = !h.going && !h.timer && (h.waits || h.why) ? placeOf(h.n) : undefined;
       if(at ? h.waits || asksThis(at.card, h.n.question) : at === null && h.waits)put(h);
     });
+    MarcomWait.each(myBoardKey(), function(card, on){if(takenAway(card))giveBack(on, card);});
   }
   function again(pressed, id){
     if(heard[id] && !heard[id].going)sent(pressed, put(heard[id])).then(function(ok){

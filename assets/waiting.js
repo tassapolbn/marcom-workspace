@@ -147,7 +147,15 @@
      taken back, it is waited for. */
   function moved(who, card, fields){
     var q = asked, name = q && q.who === who && q.id === card.id && tidy(q.typed);
-    return name && card.status === 'waiting' && fields.status !== 'waiting' && !approves(card) ? named(card, name) : {};
+    if(!name || card.status !== 'waiting' || fields.status === 'waiting')return {};
+    if(!approves(card))return named(card, name);
+    notSaved(name);
+    return {};
+  }
+  /* While it was typed the board stood still, and an approval was asked for. The card waits for that answer, and nobody else takes
+     its place. When this page has not even heard of it yet, see giveBack in approval.js. */
+  function notSaved(name){
+    uiToast('An approval has been asked for on this card in the meantime, so \u201c' + name + '\u201d was not saved.', {duration:9000});
   }
   /* The card shows its line where it stands for the moment of a tick, then it goes to Waiting. */
   function close(){
@@ -170,8 +178,7 @@
     if(byKeys())back = {id:q.id, at:Date.now()};
     close();
     if(approves(card)){
-      /* While it was typed the board stood still. Now the card waits for that answer, and nobody else takes its place. */
-      uiToast('An approval has been asked for on this card in the meantime, so \u201c' + name + '\u201d was not saved.', {duration:9000});
+      notSaved(name);
       return false;
     }
     ref.doc(q.id).update(Object.assign(named(card, name), taskSeenFields(card, q.who), stampEdit())).catch(function(e){
@@ -240,8 +247,8 @@
   /* A name with a title of its own, a firm and an office get no "Khun". In คุณากร the letters คุณ are part
      of the name: a vowel stands behind them. */
   var KHUN = /^(?:khun\s+|k\.\s*|คุณ(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
-  var TITLED = /^(?:mr|mrs|ms|miss|dr|prof|professor|ajarn|khru|kru|teacher|coach)\b|^(?:นาย|นาง|ครู|อาจารย์|อ\.|ดร\.|ผศ\.|รศ\.|ผอ\.|พี่|น้อง|ลุง|ป้า|ท่าน|ช่าง)(?![\u0e30-\u0e3a\u0e47-\u0e4e])/i;
-  var OFFICE = /^(?:accounts?|accounting|admin|admissions?|finance|library|maintenance|marketing|parents|printers?|purchasing|reception|security|staff|suppliers?|students|teachers)$|.\s(?:agency|cent(?:er|re)|co\.?|committee|company|department|dept\.?|desk|group|ltd\.?|office|print|printing|school|services?|shop|store|studio|support|team|unit)$|^(?:ผู้|ฝ่าย|แผนก|ทีม.|ห้อง|ร้าน|บริษัท|บจก|หจก|โรง|สำนัก|ศูนย์|กลุ่ม)/i;
+  var TITLED = /^(?:mr|mrs|ms|miss|dr|prof|professor|ajarn|khru|kru|teacher|coach|principal|director|headteacher|headmaster|headmistress|sister|brother|father)\b|^(?:นาย|นาง|ครู|อาจารย์|อ\.|ดร\.|ผศ\.|รศ\.|ผอ\.|พี่|น้อง|ลุง|ป้า|ท่าน|ช่าง)(?![\u0e30-\u0e3a\u0e47-\u0e4e])/i;
+  var OFFICE = /^(?:accounts?|accounting|admin|admissions?|agency|cent(?:er|re)|committee|company|department|finance|library|maintenance|marketing|office|parents|printers?|purchasing|reception|school|security|shop|staff|store|studio|suppliers?|support|students|teachers)$|.\s(?:agency|cent(?:er|re)|co\.?|committee|company|department|dept\.?|desk|group|ltd\.?|office|print|printing|school|services?|shop|store|studio|support|team|unit)$|^(?:ผู้|ฝ่าย|แผนก|ทีม.|ห้อง|ร้าน|บริษัท|บจก|หจก|โรง|สำนัก|ศูนย์|กลุ่ม)/i;
   var touch = typeof root.matchMedia === 'function' ? root.matchMedia('(pointer:coarse)') : {matches:false};
   var letter = null; /* the reminder on the screen: {job, lang, en, th} */
 

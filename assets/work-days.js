@@ -31,9 +31,7 @@
     for(var t = Math.max(time(from), end - 1100 * DAY) + DAY; t <= end; t += DAY)if(!off(text(t)))n++;
     return n;
   }
-  var saved = false; /* Boss has saved a list */
   function set(days){
-    saved = !!days;
     closed = {};
     (days || SCHOOL).forEach(function(day){closed[day] = true;});
   }
@@ -64,13 +62,16 @@
     var rows = document.getElementById('cd-rows');
     if(rows)rows.innerHTML = rowsHTML();
   }
-  /* These days are put into the list or taken out of it, and nothing else in it is touched: so Undo leaves alone what has come
-     since. The first time there is no list to change yet, and all of it is saved. */
+  /* These days are put into the list or taken out of it, as it stands in the database at that moment, and nothing else in it is
+     touched: so Undo leaves alone what has come since. The first time there is no list yet, and the one of the app begins it. */
   function save(days, closes, said, undo){
-    var doc = db.collection('dept_settings').doc('closed_days'), value = firebase.firestore.FieldValue;
-    var going = saved ? doc.update({days:value[closes ? 'arrayUnion' : 'arrayRemove'].apply(value, days)})
-      : doc.set({days:list().filter(function(day){return days.indexOf(day) < 0;}).concat(closes ? days : []).sort()});
-    return going.then(function(){
+    var doc = db.collection('dept_settings').doc('closed_days');
+    return MarcomOnce.save(function(turn){
+      return turn.get(doc).then(function(there){
+        var now = there.exists ? there.data().days || [] : SCHOOL;
+        turn.set(doc, {days:now.filter(function(day){return days.indexOf(day) < 0;}).concat(closes ? days : []).sort()}, {merge:true});
+      });
+    }).then(function(){
       uiToast(said, undo ? {undo:function(){save(days, !closes, 'The closed days are back');}} : undefined);
       return true;
     }, function(e){

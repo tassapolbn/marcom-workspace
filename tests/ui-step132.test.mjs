@@ -271,12 +271,12 @@ test('Boss sees the closed days that are still to come, a holiday in one line; n
 });
 
 test('days are added without their weekends and removed as one holiday, each with a way back', async () => {
-  const h = settings({ closed: ['2027-02-19'] }), add = (from, to = '') => { h.field('cd-from').value = from; h.field('cd-to').value = to; h.c.MarcomDays.addDays(); return h.writes.pop(); };
-  assert.deepEqual(add('2027-02-18', '2027-02-23'), ['dept_settings', 'closed_days', { days: { puts: ['2027-02-18', '2027-02-22', '2027-02-23'] } }]);
-  await h.settle(); assert.equal(h.toasts[0].text, '3 closed days added'); assert.equal(h.field('cd-from').value, '');
+  const h = settings({ closed: ['2027-02-19'] }), saved = async () => { await h.settle(); return h.writes.pop(); };
+  h.field('cd-from').value = '2027-02-18'; h.field('cd-to').value = '2027-02-23'; h.c.MarcomDays.addDays(); assert.deepEqual(await saved(), ['dept_settings', 'closed_days', { days: ['2027-02-18', '2027-02-19', '2027-02-22', '2027-02-23'] }, 'merge']);
+  assert.equal(h.toasts[0].text, '3 closed days added'); assert.equal(h.field('cd-from').value, '');
   h.closed(['2027-02-18', '2027-02-19', '2027-02-22', '2027-02-23']); assert.deepEqual(rows(h), ['18 Feb 2027 to 23 Feb 20274 days']);
-  h.toasts[0].undo(); assert.deepEqual(h.writes.pop()[2], { days: { takes: ['2027-02-18', '2027-02-22', '2027-02-23'] } });
-  h.press(h.field('cd-rows').querySelector('button')); assert.deepEqual(h.writes.pop()[2], { days: { takes: ['2027-02-18', '2027-02-19', '2027-02-22', '2027-02-23'] } }); await h.settle();
+  h.toasts[0].undo(); assert.deepEqual((await saved())[2], { days: ['2027-02-19'] });
+  h.press(h.field('cd-rows').querySelector('button')); assert.deepEqual((await saved())[2], { days: [] });
   assert.equal(h.toasts.at(-1).text, 'Removed: 18 Feb 2027 to 23 Feb 2027');
 });
 
