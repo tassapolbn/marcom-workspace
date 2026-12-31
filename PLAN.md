@@ -1,3 +1,8 @@
+> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) go live with
+> pull request 19. After that Boss wants a pause until Boss says to go on. What comes next
+> and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to 26" near
+> the end of this file.
+
 # Plan: Tidy up the MARCOM Workspace (UX/UI review, October 2026)
 
 Status: **approved by Boss on 24 Oct 2026**, with Claude's suggested decisions (see the end).
@@ -4556,7 +4561,8 @@ tasks and answer the questions at the end.
   first; as it shares the new tab with the posts and the equipment, Boss added
   it: "if the planner will be in the same page then add it in just skip the one
   line".)
-- **Going live:** the tools are built now and go live later, when Boss says so.
+- **Going live:** the tools are built now and go live later, when Boss says so. (Steps 132
+  to 145: Boss said so on 29 December, pull request 19.)
 - **Closed days** (18, 21, 23, 26): the list below is right.
 - **Who approves** (20): Boss in the app, the Director on the Team Board.
 - **A date on a weekend or closed day** (21): moves to the working day before.
@@ -4571,6 +4577,30 @@ What this changes in the steps below: 130 and 131 are set aside, and the one
 function that adds a card (`addCard`) is built in step 141, where it is needed
 first. LINE is no channel. Every member may change the list of equipment (153).
 There are no quiet hours (160). That leaves 31 steps, 132 to 162.
+
+## Paused (Boss, 29 Dec 2026)
+
+Boss, in Boss's words, on the same evening: "yes, if the name and position editing function
+is finish, please go live for anything that finish too", and then "after go live you can
+pause this project until I say to continue as I will work on another project first".
+
+- **Live with pull request 19 (1 Jan 2027, Bangkok time):** the first five tools, steps 132
+  to 145: Waiting for whom, Checklist in a card, Approval button, Event plan with real dates,
+  Weekly report. To go back, publish the version of 25 December again in Netlify (commit
+  `9885276`).
+- **Until Boss says to continue** nothing is built and nothing is changed.
+- **Then, in this order:** names and positions (plan 28, steps 164 to 167, not begun);
+  the Planner tab with the workload (146 to 148); the posts (149 to 152); the equipment
+  (153 to 156); the phone app with notifications (157 to 162).
+- **Going live from then on:** each part as soon as it is finished and Claude and Codex have
+  both signed it off. Boss is told each time.
+- **Open question to Boss:** may the corrected database rules (plan 27) be added to the
+  project, for Boss to publish?
+- **What could not be tried from here, and Boss can try once:** the app on the iPhone, with
+  "Ask for approval" and "Approve"; the weekly report pasted into a real e-mail and a real
+  Google Sheet; a calendar entry that is deleted by hand in the Google Calendar, and then the
+  calendar button on its card. And signing in with Google needs the app's address in the
+  Firebase console, under Authentication, Settings, Authorised domains.
 
 ## How the ten fit together
 
@@ -4918,7 +4948,7 @@ moves by itself.
   - Result after the review: 1,386 tests pass, and each of 202 small faults put in
     on purpose is found. On the real database engine Boss and Eye made 132 changes
     at random at the same time; at the end both pages showed exactly what is saved.
-- [ ] **141. Make the plan**
+- [x] **141. Make the plan**
   - Files: `index.html` (the event's page, "Add All Tasks"),
     `assets/event-plan.js`, new `tests/ui-step141.test.mjs`.
   - Change: on an event, "Make the plan" shows every card with its real date and
@@ -5018,7 +5048,9 @@ moves by itself.
     written to those lists any more. (5) A card that nobody has yet gets no row in
     the Google Sheet when its first person comes. That is the rule for every card,
     and the button on the card adds the row.
-- [ ] **142. When the event moves, and a plan from a past event**
+  - Both have signed it off (29 Dec 2026), Codex in its nineteenth look. What was found
+    about the calendar until then stands under step 142.
+- [x] **142. When the event moves, and a plan from a past event**
   - Files: `index.html` (`saveEvent`, the event's page), new
     `assets/event-cards.js`, `assets/event-plan.js`, `assets/ui-dialogs.js`,
     `assets/workspace-ui.css`, new `tests/ui-step142.test.mjs` and
@@ -5216,17 +5248,19 @@ moves by itself.
     is compared.
   - Codex's eighteenth look (29 Dec 2026): one point, right again. A long description is cut
     after 900 letters, and when that cut went through the middle of an emoji there was no
-    address to open and nothing was said. That is older than this step and is mended.
+    address to open and nothing was said. That is older than this step and is mended. In
+    its nineteenth look, on the same day, Codex signed off.
   - Checked with a small world of several computers, one database and the calendar's
     real script (`tests/calendar-world.mjs`): 61 stories, and courses that chance makes
     up, with cards that go to other lists, plans that are made again, computers that sleep,
     apps that are closed and answers that get lost. The tests play 900 of them each time.
-    60,000 were played once on the final state, and 59,998 ended right. The other two are
-    limits that the README names: an entry that was put in by hand, whose card then moved by
-    more than 400 days, and an app that was closed in the middle of its work. Some 200
-    deliberate small faults in these lines are each noticed by a test.
+    60,000 were played once on the final state, and all ended right; of 120,000 on the two
+    states before it four did not. Those are limits that the README names: an entry that was
+    put in by hand, whose card then moved by more than 400 days; an app that was closed in the
+    middle of its work; and twice a card that was deleted while the connection was broken.
+    Some 200 deliberate small faults in these lines are each noticed by a test.
     The checks on the real database engine are listed in step 143.
-  - How many looks it took is said plainly: eighteen by Codex and as many by ourselves. Nearly
+  - How many looks it took is said plainly: nineteen by Codex and as many by ourselves. Nearly
     all of them were about one thing, two computers and a slow or lost answer of Google in
     the same few seconds. What the last looks found is rare, and most of it is put right by
     one more press of the button. That is why the closing look had a threshold: a point
@@ -5241,17 +5275,37 @@ moves by itself.
     finds it. When the app is closed in the middle of its work, what came after that
     waits for the next press of the button. When a card is deleted on a computer without
     a connection, or while the connection breaks, just as it is being put into the
-    calendar, that entry stays. And an
-    entry that was put in by hand, whose card nobody has linked to it, is not found any
-    more once the card moves by more than 400 days, for so far does the script look.
-- [ ] **143. Check of round 3:** as step 136.
+    calendar, that entry stays. And an entry that was put in by hand, whose card nobody has
+    linked to it, is not found any more once the card moves by more than 400 days, for so
+    far does the script look.
+  - Both have signed it off (29 Dec 2026), Codex in its fourteenth look.
+- [x] **143. Check of round 3:** as step 136, and together with the weekly report (steps 144
+  and 145), because all of it goes live in one go.
+  - Result (29 Dec 2026, on the final state): every page, dialog and menu, old and new, was
+    walked through on ten screen sizes from 320 to 1,920 px, light and dark. Nothing is too
+    wide, cut off or hidden, and every text can be read. Beside that some 19,500 single
+    checks in a real browser, by mouse, finger and keyboard, none of them wrong: templates,
+    the plan, an event that moves, a card that is finished, approvals, the weekly report,
+    "Add manually" and the request form. The Director's board and the request form look the
+    same as in the version that was live before.
+  - On the real database engine, with the rules of this repository and all four people at
+    work at the same time: 702 single checks, none wrong. Every saving of the five tools is
+    allowed by the rules, and when two people do something in the same moment nothing is
+    lost and nothing is doubled.
+  - Speed, measured in turns with the version that is live, on a processor slowed down four
+    times: a tab, a card and the form open as fast as before, and so does scrolling. Opening
+    the app takes 2.26 instead of 2.14 seconds on a phone, and the same as before on a
+    computer.
+  - What cannot be tried from here: an iPhone with Safari, a real Google Sheet, a real
+    Google Calendar and a real e-mail. That stands under "Paused" as a list for Boss.
+  - Both have signed it off.
 
 ## Plan 22: Weekly report
 
 **What it is for:** one press gathers what was finished, what is next and what is
 stuck, ready to paste.
 
-- [ ] **144. The day a card is finished is always kept**
+- [x] **144. The day a card is finished is always kept**
   - Files: `index.html` (`setTaskStatus`, `setDesignStatus`, `toggleTaskDone`,
     `saveTask`, `reconcileDoneAt`, `isAutoArchived`), new
     `tests/ui-step144.test.mjs`.
@@ -5360,7 +5414,8 @@ stuck, ready to paste.
     noticed by a test unless it has no effect at all; a real browser, light and dark, on
     a computer, a tablet and a phone (2,320 single checks); the real database engine with
     the real rules as Boss, Eye and Dew (134 single checks).
-- [ ] **145. The report**
+  - Both have signed it off (29 Dec 2026), Codex in its fourteenth look.
+- [x] **145. The report**
   - Files: new `assets/weekly-report.js`, `index.html` (the Overview),
     `assets/workspace-ui.css`, new `tests/ui-step145.test.mjs`.
   - Change: "Weekly report" on the Overview: this week or last week, by person
@@ -5420,6 +5475,7 @@ stuck, ready to paste.
     browser, light and dark, at four widths from a computer to a small phone (1,290 single
     checks in each), with the real clipboard. How it looks in a real e-mail and a real
     Google Sheet can only be tried by Boss.
+  - Both have signed it off (29 Dec 2026), Codex in its fourteenth look.
 
 ## Plan 23: Workload planner
 
@@ -5438,6 +5494,26 @@ right.
     medium. On iPhone one day at a time, with the people below each other.
   - Test: the same numbers as the boards; a shared card with each of its people;
     a week with leave and a closed day; 50 cards; opening speed.
+  - Thought through already (29 Dec 2026), nothing is built:
+    - The window shows the next five working days from today. "Next" goes on by five, "back"
+      only towards today. Closed days between them are one narrow shaded column, and a
+      Saturday or Sunday shows only when something stands on it. "Late" is the first column
+      and "No date" the last one, only in the first window and only when there are such
+      cards; a long one ends with "+N more".
+    - A small card counts a quarter of a day, a medium one half a day, a large one a whole
+      day. At the head of a row stand the picture, the name, a bar and "3½ of 5 days", with
+      Room (under 60 %), Busy, or Full (from 100 %, amber). What waits or is on hold is
+      pale, says so, and does not count. Late cards count in the first window. A shared card
+      counts in full for each of its people. A sick day is no day, and leave in lieu takes
+      its hours off.
+    - A press on a card opens it for whoever may change it, and shows it on its board for
+      anybody else. From about 1,000 px it is a grid; below that one day at a time, with a
+      strip of the days above it. Today has the gold ring.
+    - The size stands in the form in a line of its own; the row with Due, Priority and Status
+      stays as it is, for its tests count its fields. Medium is not stored. Duplicate, the
+      saved draft and the request form know it, too.
+    - The tab is made where the Overview's tab is made (`buildShell`), after it, and members
+      see it as well (`ALL_TABS`, `allowed`). With six tabs the dock has to fit at 320 px.
 - [ ] **147. Move a card in the planner**
   - Files: `index.html`, `assets/planner.js`, new `tests/ui-step147.test.mjs`.
   - Change: drag a card to another day, or to another person (Boss only, as on
@@ -5642,7 +5718,7 @@ say on the screen that they could not be saved.
   - Publishing: only Boss can do it, in the Firebase Console (Firestore Database,
     Rules). The console keeps the old rules, so going back is one press.
 
-## Plan 28: Names and positions, changed once, right everywhere (waits for Boss's approval)
+## Plan 28: Names and positions, changed once, right everywhere (approved by Boss on 29 Dec 2026, paused before it was begun)
 
 **What Boss asked for (26 Dec 2026, in Boss's words):** "Make sure that all
 member names, positions are editable and will make changes to all spot in the app
@@ -5705,8 +5781,27 @@ rows go on landing in the right tab, and Settings says so.
     after the change, for the same person and for somebody new.
 - [ ] **167. Check of plan 28:** as step 136.
 
-When: right after the event plan (round 3), before the weekly report, because the
-report, the planner and the posts all show names.
+When: first of all when Boss says to continue, before the planner and the posts, because
+they show names, too.
+
+**Read already for it (29 Dec 2026):**
+
+- The names are kept in `dept_settings/team`, in one field with all four, beside the week of
+  the menu and the lunch. `listen('team', ...)` in `index.html` takes them from there, and
+  `applyMemberNames` puts them on the tabs and the headings only. Nearly every other place
+  asks `memberName` or `tabLabel` at the moment in which it is drawn, so it is enough to draw
+  it again. Those that remember a name have to be told.
+- `saveSettings` writes all four names at once, and the same button also saves the hours of a
+  working day. In step 164 the names and positions get a button of their own.
+- The positions stand in `MEMBERS` and in the script of the name bars (`DEF`), in the heading
+  of Boss's tab, in the labels of Settings, and in `netlify/functions/team-board.js` (`ROLE`).
+  "The MARCOM Manager" stands in sentences of `assets/team-board.js` and of the Director's page.
+- Kept as text with what was written: `lastEditedByName` on a card or an event, `authorName`
+  in the chat and in the suggestions, `author` of an announcement. The chat also keeps whose
+  board it is (`authorWs`), the cards, events and suggestions the e-mail address, and an
+  announcement nothing but the name.
+- `TABS` in `assets/sheet-sync.js` has the names of the Google Sheet's tabs and stays.
+- These tests look at the places that change: `ui-step107`, `ui-step118`, `ui-step128`.
 
 ## Small steps to offer Boss (not approved, nothing is built)
 
