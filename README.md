@@ -220,6 +220,29 @@ open are listed back on the board, so the same thing is not asked twice.
 To add or reword an option, edit `netlify/functions/lib/board-actions.js`. The
 menu and the server validation both read that one list.
 
+### The Director's approval (round 2 of the tools)
+
+A card that asks the Director for approval (section 9a) stands at the very top of
+the board, under **Waiting for your approval**: the longest wait first, with the
+words of the asker, the link to the draft, **Approve** and **Ask for changes**. A
+press asks for the name, and for the changes in a few words; the second press
+sends. The same question stands in the window of the task. The filters leave this
+part alone, and without a question it is not there.
+
+The page still never edits a card. The answer is kept in `director_notes`, like a
+request, with `question`: the round of the approval and how much was said by then.
+The server takes it only while the card asks this very question, and only once
+(the note has a fixed id for each question). As soon as the card's owner, or Boss,
+has the workspace open, the app puts the answer on the card and closes the note in
+the same moment (`hear` in `assets/approval.js`); with several apps open it counts
+once. Google Sheet, request form and Team Chat follow as always.
+
+- An answer that comes too late, because the question was taken back meanwhile,
+  changes nothing. It stays on the card as a Director request with the note "the
+  card did not ask any more", so that somebody reads it.
+- An answer that could not be saved is shown the same way ("not on the card yet")
+  and tried again every minute.
+
 ## 8. Recommended follow-ups (not yet implemented)
 
 - Firebase App Check (reCAPTCHA v3) for the internal app's Firestore access.
@@ -258,7 +281,8 @@ menu and the server validation both read that one list.
 - The heading has the person's colour and a ring with the share of the board that
   is done. Its numbers (active, due soon, done) filter the board.
 - Today, the Event Hub (tiles or a time line) and the board follow. Finished and
-  canceled cards start folded.
+  canceled cards start folded. A finished one leaves the board after a week; the
+  search and the page of its event still find it.
 - Side widgets start folded on a first visit. Each header shows its key
   number, so the list fits on one screen.
 - On desktop the sidebar slides away to an icon rail. On tablets and phones it
@@ -315,12 +339,188 @@ menu and the server validation both read that one list.
 | `event-board.js` | Grouping and sorting for the Event Board |
 | `widget-summary.js` | Key numbers in widget headers |
 | `sheet-sync.js` | Google Sheet columns for each member's tab; tested in `tests/ui-sheet-sync.test.mjs` |
+| `once.js` | What is saved in one go counts once, also when the answer of the database gets lost and the same is asked for again |
+| `work-days.js` | The school's working days and the closed days in Settings |
+| `waiting.js` | Who a card waits for, the reminder, "Waiting for you" (section 9a) |
+| `checklist.js` | The steps of a card, on the card and in the form (section 9a) |
+| `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
+| `approval.js` | Asking Boss or the Director for approval, and the answer (section 9a) |
+| `event-plan.js` | What a task of a template brings along (its day, people, priority and checklist), and "Make the plan" (section 9a) |
+| `event-cards.js` | The cards of an event move along with it, or are kept as a template (section 9a) |
+| `weekly-report.js` | The weekly report: what is finished, next and stuck, to be copied (section 9a) |
 
 Each helper has a matching `tests/ui-*.test.mjs` file.
 
 **Live site:** `netlify.toml` returns "not found" for the plans, README,
 review notes, rules, package files, tests, Apps Script and function sources.
 A test fails if a new top-level file is added without a rule.
+
+## 9a. Tools for the work (December 2026, plans 18 to 26)
+
+They are built in rounds. An older card needs no change for any of them, and the
+columns of the Google Sheet stay as they are.
+
+**Waiting for whom** (round 1)
+
+- A card that goes to Waiting asks "Waiting for whom?" and offers the names used
+  most and the suppliers of its event. The question can be left alone.
+- The card then says who holds it up and for how many working days. The first day
+  is not counted, nor are weekends and closed days. From the third working day
+  the line is amber, never red.
+- The closed days are one list for the team, in Settings (Boss). Until one is
+  saved, those of the school year 2026 to 2027 in `assets/work-days.js` count.
+  **Once a year the closed days of the new school year must be added in Settings.**
+- "Remind" writes a polite text in English or Thai to copy, to share from a phone
+  or to open as an e-mail. The app sends nothing by itself.
+- A teammate who is waited for sees "Waiting for you" in Today and on the bell.
+
+**Checklist in a card** (round 1)
+
+- Steps are written in the form (Enter for the next one, the grip or the arrow
+  keys to move one) or on the card itself. A list pasted from a letter becomes
+  one step for each line. At most 60 steps of 160 letters.
+- The card shows "2 of 5" with a bar; a press opens the steps to tick them there.
+  When all are ticked the app offers "Mark as done" and never does it by itself.
+- Ready-made lists (Design, Photo and video, Event, and any other) are kept on the
+  Templates page. A task template may have one, and brings its steps along. A list
+  that is changed later leaves the cards alone.
+
+**Approval button** (round 2)
+
+- A card in In Progress on the own board has "Ask for approval". The question
+  brings the link to the draft along and has room for a few words. Boss or the
+  Director can be asked, one of them at a time.
+- The card then waits for that answer, with the reminder in English or Thai of any
+  other wait. "Take it back" makes it what it was before.
+- Boss finds "To approve" on top of the Overview, first in Today and first on the
+  bell, the longest wait first, with the link to the draft and two buttons:
+  **Approve**, and **Ask for changes**, which needs a few words.
+- The Director answers on the Team Board, without signing in (section 7a). The
+  answer comes to the card by itself.
+- Who has asked reads the answer on the card and on the bell: "Approved by Boss,
+  26 Dec", or "Changes wanted:" with the words and "Ask again".
+- A press on that line opens everything that was said so far, round by round.
+- For a design the stage and the number of revisions move along: Review, Approved,
+  Revision Required.
+
+**Event plan** (round 3)
+
+- A task of a template says on which day before or after the event it is due, who
+  does it (one person or several), how urgent it is and which checklist it brings.
+  Nothing of it has to be filled in.
+- Boss and Eye can change the templates at the same moment: each change is put
+  into what is saved, never over it. A change that is refused is said, and "Try
+  again" makes it once more, with all that came after it.
+- **Make the plan** (Boss and Eye), on the page of an event or on the Templates
+  page, shows every task of the template with its real date and its people. Each
+  can be changed or left out; one press makes all the cards at once, or none.
+- A day counts from the event. On a weekend or a closed day the card is due on the
+  working day before; when it comes after the event, on the working day after. A
+  day that has passed already becomes the next working day. The line says so.
+- A card that is there already is not made again, also when Boss and Eye press at
+  the same moment. When the event was moved or deleted in the meantime, no card is
+  made and the new dates are shown.
+- One Undo takes the whole plan back, in the Google Sheet too. A card on which
+  somebody has worked in the meantime stays, and that is said.
+- **When an event gets another day** the app asks "Move its 8 open cards too?" and
+  shows the new date of each. A card where the plan has put it goes where the plan
+  puts it now; one that was moved by hand keeps its distance to the event. The day
+  of a shoot and of an upload move along. A day that has passed already becomes the
+  next working day, but nothing is put off because its event comes nearer. Finished
+  and canceled cards stay, and so does a card that somebody moves while the
+  question is open. One Undo takes the dates back; the event keeps its new day.
+- Boss moves the cards on every board, anybody else the shared ones and the own
+  ones; those on the boards of others are named. The rows in the Google Sheet and
+  the entries in the Google Calendar move with their cards. A date that somebody
+  has changed by hand in the Sheet is asked about first, and a row that is not
+  found there any more is said. In the calendar the entry gets the day and the times
+  of its card, and the question says so: times that were only typed there by hand are
+  lost, because the script sets day and times together. A title or a place written
+  there stays, and so does its description, with the old dates in it.
+- **When Google gives no answer about a calendar entry**, the app says so, and from
+  what time on the calendar button may be pressed again (Google may still be at it
+  for some minutes). It then looks for the entry first, so there are not two. The card
+  itself remembers that it is waiting, so this holds on every computer, and also when
+  the app was closed in the meantime.
+- An entry stays with its card: in the calendar where it was made, whoever presses, and
+  also when the card goes to another list. When a card is deleted, its entry stays
+  as long as Undo is offered, with all that was written on it, and goes then. It goes
+  at once when the app is closed or another one is opened before that; Undo makes it
+  anew then. An entry that two cards share stays as it is when one of them is deleted,
+  and goes with the second one. When the other card has another day, time, title or
+  place, the app says so.
+- A card, a link or an event is deleted as it stands in the database at that moment,
+  with what somebody else has written on it just before, and Undo brings all of that
+  back. Until the database has answered, a card or a link is pale. When somebody else
+  has deleted it a moment before, or moved it to another list, the app says that it was
+  gone already, and offers no Undo.
+- When a card says that it is in the calendar and no entry of it is found there
+  (somebody has put it in by hand), the app asks before it makes one. So it is after
+  "Add manually", too: once a calendar is connected, the app asks first.
+- **Add manually** (for whoever has no calendar connected) looks at the card first, and
+  opens Google's page with what the card says at that moment. When the card has been
+  deleted, or somebody has put it into a calendar just before, the app says so and opens
+  nothing. A browser may open a page only right after a press: when it does not, the
+  app asks for one more. That one opens the page at once, and the app looks at the card
+  again right after it: when somebody has just changed or deleted it, a question says so,
+  stays until it is answered, and opens the page again with what is true now.
+- **What the calendar cannot do.** The app closed in the middle of its work, or before
+  the connection was back: the next press of the calendar button puts it right; only
+  when the card was deleted, its entry stays and has to be taken out by hand. The same
+  when a card is deleted without a connection, or while the connection breaks, just as it
+  is being put into the calendar. An entry that nobody has linked, more than 400 days away from the day of its
+  card: it is not found. And when an answer of Google gets lost, Google may finish that
+  piece of work minutes later, after a newer change: then the entry stands on the older
+  day, or is gone. One more press of the button some minutes later puts that right, too.
+- **Save as a template** (Boss and Eye), on the page of an event that is over, keeps
+  its cards for the next time: each with its day counted from the event, its
+  people, its priority and its checklist. Name and term can be changed, and cards
+  can be left out. Undo takes back only what nobody has changed since.
+- The form of an event saves only what was changed in it, so what a colleague has
+  changed in the meantime stays. When it is refused that is said, and "Open again"
+  brings back what was typed.
+- The form of a card says so when that card was deleted, or taken back and made
+  again, while the form was open. Nothing that was typed is lost: one more press
+  makes a new card of it, or puts it onto the one that is there now. A new card
+  that is refused is said too, and "Try again" saves the same one once more.
+
+**Weekly report** (round 4, Boss only)
+
+- "Weekly report" stands in the head of "Team this week" on the Overview. It takes
+  this week or last week (on a Monday it opens with last week), by person or by event,
+  in English or in Thai.
+- **Finished** is what was finished from Monday to Sunday of that week. **Next** is
+  what is in progress, and what is due by the end of the week after. **Stuck** is what
+  waits (for whom, and for how many working days), what is on hold and what is late.
+  Next and Stuck are as they stand today, also in the report on last week. A shared card
+  counts once, under its first person, with the names of the others. Canceled cards and
+  leave are not in it.
+- A press on a line changes its words, and the cross leaves it out. The card itself
+  stays as it is. Both hold until the page is loaded again, for that week and, for the
+  words, that language, also when the card goes to another list. An empty field brings
+  the words of the app back.
+- "Copy for e-mail" keeps the headings and points. "Copy for Google Sheets" gives one
+  row for each line: Week (its Monday), Person, Event, Task, Status, Due, Finished, Note.
+  Copied below each other, week by week and without headings from the second time on,
+  they become a list to count in. How many jobs Dew has finished since 1 December:
+  `=COUNTIFS(B:B,"Dew",E:E,"Finished",G:G,">="&DATE(2026,12,1))`
+- The app sends nothing by itself.
+
+**Where it is kept** (no rule of the database had to change)
+
+| What | Where |
+|---|---|
+| Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
+| The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
+| When a card was finished | On the card: `doneOn` (the day) and `doneAt` (the moment of the press, also when it was made without a connection), with `statusBefore` and, for a design, `stageBefore`: what it goes back to when it is opened again. All of it is written together with the new status, on own and on shared cards alike. A card that was finished before that (December 2026) and has neither counts from its last change |
+| An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40) |
+| The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
+| Closed days | `dept_settings/closed_days`, field `days` |
+| Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
+| Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |
+| A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. `planDay` (how many days from the event) and `planDue` (the date that came out of it) stay on it too: as long as the card is due on `planDue`, a new day of the event is worked out from its plan and not from the date it has. When that card was given to another event since, the next one has `_2` at the end. One that went to another list got a new id; it keeps the first one (see the next line), so that no other card gets that |
+| A card in the Google Calendar | On the card: `gcalEventId` (its entry), `gcalOwner` (whose calendar has it) and `calendarAddedAt`. Before Google is asked for a new entry the card gets `calendarAskedAt` (since when) and `calendarAskedDay` (for which day), and they go when the answer is there. As long as they stand on the card nobody knows whether the entry was made: for seven minutes no second one is asked for, and after that it is still looked for first, around that day, by the mark of the card in its description. That is the id the card was made with, and for the card of a plan also its `planRun`. A card with `calendarAddedAt` alone was put in by hand, or somebody has pressed "Add manually" |
+| A card that went to another list | From the Event Board to the board of one person, back, to somebody else's board, or with the tool that moves old event cards onto the Event Board: it gets a new id there, and keeps the one it was made with as `firstId`. Its rows in the Google Sheet answer to that one for good, so they stay its own. Only when another card has that id as well (an original that this tool has kept beside its copy, for example), "Refresh all" gives it rows of its own, and its `firstId` is empty from then on |
 
 ## 10. Google Sheet link (November 2026)
 
@@ -329,9 +529,11 @@ tab of the team's **Marketing & Communications Tracker** sheet: **Boss**,
 **Dew**, **O** or **Eye**. A shared card gets a row in **every** assigned
 person's tab, each in that tab's own columns and words (plan 10); the card
 remembers them as `sheetRows`, one entry per person (older cards keep the
-single `sheetRow`, which is still understood). A shared card with nobody
-assigned gets no row. Cards that existed before the link was set up are not
-copied automatically: the card button and Refresh all (below) send them.
+single `sheetRow`, which is still understood). A row that was added while the
+database could not be asked stands there as `<card>:<person>` until the card is
+looked at the next time. A shared card with nobody assigned gets no row. Cards
+that existed before the link was set up are not copied automatically: the card
+button and Refresh all (below) send them.
 
 Editing a linked card updates each of its rows, and only the cells that changed.
 This includes the form, the status menu, Dew's design stage, the done tick and
@@ -366,8 +568,9 @@ both have one), the card is linked to that row instead of being added twice;
 several rows with that name are left for a person to sort out.
 
 **Refresh all** (Settings > Google Sheet link, Boss only) compares open cards and
-cards already in the sheet with the sheet, in batches of 25. It shows what would
-change first (to add, to link, to update, already matching, need a look, rows of
+cards already in the sheet with the sheet, in batches of 25. What this page is still
+sending to the sheet arrives first. It then shows what would
+change (to add, to link, to update, already matching, need a look, rows of
 deleted cards) and writes nothing until **Apply**. It works per card and
 person, so shared cards that were only in their first person's tab get their
 missing rows. Differences are listed unticked, except the Status of a card that

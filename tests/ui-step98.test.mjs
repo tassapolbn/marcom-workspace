@@ -107,7 +107,7 @@ test('desktop uses an 8 + 40 + 8 top gap and a 56px page end, keeping the phone 
 
 test('the heading of the team: what is done beside the title, refresh at the end, and a next meeting under them',()=>{
   const shell=source("  var SHELL=''",'  /* ---------- layout:'),step126=css.split('/* Step 126:')[1];
-  assert.match(shell,/Team this week<\/div><span class="ov-team-sum" id="team-sum"><\/span><button type="button" class="ov-mini-btn"/);
+  assert.match(shell,/Team this week<\/div><span class="ov-team-sum" id="team-sum"><\/span><span class="ov-team-report" id="ov-team-report"><\/span><button type="button" class="ov-mini-btn"/);
   assert.match(step126,/\.ov-team-head \.ov-mini-btn\{margin-left:auto;\}\s*\.ov-team-next\{flex:1 0 100%;\}/);
   assert.match(css,/@media\(max-width:600px\),\(pointer:coarse\)\{[^@]*#panel-overview \.ov-mini-btn/,'a finger has 44px for it (step 104)');
   assert.match(shell,/onclick="avlRefresh\(true\)" title="Refresh availability" aria-label="Refresh availability"/);

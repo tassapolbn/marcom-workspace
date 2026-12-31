@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {told,transactions} from './small-db.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const helper=readFileSync(new URL('../assets/sheet-sync.js',import.meta.url),'utf8');
@@ -16,7 +17,8 @@ const card=(member='boss',extra={})=>({topic:'Campaign',status:'pending',
 
 function sheet({cfg={url,secret:'phrase'},reply={ok:true,tab:'Boss',row:5},fetchError=false,updateError=false,replies,confirm=false}={}){
   const calls=[],toasts=[],updates=[],logs=[],infos=[],notices=[];
-  const db={collection:()=>({doc:()=>({onSnapshot(fn){fn({exists:!!cfg,data:()=>cfg});return ()=>{};}})})};
+  let known;
+  const db={collection:()=>({doc:()=>({onSnapshot(fn){fn({exists:!!cfg,data:()=>cfg});return ()=>{};}})}),...transactions(()=>known)};
   const context=vm.createContext({
     document:{readyState:'complete',getElementById:()=>null},
     firebase:{firestore:()=>db},whenAuthed:fn=>fn(),
@@ -33,8 +35,9 @@ function sheet({cfg={url,secret:'phrase'},reply={ok:true,tab:'Boss',row:5},fetch
   context.window=context;
   vm.runInContext(helper,context);
   vm.runInContext(script,context);
-  const colRef={id:'boss_tasks',doc:id=>({update:async upd=>{
-    if(updateError)throw new Error('update denied');
+  told(context,card=>{known=card;});
+  const colRef={get id(){return known.__src==='event'?'event_tasks':'boss_tasks';},doc:id=>({update:async upd=>{
+    if(updateError)throw Object.assign(new Error('update denied'),{code:'permission-denied'});
     updates.push({id,upd:plain(upd)});
   }})};
   return {context,calls,toasts,updates,logs,infos,notices,colRef};
@@ -94,16 +97,13 @@ test('a moved sheet row saves its returned location; unchanged or absent row doe
   }
 });
 
-test('shared row hint updates stamp edits for collection and source markers',async()=>{
-  for(const bySource of [false,true]){
-    const h=sheet({reply:{ok:true,row:8}});
-    if(!bySource)h.colRef.id='event_tasks';
-    await sync(h,'sheetSyncEdit',card('boss',bySource?{__src:'event'}:{}));
-    assert.deepEqual(h.updates,[{id:'card-1',upd:{
-      sheetRows:{boss:{tab:'Boss',row:8,title:'Campaign'}},
-      lastEditedBy:'boss@example.test',lastEditedAt:'stamp'
-    }}]);
-  }
+test('shared row hint updates stamp edits',async()=>{
+  const h=sheet({reply:{ok:true,row:8}});
+  await sync(h,'sheetSyncEdit',card('boss',{__src:'event'}));
+  assert.deepEqual(h.updates,[{id:'card-1',upd:{
+    sheetRows:{boss:{tab:'Boss',row:8,title:'Campaign'}},
+    lastEditedBy:'boss@example.test',lastEditedAt:'stamp'
+  }}]);
 });
 
 for(const [method,prefix] of [
@@ -212,7 +212,7 @@ test('concurrent conflicting changes show one notice at a time',async()=>{
   const answers=[];
   const h=sheet({reply:{ok:true,conflicts:[{key:'status',sheet:'External status',card:'Waiting for approval'}]},
     confirm:()=>new Promise(resolve=>answers.push(resolve))});
-  const first=sync(h,'sheetSyncEdit',card(),{...card(),status:'waiting'}),second=sync(h,'sheetSyncEdit',card(),{...card(),status:'waiting'});
+  const edit=id=>h.context.sheetSyncEdit('o',id,card(),{...card(),status:'waiting'},h.colRef),first=edit('card-1'),second=edit('card-2');
   await flush();
   assert.equal(h.calls.length,2);assert.equal(h.notices.length,1);assert.equal(answers.length,1);
   answers[0](false);
@@ -221,6 +221,8 @@ test('concurrent conflicting changes show one notice at a time',async()=>{
   answers[1](false);
   await Promise.all([first,second]);
   assert.equal(h.calls.length,2);assert.equal(h.toasts.length,2);
+  /* Two changes of one card: the second is sent when the first is through, with its question. */
+  const one=[edit('card-1'),edit('card-1')];await flush();assert.equal(h.calls.length,3);answers[2](false);await one[0];await flush();assert.equal(h.calls.length,4);answers[3](false);await one[1];
 });
 
 test('unexpected helper and metadata-write failures are caught and logged',async()=>{
@@ -401,74 +403,67 @@ function between(from,to){
   return source.slice(at,end);
 }
 const baseDelete=between('function deleteWithUndo(', '// TASK MODAL');
-const calendarDelete=between('  var _dwu=window.deleteWithUndo;', '  /* ---------- Settings panel ---------- */');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
-for(const calendar of [false,true]){
-  test((calendar?'calendar':'base')+' deletion Undo runs afterUndo only after a successful restore',async()=>{
-    for(const fail of [false,true]){
-      let undo,resolveSet,rejectSet,restored;
-      const events=[];
-      const pending=new Promise((resolve,reject)=>{resolveSet=resolve;rejectSet=reject;});
-      const colRef={doc:id=>{
-        assert.equal(id,'card-1');
-        return {delete:async()=>events.push('delete'),set:data=>{restored=plain(data);events.push('set');return pending;}};
-      }};
-      const c=vm.createContext({Promise,console:{error:()=>{}},
-        uiToast:(message,options)=>{undo=options?.undo;},
-        dbSaveFailed:()=>events.push('failed'),gcsConfigured:()=>false,
-        meEmail:()=>'',stampEdit:()=>({})
-      });c.window=c;
-      vm.runInContext(baseDelete+(calendar?'\n'+calendarDelete:''),c);
-      const item={id:'card-1',__src:'event',...card(),...(calendar?{gcalEventId:'event-1'}:{})};
-      await c.deleteWithUndo(colRef,'card-1',item,'Task deleted',()=>events.push('afterUndo'));
-      await flush();assert.equal(typeof undo,'function');
-      undo();assert.deepEqual(events,['delete','set']);
-      assert.equal(restored.id,undefined);assert.equal(restored.__src,undefined);
-      assert.deepEqual(restored.sheetRow,item.sheetRow);
-      if(fail)rejectSet(new Error('permission denied'));else resolveSet();
-      await flush();
-      assert.deepEqual(events,['delete','set',fail?'failed':'afterUndo']);
-    }
-  });
-}
+test('afterUndo hears of the press on Undo at once, and gets a promise: is it back?',async()=>{
+  for(const fail of [false,true]){
+    let undo,resolveSet,rejectSet,restored;
+    const events=[];
+    const pending=new Promise((resolve,reject)=>{resolveSet=resolve;rejectSet=reject;});
+    const colRef={doc:id=>{
+      assert.equal(id,'card-1');
+      return {get:async()=>({exists:true,data:()=>({...card(),gcalEventId:'event-1',notes:'Written just before'})}),delete:async()=>events.push('delete'),set:data=>{restored=plain(data);events.push('set');return pending;}};
+    }};
+    const c=vm.createContext({Promise,setTimeout(){},console:{error:()=>{}},document:{querySelectorAll:()=>[]},db:{runTransaction:async run=>{const out=[];await run({get:doc=>doc.get(),delete:doc=>out.push(doc)});for(const doc of out)await doc.delete();}},
+      uiToast:(message,options)=>{undo=options?.undo;},
+      dbSaveFailed:()=>events.push('failed'),meEmail:()=>'',stampEdit:()=>({})
+    });c.window=c;
+    vm.runInContext(baseDelete,c);
+    const item={id:'card-1',__src:'event',...card()};
+    const gone=await c.deleteWithUndo(colRef,'card-1',item,'Task deleted',back=>{events.push('afterUndo');back.then(ok=>events.push(ok));});
+    await flush();assert.equal(typeof undo,'function');
+    /* What was taken away is the card as it stood in the database, with what this page had not heard of yet; and so it comes back. */
+    assert.deepEqual([gone.id,gone.__src,gone.gcalEventId,gone.notes],['card-1','event','event-1','Written just before']);
+    undo();assert.deepEqual(events,['delete','set','afterUndo']);
+    assert.equal(restored.id,undefined);assert.equal(restored.__src,undefined);
+    assert.deepEqual([restored.sheetRow,restored.gcalEventId,restored.notes],[plain(item.sheetRow),'event-1','Written just before']);
+    if(fail)rejectSet(new Error('permission denied'));else resolveSet();
+    await flush();
+    assert.deepEqual(events,['delete','set','afterUndo',...(fail?['failed',false]:[true])]);
+  }
+});
 
 test('edit, move, menu and done hooks stay in the requested paths and preserve existing behavior',()=>{
-  const edit=between('  if(modalState.editId&&wasEvent===evtOn){','  else if(modalState.editId&&wasEvent!==evtOn){');
-  assert.match(edit,/update\(data\)[\s\S]*sheetSyncEdit\(modalState.who,modalState.editId,old,Object.assign\(\{\},old\|\|\{\},data\),ref\)/);
-  assert.doesNotMatch(edit,/sheetSyncNew\(/);
-  const move=between('  else if(modalState.editId&&wasEvent!==evtOn){','    data.createdAt=firebase.firestore.FieldValue.serverTimestamp();');
-  assert.match(move,/const thatWho=modalState.who,thatId=modalState.editId;\s*ref.add\(merged\).then\(function\(newDoc\)/);
-  assert.match(move,/sheetSyncEdit\(thatWho,newDoc.id,old,merged,ref\)[\s\S]*srcRef.doc\(thatId\).delete\(\)/);
-  for(const [from,to] of [['function setTaskStatus(','function setDesignStatus('],['function setDesignStatus(','\n']]){
+  /* The form is closed when the answer comes: what is needed then is kept before. */
+  const form=between('  const who=modalState.who,id=modalState.editId,','/* Is this card in the Google Sheet?');
+  assert.match(form,/sheetSyncEdit\(who,newId,old,card,ref\)/);
+  assert.match(form,/update\(data\).then\(function\(\)\{\s*saved\(id,Object.assign\(\{\},old\|\|\{\},data\)\);/);
+  assert.match(form,/carryCard\(taskRef\(old,who\),ref,id,[\s\S]*\.then\(moved=>\{\s*saved\(moved.id,/);
+  assert.doesNotMatch(form,/sheetSyncNew\(/);
+  /* Step 144: the menus, the tick and its Undo save in one place, which tells the Sheet and the request afterwards. */
+  for(const [from,to,times] of [['function setTaskStatus(','function setDesignStatus(',1],['function setDesignStatus(','\n',1],['function toggleTaskDone(','/* Step 65:',2]]){
     const block=between(from,to);
-    assert.match(block,/const card=\(tasksOf\(who\)\|\|\[\]\).find\(x=>x.id===id\)/);
-    assert.match(block,/const fields=/);
-    assert.match(block,/update\(fields\)[\s\S]*sheetSyncEdit\(who,id,card,Object.assign\(\{\},card,fields\),ref\)/);
-    assert.match(block,/rcMirrorStatus\(/);
+    assert.equal((block.match(/saveStatus\(who,/g)||[]).length,times);
+    assert.doesNotMatch(block,/\.update\(|sheetSyncEdit|rcMirrorStatus/);
   }
-  const done=between('function toggleTaskDone(','/* Step 65:');
-  assert.equal((done.match(/sheetSyncEdit\(/g)||[]).length,2);
-  assert.match(done,/sheetSyncEdit\(who,id,t,Object.assign\(\{\},t,fields\),rf\)/);
-  assert.match(done,/sheetSyncEdit\(who,id,Object.assign\(\{\},t,fields\),Object.assign\(\{\},t,taskDoneFields\(previous,false\)\),rf\)/);
-  for(const block of [edit,move,done]){
+  const done=between('function saveStatus(','function toggleTaskDone(');
+  assert.match(done,/update\(Object.assign\(fields,stampEdit\(now\)\)\).then\(function\(\)\{\s*try\{if\(window.sheetSyncEdit\)sheetSyncEdit\(who,card.id,card,now,ref\)/);
+  assert.match(done,/tellRequest\(card,now.status\);\s*\},function\(e\)\{dbSaveFailed\(e,what\);\}\)/);
+  assert.match(done,/rcMirrorStatus\(card.requestId/);
+  for(const block of [form,done]){
     assert.equal((block.match(/sheetSyncEdit\(/g)||[]).length,
       (block.match(/try\{if\(window.sheetSyncEdit\)sheetSyncEdit\([^\n]+catch\(e\)\{console.error\('\[sheet\] step failed',e\);\}/g)||[]).length);
   }
 });
 
-test('delete hooks require a linked card and both Undo implementations accept the callback',()=>{
+test('the Sheet hears of a deleted card that it has, the calendar of every one, and there is one way to delete with Undo',()=>{
   const deletion=between('function deleteTask(','function duplicateTask(');
-  assert.match(deletion,/if\(!ok\)return false;[\s\S]*if\(hasSheetLink\(t\)&&window.sheetSyncCancel\)sheetSyncCancel\(who,id,t\)/);
-  assert.match(deletion,/var afterUndo=hasSheetLink\(t\)\?function\(\)\{try\{if\(window.sheetSyncRestore\)sheetSyncRestore\(who,id,t\);\}catch\(e\)/);
-  assert.equal((deletion.match(/deleteWithUndo\(_cref,id,t,'Task deleted',afterUndo\)/g)||[]).length,2);
+  assert.match(deletion,/if\(!ok\)return false;[\s\S]*\.then\(function\(gone\)\{\s*if\(!gone\)return;[\s\S]*if\(!hasSheetLink\(t\)\|\|!window.sheetSyncCancel\)return;[\s\S]*else sheetSyncCancel\(who,id,t\)/);
+  assert.match(deletion,/deleteWithUndo\(_cref,id,t,'Task deleted',function\(back\)\{\s*if\(window.gcsRestoreFor\)gcsRestoreFor\(who,t,id,taken,back\);\s*back.then\(function\(ok\)\{\s*if\(ok&&!twin&&hasSheetLink\(t\)&&window.sheetSyncRestore\)sheetSyncRestore\(who,id,t\);/);
   assert.match(baseDelete,/function deleteWithUndo\(colRef,id,item,label,afterUndo\)/);
-  assert.match(calendarDelete,/window.deleteWithUndo=function\(colRef,id,item,label,afterUndo\)/);
-  assert.match(calendarDelete,/_dwu.apply\(this,arguments\)/);
-  for(const block of [baseDelete,calendarDelete]){
-    assert.match(block,/set\(data\).then\(function\(\)\{\s*if\(typeof afterUndo==='function'\)afterUndo\(\)/);
-    assert.match(block,/dbSaveFailed\(e,'the restored item'\)/);
-  }
+  assert.match(baseDelete,/set\(data\).then\(function\(\)\{return true;\}/);
+  assert.match(baseDelete,/dbSaveFailed\(e,'the restored item'\)/);
+  assert.equal((source.match(/deleteWithUndo\s*=/g)||[]).length,0);
 });
 
 test('a card is drawn without any helper outside taskCardHTML (the card tests draw it on its own)',()=>{

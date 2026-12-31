@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {transactions} from './small-db.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const helper=readFileSync(new URL('../assets/sheet-sync.js',import.meta.url),'utf8');
@@ -37,12 +38,12 @@ function sheet({own={},shared=[],role='admin',cfg={url,secret:'phrase'},loaded=t
       },get textContent(){return text;},set textContent(value){clear();html='';text=value;if(id==='sheet-refresh-out')messages.push(value);}
     };
   }
-  const refs=Object.fromEntries([...members,'event'].map(w=>[w,{id:w==='event'?'event_tasks':w+'_tasks',doc:id=>({update:async upd=>{
-    if(updateError)throw new Error('update denied');
+  const refs=Object.fromEntries([...members,'event'].map(w=>[w,{id:w==='event'?'event_tasks':w+'_tasks',doc:id=>({card:()=>(w==='event'?shared:own[w]||[]).find(x=>x.id===id),update:async upd=>{
+    if(updateError)throw Object.assign(new Error('update denied'),{code:'permission-denied'});
     updates.push({collection:w==='event'?'event_tasks':w+'_tasks',id,upd:plain(upd)});
   }})}]));
   const body={appendChild:node=>{nodes[node.id]=node;}};
-  const db={collection:()=>({doc:()=>({onSnapshot(fn){snapshot=fn;fn({exists:!!cfg,data:()=>cfg});return ()=>{};},set:async data=>saves.push(data)})})};
+  const db={collection:()=>({doc:()=>({onSnapshot(fn){snapshot=fn;fn({exists:!!cfg,data:()=>cfg});return ()=>{};},set:async data=>saves.push(data)})}),...transactions(ref=>ref.card())};
   const context=vm.createContext({
     document:{readyState:'complete',getElementById:id=>nodes[id]||null,
       querySelector:selector=>selector==='#settings-modal .modal-body'?body:null,createElement:()=>element(),body:{classList:{toggle(){}}}},
@@ -102,24 +103,33 @@ test('selection includes open and linked finished cards, while sweep protects EV
   const shared=[card('shared',{__src:'event',assignees:['o','dew']}),
     card('owner',{__src:'event',owner:'junior'}),card('unassigned',{__src:'event'}),
     card('invalid-assignee',{__src:'event',assignees:['bad']})];
-  const h=sheet({own,shared,replies:[batchReply(),sweep()]});await h.check();
+  // Asked without cards, the script names every row with an id: here one of each card, and one of a card that is gone.
+  const ids=[...Object.values(own).flat(),...shared].map(c=>c.id),at={design:['dew','Dew'],photos:['o','O'],junior:['junior','Eye'],shared:['o','O'],owner:['junior','Eye']};
+  const every=[...ids.filter(id=>!['unassigned','invalid-assignee'].includes(id)),'gone'].map((cardId,i)=>({cardId,who:(at[cardId]||['boss'])[0],tab:(at[cardId]||['','Boss'])[1],row:30+i,status:'Not started'}));
+  const h=sheet({own,shared,replies:[batchReply(),sweep(...every),batchReply(),sweep(...every),sweep()]});await h.check();
   const entries=h.calls[0].cards;
   assert.deepEqual(entries.map(c=>[c.cardId,c.who]),[
     ['pending','boss'],['in-progress','boss'],['waiting','boss'],['on-hold','boss'],
     ['linked-done','boss'],['linked-canceled','boss'],['invalid-link','boss'],['missing-member','boss'],['design','dew'],['photos','o'],['junior','junior'],['shared','o'],['shared','dew'],['owner','junior']
   ]);
   assert.deepEqual(entries[11].values,plain(h.context.MarcomSheet.rowFor(shared[0],'o','o').values));
-  assert.deepEqual(h.calls[1],{action:'sweep',check:true,cardIds:[...Object.values(own).flat(),...shared].map(c=>c.id),
-    members:Object.fromEntries([...Object.entries(own).flatMap(([who,tasks])=>tasks.map(c=>[c.id,plain(h.context.MarcomSheet.membersFor(c,who))])),...shared.map(c=>[c.id,plain(h.context.MarcomSheet.membersFor(c,''))])]),
-    cancel:{boss:'Canceled',dew:'Cancel',o:'CANCELLED',junior:'Canceled'},secret:'phrase'});
+  const cancel={boss:'Canceled',dew:'Cancel',o:'CANCELLED',junior:'Canceled'};
+  assert.deepEqual(h.calls[1],{action:'sweep',check:true,cardIds:[],cancel,secret:'phrase'});
+  assert.match(h.html,/Rows of deleted cards 1</);assert.match(h.html,/gone - Boss row 46/);assert.equal(h.nodes['sheet-refresh-row-1'],undefined);
   assert.equal(h.updates.length,0);
+  // Just before the end the Sheet is asked once more, in the same way.
+  await h.apply();
+  assert.deepEqual(h.calls[3],h.calls[1]);
+  assert.deepEqual(h.calls[4],{action:'sweep',check:false,cardIds:ids,apply:[{cardId:'gone',who:'boss'}],
+    members:Object.fromEntries([...Object.entries(own).flatMap(([who,tasks])=>tasks.map(c=>[c.id,plain(h.context.MarcomSheet.membersFor(c,who))])),...shared.map(c=>[c.id,plain(h.context.MarcomSheet.membersFor(c,''))])]),
+    cancel,secret:'phrase'});
 });
 
 test('60 cards check sequentially in 25/25/10 batches, then sweep, without writes',async()=>{
   const h=sheet({own:{boss:cards(60)},replies:[batchReply(),batchReply(),batchReply(),sweep()]});
   await h.nodes['sheet-refresh'].click();
   assert.deepEqual(h.calls.map(c=>[c.action,c.check,c.cards?.length]),[['sync',true,25],['sync',true,25],['sync',true,10],['sweep',true,undefined]]);
-  assert.deepEqual(h.messages,['Checking 25 of 60...','Checking 50 of 60...','Checking 60 of 60...']);
+  assert.deepEqual(h.messages,['Waiting for the last changes to arrive in the sheet...','Checking 25 of 60...','Checking 50 of 60...','Checking 60 of 60...']);
   assert.equal(h.updates.length,0);assert.ok(h.nodes['sheet-refresh-apply']);
 });
 
@@ -165,7 +175,7 @@ test('Apply preserves compared values, sends only ticked force keys, saves links
     sync(row('add','added',{conflicts:[conflict('note'),conflict('status')]}),row('move','updated'),row('same'),
       row('link','linked',{who:'dew',tab:'Dew',conflicts:[conflict('additional details')]}),row('link','added',{who:'o',tab:'O'})),sweep(...deleted),
     sync(row('add','added',{row:10,conflicts:[conflict('status')]}),row('move','updated',{row:9}),row('same'),row('link','linked',{who:'dew',tab:'Dew',row:11}),row('link','added',{who:'o',tab:'O',row:12})),
-    sweep({...deleted[0],result:'canceled'},{...deleted[1],result:'unchanged'})
+    sweep(...deleted),sweep({...deleted[0],result:'canceled'},{...deleted[1],result:'unchanged'})
   ]});
   await h.check();const checked=h.calls[0].cards;
   h.nodes['sheet-refresh-force-0'].checked=true;h.nodes['sheet-refresh-force-2'].checked=true;
@@ -175,8 +185,8 @@ test('Apply preserves compared values, sends only ticked force keys, saves links
   own.boss.push(card('arrived',{status:'done'}));
   await h.apply();
   assert.deepEqual(h.calls[2].cards,checked.map((entry,i)=>({...entry,force:i===0?['note']:i===3?['additional details']:[]})));
-  assert.equal(h.calls[2].check,false);assert.equal(h.calls[3].check,false);
-  assert.deepEqual(h.calls[3].apply,[{cardId:'gone-1',who:'boss'}]);assert.ok(h.calls[3].cardIds.includes('arrived'));
+  assert.deepEqual(h.calls.slice(2).map(c=>c.check),[false,true,false]);
+  assert.deepEqual(h.calls[4].apply,[{cardId:'gone-1',who:'boss'}]);assert.ok(h.calls[4].cardIds.includes('arrived'));
   assert.deepEqual(h.updates,[
     {collection:'boss_tasks',id:'add',upd:{sheetRows:{boss:{tab:'Boss',row:10,title:'Campaign add'}}}},
     {collection:'boss_tasks',id:'move',upd:{sheetRows:{boss:{tab:'Boss',row:9,title:'Campaign move'}}}},
@@ -184,16 +194,17 @@ test('Apply preserves compared values, sends only ticked force keys, saves links
   ]);
   assert.equal(h.stamps,1);
   assert.equal(h.output,'Done: added 2, linked 1, updated 1, already matching 1, marked Canceled 1. Differences left as they are: 1.');
-  await h.context.sheetRefreshApply();assert.equal(h.calls.length,4);
+  await h.context.sheetRefreshApply();assert.equal(h.calls.length,5);
 });
 
 test('Apply batches 60 cards sequentially and saves each batch before starting the next',async()=>{
-  const h=sheet({own:{boss:cards(60)},replies:[batchReply(),batchReply(),batchReply(),sweep(),
+  const gone={cardId:'gone',tab:'Boss',row:90,status:'Not started'};
+  const h=sheet({own:{boss:cards(60)},replies:[batchReply(),batchReply(),batchReply(),sweep(gone),
     batchReply(),body=>{assert.equal(h.updates.length,25);return batchReply()(body);},
-    body=>{assert.equal(h.updates.length,50);return batchReply()(body);},()=>{assert.equal(h.updates.length,60);return sweep();}]});
+    body=>{assert.equal(h.updates.length,50);return batchReply()(body);},()=>{assert.equal(h.updates.length,60);return sweep(gone);},sweep()]});
   await h.check();await h.apply();
-  assert.deepEqual(h.calls.slice(4).map(c=>[c.action,c.check,c.cards?.length]),[['sync',false,25],['sync',false,25],['sync',false,10],['sweep',false,undefined]]);
-  assert.deepEqual(h.messages.slice(3,6),['Applying 25 of 60...','Applying 50 of 60...','Applying 60 of 60...']);
+  assert.deepEqual(h.calls.slice(4).map(c=>[c.action,c.check,c.cards?.length]),[['sync',false,25],['sync',false,25],['sync',false,10],['sweep',true,undefined],['sweep',false,undefined]]);
+  assert.deepEqual(h.messages.slice(4,7),['Applying 25 of 60...','Applying 50 of 60...','Applying 60 of 60...']);
   assert.match(h.output,/Done: added 60/);
 });
 
@@ -201,7 +212,7 @@ test('conflicts alone offer Apply, and leaving every conflict unticked sends an 
   const conflict={key:'note',sheet:'Keep this',card:'Different'};
   const result=row('one','unchanged',{conflicts:[conflict]});
   const h=sheet({own:{boss:[card('one',{sheetRow:{member:'boss',tab:'Boss',row:5,title:'Campaign one'}})]},
-    replies:[sync(result),sweep(),sync(result),sweep()]});
+    replies:[sync(result),sweep(),sync(result)]});
   await h.check();assert.ok(h.nodes['sheet-refresh-apply']);assert.doesNotMatch(h.html,/Everything already matches/);
   await h.apply();assert.deepEqual(h.calls[2].cards[0].force,[]);assert.equal(h.updates.length,0);
   assert.match(h.output,/Differences left as they are: 1\./);
@@ -210,10 +221,10 @@ test('conflicts alone offer Apply, and leaving every conflict unticked sends an 
 test('deleted rows alone offer Apply, including an empty selection with no sync requests',async()=>{
   for(const selected of [true,false]){
     const deleted={cardId:'gone',tab:'Eye',row:7,status:'In progress'};
-    const h=sheet({replies:[sweep(deleted),sweep({...deleted,result:selected?'canceled':'unchanged'})]});
+    const h=sheet({replies:[sweep(deleted),sweep(deleted),sweep({...deleted,result:'canceled'})]});
     await h.check();assert.ok(h.nodes['sheet-refresh-apply']);h.nodes['sheet-refresh-row-0'].checked=selected;
-    await h.apply();assert.deepEqual(h.calls.map(c=>[c.action,c.check]),[['sweep',true],['sweep',false]]);
-    assert.deepEqual(h.calls[1].apply,selected?[{cardId:'gone',who:'junior'}]:[]);assert.deepEqual(h.calls[1].cardIds,[]);
+    await h.apply();assert.deepEqual(h.calls.map(c=>[c.action,c.check]),selected?[['sweep',true],['sweep',true],['sweep',false]]:[['sweep',true]]);
+    if(selected){assert.deepEqual(h.calls[2].apply,[{cardId:'gone',who:'junior'}]);assert.deepEqual(h.calls[2].cardIds,[]);}
     assert.match(h.output,new RegExp('marked Canceled '+(selected?1:0)));
   }
 });
@@ -243,7 +254,7 @@ test('failed Apply batch stops at the completed count and never sends later batc
 test('double clicks during checking or applying do not send extra requests; all Settings buttons stay disabled',async()=>{
   let release;
   const pause=body=>new Promise(resolve=>{release=()=>resolve(batchReply()(body));});
-  const h=sheet({own:{boss:[card('one')]},replies:[pause,sweep(),pause,sweep()]});
+  const h=sheet({own:{boss:[card('one')]},replies:[pause,sweep(),pause]});
   const checking=h.check();
   for(const id of ['sheet-test','sheet-save','sheet-refresh'])assert.equal(h.nodes[id].disabled,true);
   await h.check();await h.context.sheetTest();await h.context.sheetSave();await h.context.sheetRefreshApply();
@@ -253,7 +264,7 @@ test('double clicks during checking or applying do not send extra requests; all 
   const applying=h.apply();
   for(const id of ['sheet-test','sheet-save','sheet-refresh'])assert.equal(h.nodes[id].disabled,true);
   await h.context.sheetRefreshApply();await h.check();h.context.sheetRefreshCancel();
-  assert.equal(h.calls.length,3);release();await applying;assert.equal(h.calls.length,4);
+  assert.equal(h.calls.length,3);release();await applying;assert.equal(h.calls.length,3);
 });
 
 test('Apply rechecks admin, link, loading and configuration before writing',async()=>{
@@ -266,8 +277,9 @@ test('Apply rechecks admin, link, loading and configuration before writing',asyn
 
 test('row-level ambiguous, protected and errors never save links and are reported after Apply',async()=>{
   const results=[row('a','ambiguous',{matches:[7,8]}),row('p','protected'),row('e','error'),row('u','updated')];
-  const h=sheet({own:{boss:['a','p','e','u'].map(id=>card(id))},replies:[sync(...results),sweep(),sync(...results),
-    sweep({cardId:'gone',result:'protected'},{cardId:'other',result:'error'})]});
+  const off=['gone','other'].map((cardId,i)=>({cardId,tab:'Boss',row:20+i,status:'Not started'}));
+  const h=sheet({own:{boss:['a','p','e','u'].map(id=>card(id))},replies:[sync(...results),sweep(...off),sync(...results),sweep(...off),
+    sweep({...off[0],result:'protected'},{...off[1],result:'error'})]});
   await h.check();await h.apply();assert.deepEqual(h.updates.map(u=>u.id),['u']);
   assert.match(h.output,/Need a look 1, protected 2, errors 2\./);
 });
@@ -282,9 +294,12 @@ test('unexpected failures, incomplete replies, failed link saves and failed appl
   const failedSave=sheet({own:{boss:[card('one')]},updateError:true,replies:[batchReply(),sweep(),batchReply()]});
   await failedSave.check();await assert.doesNotReject(failedSave.apply());
   assert.match(failedSave.output,/Stopped after 1 of 1 rows: update denied/);assert.equal(failedSave.calls.length,3);
-  const failedSweep=sheet({own:{boss:[card('one')]},replies:[batchReply(),sweep(),batchReply(),{ok:false,error:'busy'}]});
-  await failedSweep.check();await assert.doesNotReject(failedSweep.apply());
-  assert.match(failedSweep.output,/Stopped after 1 of 1 rows: the sheet was busy/);assert.equal(failedSweep.updates.length,1);
+  const gone={cardId:'gone',tab:'Boss',row:9,status:'Not started'},busy={ok:false,error:'busy'};
+  for(const last of [[busy],[sweep(gone),busy]]){
+    const failedSweep=sheet({own:{boss:[card('one')]},replies:[batchReply(),sweep(gone),batchReply(),...last]});
+    await failedSweep.check();await assert.doesNotReject(failedSweep.apply());assert.equal(failedSweep.calls.length,3+last.length);
+    assert.match(failedSweep.output,/Stopped after 1 of 1 rows: the sheet was busy/);assert.equal(failedSweep.updates.length,1);
+  }
 });
 
 const perPerson=(id,who,result='unchanged',extra={})=>row(id,result,{who,tab:{boss:'Boss',dew:'Dew',o:'O',junior:'Eye'}[who],...extra});
@@ -349,10 +364,9 @@ test('sweep previews deleted and removed people in separate ticked groups and ap
     {cardId:'shared',who:'dew',reason:'removed',tab:'Dew',row:12,status:'In progress'},
     {cardId:'shared',who:'o',reason:'removed',tab:'O',row:13,status:'Blocked'}];
   const h=sheet({own,shared,replies:[sync(perPerson('shared','boss','unchanged',{row:7})),sweep(...swept),
-    sync(perPerson('shared','boss','unchanged',{row:7})),sweep(...swept.map((r,i)=>({...r,result:i===0||i===2?'canceled':'unchanged'})))]});
+    sync(perPerson('shared','boss','unchanged',{row:7})),sweep(...swept),sweep(...swept.map((r,i)=>({...r,result:i===0||i===3?'canceled':'unchanged'})))]});
   await h.check();
-  assert.deepEqual(h.calls[1].members,{closed:['o'],shared:['boss'],unassigned:[]});
-  assert.deepEqual(h.calls[1].cardIds,['closed','shared','unassigned']);
+  assert.deepEqual([h.calls[1].cardIds,h.calls[1].members],[[],undefined]);
   const deleted=h.html.slice(h.html.indexOf('<h4>Rows of deleted cards</h4>'),h.html.indexOf('<h4>Rows of people taken off a card</h4>'));
   const removed=h.html.slice(h.html.indexOf('<h4>Rows of people taken off a card</h4>'));
   assert.match(h.html,/Rows of deleted cards 2/);assert.match(h.html,/Rows of people taken off a card 2/);
@@ -361,18 +375,19 @@ test('sweep previews deleted and removed people in separate ticked groups and ap
   assert.match(removed,/Campaign shared - Dew row 12, status &quot;In progress&quot; -&gt; Cancel/);
   assert.match(removed,/Campaign shared - O row 13, status &quot;Blocked&quot; -&gt; CANCELLED/);
   assert.deepEqual([0,1,2,3].map(i=>h.nodes['sheet-refresh-row-'+i].checked),[true,true,true,true]);
-  h.nodes['sheet-refresh-row-1'].checked=false;h.nodes['sheet-refresh-row-3'].checked=false;
-  // A person reassigned during review must be protected by the live sweep membership.
+  h.nodes['sheet-refresh-row-1'].checked=false;
+  // A person reassigned during review keeps the row: it is left out, and the script hears of the live membership as well.
   shared[0].assignees.push('dew');own.o.push(card('arrived',{status:'done'}));
   await h.apply();
-  assert.deepEqual(h.calls[3].apply,[{cardId:'gone',who:'boss'},{cardId:'shared',who:'dew'}]);
-  assert.deepEqual(h.calls[3].members,{closed:['o'],arrived:['o'],shared:['boss','dew'],unassigned:[]});
-  assert.match(h.output,/marked Canceled 2/);
+  assert.deepEqual(h.calls[4].apply,[{cardId:'gone',who:'boss'},{cardId:'shared',who:'o'}]);
+  assert.deepEqual(h.calls[4].members,{closed:['o'],arrived:['o'],shared:['boss','dew'],unassigned:[]});
+  assert.deepEqual(h.calls[4].cardIds,['closed','arrived','shared','unassigned'],'those that are there now');
+  assert.match(h.output,/marked Canceled 2\. Differences left as they are: 0\. 1 row has changed in the meantime and was left alone\.$/);
 });
 
 test('a shared card spanning batches saves all its people once after both results arrive',async()=>{
   const h=sheet({own:{boss:cards(24)},shared:[sharedTask()],replies:[batchReply(),batchReply(),sweep(),
-    batchReply(),body=>{assert.equal(h.updates.length,24);return batchReply()(body);},sweep()]});
+    batchReply(),body=>{assert.equal(h.updates.length,24);return batchReply()(body);}]});
   await h.check();assert.deepEqual(h.calls.slice(0,2).map(c=>c.cards.length),[25,1]);
   await h.apply();assert.equal(h.updates.length,25);assert.equal(h.stamps,1);
   const saved=h.updates.filter(u=>u.id==='shared');assert.equal(saved.length,1);

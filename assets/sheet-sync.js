@@ -26,6 +26,9 @@
   }
   /* Same rule as cleanHeading_ in the Apps Script (a test keeps them equal). */
   function cleanHeading(value){return String(value).toLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F]+/g, ' ').trim();}
+  /* The id to which the rows of a card answer: the one it was made with (firstId). It has another one itself since its type
+     was changed, or since it went onto the board of somebody else. */
+  function idOf(task, id){return task && task.firstId || id;}
   function memberFor(task, who){
     task = task || {};
     var member = Array.isArray(task.assignees) && task.assignees.length ? task.assignees[0] :
@@ -40,14 +43,17 @@
       return validMember(member) && candidates.indexOf(member) === index;
     });
   }
-  function linksOf(task){
+  /* The rows that a card knows: sheetRows has one for each person. id: that of the card, where it does not carry it itself. A row
+     that was put down without a look at the card, for the database could not be asked, stands beside them under the id for which
+     the Sheet was asked ("id:person", see sheetSaveLinks): it is the card's as long as the card answers to that id. */
+  function linksOf(task, id){
     task = task || {};
-    var rows = task.sheetRows, old = task.sheetRow;
+    var rows = task.sheetRows, old = task.sheetRow, late = idOf(task, id || task.id) + ':';
     var prototype = rows && typeof rows === 'object' ? Object.getPrototypeOf(rows) : undefined;
     var plainRows = prototype === null ||
       (prototype && Object.getPrototypeOf(prototype) === null);
     return ['boss', 'dew', 'o', 'junior'].reduce(function(links, member){
-      var link = plainRows && has(rows, member) ? rows[member] : null;
+      var link = plainRows ? has(rows, late + member) ? rows[late + member] : has(rows, member) ? rows[member] : null : null;
       if(!link || typeof link !== 'object' || Array.isArray(link))link = null;
       if(!link && old && validMember(old.member) && old.member === member)link = old;
       if(link)links.push({member:member, tab:text(link.tab) || TABS[member],
@@ -55,8 +61,8 @@
       return links;
     }, []);
   }
-  function linkFor(task, member){
-    return linksOf(task).find(function(link){return link.member === member;}) || null;
+  function linkFor(task, member, id){
+    return linksOf(task, id).find(function(link){return link.member === member;}) || null;
   }
   function statusWord(task, member){
     if(!validMember(member))return '';
@@ -118,7 +124,7 @@
     });
     return result;
   }
-  root.MarcomSheet = {TABS:TABS, cleanHeading:cleanHeading, memberFor:memberFor,
+  root.MarcomSheet = {TABS:TABS, cleanHeading:cleanHeading, idOf:idOf, memberFor:memberFor,
     membersFor:membersFor, linksOf:linksOf, linkFor:linkFor, statusWord:statusWord,
     cancelWord:cancelWord, rowFor:rowFor, forAppend:forAppend, changes:changes};
   if (typeof module === 'object' && module && module.exports) module.exports = root.MarcomSheet;

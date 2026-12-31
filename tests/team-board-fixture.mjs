@@ -18,6 +18,12 @@ export function sampleBoardData(){
     priority:index===0?'high':'medium',description:'Coordinate the next steps with the team.\nReview the brief and prepare assets for approval.',
     links:[{title:'Example creative brief',url:'https://example.com/brief'}]
   }));
+  /* Two cards that ask the Director for approval: one for the first time, one for the second. */
+  const asked=(by,on,more={})=>({waitFor:'The Director',waitWho:'director',waitSince:date(on),approval:{state:'asked',of:'director',by,on:date(on),round:1,
+    link:'https://example.com/draft',say:'',last:{},log:[{did:'asked',by,on:date(on),round:1,of:'director'}],...more}});
+  Object.assign(data.dew_tasks[1],asked('dew',-3,{round:2,say:'The cover only, please. The inside pages follow on Monday.',
+    last:{state:'changes',of:'director',by:'dew',at:date(-6),name:'Khun Miki',note:'Please make the school logo larger.'}}));
+  Object.assign(data.event_tasks[1],asked('o',-1));
   return data;
 }
 
@@ -35,17 +41,18 @@ function fakeDb(collections,documents,written){
       return {docs,size:docs.length,empty:docs.length===0};
     }
   });
-  return {collection:name=>Object.assign(query(name,[]),{
-    doc:id=>({get:async()=>{
+  const put=(name,record)=>{const list=(written[name]=written[name]||[]);list.push(record);return list.length;};
+  /* In a transaction everything is read first; what is written goes out at its end. */
+  return {runTransaction:async run=>{
+    const out=[],result=await run({get:ref=>{if(out.length)throw Error('read after a write');return ref.get();},set:(ref,record)=>{out.push(()=>ref.set(record));}});
+    out.forEach(write=>write());return result;
+  },collection:name=>Object.assign(query(name,[]),{
+    doc:id=>({id,get:async()=>{
       if(Object.prototype.hasOwnProperty.call(documents,id))return {exists:Boolean(documents[id]),data:()=>documents[id]};
       const hit=docsOf(name).filter(doc=>doc.id===id)[0];
       return {exists:Boolean(hit),data:()=>hit&&hit.data()};
-    }}),
-    add:async record=>{
-      const list=(written[name]=written[name]||[]);
-      list.push(record);
-      return {id:name+'-added-'+list.length};
-    }
+    },set:record=>put(name,Object.assign({__id:id},record))}),
+    add:async record=>({id:name+'-added-'+put(name,record)})
   })};
 }
 
@@ -53,7 +60,7 @@ function runFunction(file,{collections,documents,written,now}){
   const db=fakeDb(collections,documents,written);
   const Clock=now?class extends Date{constructor(...args){super(...(args.length?args:[now]));}}:Date;
   const adminStub={firestore:{FieldValue:{serverTimestamp:()=>'server-timestamp'}}};
-  const context=vm.createContext({exports:{},console,Date:Clock,JSON,require:name=>{
+  const context=vm.createContext({exports:{},console,Date:Clock,JSON,URL,require:name=>{
     if(name==='./lib/admin')return {admin:adminStub,getDb:()=>db,rateLimited:()=>false,clientIp:()=>'fixture',
       json:(statusCode,body)=>({statusCode,body:JSON.stringify(body)})};
     if(name==='./lib/board-actions')return boardActions;

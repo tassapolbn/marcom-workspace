@@ -185,6 +185,16 @@ test('event close confirms only changes and uses new and existing event titles',
   assert.equal(h.calls.event, 2);
 });
 
+test('who asked hears that the dialog stays: after "Keep editing", and while another question is open', async () => {
+  const h = setup(), said = [], ask = () => h.api.requestClose('modal', 'Discard?', () => said.push('close'), () => said.push('stay'));
+  h.overlay(); ask(); assert.deepEqual(said, ['close'], 'nothing was typed');
+  h.api.markDirty(h.document.getElementById('modal')); said.length = 0;
+  let pending = ask(); assert.deepEqual(said, []); ask(); assert.deepEqual([said, h.calls.questions.length], [['stay'], 1], 'one question at a time');
+  h.answer(false); await pending; assert.deepEqual(said, ['stay', 'stay']);
+  pending = ask(); h.answer(true); await pending; assert.deepEqual(said, ['stay', 'stay', 'close']);
+  pending = h.api.requestClose('modal', 'Discard?', () => said.push('close')); h.api.requestClose('modal', 'Discard?', () => said.push('close')); h.answer(false); await pending; assert.equal(said.length, 3, 'nobody has to hear it');
+});
+
 test('trusted input and change mark only open overlays; clearDirty resets them', () => {
   const h = setup();
   const node = h.overlay();

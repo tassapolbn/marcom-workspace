@@ -16,7 +16,7 @@ const helpers = extract('function eventRefById(', 'function createTaskForEvent('
 const hub = extract('function evDays(', 'function drawEvents(');
 const dates = extract('const MSHORT=', '\n') + '\n' + extract('function fmtDate(d){', 'function fmtDue(') + extract('function daysUntil(', '\nfunction todayStr(') + '\n' + extract('function todayStr(', '\n') + '\n';
 const countdown = extract('  function renderCountdown(){', '  /* ---------- recent activity');
-const workspace = extract('  function wsHeadHTML(', '  function wsTabsHTML(');
+const workspace = extract('  function planBtn(', '  function wsTabsHTML(');
 const escapeHTML = value => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const decode = value => value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
@@ -25,6 +25,7 @@ function fixture() {
   function collection(name) {
     return {
       doc: id => ({
+        get: async () => ({ exists: true, data: () => plain([context.schoolEvents, ...Object.values(context.DATA).map(d => d.events)].flat().find(ev => ev.id === id)) }),
         delete: () => {
           state.deletes.push({ name, id });
           return state.fail.has(id) ? Promise.reject(new Error('Delete failed')) : Promise.resolve();
@@ -35,17 +36,19 @@ function fixture() {
       add: data => { state.adds.push({ name, data }); return Promise.resolve(); },
     };
   }
-  const context = vm.createContext({ eventTasks: [], ownTasksOf: w => state.tasks[w] || [], tabLabel: w => w,
+  /* A transaction: what it writes goes when it is through. */
+  const db = { async runTransaction(run) { const out = [], answer = await run({ get: ref => ref.get(), delete: ref => out.push(ref) }); await Promise.all(out.map(ref => ref.delete())); return answer; } };
+  const context = vm.createContext({ db, setTimeout() {}, eventTasks: [], ownTasksOf: w => state.tasks[w] || [], tabLabel: w => w,
     schoolEvents: [], eventsRef: collection('school_events'),
     DATA: Object.fromEntries(['dew', 'o', 'junior'].map(w => [w, { events: [], eventsRef: collection(w + '_events') }])),
     MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'],
     tasksOf: w => state.tasks[w] || [],
     uiConfirm: options => { state.confirms.push(options); return Promise.resolve(state.ok); },
     uiToast: (message, options) => state.toasts.push({ message, options }),
-    console: { error() {} }, dbSaveFailed: error => { throw error; },
+    console: { error() {} }, dbSaveFailed: (error, what) => { state.toasts.push({ message: 'Could not save ' + what + ': ' + error.message }); },
     escHtml: escapeHTML, esc: escapeHTML, evTimelineMode: false, evPastOpen: {}, evAllOpen: {},
     evOkClr: () => false,
-    document: { getElementById: id => ({ value: id === 'ev-date' ? '2099-01-01' : 'Example' }) },
+    document: { getElementById: id => ({ value: id === 'ev-date' ? '2099-01-01' : 'Example' }), querySelectorAll: () => [] },
     closeEventModal: () => state.closed++,
     firebase: { firestore: { FieldValue: { serverTimestamp: () => 'timestamp' } } },
     accBtn: () => 'btn-primary',
@@ -91,8 +94,8 @@ test('quick delete immediately deletes empty events and offers Undo through the 
   const result = c.quickDeleteEvent(ev.id, 'dew');
   assert.equal(typeof result.then, 'function');
   assert.equal(state.confirms.length, 0);
+  assert.deepEqual(plain(await result), ev);
   assert.deepEqual(state.deletes, [{ name: 'dew_events', id: 'old' }]);
-  assert.equal(await result, true);
   assert.equal(state.calls[0][0], c.DATA.dew.eventsRef);
   assert.equal(state.calls[0][2], ev);
   assert.equal(state.toasts[0].message, 'Event "Legacy gala" deleted');
@@ -115,7 +118,7 @@ test('quick delete asks once for linked work, names only nonzero counts and resp
     okLabel: 'Delete event', danger: true,
   });
   state.ok = true;
-  assert.equal(await c.quickDeleteEvent('event', 'boss'), true);
+  assert.ok(await c.quickDeleteEvent('event', 'boss'));
   assert.equal(state.deletes.length, 1);
 });
 
@@ -137,8 +140,7 @@ test('quick delete returns false on a failed write and does not offer Undo', asy
   c.schoolEvents.push({ id: 'fail', name: 'Fail' });
   state.fail.add('fail');
   assert.equal(await c.quickDeleteEvent('fail', 'boss'), false);
-  assert.equal(state.toasts.length, 1);
-  assert.equal(state.toasts[0].options, undefined);
+  assert.deepEqual(state.toasts, [{ message: 'Could not save the deletion: Delete failed' }]);
 });
 
 test('clearPastEvents asks once, deletes only past events and restores every document without metadata', async () => {
@@ -266,11 +268,11 @@ test('dialog updates and deletes legacy events in their own collection; new even
   const { context: c, state } = fixture();
   c.DATA.junior.events.push({ id: 'legacy', name: 'Legacy' });
   c.eventEditId = 'legacy'; c.eventModalWho = 'junior';
-  vm.runInContext(extract('function saveEvent(', 'function eventRefById('), c);
+  vm.runInContext('var eventWas = {};' + extract('function eventFields(', '/* typed:') + extract('function saveEvent(', 'function eventRefById('), c);
   c.saveEvent();
   assert.equal(state.updates[0].name, 'junior_events');
   c.deleteEvent();
-  await Promise.resolve();
+  await new Promise(go => setImmediate(go));
   assert.deepEqual(state.deletes, [{ name: 'junior_events', id: 'legacy' }]);
   c.eventEditId = null;
   c.saveEvent();

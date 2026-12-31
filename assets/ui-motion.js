@@ -68,6 +68,7 @@
                    surroundings to fade in
      opts.numbers  counts that roll, with opts.numberKey
      opts.rings    rings that fill on from where they were, each named by its data-ring
+     opts.bars     the same for bars, each named by its data-bar
      opts.around   other blocks of the same tab, which close the gap with it */
   var across = {duration:320, easing:'cubic-bezier(.34,1.36,.5,1)'}; /* --m-large, --m-spring */
   var away = {duration:160, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards'}; /* --m-small, --m-enter: gone before the next one is there */
@@ -114,7 +115,7 @@
     var height = root.innerHeight, top = box.getBoundingClientRect().top;
     if(top > height)return change();
     var waited = box.querySelector('.gh-box'); /* what takes the place of its shapes comes as one, see below */
-    var before = new Map(), counts = new Map(), filled = new Map(), leaving = [], start = [], fresh = 0;
+    var before = new Map(), counts = new Map(), filled = new Map(), lengths = new Map(), leaving = [], start = [], fresh = 0;
     var held = hand && hand.put && box.contains(hand.piece) ? hand : null;
     function there(r){return r.width || r.height;}
     function seen(r){return r.top < height+60 && r.bottom > -60;}
@@ -162,6 +163,7 @@
     nodes.map(read).forEach(function(piece){if(there(piece.r))before.set(piece.key, piece);});
     pieces(box, opts.numbers).forEach(function(el){counts.set(opts.numberKey(el), el.textContent);});
     pieces(box, opts.rings).forEach(function(el){filled.set(el.dataset.ring, root.getComputedStyle(el).strokeDashoffset);});
+    pieces(box, opts.bars).forEach(function(el){if(there(el.getBoundingClientRect()))lengths.set(el.dataset.bar, root.getComputedStyle(el).transform);});
     /* A piece that is still on its way is taken off it now that its place is known: its next place is
        read right, and it is not taken for a changed one. */
     nodes.forEach(free);
@@ -219,6 +221,10 @@
     pieces(box, opts.rings).forEach(function(el){
       var was = filled.get(el.dataset.ring);
       if(was !== undefined && was !== root.getComputedStyle(el).strokeDashoffset)el.animate([{strokeDashoffset:was, offset:0}], filling);
+    });
+    pieces(box, opts.bars).forEach(function(el){
+      var was = lengths.get(el.dataset.bar);
+      if(was !== undefined && was !== root.getComputedStyle(el).transform)el.animate([{transform:was, offset:0}], filling);
     });
   }
 

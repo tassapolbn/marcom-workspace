@@ -184,7 +184,7 @@ test('announcements first, then the week beside the team, the events, and the re
   const order = ['id="ov-top"', 'id="ov-ann-card"', 'class="ov-first"', 'id="ov-dl-card"', 'id="ov-week-days"', 'id="ov-deadlines"', 'id="ov-team"', 'id="team-list"', 'id="ov-cd-card"', 'class="ov-grid"', 'id="ov-wm-card"', 'id="ov-cal-card"', 'id="ov-more"', 'id="ov-res-card"', 'id="ov-act-card"'].map(id => shell.indexOf(id));
   assert.deepEqual(order, order.slice().sort((a, b) => a - b)); assert.ok(order[0] > 0);
   assert.match(html, /main:\['evb-card','ov-rc-card'\],\s*side:\['ov-wm-card','ov-cal-card'\],/);
-  assert.match(html, /card\.id==='ov-ann-card'\|\|card\.id==='ov-dl-card'/, 'neither of the first two cards folds');
+  assert.match(html, /card\.id==='ov-ann-card'\|\|card\.id==='ov-approve'\|\|card\.id==='ov-dl-card'/, 'none of the first cards folds');
   assert.match(shell, /<div class="ov-cal-bar"><div class="ov-cal-filters" id="ov-cal-filters"><\/div><div class="ov-cal-legend" id="ov-cal-legend"><\/div><\/div>/, 'what the dots mean stands beside the names');
 });
 

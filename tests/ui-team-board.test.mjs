@@ -197,7 +197,7 @@ test('a shared task notifies every assignee, and options with no field carry no 
 });
 
 test('every menu option the board offers is one the server accepts', async () => {
-  for(const action of boardActions.ACTIONS){
+  for(const action of boardActions.ACTIONS.filter(a=>!a.asked)){ // the two answers have tests of their own (ui-step139)
     const value=action.input==='date'?'2026-09-20':(action.input?'Khun Dew':'');
     const result=await send({action:action.id,value,note:'Please look at this.'});
     assert.equal(result.statusCode,200,action.id);
