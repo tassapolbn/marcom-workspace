@@ -39,7 +39,7 @@ test('the app and the server give a written name the same answer, whatever has h
   for (let round = 0; round < 400; round++) {
     let when = at('2026-01-01'); const given = Array.from({ length: 1 + some(6) }, () => [people[some(4)], pool[some(pool.length)], !!some(2), when += some(3) ? some(90) * HOUR + 1 : 1]), saved = team(...given), here = app(saved), there = teamFrom(saved);
     for (const text of [...pool, 'Khun Eye', 'คุณ Dew', 'คุณเมย์', 'K. Dew', 'คุณากร', 'Boss', 'Miki', ' dew ', '', 'Dew, Eye', 'Khun Mint and Ann', 'เมย์และDew/O']) for (const moment of [0, at('2025-06-01'), ...given.flatMap(g => [g[3] - 1, g[3], g[3] + 1]), when + 90 * DAY]) {
-      const w = [undefined, '', ...people][some(6)], answer = here.nameWritten(text, moment, w); assert.equal(answer, there.nameWritten(text, moment, w), JSON.stringify([given, text, moment, w])); moved += answer !== text.trim();
+      const w = some(3) ? [undefined, '', ...people][some(6)] : Array.from({ length: 1 + some(3) }, () => ({ who: ['', ...people][some(5)], at: moment + some(3) })), answer = here.nameWritten(text, moment, w); assert.equal(answer, there.nameWritten(text, moment, w), JSON.stringify([given, text, moment, w])); moved += answer !== text.trim();
       for (const w of people) assert.equal(here.nameAt(w, moment), there.nameAt(w, moment));
     }
   }
@@ -85,9 +85,11 @@ test('when the database says that nothing is set, the names kept on this device 
 
 test('several names go along one by one, with what stands between them', () => {
   const saved = team(...passed, ['o', 'Bo and Co', true, at('2026-12-10')]), before = at('2026-12-01'); for (const t of [app(saved), teamFrom(saved)])
-    for (const [text, says] of Object.entries({ 'Dew, Eye': 'Dada, Dew', 'Khun Dew and Khun Eye': 'Khun Dada and Khun Dew', 'Dew & Mai': 'Dada & Mai', 'Dew/Eye;O': 'Dada/Dew;Bo and Co', 'Dew + Eye or O': 'Dada + Dew or Bo and Co', 'คุณDewและEye กับ O หรือ Mai': 'คุณDadaและDew กับ Bo and Co หรือ Mai', 'the Admissions team and Dew': 'the Admissions team and Dada', 'Dewey, Eyeland': 'Dewey, Eyeland', 'Dew,': 'Dada,', 'Finance and Accounting': 'Finance and Accounting', 'Dew the designer': 'Dew the designer' })) assert.equal(t.nameWritten(text, before), says, text);
+    for (const [text, says] of Object.entries({ 'Dew, Eye': 'Dada, Dew', 'Khun Dew and Khun Eye': 'Khun Dada and Khun Dew', 'Dew & Mai': 'Dada & Mai', 'Dew/Eye;O': 'Dada/Dew;Bo and Co', 'Dew + Eye or O': 'Dada + Dew or Bo and Co', 'คุณDewและEye กับ O หรือ Mai': 'คุณDadaและDew กับ Bo and Co หรือ Mai', 'the Admissions team and Dew': 'the Admissions team and Dada', 'Dewey, Eyeland': 'Dewey, Eyeland', 'Dew,': 'Dada,', 'Finance and Accounting': 'Finance and Accounting', 'Dew the designer': 'Dew the designer', 'Dew, Eye, and O': 'Dada, Dew, and Bo and Co', 'Dew; or Eye': 'Dada; or Dew', 'Dew,AND  Eye': 'Dada,AND  Dew', 'Dew & Andy, Oreo': 'Dada & Andy, Oreo' })) assert.equal(t.nameWritten(text, before), says, text);
   for (const t of [app(saved), teamFrom(saved)]) { assert.equal(t.nameWritten('Bo and Co'), 'Bo and Co'); assert.equal(t.nameWritten('Dew, Eye', before, 'dew'), 'Dew, Eye', 'the name of one'); }
-  const { asWritten } = app(saved), list = asWritten('Dew, Khun Miki'); assert.deepEqual([list.who, list.at], ['', at('2026-12-10', '13:00') + 1], 'since then it is right'); assert.equal(asWritten('Khun Miki, Mai').at > at('2026-12-31'), true);
+  const { asWritten } = app(saved), list = plain(asWritten('Dew, Khun Miki')), now = at('2026-12-31'); assert.deepEqual([list.name, list.here, list.who[0], list.who[1].who, Object.keys(list.who[1]), list.who.length], ['Dew, Khun Miki', false, { who: 'junior', at: at('2026-12-10', '13:00') + 1 }, '', ['who', 'at'], 2], 'each has its own'); assert.ok(list.at > now && list.who[1].at > now);
+  /* An older app has put other names there, or what stands there is nothing that this app has written: still no page breaks. */
+  for (const t of [app(saved), teamFrom(saved)]) { assert.equal(t.nameWritten('Dew', before, [{ who: 'junior', at: 1 }, { who: 'dew', at: 1 }]), 'Dada'); assert.equal(t.nameWritten('Dew, Eye and O', before, [{ who: 'dew', at: 1 }]), 'Dada, Dew and Bo and Co'); assert.equal(t.nameWritten('Dew, Eye', before, [null, {}]), 'Dada, Dew'); assert.equal(t.nameWritten('Dew, Eye', before, []), 'Dada, Dew'); }
 });
 
 test('a name that is nothing but a title is a name, and no name at all is nobody', () => {
@@ -98,21 +100,24 @@ test('a name that is nothing but a title is a name, and no name at all is nobody
 });
 
 test('who is meant stays the same person, whatever is heard of the names later', () => {
-  let seed = 11, others = 0, left = 0; const some = n => { seed = (seed * 48271) % 2147483647; return seed % n; }, pool = ['Eye', 'Dew', 'Mint', 'Khun Ann', 'Ann', 'O', 'เมย์'];
+  let seed = 11, others = 0, left = 0, lists = 0; const some = n => { seed = (seed * 48271) % 2147483647; return seed % n; }, pool = ['Eye', 'Dew', 'Mint', 'Khun Ann', 'Ann', 'O', 'เมย์'];
   for (let round = 0; round < 300; round++) {
     let when = at('2026-01-01'); const given = Array.from({ length: 2 + some(7) }, () => [people[some(4)], pool[some(pool.length)], !!some(3), when += some(3) ? some(90) * HOUR + 1 : 1]), later = app(team(...given)), there = teamFrom(team(...given));
     for (let heard = 0; heard <= given.length; heard++) {
-      const saved = team(...given.slice(0, heard)), page = app(saved);
+      const saved = team(...given.slice(0, heard)), page = app(saved), several = [];
       for (const w of people) {
         const name = saved.names[w], typed = page.asWritten(name), { who, at } = typed; assert.ok(typed.here && page.asWritten(name).name === name); if (who !== w) { others++; continue; } /* two are called that */
         let now = name; for (const [place, called, same] of given.slice(heard)) if (place === w) { if (!same) { left++; break; } now = called; }
         const card = { assignedBy: name, meant: { assignedBy: { who, at } } }, again = later.asWritten(name, at, who), say = JSON.stringify([given, heard, w]); assert.equal(later.giverOf(card), now, say); assert.equal(there.nameWritten(name, at, who), now, say);
         /* And when its form is opened and saved once more. */
-        assert.deepEqual(plain(later.asWritten(again.name, again.at, again.who)), plain(again), say);
+        assert.deepEqual(plain(later.asWritten(again.name, again.at, again.who)), plain(again), say); several.push([name, now]);
       }
+      /* Several of them in one field: each stays who was meant. */
+      const [were, are] = [0, 1].map(i => several.map(n => n[i]).join(', ')), all = page.asWritten(were), then = later.asWritten(were, all.at, all.who), say = JSON.stringify([given, heard, were]); if (several.length < 2) continue;
+      lists++; assert.equal(then.name, are, say); assert.equal(there.nameWritten(were, all.at, plain(all.who)), are, say); assert.deepEqual(plain(later.asWritten(then.name, then.at, then.who)), plain(then), say);
     }
   }
-  assert.ok(others > 100 && left > 100, 'also with two of one name, and with somebody who leaves: ' + others + ', ' + left);
+  assert.ok(others > 100 && left > 100 && lists > 1000, 'also with two of one name, with somebody who leaves, and with several in one field: ' + [others, left, lists]);
 });
 
 /* ---- Who gave a card, in its form ---- */
@@ -168,13 +173,20 @@ test('the names in a form that stands open follow, unless somebody has typed som
 test('who was called that when it was typed is meant, in both forms, also by a page that saves later', async () => {
   for (const design of [false, true]) {
     const h = teamPage(), who = design ? 'dew' : 'boss', field = h.field(design ? 'm-dz-requestor' : 'm-assignedby'), { c } = h; add(h, who, 'x', 'pending', design && { dzType: 'Poster' });
-    c.openEdit(who, 'x'); h.type(field, 'Dew'); tell(h, ...passed); const { write } = await save(h); assert.deepEqual([write[design ? 'dzRequestor' : 'assignedBy'], write.meant[design ? 'dzRequestor' : 'assignedBy'].who], ['Dew', 'dew']); assert.equal((design ? c.askerOf : c.giverOf)(h.find('x')), 'Dada');
+    c.openEdit(who, 'x'); h.type(field, 'Dew'); tell(h, ...passed); assert.equal(field.value, 'Dew', 'somebody is still in the field'); const { write } = await save(h); assert.deepEqual([write.assignedBy, write[design ? 'dzRequestor' : 'assignedBy'], write.meant[design ? 'dzRequestor' : 'assignedBy'].who], ['Dada', 'Dada', 'dew'], 'the name of now is saved, for the Google Sheet too'); assert.equal((design ? c.askerOf : c.giverOf)(h.find('x')), 'Dada');
   }
   /* A name of somebody outside stays so, when one of us is called that later. */
   const h = teamPage(), { c } = h; add(h, 'boss', 'x', 'pending'); c.openEdit('boss', 'x'); h.type(h.field('m-assignedby'), 'Mai'); const { write } = await save(h); assert.deepEqual(plain(write.meant.assignedBy), { who: '', at: h.clock.now ? at('2026-12-17', '10:00') : write.meant.assignedBy.at }); assert.ok(Number.isFinite(write.meant.assignedBy.at));
   tell(h, ['o', 'Mai', true, at('2026-12-20')], ['o', 'Maya', true, at('2026-12-24')]); assert.equal(giver(h, 'x'), 'Mai');
   /* Two names mean two people, each by the name that both had at the same time. */
   const two = tell(teamPage(), ...passed.slice(0, 1)); add(two, 'boss', 'x', 'pending'); two.c.openEdit('boss', 'x'); two.type(two.field('m-assignedby'), 'Dada and Eye'); await save(two); tell(two, ...passed, ['dew', 'Dora', true, at('2026-12-18')]); assert.equal(giver(two, 'x'), 'Dora and Dew');
+  /* One of the two has left, and the other one has had that name for a while: a note changes neither of them, also when this page hears of it all later. */
+  const left = [['junior', 'Mint', false, at('2026-12-10')], ['dew', 'Eye', true, at('2026-12-12')], ['dew', 'Ivy', true, at('2026-12-14')]];
+  for (const late of [false, true]) { const pair = teamPage(); add(pair, 'boss', 'x', 'pending', { assignedBy: 'Dew and Eye', createdAt: stamp('2026-12-01') }); if (!late) { tell(pair, ...left); assert.equal(giver(pair, 'x'), 'Ivy and Eye'); } pair.c.openEdit('boss', 'x'); pair.type(pair.field('m-notes'), 'A note'); const { write } = await save(pair); tell(pair, ...left); assert.equal(giver(pair, 'x'), 'Ivy and Eye');
+    assert.deepEqual(write.meant.assignedBy.who.map(m => m.who), ['dew', 'junior']); assert.equal(teamFrom(team(...left)).nameWritten(write.assignedBy, write.meant.assignedBy.at, write.meant.assignedBy.who), 'Ivy and Eye'); tell(pair, ...left, ['dew', 'Iris', true, at('2026-12-18')]); assert.equal(giver(pair, 'x'), 'Iris and Eye');
+    pair.c.duplicateTask('boss', 'x'); pair.c.saveTask(); assert.equal(pair.c.giverOf(pair.writes.at(-1)[2]), 'Iris and Eye', 'and so does a copy'); }
+  /* A name from before that is typed means that person, also when another one gets it while the field is still in use. */
+  for (const design of [false, true]) { const was = tell(teamPage(), passed[0]), who = design ? 'dew' : 'boss', field = was.field(design ? 'm-dz-requestor' : 'm-assignedby'); add(was, who, 'x', 'pending', design && { dzType: 'Poster' }); was.c.openEdit(who, 'x'); was.type(field, 'Dew'); tell(was, ...passed); assert.equal(field.value, 'Dew', 'it stays as it is typed'); const { write } = await save(was); assert.deepEqual([write.assignedBy, write.meant.assignedBy.who], ['Dada', 'dew'], 'the card, and the Google Sheet with it, get the name of now'); assert.equal(giver(was, 'x', who), 'Dada'); }
   /* An older app has put another name there and has left who was meant before: whoever is called that counts from the next save on. */
   const old = teamPage(); add(old, 'boss', 'x', 'pending', { assignedBy: 'Eye', meant: { assignedBy: { who: 'dew', at: 1 } } }); old.c.openEdit('boss', 'x'); await save(old); tell(old, ['junior', 'Mint', true, at('2026-12-18')]); assert.equal(giver(old, 'x'), 'Mint');
   /* A design that is saved as a plain card keeps who asked for it. */
@@ -225,6 +237,11 @@ test('a draft, and what could not be saved, mean the same people by the names th
     if (old) { delete draft.meant; delete draft.wait; draft.savedAt = at('2026-12-09'); } /* one from before this step has only the words, and its day */
     tell(h, ...passed); h.c.openAdd('boss'); h.c.MarcomDraft.restore(draft); await told(h);
   }
+  /* A wait goes with the place, also in a draft from before this step: for whoever has come there since. */
+  for (const old of [false, true]) { const g = drafts(teamPage()); g.c.openAdd('boss'); g.type(g.field('m-topic'), 'Film'); g.type(g.field('m-assignedby'), 'Eye'); g.pick('m-status', 'waiting'); g.type(g.field('m-wait'), 'Eye'); g.wait(500); g.c.closeModal(); const draft = g.c.MarcomDraft.read('boss'); if (old) { delete draft.meant; delete draft.wait; draft.savedAt = at('2026-12-09'); }
+    tell(g, ['junior', 'Mint', false, at('2026-12-10')]); g.c.openAdd('boss'); g.c.MarcomDraft.restore(draft); assert.deepEqual(fields(g), ['Eye', 'Mint']); g.c.saveTask(); await g.settle(); const made = g.writes.at(-1)[2]; assert.deepEqual([made.waitWho, made.waitFor, made.assignedBy, made.meant.assignedBy.who], ['junior', 'Mint', 'Eye', 'junior'], String(old)); assert.equal(g.c.giverOf(made), 'Eye'); }
+  /* Two names there are no place: they stay as they were typed. */
+  const both = drafts(tell(teamPage(), ...passed)); both.c.openAdd('boss'); both.c.MarcomDraft.restore({ who: 'boss', savedAt: at('2026-12-09'), fields: { 'm-topic': 'Film', 'm-status': 'waiting', 'm-wait': 'Dew and Eye' } }); assert.deepEqual([both.field('m-wait').value, ...on(both)], ['Dew and Eye']); both.c.saveTask(); await both.settle(); assert.deepEqual([both.writes.at(-1)[2].waitWho, both.writes.at(-1)[2].waitFor], ['', 'Dew and Eye']);
   const h = drafts(teamPage()); add(h, 'boss', 'x', 'pending'); h.c.openEdit('boss', 'x'); type(h); h.refuse = 'unavailable'; h.c.saveTask(); await h.settle(); h.refuse = false; tell(h, ...passed); h.toasts.at(-1).action(); await h.settle(); await told(h);
   /* The other one of two with one name; and somebody outside who has the name of one of us. */
   const two = drafts(tell(teamPage({ role: 'media', open: 'o' }), ['boss', 'Ann', true, 5], ['dew', 'Ann', true, 6])); two.c.openAdd('o'); two.type(two.field('m-topic'), 'Film'); two.pick('m-status', 'waiting'); two.press(names(two).find(b => b.getAttribute('data-key') === 'dew')); two.wait(500); two.c.closeModal(); two.c.openAdd('o'); two.c.MarcomDraft.restore(two.c.MarcomDraft.read('o')); assert.deepEqual(on(two), ['dew']);
@@ -247,9 +264,11 @@ test('the page of the Director shows the same giver as the app', async () => {
     /* Made on the day on which the name went from one to the other, before that and after it; and with two names. */
     f: { assignedBy: 'Dew', assignedDate: '2026-12-10', createdAt: both('2026-12-10', '09:00') }, g: { assignedBy: 'Dew', assignedDate: '2026-12-10', createdAt: both('2026-12-10', '15:00') }, h: { assignedBy: 'Dew and Khun Eye', assignedDate: '2026-12-01' },
     /* Somebody from outside has sent a request; and a copy of that card. */
-    i: { assignedBy: 'Khun Dew', requestId: 'r1', createdAt: both('2026-12-01', '09:00') }, j: { assignedBy: 'Khun Dew', meant: { assignedBy: { who: 'guest', at: at('2026-12-01') } } } };
+    i: { assignedBy: 'Khun Dew', requestId: 'r1', createdAt: both('2026-12-01', '09:00') }, j: { assignedBy: 'Khun Dew', meant: { assignedBy: { who: 'guest', at: at('2026-12-01') } } },
+    /* Two who had the same name, one after the other, and somebody from outside, each as they were meant. */
+    n: { assignedBy: 'Dew and Dew, Mai', createdAt: both('2026-12-16', '09:00'), meant: { assignedBy: { at: at('2026-12-16'), who: [{ who: 'dew', at: 1 }, { who: 'junior', at: at('2026-12-16') }, { who: '', at: at('2026-12-16') }] } } } };
   const page = await directorPage({ boss_tasks: Object.entries(cards).map(([id, card]) => ({ __id: id, topic: 'Card ' + id, status: 'pending', ...card })) }, { team: team(...passed) }), tasks = dataOf(page.body), h = tell(teamPage(), ...passed);
-  for (const [id, name] of Object.entries({ a: 'Dada', b: 'Dew', c: 'Khun Dada', d: 'Khun Miki (Admissions)', e: '', f: 'Dada', g: 'Dew', h: 'Dada and Khun Dew', i: 'Khun Dew', j: 'Khun Dew' })) { assert.equal(tasks.find(t => t.topic === 'Card ' + id).assignedBy || '', name, id); assert.equal(h.c.giverOf(cards[id]), name, id); }
+  for (const [id, name] of Object.entries({ a: 'Dada', b: 'Dew', c: 'Khun Dada', d: 'Khun Miki (Admissions)', e: '', f: 'Dada', g: 'Dew', h: 'Dada and Khun Dew', i: 'Khun Dew', j: 'Khun Dew', n: 'Dada and Dew, Mai' })) { assert.equal(tasks.find(t => t.topic === 'Card ' + id).assignedBy || '', name, id); assert.equal(h.c.giverOf(cards[id]), name, id); }
   /* Two who had one name for a while; and one who has got another name since. */
   const names = [['junior', 'Dew', true, at('2026-12-08')], ['dew', 'Dada', true, at('2026-12-10')], ['junior', 'Daisy', true, at('2026-12-12')]], more = { k: ['junior', '2026-12-09', 'Daisy'], l: ['dew', '2026-12-09', 'Dada'], m: ['junior', '2026-12-11', 'Daisy'] };
   const later = dataOf((await directorPage({ boss_tasks: Object.entries(more).map(([id, [who, day]]) => ({ __id: id, topic: 'Card ' + id, status: 'pending', assignedBy: 'Dew', assignedDate: '2026-11-01', meant: { assignedBy: { who, at: at(day) } } })) }, { team: team(...names) })).body);
@@ -273,6 +292,34 @@ test('the buttons mean the place in the team, whatever the name is when they are
   assert.deepEqual(all(), ['Dew', 'The Director', 'O', 'Eye']); tell(h, ...passed); assert.deepEqual(all(), ['Dada', 'The Director', 'O', 'Dew'], 'an open question follows at once'); h.press(button('Dew')); assert.deepEqual(plain(h.writes.at(-1)[2]).waitWho, 'junior'); h.answer(); h.wait(2000); assert.equal(h.text(h.card('x').querySelector('.tc-wait-line b')), 'Waiting for Dew');
   h.c.MarcomWait.ask('boss', 'x'); assert.deepEqual(all(), ['Dew', 'Dada', 'The Director', 'O'], 'the last answer, then the one who gave the card'); assert.equal(button('Dew').getAttribute('aria-pressed'), 'true'); assert.equal(button('Dada').getAttribute('aria-pressed'), 'false'); h.press(button('Dada')); assert.equal(h.writes.at(-1)[2].waitWho, 'dew'); assert.equal(h.writes.at(-1)[2].waitSince, '2026-12-17', 'another wait');
   const does = h.card('x').querySelectorAll('.tc-ask-name'); assert.equal(new Set(does.map(b => b.getAttribute('onclick'))).size, does.length);
+});
+
+test('who has sent a request is offered as somebody from outside, also with the name of one of us', async () => {
+  const sent = more => ({ requestId: 'r1', createdAt: stamp('2026-12-01'), ...more }), buttons = h => h.card('x', 'dew').querySelectorAll('.tc-ask-name'), mint = ['junior', 'Mint', true, at('2026-12-18')];
+  const right = (h, said) => { assert.deepEqual([said.waitWho, said.waitFor], ['', 'Khun Eye (requester)']); tell(h, mint); assert.equal(h.text(h.draw().card('x', 'dew').querySelector('.tc-wait-line b')), 'Waiting for Khun Eye (requester)'); assert.deepEqual(plain(h.c.MarcomWait.forYou('junior')), [], 'nobody waits for our Eye'); };
+  const card = sent({ dzType: 'Poster', dzRequestor: 'Khun Eye', assignedBy: 'Khun Eye (Admissions)', dzStatus: 'Brief Received' });
+  const h = add(teamPage({ open: 'dew' }), 'dew', 'x', 'waiting', { ...card, waitFor: '', waitWho: '' }); h.draw().c.MarcomWait.ask('dew', 'x'); assert.deepEqual(buttons(h).map(h.text), ['Khun Eye (requester)', 'The Director', 'Boss', 'O', 'Eye']); h.press(buttons(h)[0]); await h.settle(); const said = h.writes.at(-1)[2]; h.answer(); h.wait(2000); right(h, said);
+  /* Ours is the other button. */
+  const ours = add(teamPage({ open: 'dew' }), 'dew', 'x', 'waiting', { ...card, waitFor: '', waitWho: '' }); ours.draw().c.MarcomWait.ask('dew', 'x'); ours.press(buttons(ours)[4]); await ours.settle(); assert.equal(ours.writes.at(-1)[2].waitWho, 'junior');
+  for (const design of [true, false]) { const f = add(teamPage({ open: 'dew' }), 'dew', 'x', 'pending', design ? card : sent({ assignedBy: 'Khun Eye' })); f.c.openEdit('dew', 'x'); f.pick(design ? 'm-dz-status' : 'm-status', design ? 'Waiting for Brief' : 'waiting'); assert.deepEqual(names(f).map(f.text), ['Khun Eye (requester)', 'The Director', 'Boss', 'O', 'Eye']); f.press(names(f)[0]); assert.equal(f.field('m-wait').value, 'Khun Eye (requester)'); const { write } = await save(f); right(f, write); f.c.openEdit('dew', 'x'); assert.deepEqual(names(f).filter(b => b.getAttribute('aria-pressed') === 'true').map(f.text), ['Khun Eye (requester)']); }
+  /* The others as before: with the office it is clear already, and nobody of us is called Miki. */
+  for (const more of [{ assignedBy: 'Khun Eye (Admissions)' }, { dzRequestor: 'Khun Miki', assignedBy: 'Khun Miki (Admissions)' }]) { const o = add(teamPage({ open: 'dew' }), 'dew', 'x', 'waiting', sent(more)); o.draw().c.MarcomWait.ask('dew', 'x'); assert.equal(o.text(buttons(o)[0]), more.dzRequestor || more.assignedBy); o.press(buttons(o)[0]); await o.settle(); assert.equal(o.writes.at(-1)[2].waitWho, ''); }
+  /* One who asked and is no guest is one of us, as ever. */
+  const us = add(teamPage({ open: 'dew' }), 'dew', 'x', 'waiting', { assignedBy: 'Khun Eye', createdAt: stamp('2026-12-01') }); us.draw().c.MarcomWait.ask('dew', 'x'); assert.deepEqual(buttons(us).map(us.text), ['Eye', 'The Director', 'Boss', 'O']);
+});
+
+test('an answer that could not be saved still means the same one when it is tried again', async () => {
+  const changed = [passed[0], ['junior', 'Dew', true, at('2026-12-10', '13:00')]], ask = h => { h.draw().c.MarcomWait.ask('boss', 'x'); return h.card('x').querySelectorAll('.tc-ask-name'); }, field = h => h.card('x').querySelector('.tc-ask input');
+  const ways = { save: h => h.c.MarcomWait.save(h.card('x').querySelector('.tc-ask')), 'by going on': h => h.c.MarcomWait.ask('boss', 'y'), 'by the form': h => h.c.openEdit('boss', 'x'), 'by a tick': h => h.c.toggleTaskDone('boss', 'x') };
+  for (const [name, way] of Object.entries(ways)) for (const typed of [false, true]) {
+    const h = add(add(teamPage(), 'boss', 'x', 'waiting'), 'boss', 'y', 'waiting'); h.refuse = 'unavailable'; const buttons = ask(h); if (typed) { h.type(field(h), 'Dew'); h.c.MarcomWait.save(h.card('x').querySelector('.tc-ask')); } else h.press(buttons.find(b => h.text(b) === 'Dew')); await h.settle(); h.refuse = false; away(h); assert.equal(field(h).value, 'Dew', 'the answer stands there again');
+    tell(h, ...changed); assert.equal(field(h).value, 'Dada', name + ': it shows who is meant'); way(h); await h.settle(); const said = h.writes.map(w => w[2]).filter(w => w.waitWho !== undefined).at(-1); assert.deepEqual([said.waitWho, said.waitFor], ['dew', 'Dada'], name + typed);
+  }
+  /* It can be refused after the change, too. */
+  const late = add(teamPage(), 'boss', 'x', 'waiting'); late.refuse = 'unavailable'; late.press(ask(late).find(b => late.text(b) === 'Dew')); tell(late, ...changed); await late.settle(); late.refuse = false; assert.equal(field(late).value, 'Dada'); late.c.MarcomWait.save(late.card('x').querySelector('.tc-ask')); await late.settle(); assert.equal(late.writes.at(-1)[2].waitWho, 'dew');
+  /* Somebody from outside stays so, when one of us is called that by then: the button, and what was typed. */
+  const two = add(add(teamPage(), 'boss', 'x', 'waiting'), 'boss', 'y', 'waiting', waiting('', 'Mai')), mai = () => two.card('x').querySelectorAll('.tc-ask-name').filter(b => two.text(b) === 'Mai'); ask(two); tell(two, ['o', 'Mai', true, at('2026-12-17', '09:00')]); assert.deepEqual(mai().map(b => b.getAttribute('data-key')), ['', 'o']); two.press(mai()[0]); await two.settle(); assert.deepEqual([two.writes.at(-1)[2].waitWho, two.writes.at(-1)[2].waitFor], ['', 'Mai']);
+  const out = add(teamPage(), 'boss', 'x', 'waiting'); ask(out); out.type(field(out), 'Mai'); tell(out, ['o', 'Mai', true, at('2026-12-17', '09:00')]); out.c.MarcomWait.save(out.card('x').querySelector('.tc-ask')); await out.settle(); assert.deepEqual([out.writes.at(-1)[2].waitWho, out.writes.at(-1)[2].waitFor], ['', 'Mai']);
 });
 
 test('a typed name is whoever is called that now; then a name from before, and the words Director and Boss', () => {
@@ -303,6 +350,8 @@ test('a name that is being typed is left alone when the names change, and means 
 test('two people with one name, which Settings allow after a question, are still two', async () => {
   const h = tell(teamPage({ role: 'media', open: 'o' }), ['boss', 'Ann', true, 5], ['dew', 'Ann', true, 6]); add(h, 'o', 'x', 'waiting', waiting('dew', 'Ann')); h.draw(); const keys = all => all.map(b => b.getAttribute('data-key')), on = all => keys(all.filter(b => b.getAttribute('aria-pressed') === 'true')), asked = () => h.card('x', 'o').querySelectorAll('.tc-ask-name'), { c } = h;
   c.MarcomWait.ask('o', 'x'); assert.deepEqual(keys(asked()), ['dew', 'boss', 'director', 'junior'], 'the one who is asked comes first'); assert.deepEqual(asked().map(h.text), ['Ann', 'Ann', 'The Director', 'Eye']); assert.deepEqual(on(asked()), ['dew']);
+  /* Who gave the card comes before the other one of that name, on the card and in the form. */
+  const gave = tell(teamPage({ role: 'media', open: 'o' }), ['boss', 'Ann', true, 5], ['dew', 'Ann', true, 6]); add(gave, 'o', 'x', 'waiting', { assignedBy: 'Ann', meant: { assignedBy: { who: 'dew', at: 7 } } }); gave.draw().c.MarcomWait.ask('o', 'x'); assert.deepEqual(keys(gave.card('x', 'o').querySelectorAll('.tc-ask-name')), ['dew', 'director', 'boss', 'junior']); gave.c.openEdit('o', 'x'); assert.deepEqual(keys(names(gave)), ['dew', 'director', 'boss', 'junior']);
   h.press(asked()[1]); assert.deepEqual([h.writes.at(-1)[2].waitWho, h.writes.at(-1)[2].waitSince], ['boss', '2026-12-17'], 'the other one is another wait'); h.answer(); h.wait(2000);
   c.MarcomWait.ask('o', 'x'); h.press(asked().find(b => b.getAttribute('data-key') === 'dew')); assert.equal(h.writes.at(-1)[2].waitWho, 'dew'); h.change('x', waiting('boss', 'Ann')); h.wait(2000); c.openEdit('o', 'x'); const picks = () => names(h); assert.deepEqual(on(picks()), ['boss']);
   h.press(picks().find(b => b.getAttribute('data-key') === 'dew')); assert.deepEqual(on(picks()), ['dew']); assert.equal(h.field('m-wait').value, 'Ann'); let { write } = await save(h); assert.deepEqual([write.waitWho, write.waitSince], ['dew', '2026-12-17']);
@@ -348,12 +397,35 @@ test('the same name with another answer to "Who is it?" is said, also when it is
     /* The same answer, or none yet: there is nothing to say. */
     for (const mine of [same ? 'same' : 'new', '']) { const o = teamPage().open().put('names', 'junior', 'Mint'); if (mine) o.press(o.field('set-' + mine + '-junior')); o.doc(TEAM, there(same), 'merge'); assert.equal(o.asks('junior'), ''); await o.save(); assert.equal(o.says(), 'Nothing has been changed.'); }
   }
+  /* It is the same name also when it is written in capitals there. */
+  const big = teamPage().open().put('names', 'junior', 'Mint'); big.press(big.field('set-new-junior')); big.doc(TEAM, { names: { junior: 'MINT' }, before: { junior: [{ name: 'Eye', until: 7, same: true }] } }, 'merge'); assert.equal(big.asks('junior'), 'Mint was Eye until now. Who is it?'); assert.equal(big.chosen('junior'), 'new'); await big.save(); assert.equal(big.writes.length, 0);
+  assert.equal(big.says(), 'Eye has been changed to MINT (the same person) in the meantime, on another computer. Please look at it once more.'); await big.save(); big.answer(); assert.deepEqual(big.docs[TEAM].before.junior.map(b => [b.name, b.same]), [['Eye', true], ['MINT', true]]); assert.equal(big.docs[TEAM].names.junior, 'Mint');
   /* Another name altogether there: the question here is a new one. */
   const h = teamPage().open().put('names', 'junior', 'Mint'); h.press(h.field('set-same-junior')); h.doc(TEAM, { names: { junior: 'Minty' }, before: { junior: [{ name: 'Eye', until: 7, same: false }] } }, 'merge'); assert.equal(h.asks('junior'), 'Mint was Minty until now. Who is it?'); assert.equal(h.chosen('junior'), '');
 });
 
 test('opened again before the answer is here, the fields show what has been saved then', async () => {
   const h = teamPage().open().put('names', 'junior', 'Mint'); h.press(h.field('set-new-junior')); h.refuse = 'unavailable'; await h.save(); const again = h.toasts.at(-1); h.c.closeSettings(); h.open(); assert.equal(h.value('names', 'junior'), 'Eye'); h.refuse = false; again.action(); await h.settle(); assert.equal(h.value('names', 'junior'), 'Mint', 'not Eye: that would be a change'); assert.equal(h.asks('junior'), ''); h.answer(); await h.save(); assert.equal(h.says(), 'Nothing has been changed.');
+});
+
+test('"Try again" saves what stands in the form by then; without the form, what was to be saved', async () => {
+  const failed = async (which = 'same') => { const h = teamPage().open().put('names', 'junior', 'Mint').put('positions', 'dew', 'Art Director'); h.press(h.field('set-' + which + '-junior')); h.refuse = 'unavailable'; await h.save(); h.refuse = false; return Object.assign(h, { again: async () => { h.toasts.at(-1).action(); await h.settle(); h.answer(); return [h.names()[3], (h.docs[TEAM].before || {}).junior?.at(-1).same, h.positions()[1]]; } }); };
+  assert.deepEqual(await (await failed()).again(), ['Mint', true, 'Art Director'], 'nothing else is there');
+  const other = await failed(); other.press(other.field('set-new-junior')); assert.deepEqual(await other.again(), ['Mint', false, 'Art Director'], 'the answer was corrected'); assert.equal(other.asks('junior'), '');
+  const name = await failed(); name.put('names', 'junior', 'Minty').press(name.field('set-new-junior')); assert.deepEqual(await name.again(), ['Minty', false, 'Art Director'], 'and the name');
+  const none = await failed(); none.put('names', 'junior', 'Eye').put('positions', 'dew', 'Graphic Designer'); assert.deepEqual(await none.again(), ['Eye', undefined, standard.positions.dew]); assert.equal(none.writes.length, 0); assert.equal(none.says(), 'Nothing has been changed.');
+  const spelt = await failed('new'); spelt.put('names', 'junior', 'Mintt'); assert.equal(spelt.chosen('junior'), 'new', 'the answer stands there for the name as it is corrected'); assert.deepEqual(await spelt.again(), ['Mintt', false, 'Art Director']);
+  const open = await failed(); open.put('names', 'junior', 'Eye').put('names', 'junior', 'Mia'); assert.deepEqual(await open.again(), ['Eye', undefined, standard.positions.dew]); assert.equal(open.says(), 'Please choose who Mia is.', 'without an answer it is asked');
+  /* Closed, or opened anew with nothing typed: as it was. Opened anew and something typed: that, and the rest as it was. */
+  const shut = await failed(); shut.c.closeSettings(); assert.deepEqual(await shut.again(), ['Mint', true, 'Art Director']); const anew = await failed(); anew.c.closeSettings(); anew.open(); assert.deepEqual(await anew.again(), ['Mint', true, 'Art Director']);
+  const typed = await failed(); typed.c.closeSettings(); typed.open().put('names', 'junior', 'Mia').press(typed.field('set-new-junior')); assert.deepEqual(await typed.again(), ['Mia', false, 'Art Director']);
+  const more = await failed(); more.c.closeSettings(); more.open().put('positions', 'o', 'Filmmaker'); assert.deepEqual(await more.again(), ['Mint', true, 'Art Director']); assert.equal(more.positions()[2], 'Filmmaker', 'what was typed there since goes along');
+  const asked = await failed(); asked.c.closeSettings(); asked.open().put('names', 'junior', 'Mint'); await asked.again(); assert.equal(asked.writes.length, 0); assert.equal(asked.says(), 'Please choose who Mint is.', 'typed there again, it is asked again');
+  /* Opened anew after another computer has been first: nothing is written over what the form shows now without a word. */
+  const over = await failed(); over.c.closeSettings(); over.doc(TEAM, { names: { junior: 'Nan' }, before: { junior: [{ name: 'Eye', until: 7, same: false }] } }, 'merge'); over.open(); assert.equal(over.value('names', 'junior'), 'Nan'); await over.again(); assert.equal(over.writes.length, 0); assert.equal(over.says(), 'Eye has been changed to Nan in the meantime, on another computer. Please look at it once more.');
+  assert.deepEqual([over.value('names', 'junior'), over.asks('junior'), over.chosen('junior')], ['Mint', 'Mint was Nan until now. Who is it?', '']);
+  /* Another computer has been first, and the form is closed: that is said where it can be read. */
+  for (const closed of [true, false]) { const late = await failed(), toasts = late.toasts.length; if (closed) late.c.closeSettings(); late.docs[TEAM] = { names: { ...standard.names, junior: 'Nan' }, positions: standard.positions }; await late.again(); assert.equal(late.writes.length, 0); const words = 'Eye has been changed to Nan in the meantime, on another computer. Please look at it once more.'; assert.equal(closed ? late.toasts.at(-1).text : late.says(), words); assert.equal(late.toasts.length, toasts + closed); }
 });
 
 /* ---- The Director's requests ---- */

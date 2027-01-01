@@ -12,7 +12,7 @@ const STANDARD = {
 
 /* "Khun" in front of a name, and what stands between several names. */
 const KHUN = /^(?:khun\s+|k\.\s*|\u0e04\u0e38\u0e13(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
-const BETWEEN = /(\s*[,;/&+]\s*|\s+(?:and|or)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
+const BETWEEN = /(\s*[,;/&+]\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
 
 function teamFrom(saved) {
   const names = saved.names || {}, positions = saved.positions || {}, before = saved.before || {};
@@ -44,11 +44,15 @@ function teamFrom(saved) {
     return all.sort((a, b) => a.far - b.far || a.other - b.other)[0];
   };
   const nameWritten = (text, when, w) => {
-    const name = String(text || '').trim(), use = nameUse(name, momentOf(when), w), parts = use || w ? [] : name.split(BETWEEN);
-    if (parts.length > 1) return parts.map((part, i) => (i % 2 ? part : nameWritten(part, when))).join('');
-    if (!use || use.until === Infinity) return name;
-    const now = calledFrom(use.who, use.i);
-    return (use.other && !KHUN.test(now) ? (name.match(KHUN) || [''])[0] : '') + now;
+    const name = String(text || '').trim(), parts = name.split(BETWEEN), each = Array.isArray(w);
+    if (each && parts.length !== 2 * w.length - 1) return nameWritten(text, when);
+    const use = !each && nameUse(name, momentOf(when), w), now = use && calledFrom(use.who, use.i);
+    if (use) return use.until === Infinity ? name : (use.other && !KHUN.test(now) ? (name.match(KHUN) || [''])[0] : '') + now;
+    if (parts.length < 2 || (w && !each)) return name;
+    return parts.map((part, i) => {
+      const by = (each && w[i / 2]) || {};
+      return i % 2 ? part : nameWritten(part, by.at || when, by.who);
+    }).join('');
   };
   return { nameOf, roleOf, nameAt, nameWritten };
 }

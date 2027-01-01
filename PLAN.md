@@ -5892,6 +5892,32 @@ rows go on landing in the right tab, and Settings says so.
     ours ("Khun Eye" from another office) stays as it was typed there, on the card, on its
     copies and on the Director's page: a new name for our Eye is none for them. And a name
     that is nothing but a title ("K.") is a name like any other.
+  - Codex's third look (1 January 2027) named eight more points, most of them about what was
+    new since the second one. Each was tried out, all were right, and all are put right, each
+    with its story in `tests/ui-step167.test.mjs`:
+    1. The names were corrected in Settings after a save that had been refused: "Try again"
+       still wrote what had been refused. It saves what stands in the form by then. In a form
+       that was opened anew, what was refused comes back first, where nothing else was typed.
+    2. Two windows, the same name in other capitals, and another answer to "Who is it?": the
+       question went away without a word. It is said now.
+    3. A card given by two people ("Dew and Eye") had one moment for both, and after a note
+       was saved both could turn into one person. Each of them is kept (`who` is a list then).
+    4. Somebody from outside who has sent a request, with the name of one of ours, became our
+       colleague through the suggestions of "Waiting for whom?". They are offered as
+       "Khun Eye (requester)" now.
+    5. A name from before, typed under "Assigned by", meant somebody else when another one got
+       that name while the cursor was still in the field. It stays the one who was meant; the
+       card, and its row in the Google Sheet with it, get the name of now.
+    6. A draft from before this step that waited for somebody who has left came back with
+       nobody of ours. A wait goes with the place, so it is for whoever has come there since.
+    7. An answer to "Waiting for whom?" that could not be saved came back as a word, and two
+       new names later it meant another one. It keeps who was pressed or typed.
+    8. "Dew, Eye, and O": the comma before "and" cut the names in the wrong place.
+  - Found by Claude beside them: of two with one name, the one who gave the card is suggested
+    first, not simply the first of that name; and when the window of Settings is closed by the
+    time the answer comes, what another computer has changed is said in a note.
+  - Left as it is: a name of ours with a comma, a stroke or "and" in it ("Bo and Co") is found
+    where it stands alone, but not beside other names in the same field.
 
 **Read already for it (29 Dec 2026):**
 

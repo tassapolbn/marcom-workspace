@@ -597,8 +597,9 @@ standard one back (`MEMBERS` in `index.html`).
   `assignedBy` and `dzRequestor`, each with `who`, the place in the team, and `at`, a moment in
   which that person was called so), because the name may go to somebody else one day. `who` is
   empty for everybody outside the team, and `guest` for somebody who has sent a request: that
-  name stays as it was typed there, also when one of us is called the same. A card from before
-  that goes by the moment it was made.
+  name stays as it was typed there, also when one of us is called the same. Where several names
+  stand there, `who` is a list with `who` and `at` for each of them. A card from before that
+  goes by the moment it was made.
 - While names are being saved the fields and the two answers are locked. An Undo keeps both
   names in `before`, as one person, so what was written in between has the right name as well.
 - For new parts of the app: ask `memberName(key)` and `memberRole(key)` at the moment of

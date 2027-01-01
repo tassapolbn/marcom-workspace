@@ -2237,8 +2237,8 @@ function nameAt(w,when){const at=momentOf(when);return calledFrom(w,namesBefore(
 /* "Khun" in front of a name, in all the ways it is written. The last one is the Thai word; with a vowel behind it, it is the
    beginning of a name like Khunakorn. */
 const KHUN=/^(?:khun\s+|k\.\s*|\u0e04\u0e38\u0e13(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
-/* What stands between several names: "Dew, Eye", "Dew and Eye", and the Thai words for and, with and or. */
-const BETWEEN=/(\s*[,;/&+]\s*|\s+(?:and|or)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
+/* What stands between several names: "Dew, Eye", "Dew and Eye", "Dew, Eye, and O", and the Thai words for and, with and or. */
+const BETWEEN=/(\s*[,;/&+]\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
 /* Which of our names that is, {who, i, until, other}: whoever was called that at that moment, or else the nearest to it: it may
    come from an app that had not heard of the newer name yet. "Khun" in front makes nobody else of it: that counts only between
    two at the same moment (other: it is not written in the same way). Long before any of us was called that (by more than a day,
@@ -2254,17 +2254,21 @@ function nameUse(name,at,w){
 /* A name that was written down, as it is now: {name, who, at, here}. who: the place in the team, when it is one of us; here:
    that person is still there. at: a moment in which that person was called so, the first one, for this page may not have heard of
    a newer name yet. With who and at the same person is found again, whatever becomes of the names. "Khun" stays in front of a
-   name, several names go along one by one, and one that was never ours stays as it is. Who has sent a request (GUEST in the
-   place of who) is somebody from outside, also when one of us is called the same. */
+   name, and one that was never ours stays as it is. Several names go along one by one: then who is a list, {who, at} for each of
+   them. Who has sent a request (GUEST in the place of who) is somebody from outside, also when one of us is called the same. */
 const GUEST='guest';
 function asWritten(text,when,w){
-  const name=String(text||'').trim(),khun=(name.match(KHUN)||[''])[0],at=momentOf(when),use=nameUse(name,at,w);
+  const name=String(text||'').trim(),khun=(name.match(KHUN)||[''])[0],at=momentOf(when),parts=name.split(BETWEEN),each=Array.isArray(w);
+  if(each&&parts.length!==2*w.length-1)return asWritten(text,when); /* an older app has put other names there */
+  const use=!each&&nameUse(name,at,w);
   if(use){
     const last=calledFrom(use.who,use.i);
     return {name:use.until===Infinity?name:(use.other&&!KHUN.test(last.name)?khun:'')+last.name,who:use.who,at:last.since+1,here:last.until===Infinity};
   }
-  const parts=w?[name]:name.split(BETWEEN),all=parts.length>1?parts.map((part,i)=>i%2?{name:part}:asWritten(part,when)):[{name}],ours=all.filter(p=>p.here);
-  return {name:all.map(p=>p.name).join(''),who:w===GUEST?w:'',at:ours.length?Math.max(...ours.map(p=>p.at)):Math.min(at,Date.now()),here:false};
+  const one={name,who:w===GUEST?w:'',at:Math.min(at,Date.now()),here:false};
+  if(parts.length<2||w&&!each)return one;
+  const all=parts.map((part,i)=>{const by=each&&w[i/2]||{};return i%2?{name:part}:asWritten(part,by.at||when,by.who);});
+  return Object.assign(one,{name:all.map(p=>p.name).join(''),who:all.filter((p,i)=>i%2===0).map(({who,at})=>({who,at}))});
 }
 function nameWritten(text,when,w){return asWritten(text,when,w).name;}
 /* Who gave a task (assignedBy), or asked for a design (dzRequestor), is typed by hand, and often it is one of us. meant has for
@@ -2274,16 +2278,16 @@ function nameOnCard(t,part){const by=(t.meant||{})[part]||{who:t.requestId?GUEST
 function giverOf(t){return nameOnCard(t,'assignedBy').name;}
 function askerOf(t){return nameOnCard(t,'dzRequestor').name;}
 /* ---- The names in the form of a card (step 167) ----
-   modalState.meant has who is meant in each of the two fields, {name, who, at} as in asWritten. That stays the same person as long
-   as the field says so, whatever anybody is called by now: the one of the card, of the card it was copied from, or of a draft. A
-   name that is typed means whoever is called that at that moment. */
+   modalState.meant has who is meant in each of the two fields: {name, who, at} as in asWritten, and text, what the field says. That
+   stays the same person as long as it says so, whatever anybody is called by now: the one of the card, of the card it was copied
+   from, or of a draft. A name that is typed means whoever is called that at that moment. */
 const NAMED=['m-assignedby','m-dz-requestor'];
 function meantIn(id){
   const text=document.getElementById(id).value.trim(),all=modalState.meant=modalState.meant||{};
-  return all[id]&&all[id].name===text?all[id]:all[id]=asWritten(text);
+  return all[id]&&all[id].text===text?all[id]:all[id]=Object.assign(asWritten(text),{text});
 }
 function nameToField(id,meant){
-  (modalState.meant=modalState.meant||{})[id]=meant;
+  (modalState.meant=modalState.meant||{})[id]=Object.assign({},meant,{text:meant.name});
   document.getElementById(id).value=meant.name;
 }
 /* The form of a design has one field for both. */
@@ -2299,10 +2303,10 @@ function namesBack(draft){
     if(text)nameToField(id,asWritten(text,meant?meant.at:draft.savedAt,meant&&meant.who));
   });
 }
-/* What is saved of them (data). card: as it was. */
+/* What is saved of them (data), by the name of now. card: as it was. */
 function keepNames(card,data){
-  const {who,at}=meantIn(data.dzRequestor===undefined?NAMED[0]:NAMED[1]);
-  ['assignedBy','dzRequestor'].forEach(part=>{if(data[part])data.meant=Object.assign({},(card||{}).meant,data.meant,{[part]:{who,at}});});
+  const meant=meantIn(data.dzRequestor===undefined?NAMED[0]:NAMED[1]),{name,who,at}=asWritten(meant.name,meant.at,meant.who);
+  ['assignedBy','dzRequestor'].forEach(part=>{if(data[part])Object.assign(data,{[part]:name,meant:Object.assign({},(card||{}).meant,data.meant,{[part]:{who,at}})});});
 }
 /* Somebody is called otherwise now: the fields of the form that stands open go along. Not under the fingers of somebody who types
    there; the person who is meant is known all the same. */

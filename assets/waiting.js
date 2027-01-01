@@ -17,11 +17,11 @@
   /* ---- Names ---- */
   /* when: for what was done on an earlier day. */
   function nameOf(key, when){return key === DIRECTOR ? 'The Director' : nameAt(key, when);}
-  /* A name typed by hand may be one of us, also with "Khun" in front or by a name from before: whoever is called that now
-     (when: was called that then) comes first. */
+  /* A name typed by hand may be one of us, also with "Khun" in front or by a name from before: whoever is called that now comes
+     first. when: it was typed then. A wait goes with the place, so it is for whoever has come there since. */
   function keyOf(name, when){
     var said = name.toLowerCase(), one = asWritten(name, when);
-    return one.here ? one.who : said === nameOf(DIRECTOR).toLowerCase() ? DIRECTOR : /^(director|boss)$/.test(said) ? said : '';
+    return one.here || when && MEMBER_ORDER.indexOf(one.who) >= 0 ? one.who : said === nameOf(DIRECTOR).toLowerCase() ? DIRECTOR : /^(director|boss)$/.test(said) ? said : '';
   }
   function nameOn(card){return card.waitWho ? nameOf(card.waitWho) : card.waitFor || '';}
   function suppliersOf(who, card){
@@ -44,9 +44,9 @@
   }
   /* The names to press. Up to four from the work: the last answer, who asked for the job, the suppliers of
      its event, the names used most. Then the Director and the team, without the person whose board it is. Each one is {key, name}:
-     one of us is meant by the place in the team, whatever the name is when it is pressed. */
+     one of us is meant by the place in the team, whatever the name is when it is pressed. An empty key is somebody from outside. */
   function picksFor(who, card){
-    var picks = [], seen = {};
+    var picks = [], seen = {}, asks = nameOnCard(card, askerOf(card) ? 'dzRequestor' : 'assignedBy');
     function add(name, room, key){
       name = tidy(name);
       key = key || keyOf(name);
@@ -56,7 +56,8 @@
       picks.push({key:key, name:name});
     }
     add(nameOn(card), 4, card.waitWho);
-    [askerOf(card) || giverOf(card)].concat(suppliersOf(who, card), usedMost()).forEach(function(name){add(name, 4);});
+    add(asks.name + (asks.who === GUEST && keyOf(asks.name) ? ' (requester)' : ''), 4, asks.here && asks.who); /* not another one who is called the same */
+    suppliersOf(who, card).concat(usedMost()).forEach(function(name){add(name, 4);});
     [DIRECTOR].concat(MEMBER_ORDER).forEach(function(key){add(nameOf(key), 8, key);});
     el('wait-names').innerHTML = usedMost().slice(0, 50).map(function(name){return '<option value="' + escHtml(name) + '"></option>';}).join('');
     return picks;
@@ -71,10 +72,10 @@
   }
 
   /* ---- On the card ---- */
-  /* Somebody else is another wait: it counts from today. */
+  /* Somebody else is another wait: it counts from today. key: as in picksFor; without it, who is called that. */
   function named(card, name, key){
     var before = nameOn(card), same;
-    key = key || keyOf(name);
+    if(key === undefined)key = keyOf(name);
     if(key)name = nameOf(key);
     same = key && card.waitWho ? key === card.waitWho : before.toLowerCase() === name.toLowerCase();
     return {waitFor:name, waitWho:key, waitSince:(!before || same) && card.waitSince || todayStr()};
@@ -158,7 +159,7 @@
   function moved(who, card, fields){
     var name = typedOn(who, card);
     if(!name || card.status !== 'waiting' || fields.status === 'waiting')return {};
-    if(!approves(card))return named(card, name);
+    if(!approves(card))return named(card, name, asked.means);
     root.MarcomApproval.notKept(card, '', name);
     return {};
   }
@@ -175,10 +176,10 @@
     document.querySelectorAll('.tc-ask input').forEach(function(field){field.value = '';field.blur();});
     evRedrawCards(q.who);
   }
-  /* Answers whether the name is on its way. key: of a button that stands for one of us. */
+  /* Answers whether the name is on its way. key: as for named; of a button that stands for nobody of ours it is a number. */
   function answer(name, key){
     var q = asked, card = q && cardOn(q.who, q.id, true), ref = card && taskRef(card, q.who); /* also when somebody else has been given it since */
-    key = typeof key === 'string' ? key : '';
+    if(typeof key === 'number')key = '';
     name = key ? nameOf(key) : tidy(name);
     if(!ref || !name)return false;
     if(byKeys())back = {id:q.id, at:Date.now()};
@@ -191,7 +192,7 @@
     }
     ref.doc(q.id).update(Object.assign(named(card, name, key), taskSeenFields(card, q.who), stampEdit())).catch(function(e){
       function again(){
-        asked = Object.assign(q, {typed:name, fresh:true});
+        asked = Object.assign(q, {typed:name, means:key, fresh:true});
         evRedrawCards(q.who);
       }
       /* Another question may be open by now: this one comes back when it is asked for. */
@@ -205,14 +206,14 @@
     if(asked)Object.assign(asked, {typed:text, means:keyOf(tidy(text))});
   }
   function save(form){
-    if(asked && tidy(asked.typed))answer(asked.typed);
+    if(asked && tidy(asked.typed))answer(asked.typed, asked.means);
     else form.querySelector('input').focus();
   }
   /* Somebody goes on to something else: a name typed is kept, and the card goes to Waiting at once. */
   function leave(){
     var q = asked;
     if(!q)return;
-    if(tidy(q.typed))return answer(q.typed);
+    if(tidy(q.typed))return answer(q.typed, q.means);
     asked = null;
     letGo(q);
   }
@@ -239,7 +240,7 @@
   function drawn(box){
     var place = box.querySelector('.tc-ask'), field = place && place.querySelector('input'), line;
     if(asked && place && place.getClientRects().length){
-      if(asked.typed && !field.value)field.value = asked.typed;
+      if(asked.typed && !field.value)field.value = asked.means ? nameOf(asked.means) : asked.typed;
       if(!asked.fresh)return;
       asked.fresh = false;
       if(asked.keys)place.querySelector('.tc-ask-names button').focus({preventScroll:true});
@@ -419,8 +420,8 @@
     el('m-wait').value = meant.name;
   }
   function fillForm(card, copy){
-    var now = card && card.status === 'waiting' ? card : {}, typed = !copy && asked && asked.id === now.id && tidy(asked.typed);
-    if(typed && answer(typed))now = Object.assign({}, now, named(now, typed));
+    var now = card && card.status === 'waiting' ? card : {}, q = !copy && asked && asked.id === now.id && tidy(asked.typed) ? asked : null;
+    if(q && answer(q.typed, q.means))now = Object.assign({}, now, named(now, tidy(q.typed), q.means));
     first = {waitFor:nameOn(now), waitWho:now.waitWho || '', waitSince:!copy && now.waitSince || ''};
     meant = {key:first.waitWho, name:first.waitFor};
     el('m-wait').value = first.waitFor;
@@ -435,14 +436,14 @@
   /* It stands under the status it belongs to: Dew's design requests have their own. */
   function formSync(){
     var design = modalState.who === 'dew' && modalState.taskType === 'role', status = el(design ? 'm-dz-status' : 'm-status');
-    var group = el('m-wait-group'), row = status.closest(design ? '.form-group' : '.form-row'), card = edited(), picks, those;
+    var group = el('m-wait-group'), row = status.closest(design ? '.form-group' : '.form-row'), card = edited(), by = design ? 'm-dz-requestor' : 'm-assignedby', picks, those;
     group.hidden = (design ? dzToStatus(status.value) : status.value) !== 'waiting';
     if(group.hidden)return;
     if(row.nextElementSibling !== group)row.after(group);
     if(card.status !== 'waiting' && !el('m-wait-since').value)setDay(todayStr());
     el('m-wait-since').max = todayStr();
     picks = picksFor(modalState.who, {waitFor:card.waitFor, waitWho:card.waitWho, eventId:el('m-event').value, eventLabel:el('m-evt-label').value,
-      assignedBy:el(design ? 'm-dz-requestor' : 'm-assignedby').value});
+      assignedBy:el(by).value, meant:{assignedBy:meantIn(by)}});
     /* Only when they are others: a button made anew under the finger is not pressed. */
     those = picks.map(function(p){return p.key ? '#' + p.key : p.name;}).join('\n');
     if(el('m-wait-picks').dataset.names !== those){

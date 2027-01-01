@@ -10,6 +10,7 @@
   var is = {};       /* what was said there to "Who is it?": 'same' or 'new', by place */
   var missed = {};   /* what another computer has changed while it was being changed here, and not in the same way */
   var saving = false;
+  var opened = 0;    /* how often the form has been filled: each time Settings are opened */
 
   function el(id){return document.getElementById(id);}
   function tidy(text){return String(text == null ? '' : text).replace(/\s+/g, ' ').trim();}
@@ -52,6 +53,7 @@
   }
   /* Settings have been opened: all fields show what is saved. */
   function fill(){
+    opened++;
     el('set-team').innerHTML = MEMBER_ORDER.map(rowHTML).join('');
     each(function(part, who){show(part, who, saved(part, who), true);});
     say('');
@@ -74,12 +76,13 @@
     each(function(part, who){
       var now = saved(part, who), to = wanted(part, who), last = namesBefore(who).slice(-1)[0] || {};
       if(now === shown[part + who])delete missed[part + who];
-      else if(part === 'names' ? to === now && is[who] && (is[who] === 'same') !== !!last.same : to !== now && field(part, who).value !== shown[part + who])missed[part + who] = true;
+      else if(part === 'names' ? alike(to, now) && is[who] && (is[who] === 'same') !== !!last.same : to !== now && field(part, who).value !== shown[part + who])missed[part + who] = true;
       else show(part, who, now);
     });
     ask(true);
   }
   function say(words){el('set-team-msg').textContent = words;}
+  function isOpen(){return el('settings-modal').classList.contains('open');}
 
   /* Another name can mean two things, and only Boss knows which. It decides what stands on everything from before. It is asked
      once the field has been left: until then it is not clear how the name ends. typing: only the questions that stand there
@@ -146,7 +149,7 @@
     MarcomUI.setHTML(el('set-team-save'), on ? 'Saving...' : '<i class="ti ti-check" aria-hidden="true"></i> Save names and positions');
   }
   function put(list){
-    var at = Date.now();
+    var at = Date.now(), form = opened;
     busy(true);
     return inOneGo(list, at).then(function(done){
       var late = done.late;
@@ -154,16 +157,31 @@
       (late ? [late] : list).forEach(function(c){show(c.part, c.who, c.to);});
       ask(true);
       if(late){
-        say(late.from + ' has been changed to ' + late.to + late.said + ' in the meantime, on another computer. Please look at it once more.');
+        late = late.from + ' has been changed to ' + late.to + late.said + ' in the meantime, on another computer. Please look at it once more.';
+        if(isOpen())say(late);
+        else uiToast(late, {duration:12000});
         return false;
       }
       uiToast('Names and positions saved', done.made.length ? {undo:function(){back(done.made, at);}} : {});
       return true;
     }, function(e){
       busy(false);
-      dbSaveFailed(e, 'the names and positions', function(){put(list);}, 'Try again');
+      dbSaveFailed(e, 'the names and positions', function(){again(list, form);}, 'Try again');
       return false;
     });
+  }
+  /* After a save that was refused: what stands in the form by now is saved, for it may have been corrected there. In one that was
+     opened anew, what was to be saved comes back first, where nothing else has been typed. Without the form it is that alone. */
+  function again(list, form){
+    if(!isOpen())return put(list);
+    if(form !== opened)list.forEach(function(c){
+      var box = field(c.part, c.who);
+      if(box.value !== shown[c.part + c.who])return;
+      box.value = c.to;
+      shown[c.part + c.who] = c.from;
+      if(c.is)is[c.who] = c.is;
+    });
+    return save();
   }
   /* made: what the save of that moment has changed itself. What another computer had saved already is not taken back. */
   function back(made, then){
@@ -186,7 +204,7 @@
           /* Another computer has saved the same already. Of a name it has to have said the same, too. */
           if(now === c.to && !undo && (c.part !== 'names' || !!last.same === (c.is === 'same')))return;
           if(now !== c.from || undo && c.part === 'names' && last.until !== undo){
-            done.late = done.late || {part:c.part, who:c.who, from:c.from, to:now, said:now !== c.to ? '' : last.same ? ' (the same person)' : ' (somebody new)'};
+            done.late = done.late || {part:c.part, who:c.who, from:c.from, to:now, said:!alike(now, c.to) ? '' : last.same ? ' (the same person)' : ' (somebody new)'};
             return;
           }
           done.made.push(c);
