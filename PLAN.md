@@ -5948,6 +5948,24 @@ rows go on landing in the right tab, and Settings says so.
     where it stands alone, but not beside other names in the same field. And one of ours with
     something in brackets behind the name ("Eye (Events)") is somebody outside, as with the
     office that stands there in a request.
+  - Codex's fifth look (1 January 2027) named four more points: three about a name that is
+    changed by hand, one about Settings in two windows. All were right and are put right, each
+    with its story in `tests/ui-step167.test.mjs`, which types like a real keyboard now:
+    1. One letter put right ("Khun eye" to "Khun Eye") could make somebody else of the person,
+       and even end an approval.
+    2. A name typed just now, which went on to somebody else while the cursor was there, and
+       then "Khun" in front of it: the wrong colleague was meant, in the form and in the
+       question on a card.
+    3. Two of one name in one field changed places when something was typed in front of them or
+       taken out.
+    4. "MIN" typed here, "Mint" saved in another window, "MINT" finished here: written over
+       without a word. It is said first now, and a second press saves. The same for positions.
+    - Points 1 to 3 have one rule now, for every place where a name is typed: each letter of a
+      name remembers for whom it was written. As long as one of them is left, the same name
+      means the same person; typed anew, it is looked up anew.
+  - Left as it is: on keyboards that put a word together before they write it (many on Android),
+    a name typed over by one with the same beginning counts as put right, for the browser does
+    not say what was marked. And a name that is cut out and pasted back is looked up anew.
 
 **Read already for it (29 Dec 2026):**
 

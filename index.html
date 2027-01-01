@@ -2279,30 +2279,69 @@ function nameWritten(text,when,w){return asWritten(text,when,w).name;}
 function nameOnCard(t,part){const by=(t.meant||{})[part]||{who:t.requestId?GUEST:''};return asWritten(t[part],by.at||t.createdAt||t.assignedDate,by.who);}
 function giverOf(t){return nameOnCard(t,'assignedBy').name;}
 function askerOf(t){return nameOnCard(t,'dzRequestor').name;}
-/* ---- The names in the form of a card (step 167) ----
-   modalState.meant has who is meant in each of the two fields: {name, who, at} as in asWritten, and text, what the field says. That
-   stays the same person as long as it says so, whatever anybody is called by now: the one of the card, of the card it was copied
-   from, or of a draft. A name that is typed means whoever is called that at that moment. said has the names that stand there, without
-   "Khun", capitals and what is in brackets behind them, and who each of them is, {who, at}: that one is still meant when another name
-   is typed beside it, or when only the spelling is put right. */
-const NAMED=['m-assignedby','m-dz-requestor'];
-const namesOf=text=>text.split(BETWEEN).filter((part,i)=>i%2===0),saidAs=name=>bareName(name.replace(/\(.*$/,''));
-function meansNow(id,meant,text,said){
-  const names=namesOf(text),each=Array.isArray(meant.who)?meant.who:names.map(()=>names.length<2||meant.who===GUEST?meant:{});
-  if(each.length===names.length)names.forEach((name,i)=>{const {who,at}=each[i],one=saidAs(name);if(at&&!said[one])said[one]={who,at};});
-  return (modalState.meant=modalState.meant||{})[id]=Object.assign({},meant,{text,said});
+/* ---- Names that are typed (step 167) ----
+   A name that is typed means whoever is called that at that moment, and its letters remember it. As long as one of them is left,
+   the same name means the same person: with "Khun" in front, with a letter put right, beside other names, and whatever anybody is
+   called by then. Typed anew, it is looked up anew.
+   A field is {text, letters, seen}. letters: for each letter of the text who was meant by a name it was in, [{said, who, at}], who
+   and at as in asWritten; seen: the letters of every text that stood there, for what is undone. */
+const blankField=()=>({text:'',letters:[],seen:new Map()});
+let change={}; /* what is about to be done in a field, and from which letter on: {box, how, from} */
+/* The field with another text. In front of the change and behind it the letters are the same ones as before. Where that is, the
+   cursor says (box); what the keyboard has put right by itself, and a text from the app, is compared with the one before. */
+function fieldWith(was,text,box){
+  const {how,from}=box&&change.box===box?change:{},byHand=/^(?:insert|delete)(?!.*(?:Replacement|Composition))/.test(how);
+  const old=was.text,most=Math.min(old.length,text.length),behind=byHand?text.length-box.selectionEnd:most,same=(i,j)=>old[i].toLowerCase()===text[j].toLowerCase();
+  let letters=/^history/.test(how)&&was.seen.get(text),a=0,b=0;
+  if(!letters){
+    while(b<Math.min(most,behind)&&same(old.length-1-b,text.length-1-b))b++;
+    while(a<Math.min(most-b,byHand?from:most)&&same(a,a))a++;
+    letters=[...was.letters.slice(0,a),...Array(text.length-a-b).fill([]),...was.letters.slice(old.length-b)];
+  }
+  change={};
+  was.seen.set(text,letters);
+  return {text,letters,seen:was.seen};
 }
+/* A note in brackets makes nobody else of somebody from outside. */
+const saidAs=(name,who)=>bareName(who&&who!==GUEST?name:name.replace(/\(.*$/,''));
+/* The letters of a name that begins at from: without "Khun" in front and without the note. */
+function lettersOf(name,from){
+  const start=name.search(/\S|$/),khun=(name.slice(start).match(KHUN)||[''])[0].length,end=name.search(/\s*(?:\(.*)?$/),first=start+khun<end?start+khun:start;
+  return Array.from({length:Math.max(0,end-first)},(n,i)=>from+first+i);
+}
+/* Who a name in the field is, {said, who, at}. find answers who is called that now. */
+function whoIsIn(field,name,from,find){
+  const own=lettersOf(name,from);
+  let one=own.flatMap(i=>field.letters[i]).find(m=>m.said===saidAs(name,m.who));
+  if(!one){const {who,at}=find(name);one={said:saidAs(name,who),who,at};}
+  own.forEach(i=>{if(!field.letters[i].includes(one))field.letters[i]=[...field.letters[i],one];});
+  return one;
+}
+/* The app says who it is. That comes first, and one of us is called in one way only. */
+function sayWho(field,name,from,{who,at}){
+  const one={said:saidAs(name,who),who,at};
+  lettersOf(name,from).forEach(i=>{field.letters[i]=[one,...field.letters[i].filter(m=>!who||who===GUEST||m.who!==who)];});
+}
+/* ---- The names in the form of a card (step 167) ----
+   modalState.meant has both fields, and with each of them meant, who that is: {name, who, at} as in asWritten. */
+const NAMED=['m-assignedby','m-dz-requestor'];
+/* The names of a text that was cut at what stands between them, and the letter at which each of them begins. */
+function namesIn(parts,from){return parts.map(name=>{from+=name.length;return {name,from:from-name.length};}).filter((one,i)=>i%2===0);}
 function meantIn(id){
-  const text=document.getElementById(id).value.trim(),was=(modalState.meant||{})[id]||{};
-  if(was.text===text)return was;
-  const said=Object.fromEntries(Object.entries(was.said||{}).filter(([name])=>bareName(text).includes(name))),free=Object.assign({},said);
-  const each=namesOf(text).map(name=>{const one=free[saidAs(name)]||{};delete free[saidAs(name)];return one;}); /* the same name once more is another one */
-  const now=each.length<2?asWritten(text,each[0].at,each[0].who):asWritten(text);
-  return meansNow(id,each.some(one=>one.at)&&!MEMBER_ORDER.includes(now.who)&&each.length>1?asWritten(text,'',each):now,text,said);
+  const box=document.getElementById(id),all=modalState.meant=modalState.meant||{},was=all[id]||blankField();
+  if(was.meant&&was.text===box.value)return was.meant;
+  const field=all[id]=fieldWith(was,box.value,box),text=field.text.trim(),parts=text.split(BETWEEN),ours=one=>MEMBER_ORDER.includes(one.who);
+  /* One of us may have a comma, or "and", in the name. */
+  const whole=ours(asWritten(text))||field.letters.flat().some(m=>ours(m)&&m.said===bareName(text));
+  const each=namesIn(whole?[text]:parts,field.text.search(/\S|$/)).map(({name,from})=>whoIsIn(field,name,from,asWritten));
+  return field.meant=each.length>1?asWritten(text,'',each):asWritten(text,each[0].at,each[0].who);
 }
 function nameToField(id,meant){
-  meansNow(id,meant,meant.name,{});
-  document.getElementById(id).value=meant.name;
+  const all=modalState.meant=modalState.meant||{},text=meant.name,who=meant.who,field=all[id]=fieldWith(all[id]||blankField(),text);
+  const each=Array.isArray(who),parts=each||who===GUEST?text.split(BETWEEN):[text];
+  if(!each||parts.length===2*who.length-1)namesIn(parts,0).forEach(({name,from},i)=>sayWho(field,name,from,each?who[i]:meant));
+  field.meant=meant;
+  document.getElementById(id).value=text;
 }
 /* Who that is, whatever anybody is called by now and however it is written: to see whether it was changed (task-draft.js). */
 function peopleIn(meant){
@@ -2331,10 +2370,10 @@ function keepNames(card,data){
    there; the person who is meant is known all the same. */
 function namesInForm(){
   if(document.getElementById('modal').classList.contains('open'))NAMED.forEach(id=>{
-    const field=document.getElementById(id),shown=field.value,was=(modalState.meant||{})[id],first=(modalState.first||{}).fields||{};
-    if(!was||field===document.activeElement)return;
+    const box=document.getElementById(id),shown=box.value,was=((modalState.meant||{})[id]||{}).meant,first=(modalState.first||{}).fields||{};
+    if(!was||box===document.activeElement)return;
     nameToField(id,asWritten(shown,was.at,was.who));
-    if(first[id]===shown)first[id]=field.value; /* nobody has touched it: see changes in task-draft.js */
+    if(first[id]===shown)first[id]=box.value; /* nobody has touched it: see changes in task-draft.js */
     if(window.tfSummary)tfSummary(); /* the line on the folded details */
   });
 }
@@ -2343,6 +2382,7 @@ function applyMemberNames(){
   document.querySelectorAll('[data-does]').forEach(e=>putText(e,memberRole(e.dataset.does)));
   if(window.MarcomTeam)MarcomTeam.heard();
 }
+document.addEventListener('beforeinput',e=>{change={box:e.target,how:e.inputType,from:e.target.selectionStart};},true);
 /* Another name or position: every place that shows one is drawn again, for everybody who has the app open. What keeps
    a name of its own hears 'nameschanged'. The document holds more than the names, so first it is seen whether one is new. */
 function namesNow(){return JSON.stringify([MEMBER_ORDER.map(memberName),MEMBER_ORDER.map(memberRole),memberBefore]);}

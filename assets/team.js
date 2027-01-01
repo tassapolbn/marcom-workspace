@@ -6,9 +6,9 @@
 (function(root){
   'use strict';
   var LETTERS = {names:24, positions:60}, EARLIER = 20; /* so many names from before are kept for each place */
-  var shown = {};    /* what the app has put into the fields of the form: from there they are changed */
-  var is = {};       /* what was said there to "Who is it?": 'same' or 'new', by place */
-  var missed = {};   /* what another computer has changed while it was being changed here, and not in the same way */
+  var shown = {};    /* what is saved, as far as the form has heard: from there its fields are changed */
+  var before = {};   /* what a field was changed from before another computer has changed it as well, until that is said */
+  var is = {};       /* what was said there to "Who is it?", by place: {it: 'same' or 'new', of: the name until now} */
   var saving = false;
   var opened = 0;    /* how often the form has been filled: each time Settings are opened */
 
@@ -46,11 +46,19 @@
   function changes(){
     var list = [];
     each(function(part, who){
-      var from = shown[part + who], to = wanted(part, who);
-      if(from !== to || missed[part + who])list.push({part:part, who:who, from:from, to:to});
+      var was = shown[part + who], to = wanted(part, who);
+      if(was !== to)list.push({part:part, who:who, from:was, to:to});
     });
     return list;
   }
+  /* Another computer has changed it too, and the form does not say so: another position, or the name that stands typed here, in
+     another spelling or with another answer. Beside any other name the question has the one from there. */
+  function unsaid(part, who){
+    var now = shown[part + who], to = wanted(part, who);
+    return before[part + who] !== undefined && (part === 'positions' ? to !== now : alike(to, now) && (to !== now || !!is[who] && is[who].it !== answered(who)));
+  }
+  function answered(who){return (namesBefore(who).slice(-1)[0] || {}).same ? 'same' : 'new';} /* on the other computer */
+  function from(part, who){return (unsaid(part, who) ? before : shown)[part + who];}
   /* Settings have been opened: all fields show what is saved. */
   function fill(){
     opened++;
@@ -66,18 +74,20 @@
     if(all || box.value === shown[part + who])box.value = now;
     if(part === 'names')delete is[who]; /* that was said of another name */
     shown[part + who] = now;
-    delete missed[part + who];
+    delete before[part + who];
   }
   /* A name or a position has come from the database. The question beside a name that is being changed here shows what it has
-     become, and is asked anew. Where there is nothing to ask, it is said when it is saved: another position, or the same name
-     in another spelling or with another answer to the question. */
+     become, and is asked anew. What the form does not say by itself is said before it is written over: see unsaid. That is seen
+     when it is saved, for a name that is being typed has not come to its end yet. */
   function heard(){
     if(!el('set-team') || !el('set-team').firstChild)return;
     each(function(part, who){
-      var now = saved(part, who), to = wanted(part, who), last = namesBefore(who).slice(-1)[0] || {};
-      if(now === shown[part + who])delete missed[part + who];
-      else if(field(part, who).value !== shown[part + who] && (part === 'names' ? alike(to, now) && (to !== now || is[who] && (is[who] === 'same') !== !!last.same) : to !== now))missed[part + who] = true;
-      else show(part, who, now);
+      var id = part + who, now = saved(part, who), was = id in before ? before[id] : shown[id];
+      if(now === shown[id])return;
+      if(field(part, who).value === shown[id])return show(part, who, now);
+      shown[id] = now;
+      before[id] = was;
+      if(was === now)delete before[id];
     });
     ask(true);
   }
@@ -90,19 +100,19 @@
   function ask(typing){
     if(!typing)each(function(part, who){field(part, who).value = wanted(part, who);});
     MEMBER_ORDER.forEach(function(who){
-      var box = el('set-who-' + who), from = shown['names' + who], to = wanted('names', who), other = !alike(from, to), words = is[who];
-      el('set-row-' + who).setAttribute('aria-label', from);
+      var box = el('set-who-' + who), was = from('names', who), to = wanted('names', who), other = !alike(was, to), words = said(who);
+      el('set-row-' + who).setAttribute('aria-label', was);
       if(!other)delete is[who];
       box.hidden = !other || (!!typing && box.hidden);
       if(box.hidden)return;
-      el('set-asks-' + who).textContent = to + ' was ' + from + ' until now. Who is it?';
+      el('set-asks-' + who).textContent = to + ' was ' + was + ' until now. Who is it?';
       ['same', 'new'].forEach(function(which){
         var button = el('set-' + which + '-' + who);
         button.classList.toggle('on', words === which);
         button.setAttribute('aria-pressed', String(words === which));
       });
       box.querySelector('p').textContent = words === 'same' ? 'Old messages, ticks and approvals show the new name too.'
-        : words === 'new' ? 'Old messages, ticks and approvals keep the name ' + from + '. Everything from now on says ' + to + '.' : '';
+        : words === 'new' ? 'Old messages, ticks and approvals keep the name ' + was + '. Everything from now on says ' + to + '.' : '';
     });
   }
   function typed(){
@@ -110,8 +120,10 @@
     ask(true);
   }
   function left(){ask();}
+  /* The answer that stands there; one that was given about another name is none. */
+  function said(who){return is[who] && is[who].of === from('names', who) ? is[who].it : '';}
   function pick(who, which){
-    is[who] = which;
+    is[who] = {it:which, of:from('names', who)};
     say('');
     ask();
   }
@@ -119,15 +131,18 @@
   /* ---- Saving ---- */
   /* Answers with yes when everything that stands in the fields is saved, also when nothing had to be. */
   function save(){
-    var list = changes(), names, twice, open;
+    var list = changes(), late, names, twice, open;
     if(saving || !editable(['team'], 'The names and positions'))return Promise.resolve(false);
     ask();
     say('');
+    each(function(part, who){if(!late && unsaid(part, who))late = {part:part, who:who, from:before[part + who], to:shown[part + who], is:part === 'names' && answered(who)};});
+    if(late)return Promise.resolve(tell(late));
     if(!list.length){
+      before = {};
       say('Nothing has been changed.');
       return Promise.resolve(true);
     }
-    list.forEach(function(c){if(c.part === 'names')c.is = alike(c.from, c.to) ? 'same' : is[c.who];});
+    list.forEach(function(c){if(c.part === 'names')c.is = alike(c.from, c.to) ? 'same' : said(c.who);});
     open = list.filter(function(c){return c.part === 'names' && !c.is;})[0];
     if(open){
       say('Please choose who ' + open.to + ' is.');
@@ -152,16 +167,11 @@
     var at = Date.now(), form = opened;
     busy(true);
     return inOneGo(list, at).then(function(done){
-      var late = done.late;
       busy(false);
-      (late ? [late] : list).forEach(function(c){show(c.part, c.who, c.to);});
+      if(done.late)return tell(done.late);
+      before = {};
+      list.forEach(function(c){show(c.part, c.who, c.to);});
       ask(true);
-      if(late){
-        late = late.from + ' has been changed to ' + late.to + late.said + ' in the meantime, on another computer. Please look at it once more.';
-        if(isOpen())say(late);
-        else uiToast(late, {duration:12000});
-        return false;
-      }
       uiToast('Names and positions saved', done.made.length ? {undo:function(){back(done.made, at);}} : {});
       return true;
     }, function(e){
@@ -169,6 +179,17 @@
       dbSaveFailed(e, 'the names and positions', function(){again(list, form);}, 'Try again');
       return false;
     });
+  }
+  /* Another computer has changed it from late.from to late.to: that is said, and from there it can be changed here. Where nothing
+     else is typed, it stands there. Answers with no: nothing is saved yet. */
+  function tell(late){
+    var words = late.from + ' has been changed to ' + late.to + (!late.is ? '' : late.is === 'same' ? ' (the same person)' : ' (somebody new)') + ' in the meantime, on another computer. Please look at it once more.';
+    shown[late.part + late.who] = late.from;
+    show(late.part, late.who, late.to);
+    ask(true);
+    if(isOpen())say(words);
+    else uiToast(words, {duration:12000});
+    return false;
   }
   /* After a save that was refused: what stands in the form by now is saved, for it may have been corrected there. In one that was
      opened anew, what was to be saved comes back first, where nothing else has been typed. Without the form it is that alone. */
@@ -179,7 +200,7 @@
       if(box.value !== shown[c.part + c.who])return;
       box.value = c.to;
       shown[c.part + c.who] = c.from;
-      if(c.is)is[c.who] = c.is;
+      if(c.is)is[c.who] = {it:c.is, of:c.from};
     });
     return save();
   }
@@ -204,7 +225,7 @@
           /* Another computer has saved the same already. Of a name it has to have said the same, too. */
           if(now === c.to && !undo && (c.part !== 'names' || !!last.same === (c.is === 'same')))return;
           if(now !== c.from || undo && c.part === 'names' && last.until !== undo){
-            done.late = done.late || {part:c.part, who:c.who, from:c.from, to:now, said:c.part !== 'names' || !alike(now, c.to) ? '' : last.same ? ' (the same person)' : ' (somebody new)'};
+            done.late = done.late || {part:c.part, who:c.who, from:c.from, to:now, is:c.part === 'names' && alike(now, c.to) && (last.same ? 'same' : 'new')};
             return;
           }
           done.made.push(c);
