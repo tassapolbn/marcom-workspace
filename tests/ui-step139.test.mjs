@@ -8,8 +8,8 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { between, boardPage, plain } from './board-page.mjs';
 import { answerOf, app, asking, changes, inApp, lines, link, noteFor, settle, without } from './director-app.mjs';
-import { miniDom } from './mini-dom.mjs';
-import { boardActions, renderTeamBoard, sendBoardAction } from './team-board-fixture.mjs';
+import { dataOf, directorPage, draw } from './director-page.mjs';
+import { boardActions, sendBoardAction } from './team-board-fixture.mjs';
 
 const { questionOf } = boardActions;
 
@@ -75,8 +75,6 @@ test('the limits of the page are the same as before', async () => {
 });
 
 /* ---- What the server draws ---- */
-const draw = async (collections, notes = [], now = '2026-12-17T03:00:00Z') => (await renderTeamBoard({ collections, notes, now })).body;
-const dataOf = body => Object.values(JSON.parse(body.match(/<script id="board-data" type="application\/json">([\s\S]*?)<\/script>/)[1]));
 const rowsOf = body => (body.match(/<article class="ask[\s\S]*?<\/article>/g) || []);
 const textOf = piece => piece.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -133,28 +131,6 @@ test('an answer that came too late is an open request like any other', async () 
 });
 
 /* ---- The page with its own script ---- */
-const script = readFileSync(new URL('../assets/team-board.js', import.meta.url), 'utf8');
-/* The posts go to the real endpoint; what it writes is there when the page is opened again. */
-const directorPage = async (collections, { name = '', notes = [] } = {}) => {
-  const body = await draw(collections, notes), dom = miniDom(), { document, Element } = dom, h = { document, notes, posts: [], saved: name ? { 'hs-board-viewer-name': name } : {}, broken: null };
-  Object.assign(Element.prototype, { addEventListener(type, fn) { (this.heard ||= []).push([type, fn]); }, showModal() { this.open = true; }, close() { this.open = false; } });
-  Object.defineProperty(Element.prototype, 'value', { get() { return this.now ?? this.getAttribute('value') ?? ''; }, set(value) { this.now = value; } });
-  document.addEventListener = () => {};
-  document.body.innerHTML = body.match(/<body[^>]*>([\s\S]*)<\/body>/)[1].replace(/<script[\s\S]*?<\/script>/g, '');
-  for (const id of ['board-data', 'board-config']) { const el = document.createElement('script'); el.id = id; el.textContent = body.match(new RegExp('<script id="' + id + '" type="application/json">([\\s\\S]*?)</script>'))[1]; document.body.appendChild(el); }
-  const c = vm.createContext({ document, console, URL, localStorage: { getItem: key => h.saved[key] ?? null, setItem(key, value) { h.saved[key] = value; } }, setTimeout: fn => fn(), requestAnimationFrame: fn => fn(), matchMedia: () => ({ matches: true }),
-    async fetch(address, options) {
-      const sent = JSON.parse(options.body); h.posts.push({ address, ...sent });
-      if (h.broken) throw new Error('offline');
-      const reply = await sendBoardAction({ collections, notes: h.notes, body: sent }); h.notes.push(...(reply.written.director_notes || []));
-      return { ok: reply.statusCode === 200, json: async () => reply.body };
-    } });
-  c.window = c; vm.runInContext(script, c);
-  const fire = (el, type, more = {}) => { const event = { type, target: el, preventDefault() {}, ...more }; for (let at = el; at; at = at.parentNode) for (const [heard, fn] of at.heard || []) if (heard === type) fn.call(at, event); };
-  return Object.assign(h, { c, fire, press(el) { fire(el, 'click'); return h; }, submit: async form => { fire(form, 'submit'); for (let i = 0; i < 5; i++) await new Promise(done => setImmediate(done)); },
-    row: (n = 0) => document.querySelectorAll('.asks .ask')[n], show(id) { c.showDetail(id); return document.querySelector('#dv-inner'); }, idOf: el => el.dataset.ask, count: () => document.getElementById('asks-count').textContent,
-    type(field, text) { field.value = text; fire(field, 'input'); return h; }, text: el => el ? el.textContent.replace(/\s+/g, ' ').trim() : null });
-};
 const board = () => ({ dew_tasks: [asking(), { __id: 'z', topic: 'Poster', status: 'pending' }], o_tasks: [asking({ __id: 'b', topic: 'Photo list' }, { on: '2026-12-15', by: 'o' })] });
 
 test('the first press on Approve asks for the name, the second one sends the answer, and the row says so', async () => {
@@ -165,7 +141,7 @@ test('the first press on Approve asks for the name, the second one sends the ans
   await h.submit(form); assert.match(h.text(form.querySelector('.act-msg')), /add your name/); assert.equal(h.posts.length, 0); assert.ok(h.document.activeElement === name);
   name.value = ' Khun Miki '; const going = h.submit(form); assert.equal(yes.disabled, true, 'it cannot be pressed twice'); await going;
   assert.deepEqual(h.posts, [{ address: '/.netlify/functions/board-action', token: 'fixture-only', coll: 'dew_tasks', docId: 'a', action: 'approve', note: '', from: 'Khun Miki', question: '2.3' }]);
-  assert.ok(row.classList.contains('sent') && !row.classList.contains('asking')); assert.ok(!row.querySelector('[data-answer]')); assert.deepEqual(row.querySelectorAll('.ask-acts p').map(h.text), ['Approved', 'Dew and the MARCOM Manager have been told.']);
+  assert.ok(row.classList.contains('sent') && !row.classList.contains('asking')); assert.ok(!row.querySelector('[data-answer]')); assert.deepEqual(row.querySelectorAll('.ask-acts p').map(h.text), ['Approved', 'Dew and the Marcom Manager have been told.']);
   assert.ok(h.document.activeElement === row.querySelector('.ask-done'), 'and it is read out'); assert.equal(h.count(), '1'); assert.equal(h.saved['hs-board-viewer-name'], 'Khun Miki');
   assert.ok(!h.document.querySelector('[data-task-id="' + h.idOf(row) + '"] .asks-you')); assert.ok(h.document.querySelector('[data-task-id="' + h.idOf(h.row(1)) + '"] .asks-you'));
   /* The name is there for the next one: one press more is enough. */
@@ -186,7 +162,7 @@ test('changes need a few words; what was typed is still there after a look at th
   h.press(inside.querySelector('[data-answer="changes"]')); assert.equal(inside.querySelector('textarea').value, 'A larger logo');
   h.type(inside.querySelector('textarea'), ' A larger logo, <please> '); await h.submit(inside.querySelector('form'));
   assert.equal(h.posts[0].note, 'A larger logo, <please>'); assert.equal(h.posts[0].action, 'changes');
-  for (const place of [inside, row]) { assert.deepEqual(place.querySelectorAll('.ask-acts p').map(h.text), ['Changes wanted: A larger logo, <please>', 'Dew and the MARCOM Manager have been told.']); assert.ok(place.classList.contains('sent')); assert.ok(!place.querySelector('please')); }
+  for (const place of [inside, row]) { assert.deepEqual(place.querySelectorAll('.ask-acts p').map(h.text), ['Changes wanted: A larger logo, <please>', 'Dew and the Marcom Manager have been told.']); assert.ok(place.classList.contains('sent')); assert.ok(!place.querySelector('please')); }
   assert.ok(h.document.activeElement === inside.querySelector('.ask-done')); assert.equal(h.count(), '1');
   assert.ok(h.show(h.idOf(row)).querySelector('.ask.sent'), 'opened again it still says so');
   h.press(h.row(1).querySelector('[data-answer="changes"]')); assert.equal(h.row(1).querySelector('textarea').value, '', 'the words belong to their own card');

@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { DAY, MIN, SEC, START, world } from './calendar-world.mjs';
+import { earlierNames } from './earlier-names.mjs';
 
 process.env.TZ = 'Asia/Bangkok'; /* the school's: a dialog says until when to wait */
 const FEB10 = '2027-02-10', iso = ms => new Date(ms).toISOString(), LINK = { gcalEventId: 'g1', gcalOwner: 'boss', calendarAddedAt: 'then', calendarAskedAt: null, calendarAskedDay: null };
@@ -278,7 +279,7 @@ const CHANGED = 'The card has just changed: Somebody changed or deleted it a mom
 const deaf = (page, times) => { const doc = page.ref.doc; page.ref.doc = id => { const card = doc(id), get = card.get; return Object.assign(card, { get: how => times-- > 0 ? Promise.reject(new Error('no answer')) : get(how) }); }; return () => { page.ref.doc = doc; }; };
 /* Google's page is opened with the real address of index.html, and not only with the day. */
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), part = (from, to) => { const a = html.indexOf(from), b = html.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return html.slice(a, b); };
-const address = new vm.Script('(function(){' + part("  function pad(n){return String(n).padStart(2,'0');}\n  function stamp(", '  window.uxpOfferCalendar=') + part('  if(window.__calMapInit)return;', '  /* Every path that creates a card calls this') + part('  window.taskCalendarPayload=function(task,who){', '})();\n</script>') + '})()');
+const address = new vm.Script(earlierNames + '(function(){' + part("  function pad(n){return String(n).padStart(2,'0');}\n  function stamp(", '  window.uxpOfferCalendar=') + part('  if(window.__calMapInit)return;', '  /* Every path that creates a card calls this') + part('  window.taskCalendarPayload=function(task,who){', '})();\n</script>') + '})()');
 test('no calendar is connected, and somebody adds the card by hand: it says so from then on, and once a calendar is connected the app asks before it makes an entry of its own', async () => {
   const W = world().card('c', { assignees: ['dew'], owner: 'dew' }), mine = W.calendars.boss, opened = []; W.calendars.boss = null; let A = W.page('boss'); Object.assign(A.box, { uxpCalendarUrl: o => 'calendar?' + o.title, open: url => opened.push(url) });
   const offer = (yes, ask = true) => { W.answer = () => yes; A.box.calOfferForTask('dew', 'c', A.card('c'), { ask }); return W.wait(MIN); }, HOW = 'so the event could not be created automatically. Open Settings (gear icon), section Google Calendar sync, paste the Web app URL and secret, then press Save. Or add this one manually now.', NONE = 'No Google Calendar is connected: ';

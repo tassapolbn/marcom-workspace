@@ -11,6 +11,7 @@
    there too. The workspace of the owner or of the admin puts it on the card. */
 const { admin, getDb, rateLimited, json, clientIp } = require('./lib/admin');
 const { TASK_COLLECTIONS, WORKSPACES, LIMITS, findAction, questionOf, validDate, sentenceFor } = require('./lib/board-actions');
+const { readTeam } = require('./lib/team');
 
 const DONE = { done: 1, canceled: 1 };
 const OPEN_PER_TASK_MAX = 12;
@@ -151,12 +152,8 @@ exports.handler = async (event) => {
   /* Team Chat copy, so the whole team sees it live. A failure here must not
      lose the request, which is already saved above. */
   try {
-    let names = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
-    try {
-      const t = await db.collection('dept_settings').doc('team').get();
-      if (t.exists) names = Object.assign(names, (t.data() || {}).names || {});
-    } catch (e) { console.error('[board-action] team names unavailable', e); }
-    const who = owners.length ? owners.map(w => names[w] || w).join(', ') : 'the team';
+    const team = await readTeam(db);
+    const who = owners.length ? owners.map(team.nameOf).join(', ') : 'the team';
     await db.collection('chat_messages').add({
       text: from + (action.asked ? ' answered' : ' asked') + ' on the Team Board: ' + topic + ' - ' + sentence
         + (note ? ' - "' + note + '"' : '') + ' (for ' + who + ')',

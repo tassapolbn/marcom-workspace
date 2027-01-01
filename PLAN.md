@@ -5797,16 +5797,32 @@ rows go on landing in the right tab, and Settings says so.
     first. The letter of a Thai name is its first consonant.
   - Left as it is: a question that stands open at that very moment ("Move ... to Dew's
     board?") keeps the old name until it is answered.
-- [ ] **166. The Director's page, and what was written earlier**
-  - Files: `netlify/functions/team-board.js`, `netlify/functions/board-action.js`,
-    `assets/team-board.js`, `index.html` (chat, announcements, requests, "Last
-    edited by"), new `tests/ui-step166.test.mjs`.
+- [x] **166. The Director's page, and what was written earlier**
+  - Files: `netlify/functions/team-board.js`, `netlify/functions/board-action.js`, new
+    `netlify/functions/lib/team.js`, `assets/team-board.js`, `assets/team-board.css`,
+    `index.html` (chat, announcements, requests, "Last edited by"), `assets/checklist.js`,
+    `assets/approval.js`, `assets/waiting.js`, new `tests/ui-step166.test.mjs`,
+    `tests/earlier-names.mjs` and `tests/director-page.mjs`, tests that need fitting.
   - Change: the Team Board takes the positions from the same place, also in its
     sentences ("... and the Marcom Manager have been told"). Chat, announcements,
     requests, ticks, approvals and "Last edited by" show the right name for their
     day, as chosen in Settings.
   - Test: the page of the Director with the new names; entries from before and
     after the change, for the same person and for somebody new.
+  - How it was built: two functions answer for a day that has passed. `nameAt(who, day)` is
+    for what keeps only the place of the team (ticks, approvals, "Read by", what happened
+    lately). `nameWritten(text, day)` is for a name that was written down (chat,
+    announcements, suggestions for the app, "Last edited by"): the name itself says who it
+    was, and the day helps where two people had the same one. The server has the same two
+    in `lib/team.js`, and a test asks both sides the same questions. The Director's page and
+    the message in the chat take names, positions and the letters in the marks from there;
+    where the document cannot be read they show the standard ones, so the page always opens.
+  - What that means: the work itself, a wait and the weekly report go with the place, so
+    they show whoever is there now. A tick or an approval keeps only its day, so on the day
+    of a change itself it shows the new name already. "Assigned by" and "Requested by" are
+    typed by hand; where somebody of the team was typed they follow as well, and the next
+    save of that card keeps the later name. Anything else that was typed stays as it is. The
+    Google Sheet is not touched: a row gets the name with the next change of its card.
 - [ ] **167. Check of plan 28:** as step 136.
 
 **Read already for it (29 Dec 2026):**

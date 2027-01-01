@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import {boardPage} from './board-page.mjs';
+import {earlierNames} from './earlier-names.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -45,7 +46,7 @@ function harness(cur=admin,task={id:'t1',topic:'Brief',status:'pending',dueDate:
     MEMBER_ORDER:['boss','dew','o','junior'],evTagHTML:()=>''
   });
   c.window=c;c.__cur=cur;
-  vm.runInContext(source('function cardOn(','/* Own tasks plus shared cards')+source('function meEmail(','/* Step 113: unseen recipients')+helpers+source('function initialOf(','function tabLabel(w)')
+  vm.runInContext(earlierNames+source('function cardOn(','/* Own tasks plus shared cards')+source('function meEmail(','/* Step 113: unseen recipients')+helpers+source('function initialOf(','function tabLabel(w)')
     +source('const SC=','function moveSelectHTML(')
     +source('function moveSelectHTML(','function moveCardTo(')
     +source('function moveCardTo(','function openLinksHub(')

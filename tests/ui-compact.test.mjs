@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {earlierNames} from './earlier-names.mjs';
 
 const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 function slice(start,end){
@@ -56,8 +57,8 @@ test('switching a Resources tab shows exactly one panel and remembers it',()=>{
 function announcements(items){
   const list={innerHTML:''},card={on:new Set(),classList:{toggle(n,on){on?card.on.add(n):card.on.delete(n);},remove(n){card.on.delete(n);}}};
   const context=vm.createContext({fmtDate:String,window:{},document:{getElementById:id=>id==='ov-ann-list'?list:id==='ov-ann-card'?card:null},
-    annItems:items,answers:{announcements:true},buildAuthorOptions(){},esc:s=>String(s)});
-  vm.runInContext(slice('  var ovAnnAll=false;','  function saveAnn(items){')+'\nthis.renderAnnouncements=renderAnnouncements;',context);
+    annItems:items,answers:{announcements:true},buildAuthorOptions(){},MEMBER_ORDER:['boss'],memberName:()=>'Boss',esc:s=>String(s)});
+  vm.runInContext(earlierNames+slice('  var ovAnnAll=false;','  function saveAnn(items){')+'\nthis.renderAnnouncements=renderAnnouncements;',context);
   context.renderAnnouncements();
   return {list,card,toggle:()=>context.window.ovAnnShowAll()};
 }

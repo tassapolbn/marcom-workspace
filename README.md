@@ -21,6 +21,7 @@ and Video Editor), Eye (Junior Events Coordinator).
 | `netlify/functions/team-board.js` | The Director's board page (`/team-board?token=...`), server rendered |
 | `netlify/functions/board-action.js` | The Director's action endpoint (`/board-action`): writes a request, never edits a task |
 | `netlify/functions/lib/board-actions.js` | The action list, shared by the page and the endpoint so they can never disagree |
+| `netlify/functions/lib/team.js` | The names and positions of the team for these two (section 9b) |
 | `netlify/functions/lib/admin.js` | Shared Firebase Admin bootstrap and helpers |
 | `firestore.rules` | Least-privilege Firestore rules (deploy AFTER the site, see below) |
 | `tests/rules.test.mjs` | Emulator tests for every role |
@@ -155,7 +156,8 @@ The Team Board uses `assets/team-board.css` and `assets/team-board.js`.
 Open `/team-board-preview` on the local preview server to check its real server
 renderer with synthetic data, without a share token or Firebase credentials. The
 preview also answers `/board-action` from the same in-memory data, so the whole
-request flow can be tried locally. Its filters run locally; Refresh fetches a new
+request flow can be tried locally, and `?team={"names":{"junior":"Mint"}}` shows it
+with other names and positions. Its filters run locally; Refresh fetches a new
 snapshot. Shared tasks appear once and remain visible when filtering for any of
 their assignees. Deadline badges use the Bangkok calendar day. UI tests cover
 share access, data escaping, filtering, shared-task counts, the Bangkok midnight
@@ -585,9 +587,16 @@ standard one back (`MEMBERS` in `index.html`).
   write: `names`, `positions` and `before`, each with one part for `boss`, `dew`, `o` and
   `junior`. `before` has the earlier names of that place, the oldest first (the last 20):
   `name`, `until` (the moment of the change) and `same` (the person stayed the same).
+- The Director's Team Board takes them from the same place when it is opened or refreshed
+  (`netlify/functions/lib/team.js`).
+- What was written earlier has the right name for its day: the later one as long as the
+  person is the same, its own once somebody new has come. The work itself goes with the
+  place and shows whoever is there now. A name typed under "Assigned by" follows, too, when
+  it is one of the team's.
 - For new parts of the app: ask `memberName(key)` and `memberRole(key)` at the moment of
   drawing, and never write a name into a text. What is drawn only once puts the name in with
-  `nameHTML(key)`, or listens to `nameschanged`.
+  `nameHTML(key)`, or listens to `nameschanged`. For something from an earlier day ask
+  `nameAt(key, day)`, and for a name that was saved as text `nameWritten(text, day)`.
 
 ## 10. Google Sheet link (November 2026)
 

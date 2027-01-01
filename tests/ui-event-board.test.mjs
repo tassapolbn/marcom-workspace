@@ -131,7 +131,7 @@ function boardFixture(saved = {}, blockedStorage = false) {
     taskAssignees: t => t.assignees || (t.owner ? [t.owner] : []),
     fmtDate: d => d, SC: {}, MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], eventsOf: () => [],
     MarcomMotion: {toggle: (...args) => motions.push(args), glide: (box, change, opts) => {glides.push([box, opts]); change();}},
-    BOARD_GLIDE: {}, boardStatusOf: () => '',
+    BOARD_GLIDE: {}, boardStatusOf: () => '', addEventListener() {},
   });
   c.window = c;
   vm.runInContext(loading + source + renderScript + putText + eventScript, c);

@@ -15,7 +15,8 @@
   function tidy(name){return String(name || '').replace(/\s+/g, ' ').trim();}
 
   /* ---- Names ---- */
-  function nameOf(key){return key === DIRECTOR ? 'The Director' : memberName(key);}
+  /* when: for what was done on an earlier day. */
+  function nameOf(key, when){return key === DIRECTOR ? 'The Director' : nameAt(key, when);}
   /* A name typed by hand may be one of us. */
   function keyOf(name){
     var said = name.toLowerCase();
@@ -51,7 +52,7 @@
       seen[id] = true;
       names.push(key ? nameOf(key) : name);
     }
-    [nameOn(card), card.dzRequestor || card.assignedBy].concat(suppliersOf(who, card), usedMost()).forEach(function(name){add(name, 4);});
+    [nameOn(card), askerOf(card) || giverOf(card)].concat(suppliersOf(who, card), usedMost()).forEach(function(name){add(name, 4);});
     [DIRECTOR].concat(MEMBER_ORDER).forEach(function(key){add(nameOf(key), 8);});
     el('wait-names').innerHTML = usedMost().slice(0, 50).map(function(name){return '<option value="' + escHtml(name) + '"></option>';}).join('');
     return names;
@@ -434,7 +435,7 @@
   el('modal-body').addEventListener('change', formSync);
   el('m-wait').addEventListener('input', mark);
 
-  root.MarcomWait = {nameOf:nameOf, whenOf:whenOf, isLong:isLong, remindHTML:remindHTML, each:each, waits:waits, begin:begin, moved:moved, typedOn:typedOn, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
+  root.MarcomWait = {nameOf:nameOf, nameOn:nameOn, whenOf:whenOf, isLong:isLong, remindHTML:remindHTML, each:each, waits:waits, begin:begin, moved:moved, typedOn:typedOn, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
     heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, byHand:byHand, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
     used:used, copy:copy, share:share, remindClose:remindClose, forYou:forYou, dayHTML:dayHTML, go:go, more:more};
 })(window);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {earlierNames} from './earlier-names.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../assets/workspace-ui.css',import.meta.url),'utf8');
@@ -35,7 +36,7 @@ function harness(task={id:'t1',topic:'Saved title',description:'Saved descriptio
     designEventName:()=>'',statusToDz:()=> 'Brief Received'
   });
   c.window=c;
-  vm.runInContext(source('function tasksOf(','/* Own tasks plus shared cards')
+  vm.runInContext(earlierNames+source('function tasksOf(','/* Own tasks plus shared cards')
     +source('function taskRef(','/* Identity for change tracking')
     +source('var __uiLastFocus=','function uiPrompt(')
     +source('function syncModalDelete(','function styleModal(')

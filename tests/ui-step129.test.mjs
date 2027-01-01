@@ -7,6 +7,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { miniDom } from './mini-dom.mjs';
 import { html, css, between } from './overview-page.mjs';
+import { earlierNames } from './earlier-names.mjs';
 
 const block = css.slice(css.indexOf('/* Step 129:')).replace(/\/\*[\s\S]*?\*\//g, '');
 const whole = start => between(start, '\n}') + '\n}\n';
@@ -66,7 +67,7 @@ function shared() {
   document.body.innerHTML = '<div id="o-watermark-body"></div><div id="o-workflow-body"></div><div id="dew-review-body"></div><div id="dew-revision-body"></div><textarea id="story-text"></textarea><div id="story-modal" class="modal-overlay"></div>';
   const cards = { o: [{ id: 'own', topic: 'Portraits', mdWatermark: '2027-01-20', mdUpload: '2027-01-06' }, { id: 'team', topic: 'Sports Day photos', status: 'pending', assignedBy: 'Khun Miki', mdWatermark: '2027-01-10', _shared: true }], dew: [{ id: 'poster', topic: 'Poster', dzStatus: 'Draft' }, { id: 'banner', topic: 'Open Day banner', dzStatus: 'Review', dzRevisions: 2, _shared: true }], boss: [{ id: 'b' }], junior: [{ id: 'j' }] };
   const c = vm.createContext({ document, MEMBER_ORDER: ['boss', 'dew', 'o', 'junior'], tasksOf: w => cards[w], DATA: { o: { tasks: [cards.o[0]] }, dew: { tasks: [cards.dew[0]] } }, whenHere: (lists, what, html) => html, deptAssets: {}, daysUntil: () => 5, fmtDue: d => d, fmtDate: d => d, escHtml: x => x, safeUrl: x => x, memberName: () => 'O', renderCalendar: (tasks, w) => drawn.push(w + ' ' + tasks.map(t => t.id)) });
-  vm.runInContext(whole('function renderOWidgets(') + whole('function renderDewWidgets(') + whole('function openStoryEmail(') + between('function renderAllCalendars(', '\n'), c);
+  vm.runInContext(earlierNames + whole('function renderOWidgets(') + whole('function renderDewWidgets(') + whole('function openStoryEmail(') + between('function renderAllCalendars(', '\n'), c);
   return { c, drawn, at: id => document.getElementById(id) };
 }
 

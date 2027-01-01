@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {earlierNames} from './earlier-names.mjs';
 import {loading} from './loading.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -19,10 +20,10 @@ function board(){
     localStorage:{getItem:()=>JSON.stringify(saved),setItem(){assert.fail('search must not save fold choices');}},
     SC:Object.fromEntries(statuses.map(s=>[s,{l:s,i:'ti-circle'}])),scColors:()=>[],
     tcMomentGoOn(){},tcLingerFrom:t=>t.linger||'',tcLingerRec:t=>t.linger?{h:80}:null,
-    isAutoArchived:t=>!!t.archived,isSoon:t=>!!t.soon,dueSortValue:()=>0,
+    isAutoArchived:t=>!!t.archived,isSoon:t=>!!t.soon,dueSortValue:()=>0,MEMBER_ORDER:['boss'],memberName:()=>'Boss',window:{},
     taskCardHTML:t=>'<div class="task-card tc-'+t.status+'" data-id="'+t.id+'"></div>'
   });
-  vm.runInContext(source('const KB_STATUS_ORDER=','function taskCardClick(')
+  vm.runInContext(earlierNames+source('const KB_STATUS_ORDER=','function taskCardClick(')
     +source('function kbFilterPass(','const DONE_ARCHIVE_DAYS=')
     +source('function kanbanHTML(','/* The board is rebuilt'),c);
   return {c,saved};

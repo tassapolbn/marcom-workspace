@@ -92,15 +92,15 @@ test('the title of the window, the bell, the chat and the line on the calendars 
 });
 
 test('the announcements, the templates and the accounts hear it too', () => {
-  for (const part of ["window.addEventListener('nameschanged',buildAuthorOptions);", "window.addEventListener('nameschanged',function(){ renderAll(); });"]) assert.equal(html.split(part).length, 2, part);
-  assert.equal(html.split("addEventListener('nameschanged'").length - 1, 6, 'who keeps a name of its own'); assert.match(html, /window\.addEventListener\('authchanged',buildAuthorOptions\);/);
+  for (const part of ["window.addEventListener('nameschanged',function(){ buildAuthorOptions(); renderAnnouncements(); });", "window.addEventListener('nameschanged',function(){ renderAll(); });"]) assert.equal(html.split(part).length, 2, part);
+  assert.equal(html.split("addEventListener('nameschanged'").length - 1, 8, 'who keeps a name of its own'); assert.match(html, /window\.addEventListener\('authchanged',buildAuthorOptions\);/);
 });
 
 test('no name and no position is written into the app: it always asks who is meant', () => {
   const bare = text => text.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '').replace(/^[ \t]*\/\/.*$/gm, ''), known = [
     /^\s*(boss|dew|o|junior):\{role:'/, /The tabs there keep their names \(Boss, Dew, O and Eye\)/, /^\s*var TABS = \{boss:'Boss', dew:'Dew', o:'O', junior:'Eye'\};/ /* the tabs of the Google Sheet */,
     /let chatSender=|s==='Boss'\?' sel-boss'/ /* the chat of before, which is not shown */, /steps:\['Venue'/ /* a kind of supplier */];
-  const found = ['index.html', ...readdirSync(new URL('../assets/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'team-board.js').map(f => 'assets/' + f)].flatMap(f => bare(readFileSync(new URL('../' + f, import.meta.url), 'utf8')).split('\n')
+  const found = ['index.html', ...readdirSync(new URL('../assets/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'assets/' + f)].flatMap(f => bare(readFileSync(new URL('../' + f, import.meta.url), 'utf8')).split('\n')
     .filter(line => /\b(Boss|Dew|Eye|Marcom Manager|MARCOM Manager|Graphic Designer|Photographer|Junior Events)\b|\(O or |'O'|>O</.test(line) && !known.some(k => k.test(line))).map(line => f + ': ' + line.trim().slice(0, 140)));
   assert.deepEqual(found, []);
 });

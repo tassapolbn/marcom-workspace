@@ -2100,7 +2100,7 @@ function renderDewWidgets(){
   if(rq){
     const items=tasks.filter(t=>t.dzStatus==='Review');
     if(!items.length)rq.innerHTML=whenHere(['dew tasks','shared'],'tasks','<div class="widget-empty">Nothing awaiting review.</div>');
-    else rq.innerHTML=items.map(t=>'<div class="wf-item" onclick="openEdit(\'dew\',\''+t.id+'\')"><span class="wf-dot" style="background:#2563eb;"></span><div class="wf-text"><div class="wf-name">'+escHtml(t.topic||t.title||'Untitled')+'</div>'+((t.dzBrand||t.dzRequestor)?'<div class="wf-sub">'+escHtml([t.dzBrand,t.dzRequestor].filter(Boolean).join(' \u00b7 '))+'</div>':'')+'</div></div>').join('');
+    else rq.innerHTML=items.map(t=>'<div class="wf-item" onclick="openEdit(\'dew\',\''+t.id+'\')"><span class="wf-dot" style="background:#2563eb;"></span><div class="wf-text"><div class="wf-name">'+escHtml(t.topic||t.title||'Untitled')+'</div>'+((t.dzBrand||t.dzRequestor)?'<div class="wf-sub">'+escHtml([t.dzBrand,askerOf(t)].filter(Boolean).join(' \u00b7 '))+'</div>':'')+'</div></div>').join('');
   }
   const rt=document.getElementById('dew-revision-body');
   if(rt){
@@ -2118,7 +2118,7 @@ function renderDewWidgets(){
 function openStoryEmail(id){
   const t=tasksOf('o').find(x=>x.id===id); /* a card shared with the team has the button too */
   if(!t)return;
-  const assignedBy=(t.assignedBy||'').trim()||'[Name]';
+  const assignedBy=giverOf(t)||'[Name]';
   const fileLoc=(t.mdFile||'').trim()||'[File location]';
   const sender=memberName('o');
   const body='Dear '+assignedBy+',\n\n'
@@ -2215,6 +2215,37 @@ function savePcSettings(){
   if(pettyMetaRef)pettyMetaRef.set(pettyMeta,{merge:true}).catch(e=>syncErr(e));
   closePcSettings();
 }
+/* ---- What was written earlier (step 166) ----
+   The work of a place goes on with whoever is there now. What somebody said, ticked or approved stays with that person: it
+   shows the later name as long as the person is the same, and keeps its own once somebody new has come. memberBefore has
+   the earlier names of each place, the oldest first, each with the moment until which it was used.
+   netlify/functions/lib/team.js answers in the same way. */
+function namesBefore(w){const was=memberBefore[w];return Array.isArray(was)?was:[];}
+function calledFrom(w,i){
+  const was=namesBefore(w);
+  while(was[i]&&was[i].same)i++;
+  return was[i]?was[i].name:memberName(w);
+}
+/* A moment (also a time stamp of the database), or a day, which counts to its end: on the day of a change the name is the
+   new one already. Nothing at all means now. */
+function momentOf(when){
+  if(when&&typeof when==='string')return Date.parse(when.length===10?when+'T23:59:59':when);
+  return when?+(when.toDate?when.toDate():when):Infinity;
+}
+function nameAt(w,when){const at=momentOf(when);return calledFrom(w,namesBefore(w).findIndex(b=>at<=b.until));}
+/* The same for a name that was written down. It says itself who it was, also when the app it comes from had not heard of
+   the new name yet; the moment helps where two had the same one. A name that was never one of ours stays as it is. */
+function nameWritten(text,when,w){
+  const name=String(text||'').trim(),at=momentOf(when),uses=[];
+  (w?[w]:MEMBER_ORDER).forEach(who=>namesBefore(who).concat({name:memberName(who),until:Infinity}).forEach((b,i,all)=>{
+    if(b.name.toLowerCase()===name.toLowerCase())uses.push({who,i,since:i?all[i-1].until:0,until:b.until});
+  }));
+  const use=uses.find(u=>at>u.since&&at<=u.until)||uses[uses.length-1];
+  return use&&use.until<Infinity?calledFrom(use.who,use.i):name;
+}
+/* Who gave a task, or asked for a design, is typed by hand, and often it is one of us. */
+function giverOf(t){return nameWritten(t.assignedBy,t.assignedDate);}
+function askerOf(t){return nameWritten(t.dzRequestor,t.assignedDate);}
 function applyMemberNames(){
   document.querySelectorAll('[data-called]').forEach(e=>putText(e,memberName(e.dataset.called)));
   document.querySelectorAll('[data-does]').forEach(e=>putText(e,memberRole(e.dataset.does)));
@@ -3136,7 +3167,7 @@ function openEdit(who,id){
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';
   document.getElementById('m-priority').value=_pr;
-  document.getElementById('m-assignedby').value=task.assignedBy||'';
+  document.getElementById('m-assignedby').value=giverOf(task);
   document.getElementById('m-assigned').value=task.assignedDate||'';
   document.getElementById('m-attach').value=task.attachment||'';
   document.getElementById('m-notes').value=task.notes||'';
@@ -3153,7 +3184,7 @@ function openEdit(who,id){
   document.getElementById('m-md-watermark').value=task.mdWatermark||'';
   document.getElementById('m-md-mailsent').checked=!!task.mdMailSent;
   document.getElementById('m-dz-type').value=task.dzType||'';
-  document.getElementById('m-dz-requestor').value=task.dzRequestor||task.assignedBy||'';
+  document.getElementById('m-dz-requestor').value=askerOf(task)||giverOf(task);
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
@@ -3522,7 +3553,7 @@ function duplicateTask(who,id){
   if(window.MarcomChecks)MarcomChecks.fillForm(task,true);
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';document.getElementById('m-priority').value=_pr;
-  document.getElementById('m-assignedby').value=task.assignedBy||'';
+  document.getElementById('m-assignedby').value=giverOf(task);
   document.getElementById('m-assigned').value=task.assignedDate||'';
   document.getElementById('m-attach').value=task.attachment||'';
   document.getElementById('m-notes').value=task.notes||'';
@@ -3539,7 +3570,7 @@ function duplicateTask(who,id){
   document.getElementById('m-md-watermark').value=task.mdWatermark||'';
   document.getElementById('m-md-mailsent').checked=!!task.mdMailSent;
   document.getElementById('m-dz-type').value=task.dzType||'';
-  document.getElementById('m-dz-requestor').value=task.dzRequestor||'';
+  document.getElementById('m-dz-requestor').value=askerOf(task);
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
@@ -3867,7 +3898,7 @@ function taskCardHTML(task,who,from){
     evBadge=evTagHTML(task.eventName||'',task,who);
   }
   const reqBadge=task.requestRef?'<span class="mb mb-req"><i class="ti ti-send" style="font-size:11px;"></i> '+escHtml(task.requestRef)+'</span>':'';
-  const byBadge=task.assignedBy?'<span class="mb mb-assign"><i class="ti ti-user-check" style="font-size:11px;"></i> '+escHtml(task.assignedBy)+'</span>':'';
+  const byBadge=task.assignedBy?'<span class="mb mb-assign"><i class="ti ti-user-check" style="font-size:11px;"></i> '+escHtml(giverOf(task))+'</span>':'';
   let dueLabel='';
   if(task.dueDate){
     if(overdue)dueLabel='<span class="mb mb-overdue"><i class="ti ti-calendar" style="font-size:11px;"></i> Overdue · '+fmtDate(task.dueDate).replace(/ /g,'\u00a0')+'</span>'; /* short, and a date never breaks in two */
@@ -3949,7 +3980,7 @@ function kbSearchPass(task,text){
   var words=String(text||'').toLocaleLowerCase().normalize('NFC').trim().split(/\s+/).filter(Boolean);
   if(!words.length)return true;
   task=task||{};
-  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,task.assignedBy,task.status==='waiting'&&task.waitFor,task.checks&&window.MarcomChecks&&MarcomChecks.words(task)];
+  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,giverOf(task),task.status==='waiting'&&window.MarcomWait&&MarcomWait.nameOn(task),task.checks&&window.MarcomChecks&&MarcomChecks.words(task)];
   if(Array.isArray(task.links))task.links.forEach(function(link){if(link)fields.push(link.title);});
   fields=fields.map(function(value){return String(value==null?'':value).toLocaleLowerCase().normalize('NFC');});
   return words.every(function(word){return fields.some(function(field){return field.includes(word);});});
@@ -4239,7 +4270,7 @@ function dewCardExtra(task){
   if(task.dzType)h+='<span class="mb mb-cat"><i class="ti ti-shape" style="font-size:11px;"></i> '+escHtml(task.dzType)+'</span>';
   if(task.dzBrand)h+='<span class="mb mb-media"><i class="ti ti-flag" style="font-size:11px;"></i> '+escHtml(task.dzBrand)+'</span>';
   if(typeof task.dzRevisions==='number'&&task.dzRevisions>0)h+='<span class="mb mb-rev"><i class="ti ti-rotate" style="font-size:11px;"></i> '+task.dzRevisions+' revision'+(task.dzRevisions>1?'s':'')+'</span>';
-  if(task.dzRequestor)h+='<span class="mb mb-assign"><i class="ti ti-user" style="font-size:11px;"></i> '+escHtml(task.dzRequestor)+'</span>';
+  if(task.dzRequestor)h+='<span class="mb mb-assign"><i class="ti ti-user" style="font-size:11px;"></i> '+escHtml(askerOf(task))+'</span>';
   h+='</div>';
   if(task.dzFile){h+='<div class="role-actions">';if(isUrl(task.dzFile))h+='<a class="task-link" href="'+escHtml(safeUrl(task.dzFile))+'" target="_blank" rel="noopener"><i class="ti ti-file"></i> Final file</a>';else h+='<span class="task-link" style="cursor:default;"><i class="ti ti-file"></i> '+escHtml(task.dzFile)+'</span>';h+='</div>';}
   return h;
@@ -6698,9 +6729,9 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     var el=document.getElementById('ov-activity'); if(!el)return;
     var acts=[];
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ var dt=tsToDate(t.createdAt); if(dt)acts.push({dt:dt,i:'ti-clipboard-plus',txt:'<b>'+esc(nm(w))+'</b> created "'+esc(topicOf(t))+'"'}); });
-      eOf(w).forEach(function(e){ var dt=tsToDate(e.createdAt); if(dt){ var by=(e.createdByName||e.lastEditedByName||'').trim(); acts.push({dt:dt,i:'ti-calendar-plus',txt:(by?'<b>'+esc(by)+'</b> added':'New')+' event "'+esc(e.name||'')+'"'}); } });
-      lOf(w).forEach(function(r){ var dt=tsToDate(r.createdAt); if(dt)acts.push({dt:dt,i:'ti-beach',txt:'<b>'+esc(nm(w))+'</b> '+(r.type==='earned'?'earned a day-off in lieu':'logged leave taken')}); });
+      tOf(w).forEach(function(t){ var dt=tsToDate(t.createdAt); if(dt)acts.push({dt:dt,i:'ti-clipboard-plus',txt:'<b>'+esc(nameAt(w,dt))+'</b> created "'+esc(topicOf(t))+'"'}); });
+      eOf(w).forEach(function(e){ var dt=tsToDate(e.createdAt); if(dt){ var by=nameWritten(e.createdByName||e.lastEditedByName,dt); acts.push({dt:dt,i:'ti-calendar-plus',txt:(by?'<b>'+esc(by)+'</b> added':'New')+' event "'+esc(e.name||'')+'"'}); } });
+      lOf(w).forEach(function(r){ var dt=tsToDate(r.createdAt); if(dt)acts.push({dt:dt,i:'ti-beach',txt:'<b>'+esc(nameAt(w,dt))+'</b> '+(r.type==='earned'?'earned a day-off in lieu':'logged leave taken')}); });
     });
     acts.sort(function(a,b){ return b.dt-a.dt; });
     if(!acts.length){ MarcomUI.setHTML(el,tasksAnswered()?tasksRefused()?refusedHTML('The activity'):'<div class="ov-empty-sm">No recent activity.</div>':ghosts('activity','<div class="ov-act">'+ghost('60%')+'</div><div class="ov-act">'+ghost('48%')+'</div>')); return; }
@@ -6765,7 +6796,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   function annAuthorName(){ var c=window.__cur; if(!c)return 'Team'; if(c.role==='admin')return nm('boss'); if(c.workspace)return (nm(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
   function buildAuthorOptions(){ var s=document.getElementById('ov-ann-asname'); if(s)s.textContent=annAuthorName(); }
   window.addEventListener('authchanged',buildAuthorOptions);
-  window.addEventListener('nameschanged',buildAuthorOptions);
+  window.addEventListener('nameschanged',function(){ buildAuthorOptions(); renderAnnouncements(); });
   /* The Overview shows the pinned or newest announcement on one line. Its text
      opens the full list (whole text, author, date, pin and delete), as does
      "All N" when there are more; "Show fewer" folds it back. */
@@ -6801,7 +6832,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
         +(a.pinned?'<div class="ov-ann-pinbadge"><i class="ti ti-pin-filled"></i> Pinned</div>':'')
         +(ovAnnAll?'<div class="ov-ann-text">'+text+'</div>'
           :'<button type="button" class="ov-ann-text ov-ann-open" onclick="ovAnnShowAll()" aria-expanded="false" title="Show the whole announcement">'+text+'</button>')
-        +'<div class="ov-ann-foot"><span class="ov-ann-meta">'+esc(a.author||'Team')+(when?' · '+when:'')+'</span>'
+        +'<div class="ov-ann-foot"><span class="ov-ann-meta">'+esc(nameWritten(a.author,a.createdAt)||'Team')+(when?' · '+when:'')+'</span>'
         +'<span class="ov-ann-acts"><button class="ov-ann-act" onclick="ovTogglePin(\''+a.id+'\')" title="Pin / Unpin"><i class="ti ti-pin"></i></button><button class="ov-ann-act del" onclick="ovDeleteAnn(\''+a.id+'\')" title="Delete"><i class="ti ti-trash"></i></button></span></div>'
         +'</div>';
     }).join('')+(ovAnnAll?'<button type="button" class="ov-more-link" onclick="ovAnnShowAll()" aria-label="'+(annTotal>1?'Show fewer announcements':'Show the announcement on one line')+'">Show fewer</button>'
@@ -6815,7 +6846,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   function marcomFind(q){
     q=(q||'').trim().toLowerCase();
     var res=[]; if(q.length<2)return res;
-    function task(t,w){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:w?nm(w):'Nobody yet'}); }
+    function task(t,w){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&window.MarcomWait?MarcomWait.nameOn(t):'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:w?nm(w):'Nobody yet'}); }
     MORDER.forEach(function(w){
       tOf(w).forEach(function(t){ task(t,w); });
       eOf(w).forEach(function(e){ if(((e.name||'')+' '+(e.notes||'')+' '+(e.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'event',w:w,id:e.id,ic:'ti-confetti',label:e.name||'Event',sub:'Team event'+(e.date?' · '+fdt(e.date):'')}); });
@@ -8116,7 +8147,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     mo().forEach(function(w){
       var p=presence[w]; if(!p)return;
       if((p.email||'')===(msg.authorEmail||''))return;   // the sender does not count as a reader
-      if(tsMs(p.lastReadAt)>=mt)out.push(mn(w)||p.name||w);
+      if(tsMs(p.lastReadAt)>=mt)out.push(nameAt(w,p.lastReadAt));
     });
     return out;
   }
@@ -8292,7 +8323,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           bubble='<div class="tc-bubble'+wsc+'">'+esc(m.text||(isMedia?'[media]':''))+'</div>';
         }
         return '<div class="tc-msg '+(mine?'tc-mine':'tc-theirs')+'">'
-          +(mine?'':'<div class="tc-author">'+esc(m.authorName||'Member')+'</div>')
+          +(mine?'':'<div class="tc-author">'+esc(nameWritten(m.authorName,m.createdAt,m.authorWs)||'Member')+'</div>')
           +bubble
           +'<div class="tc-meta">'+fmt(m.createdAt)+ed+(acts?' &middot; '+acts:'')+'</div>'+rc+'</div>';
       }).join('');
@@ -9639,10 +9670,11 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       var ed=m.editedAt?' &middot; edited':'';
       return '<div class="trq-item '+d.it+'">'+top
         +'<div class="trq-text">'+esc(m.text||'')+'</div>'
-        +'<div class="trq-foot"><i class="ti ti-user" style="font-size:12px;"></i> '+esc(m.authorName||'Member')+' &middot; '+fmt(m.createdAt)+ed+(acts?' &middot; '+acts:'')+'</div></div>';
+        +'<div class="trq-foot"><i class="ti ti-user" style="font-size:12px;"></i> '+esc(nameWritten(m.authorName,m.createdAt)||'Member')+' &middot; '+fmt(m.createdAt)+ed+(acts?' &middot; '+acts:'')+'</div></div>';
     }).join('');
   }
   window.addEventListener('authchanged',render);
+  window.addEventListener('nameschanged',render);
   function boot(){ watch();
     if(ensureCard())return;
     try{ var mo=new MutationObserver(function(){ if(ensureCard())mo.disconnect(); }); mo.observe(document.body,{childList:true,subtree:true}); }
@@ -14415,7 +14447,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   function fdt(d){try{return fmtDate(d);}catch(e){return d||'';}}
   function stampText(t){
     if(!t||!t.lastEditedBy)return '';
-    var who=t.lastEditedByName||String(t.lastEditedBy).split('@')[0];
+    var who=nameWritten(t.lastEditedByName,t.lastEditedAt)||String(t.lastEditedBy).split('@')[0];
     var d=null,v=t.lastEditedAt;
     try{ d=v&&v.toDate?v.toDate():(v&&v.seconds?new Date(v.seconds*1000):null); }catch(e){}
     return 'Last edited by '+who+(d?(' · '+fmtDate(d)+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})):'');
@@ -14455,10 +14487,16 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
           +'<i class="ti '+ic+'"></i>'+nameHTML(w)+'</label>';
       }).join('');
     }
-    var st=document.getElementById('m-evt-stamp');
-    if(st){var txt=stampText(task);st.innerHTML=txt?'<i class="ti ti-history"></i> '+esc(txt):'';st.style.display=txt?'flex':'none';}
+    stamped=task;
+    showStamp();
     evtToggle();
   };
+  var stamped=null; /* the card in the window */
+  function showStamp(){
+    var st=document.getElementById('m-evt-stamp'),txt=stampText(stamped);
+    if(st){st.innerHTML=txt?'<i class="ti ti-history"></i> '+esc(txt):'';st.style.display=txt?'flex':'none';}
+  }
+  window.addEventListener('nameschanged',showStamp);
   /* keep the chip's highlight in step with its checkbox */
   window.evtPeopleSync=function(inp){
     try{var lab=inp.closest('.evt-chip'); if(lab)lab.classList.toggle('on',!!inp.checked);}catch(e){}
@@ -15611,7 +15649,7 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
     parts.push(line('Deadline',t.dueDate?fdt(t.dueDate):''));
     parts.push(line('Event',t.eventLabel||t.eventName||''));
     parts.push(line('Category',t.category||''));
-    parts.push(line('Requested by',t.assignedBy||''));
+    parts.push(line('Requested by',giverOf(t)));
     parts.push(line('Request ref',t.requestRef||''));
 
     /* Photography and video fields (O) */
@@ -15627,7 +15665,7 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
     parts.push(line('Design type',t.dzType||''));
     parts.push(line('Design stage',t.dzStatus||''));
     parts.push(line('Brand / event',t.dzBrand||''));
-    parts.push(line('Requestor',t.dzRequestor||''));
+    parts.push(line('Requestor',askerOf(t)));
     if(t.dzRevisions)parts.push(line('Revisions',String(t.dzRevisions)));
     parts.push(line('Design file',t.dzFile||''));
 

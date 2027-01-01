@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { earlierNames } from './earlier-names.mjs';
 import { loading } from './loading.mjs';
 import { miniDom } from './mini-dom.mjs';
 
@@ -139,7 +140,7 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
     settle: () => new Promise(done => setImmediate(done)) });
   document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
-  vm.runInContext(loading + read('assets/ui-render.js') + code.join('\n') + '\n' + read('assets/once.js') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + read('assets/event-cards.js') + '\n' + (templates ? templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
+  vm.runInContext(loading + earlierNames + read('assets/ui-render.js') + code.join('\n') + '\n' + read('assets/once.js') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + read('assets/event-cards.js') + '\n' + (templates ? templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
   document.querySelectorAll('[data-called]').forEach(el => { el.textContent = c.memberName(el.dataset.called); }); /* as the app does when it starts */
   document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
   document.body.focus();

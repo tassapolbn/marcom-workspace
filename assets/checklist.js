@@ -42,7 +42,7 @@
 
   /* ---- On the card ---- */
   function stepHTML(step, press){
-    var name = MEMBER_ORDER.indexOf(step.by) >= 0 ? memberName(step.by) : step.by;
+    var name = MEMBER_ORDER.indexOf(step.by) >= 0 ? nameAt(step.by, step.on) : step.by;
     var who = [name, !step.on ? '' : step.on === todayStr() ? 'today' : fmtNear(step.on).replace(/ /g, '\u00a0')].filter(Boolean).join(', ');
     return '<button type="button" class="tc-step" role="checkbox" aria-checked="' + !!step.done + '" onclick="event.stopPropagation();MarcomChecks.tick(this,' + press + ',\'' + step.id + '\')">'
       + '<span class="tc-step-box"><i class="ti ti-check" aria-hidden="true"></i></span><span class="tc-step-words"><span>' + escHtml(step.text) + '</span>'
