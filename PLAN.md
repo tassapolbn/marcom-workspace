@@ -5916,8 +5916,38 @@ rows go on landing in the right tab, and Settings says so.
   - Found by Claude beside them: of two with one name, the one who gave the card is suggested
     first, not simply the first of that name; and when the window of Settings is closed by the
     time the answer comes, what another computer has changed is said in a note.
+  - Codex's fourth look (1 January 2027) named five more points and a small one, nearly all of
+    them about the words of a name and the person meant by it drifting apart. Each was tried
+    out, all were right, and all are put right, each with its story in
+    `tests/ui-step167.test.mjs`:
+    1. "Khun" was put in front of the one whose approval is asked for, the save was refused,
+       and that one got another name before it was tried again: the approval ended. The words
+       and who is meant come back together now. That goes for "Assigned by" and "Requested by"
+       as well, where the same name typed anew can be another person.
+    2. One more name typed beside somebody from outside ("Khun Eye and O") looked up all of
+       them again, and the one from outside became our colleague. Only what is new there is
+       looked up; whoever stood there already stays the same one, also when only the spelling
+       is put right.
+    3. Two windows, the same name in another spelling ("Mint" and "MINT") and the same answer:
+       the second one was written over the first without a word. It is said first now, and a
+       second press saves.
+    4. Somebody outside was waited for, one of us got the same name, and was chosen then: the
+       wait went on counting from the first day of the other one. It is another wait, from
+       today.
+    5. "Dew and/or Eye" kept Dew's old name. "and/or" stands between two names now, and so
+       does "with".
+    - The small one: another spelling of a position is no "somebody new".
+  - Found by Claude beside them: what the second point says goes also for somebody outside who
+    was typed by hand, and for the field "Waiting for" in the form, where "Khun" in front or
+    "(requester)" taken off behind makes nobody else of the one who stands there. A real
+    keyboard showed one more case of it: letter by letter, "Mai" is "KMai" on its way to
+    "Khun Mai". And the suggestions for "Waiting for whom?" offer everybody from outside, and
+    who has left, as "Mai (requester)" when one of us is called that now, not only those who
+    have sent a request.
   - Left as it is: a name of ours with a comma, a stroke or "and" in it ("Bo and Co") is found
-    where it stands alone, but not beside other names in the same field.
+    where it stands alone, but not beside other names in the same field. And one of ours with
+    something in brackets behind the name ("Eye (Events)") is somebody outside, as with the
+    office that stands there in a request.
 
 **Read already for it (29 Dec 2026):**
 

@@ -2237,17 +2237,19 @@ function nameAt(w,when){const at=momentOf(when);return calledFrom(w,namesBefore(
 /* "Khun" in front of a name, in all the ways it is written. The last one is the Thai word; with a vowel behind it, it is the
    beginning of a name like Khunakorn. */
 const KHUN=/^(?:khun\s+|k\.\s*|\u0e04\u0e38\u0e13(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
-/* What stands between several names: "Dew, Eye", "Dew and Eye", "Dew, Eye, and O", and the Thai words for and, with and or. */
-const BETWEEN=/(\s*[,;/&+]\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
+const plainName=s=>s.trim().replace(/\s+/g,' ').toLowerCase(),bareName=s=>plainName(s).replace(KHUN,'')||plainName(s);
+/* What stands between several names: "Dew, Eye", "Dew and Eye", "Dew and/or Eye", "Dew, Eye, and O", and the Thai words for and,
+   with and or. */
+const BETWEEN=/(\s*[,;/&+]\s*(?:(?:and|or)\s+)?|\s+(?:and\s*\/\s*or|and|or|with)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
 /* Which of our names that is, {who, i, until, other}: whoever was called that at that moment, or else the nearest to it: it may
    come from an app that had not heard of the newer name yet. "Khun" in front makes nobody else of it: that counts only between
    two at the same moment (other: it is not written in the same way). Long before any of us was called that (by more than a day,
    for clocks differ) it was somebody else's. */
 function nameUse(name,at,w){
-  const plain=s=>s.trim().replace(/\s+/g,' ').toLowerCase(),bare=s=>plain(s).replace(KHUN,'')||plain(s),all=[];
+  const all=[];
   MEMBER_ORDER.filter(who=>!w||who===w).forEach(who=>namesBefore(who).concat({name:memberName(who),until:Infinity}).forEach((b,i,was)=>{
     const since=i?was[i-1].until:0,far=at>b.until?Math.min(at,8e15)-b.until:at>since?0:since-at+1;
-    if(bare(b.name)===bare(name)&&at>since-864e5)all.push({who,i,until:b.until,far,other:plain(b.name)!==plain(name)});
+    if(bareName(b.name)===bareName(name)&&at>since-864e5)all.push({who,i,until:b.until,far,other:plainName(b.name)!==plainName(name)});
   }));
   return all.sort((a,b)=>a.far-b.far||a.other-b.other)[0];
 }
@@ -2280,15 +2282,32 @@ function askerOf(t){return nameOnCard(t,'dzRequestor').name;}
 /* ---- The names in the form of a card (step 167) ----
    modalState.meant has who is meant in each of the two fields: {name, who, at} as in asWritten, and text, what the field says. That
    stays the same person as long as it says so, whatever anybody is called by now: the one of the card, of the card it was copied
-   from, or of a draft. A name that is typed means whoever is called that at that moment. */
+   from, or of a draft. A name that is typed means whoever is called that at that moment. said has the names that stand there, without
+   "Khun", capitals and what is in brackets behind them, and who each of them is, {who, at}: that one is still meant when another name
+   is typed beside it, or when only the spelling is put right. */
 const NAMED=['m-assignedby','m-dz-requestor'];
+const namesOf=text=>text.split(BETWEEN).filter((part,i)=>i%2===0),saidAs=name=>bareName(name.replace(/\(.*$/,''));
+function meansNow(id,meant,text,said){
+  const names=namesOf(text),each=Array.isArray(meant.who)?meant.who:names.map(()=>names.length<2||meant.who===GUEST?meant:{});
+  if(each.length===names.length)names.forEach((name,i)=>{const {who,at}=each[i],one=saidAs(name);if(at&&!said[one])said[one]={who,at};});
+  return (modalState.meant=modalState.meant||{})[id]=Object.assign({},meant,{text,said});
+}
 function meantIn(id){
-  const text=document.getElementById(id).value.trim(),all=modalState.meant=modalState.meant||{};
-  return all[id]&&all[id].text===text?all[id]:all[id]=Object.assign(asWritten(text),{text});
+  const text=document.getElementById(id).value.trim(),was=(modalState.meant||{})[id]||{};
+  if(was.text===text)return was;
+  const said=Object.fromEntries(Object.entries(was.said||{}).filter(([name])=>bareName(text).includes(name))),free=Object.assign({},said);
+  const each=namesOf(text).map(name=>{const one=free[saidAs(name)]||{};delete free[saidAs(name)];return one;}); /* the same name once more is another one */
+  const now=each.length<2?asWritten(text,each[0].at,each[0].who):asWritten(text);
+  return meansNow(id,each.some(one=>one.at)&&!MEMBER_ORDER.includes(now.who)&&each.length>1?asWritten(text,'',each):now,text,said);
 }
 function nameToField(id,meant){
-  (modalState.meant=modalState.meant||{})[id]=Object.assign({},meant,{text:meant.name});
+  meansNow(id,meant,meant.name,{});
   document.getElementById(id).value=meant.name;
+}
+/* Who that is, whatever anybody is called by now and however it is written: to see whether it was changed (task-draft.js). */
+function peopleIn(meant){
+  const {who,at}=asWritten(meant.name,meant.at,meant.who);
+  return JSON.stringify((Array.isArray(who)?who:[{who,at}]).map(one=>MEMBER_ORDER.includes(one.who)?one:one.who));
 }
 /* The form of a design has one field for both. */
 function namesToForm(card){

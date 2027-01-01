@@ -54,6 +54,10 @@
       if(JSON.stringify(now[name]) !== JSON.stringify(first[name]))out[name] = now[name];
     });
     if(out.checks)out.were = first.checks;
+    /* The words and who is meant go together: "Khun" in front of a name is the same one as before, and the same name can be
+       another one. */
+    Object.keys(now.meant).forEach(function(id){if(peopleIn(now.meant[id]) !== peopleIn(first.meant[id]))out.fields[id] = now.fields[id];});
+    if('m-wait' in out.fields)out.wait = now.wait;
     out.meant = now.meant;
     return out;
   }

@@ -56,13 +56,13 @@
       picks.push({key:key, name:name});
     }
     add(nameOn(card), 4, card.waitWho);
-    add(asks.name + (asks.who === GUEST && keyOf(asks.name) ? ' (requester)' : ''), 4, asks.here && asks.who); /* not another one who is called the same */
+    add(asks.name + (!asks.here && keyOf(asks.name) ? ' (requester)' : ''), 4, asks.here && asks.who); /* not another one who is called the same */
     suppliersOf(who, card).concat(usedMost()).forEach(function(name){add(name, 4);});
     [DIRECTOR].concat(MEMBER_ORDER).forEach(function(key){add(nameOf(key), 8, key);});
     el('wait-names').innerHTML = usedMost().slice(0, 50).map(function(name){return '<option value="' + escHtml(name) + '"></option>';}).join('');
     return picks;
   }
-  function isIt(pick, now){return pick.key || now.key ? pick.key === now.key : pick.name.toLowerCase() === now.name.toLowerCase();}
+  function isIt(pick, now){return pick.key || now.key ? pick.key === now.key : bareName(pick.name) === bareName(now.name);}
   /* The number only tells the buttons of the others apart: the one that has the keyboard is found again by what it does (setBoardHTML). */
   function picksHTML(picks, now, press){
     return picks.map(function(p, i){
@@ -74,11 +74,10 @@
   /* ---- On the card ---- */
   /* Somebody else is another wait: it counts from today. key: as in picksFor; without it, who is called that. */
   function named(card, name, key){
-    var before = nameOn(card), same;
+    var before = {key:card.waitWho || '', name:nameOn(card)};
     if(key === undefined)key = keyOf(name);
     if(key)name = nameOf(key);
-    same = key && card.waitWho ? key === card.waitWho : before.toLowerCase() === name.toLowerCase();
-    return {waitFor:name, waitWho:key, waitSince:(!before || same) && card.waitSince || todayStr()};
+    return {waitFor:name, waitWho:key, waitSince:(!before.name || isIt({key:key, name:name}, before)) && card.waitSince || todayStr()};
   }
   function inLine(card){return nameOn(card).replace(/^The (?=\S)/, 'the ');}
   function daysOf(card){return card.waitSince ? MarcomDays.between(card.waitSince, todayStr()) : 0;}
@@ -152,8 +151,8 @@
     if(tcShown(card.id).length)open(who, card, dropped ? '' : card.status || 'pending');
     return {waitFor:'', waitWho:'', waitSince:todayStr()};
   }
-  /* The name that stands typed in the question of this card. */
-  function typedOn(who, card){return asked && asked.who === who && asked.id === card.id ? tidy(asked.typed) : '';}
+  /* The name that stands typed in the question of this card, of one of us the one of now. */
+  function typedOn(who, card){return !asked || asked.who !== who || asked.id !== card.id ? '' : asked.means ? nameOf(asked.means) : tidy(asked.typed);}
   /* A card goes on from Waiting while its question is open (fields: what is saved). A name typed there goes along: when a tick is
      taken back, it is waited for. */
   function moved(who, card, fields){
@@ -392,20 +391,26 @@
   }
   /* The wait the form was opened with, and the day (set) that it has put there last: another one was set by hand. */
   var first = {};
-  /* Who stands in the field, {key, name}. One of us stays the one who is meant, also when the name changes while the form is open. */
-  var meant = {key:'', name:''};
+  /* Who stands in the field, {key, name}. One of us stays the one who is meant, also when the name changes while the form is open.
+     was: who stood there already, {key, said}, and is still meant when only the spelling is put right, whoever else is called that.
+     As in the other fields with names (meantIn in index.html), that is known as long as the name stands there, and somebody from
+     outside may have a note in brackets behind it. */
+  var meant = {key:'', name:'', was:{key:'', said:''}};
+  function standsThere(key, name){meant = {key:key, name:name, was:{key:key, said:key ? bareName(name) : saidAs(name)}};}
   function setDay(day){first.set = el('m-wait-since').value = day;}
   function inField(){
-    var name = tidy(el('m-wait').value);
-    if(name !== meant.name)meant = {key:keyOf(name), name:name};
+    var name = tidy(el('m-wait').value), was = meant.was;
+    if(name === meant.name)return meant;
+    if(bareName(name).indexOf(was.said) < 0)was = {key:'', said:''};
+    meant = {key:(was.key ? bareName(name) : saidAs(name)) === was.said ? was.key : keyOf(name), name:name, was:was};
     return meant;
   }
   /* As in namesInForm in index.html: not under the fingers of somebody who types there. */
   root.addEventListener('nameschanged', function(){
     var field = el('m-wait'), shown = field.value, opened = (modalState.first || {}).fields || {};
-    if(asked && asked.means)asked.typed = nameOf(asked.means);
     if(!inField().key || field === document.activeElement)return;
-    field.value = meant.name = nameOf(meant.key);
+    standsThere(meant.key, nameOf(meant.key));
+    field.value = meant.name;
     if(opened['m-wait'] === shown)opened['m-wait'] = field.value;
   });
   /* For a draft: one of us by the place, anybody else by the name. And back from there; one from before step 167 has only the name. */
@@ -416,14 +421,14 @@
   function putBack(draft){
     var name = tidy((draft.fields || {})['m-wait']), who = draft.wait || name && {key:keyOf(name, draft.savedAt), name:name};
     if(!who)return;
-    meant = {key:who.key, name:who.key ? nameOf(who.key) : who.name};
+    standsThere(who.key, who.key ? nameOf(who.key) : who.name);
     el('m-wait').value = meant.name;
   }
   function fillForm(card, copy){
     var now = card && card.status === 'waiting' ? card : {}, q = !copy && asked && asked.id === now.id && tidy(asked.typed) ? asked : null;
     if(q && answer(q.typed, q.means))now = Object.assign({}, now, named(now, tidy(q.typed), q.means));
     first = {waitFor:nameOn(now), waitWho:now.waitWho || '', waitSince:!copy && now.waitSince || ''};
-    meant = {key:first.waitWho, name:first.waitFor};
+    standsThere(first.waitWho, first.waitFor);
     el('m-wait').value = first.waitFor;
     setDay(first.waitSince);
   }
@@ -459,7 +464,8 @@
   }
   function choose(name, key){
     var field = el('m-wait'), pick = typeof key === 'string' ? {key:key, name:nameOf(key)} : {key:'', name:name};
-    meant = isIt(pick, inField()) ? {key:'', name:''} : pick; /* pressed once more, it is let go */
+    if(isIt(pick, inField()))pick = {key:'', name:''}; /* pressed once more, it is let go */
+    standsThere(pick.key, pick.name);
     field.value = meant.name;
     field.dispatchEvent(new Event('input', {bubbles:true})); /* for the draft */
     MarcomDialogs.markDirty(el('modal'));

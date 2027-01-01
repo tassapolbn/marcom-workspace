@@ -12,7 +12,7 @@ const STANDARD = {
 
 /* "Khun" in front of a name, and what stands between several names. */
 const KHUN = /^(?:khun\s+|k\.\s*|\u0e04\u0e38\u0e13(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
-const BETWEEN = /(\s*[,;/&+]\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
+const BETWEEN = /(\s*[,;/&+]\s*(?:(?:and|or)\s+)?|\s+(?:and\s*\/\s*or|and|or|with)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
 
 function teamFrom(saved) {
   const names = saved.names || {}, positions = saved.positions || {}, before = saved.before || {};

@@ -70,13 +70,13 @@
   }
   /* A name or a position has come from the database. The question beside a name that is being changed here shows what it has
      become, and is asked anew. Where there is nothing to ask, it is said when it is saved: another position, or the same name
-     with another answer to the question. */
+     in another spelling or with another answer to the question. */
   function heard(){
     if(!el('set-team') || !el('set-team').firstChild)return;
     each(function(part, who){
       var now = saved(part, who), to = wanted(part, who), last = namesBefore(who).slice(-1)[0] || {};
       if(now === shown[part + who])delete missed[part + who];
-      else if(part === 'names' ? alike(to, now) && is[who] && (is[who] === 'same') !== !!last.same : to !== now && field(part, who).value !== shown[part + who])missed[part + who] = true;
+      else if(field(part, who).value !== shown[part + who] && (part === 'names' ? alike(to, now) && (to !== now || is[who] && (is[who] === 'same') !== !!last.same) : to !== now))missed[part + who] = true;
       else show(part, who, now);
     });
     ask(true);
@@ -204,7 +204,7 @@
           /* Another computer has saved the same already. Of a name it has to have said the same, too. */
           if(now === c.to && !undo && (c.part !== 'names' || !!last.same === (c.is === 'same')))return;
           if(now !== c.from || undo && c.part === 'names' && last.until !== undo){
-            done.late = done.late || {part:c.part, who:c.who, from:c.from, to:now, said:!alike(now, c.to) ? '' : last.same ? ' (the same person)' : ' (somebody new)'};
+            done.late = done.late || {part:c.part, who:c.who, from:c.from, to:now, said:c.part !== 'names' || !alike(now, c.to) ? '' : last.same ? ' (the same person)' : ' (somebody new)'};
             return;
           }
           done.made.push(c);
