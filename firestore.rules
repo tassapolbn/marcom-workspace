@@ -44,25 +44,29 @@ service cloud.firestore {
     function isAdmin()   { return roleVal() == 'admin'; }
 
     // Workspace prefix each role owns.
+    // Worked out once for all the lists below: Firestore stops after 1,000
+    // steps for one request and then refuses it.
     function ws() {
-      return isAdmin()             ? 'admin'
-        : roleVal() == 'designer'  ? 'dew'
-        : roleVal() == 'media'     ? 'o'
-        : roleVal() == 'junior'    ? 'junior'
+      let role = roleVal();
+      return role == 'admin'     ? 'admin'
+        : role == 'designer'     ? 'dew'
+        : role == 'media'        ? 'o'
+        : role == 'junior'       ? 'junior'
         : 'none';
     }
 
     // Collections the signed-in member may WRITE (their own workspace only).
     function ownsCollection(c) {
-      return c == ws() + '_tasks'     ||
-             c == ws() + '_links'     ||
-             c == ws() + '_notes'     ||
-             c == ws() + '_events'    ||
-             c == ws() + '_sick'      ||
-             c == ws() + '_lieu'      ||
-             c == ws() + '_assets'    ||
-             c == ws() + '_settings'  ||
-             c == ws() + '_templates';
+      let mine = ws();
+      return c == mine + '_tasks'     ||
+             c == mine + '_links'     ||
+             c == mine + '_notes'     ||
+             c == mine + '_events'    ||
+             c == mine + '_sick'      ||
+             c == mine + '_lieu'      ||
+             c == mine + '_assets'    ||
+             c == mine + '_settings'  ||
+             c == mine + '_templates';
     }
 
     // Is this one of the app's member workspace collections?

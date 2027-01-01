@@ -1722,6 +1722,9 @@ function refused(list,e){
 function listen(list,query,keep,draw){
   return query.onSnapshot(s=>{answered(list);keep(s);draw();},e=>{refused(list,e);draw();});
 }
+/* What came from a list, as the app uses it. The id is the name of the document, whatever stands in its fields. It goes into
+   buttons, so a name with quotes, brackets or line breaks in it is none that the app gave. */
+function docsOf(s,src){return s.docs.filter(d=>!/["'<>&\\\x00-\x1f\u2028\u2029]/.test(d.id)).map(d=>({...d.data(),...src,id:d.id}));}
 /* A number out of a list. Until the list answers it is empty, and the style sheet draws its shape. */
 function known(list,n){return answers[list]?String(n):answers[list]===false?'?':'';}
 /* Guard against a half-finished Event Board migration. Migration step 2
@@ -2456,7 +2459,7 @@ try{
   bestNotesRef=db.collection('best_notes');
   sickRef=db.collection('sick_leave');
   eventsRef=db.collection('school_events');
-  const rows=(s,src)=>s.docs.map(d=>({id:d.id,...src,...d.data()}));
+  const rows=docsOf;
   listen('boss tasks',bossRef.orderBy('createdAt','desc'),s=>{bossTasks=rows(s,{__src:'own'});bossLoaded=true;syncOk();},()=>renderBoss());
   /* Shared central board: every event task for the whole team. */
   eventTasksRef=db.collection('event_tasks');
@@ -2904,7 +2907,7 @@ function renderModalLinks(){
       <button class="icon-btn del" title="Remove" onclick="removeLinkRow(${i})"><i class="ti ti-x"></i></button>
     </div>`).join('');
 }
-function escHtml(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function escHtml(s){let t='';try{t=String(s||'');}catch(e){}return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 /* ===== 24-hour time control =====
    A native <input type="time"> follows the computer's regional setting, so it
    shows AM/PM on many machines. These two dropdowns are always 24-hour, on
@@ -7815,7 +7818,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
   function recurLabel(t){ var dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
     if(t.recurType==='daily')return 'Every day';
     if(t.recurType==='weekly')return 'Weekly: '+((t.days||[]).slice().sort().map(function(d){return dn[d];}).join(', ')||'no day set');
-    if(t.recurType==='monthly')return 'Monthly: day '+(t.dayOfMonth||1);
+    if(t.recurType==='monthly')return 'Monthly: day '+(+t.dayOfMonth||1);
     return 'One-time'; }
   function renderTpls(){ var body=el('o-tpl-body'); if(!body)return;
     if(!templates.length){ body.innerHTML=whenHere(['recurring'],'templates','<div class="tpl-empty">No templates yet. Add repeated jobs like Friday Market Coverage or Monday Flag Raising.</div>'); return; }
@@ -7923,7 +7926,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
   }
 
   function startTpl(){ var f=FS(); if(!f){ setTimeout(startTpl,800); return; }
-    try{ listen('recurring',f.collection('o_templates'),function(s){ templates=s.docs.map(function(x){ return Object.assign({id:x.id},x.data()); }).sort(function(a,b){ return (a.name||'').localeCompare(b.name||''); }); setTimeout(generate,1200); },renderTpls); }catch(e){console.error(e);} }
+    try{ listen('recurring',f.collection('o_templates'),function(s){ templates=docsOf(s).sort(function(a,b){ return (a.name||'').localeCompare(b.name||''); }); setTimeout(generate,1200); },renderTpls); }catch(e){console.error(e);} }
 
   function init(){
     wrap('setTaskType',applyCombine);
@@ -8401,7 +8404,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           if(ch.type==='added'){ var d=ch.doc.data()||{}; if(d.authorEmail && d.authorEmail!==myEmail()){ notify(d); gotNew=true; } }
         });
       }
-      msgs=s.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+      msgs=docsOf(s);
       loaded=true;
       if(open&&gotNew)beat(true);   // the chat is open, so these count as read by me
     },render); }catch(e){console.error(e);}
@@ -9773,7 +9776,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     return true;
   }
   function watch(){ var f=FS(); if(!f||unsub)return; ref=f.collection('team_requests');
-    try{ unsub=listen('suggestions',ref.orderBy('createdAt','desc'),function(s){ items=s.docs.map(function(d){return Object.assign({id:d.id},d.data());}); },render); }catch(e){console.error(e);}
+    try{ unsub=listen('suggestions',ref.orderBy('createdAt','desc'),function(s){ items=docsOf(s); },render); }catch(e){console.error(e);}
   }
   function submit(){ var i=document.getElementById('trq-input'); if(!i)return; var t=i.value.trim(); if(!t){i.focus();return;}
     if(!me()){ uiToast('Please sign in to submit a request.'); return; } if(!ref){ var f=FS(); if(f)ref=f.collection('team_requests'); } if(!ref)return;
@@ -13168,7 +13171,7 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
     if(!window.__cur){whenAuthed(function(){watch();});return true;}
     try{
       f.collection('requests').onSnapshot(function(s){
-        reqs=s.docs.map(function(x){return Object.assign({id:x.id},x.data());});
+        reqs=docsOf(s);
         answered('requests');rcAllReqs=reqs;
         reqs.forEach(function(r){if(r.status&&r.status!=='Completed'&&r.status!=='Rejected')rcBefore[r.id]=r.status;});
         Object.keys(rcLater).forEach(function(id){rcMirrorStatus(id,rcLater[id].status,rcLater[id].opened,rcLater[id].back);delete rcLater[id];}); /* before anything is deleted (rcCleanup) */
@@ -16637,9 +16640,10 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
     apply();paintSwatches();                       /* instant feedback for this tab */
     var d=getDb();if(!d)return;
     d.collection(w+'_settings').doc('theme').set(patch,{merge:true})
-      .catch(function(){
-        try{toast('You can only change the colour of your own tab.');}
-        catch(e){console.warn('theme save blocked for',w);}
+      .catch(function(e){ /* said on the screen; the old colour comes back by itself (step 163) */
+        var me=window.__cur||{};
+        if(!me.role||me.role==='admin'||me.workspace===w||!dbErrIsPerm(e))dbSaveFailed(e,'the colour of this tab');
+        else uiToast('Only '+memberName(w)+(w==='boss'?'':' and '+memberName('boss'))+' can change the colour of this tab.');
       });
   }
 
@@ -16650,7 +16654,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
         d.collection(w+'_settings').doc('theme').onSnapshot(function(s){
           var d0=s&&s.exists&&s.data()?s.data():null;
           var v=d0?d0.color:null;
-          if(v){chosen[w]=v;}else{delete chosen[w];}
+          if(typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)){chosen[w]=v;}else{delete chosen[w];} /* it goes into the style sheet: only a colour counts */
           apply();paintSwatches();
         },function(){});
       }catch(e){}

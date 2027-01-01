@@ -79,6 +79,14 @@ function needs a Firebase service account:
 
 Rolling back rules: Firebase Console keeps a history of previous rule sets.
 
+**Publishing them by hand, step by step:** open the Firebase Console and the
+project, then Build -> Firestore Database -> the tab "Rules". Mark everything in
+the box (Ctrl A, on a Mac Cmd A), delete it, paste the whole of `firestore.rules`,
+and press "Publish". It works after about a minute, and after ten minutes at the
+latest in a page that was open already; nobody has to sign in again.
+To go back, choose the earlier version in the list on the left of the same page
+and publish it again.
+
 ## 5. First admin account (bootstrap)
 
 1. Sign in to the app once with your Google account so it exists in Firebase
@@ -89,8 +97,9 @@ Rolling back rules: Firebase Console keeps a history of previous rule sets.
 3. Reload the app: the Settings -> User access panel now lets you add
    Dew (`designer`), O (`media`) and Eye (`junior`).
 
-Note: the rules require Google sign-in or a verified email. If a member uses
-email/password, they must verify their email address first.
+Note: a member signs in with Google or with e-mail and password. Who may enter
+is decided by the list under Settings -> User access (`acl`): without an entry
+there, or with a disabled one, an account can read and write nothing of the team.
 
 ## 6. Security model (summary)
 
@@ -107,9 +116,15 @@ email/password, they must verify their email address first.
 - ACL: users read only their own record; only the admin lists or edits users.
 - Chat and team-request authorship is enforced (`authorEmail` must match the
   signed-in user and cannot be changed afterwards).
-- The activity log is append-only for everyone, including the admin.
-- Members write only their own workspace collections; Eye also writes the
-  shared `school_events` and `sop_templates`; O owns `o_templates`.
+- Nobody can rewrite an entry of the activity log, the admin included; only the
+  admin can delete one.
+- Members write only their own workspace collections, and what is shared by the
+  whole team: the events (`school_events`) and the shared cards (`event_tasks`).
+  Eye also writes `sop_templates`.
+- Which workspace somebody has is worked out once when a list is compared with
+  the nine lists of the own tab. Firestore stops after 1,000 steps for one
+  request and then refuses it; before this was put right, the last lists in the
+  row (notes, assets, settings, templates) could be refused to their own owner.
 - Data listeners in the browser now start only AFTER an authorised sign-in,
   so the login screen and the public page no longer attempt (or receive) any
   team data.
