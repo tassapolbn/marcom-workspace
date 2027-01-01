@@ -2283,24 +2283,27 @@ function askerOf(t){return nameOnCard(t,'dzRequestor').name;}
    A name that is typed means whoever is called that at that moment, and its letters remember it. As long as one of them is left,
    the same name means the same person: with "Khun" in front, with a letter put right, beside other names, and whatever anybody is
    called by then. Typed anew, it is looked up anew.
-   A field is {text, letters, seen}. letters: for each letter of the text who was meant by a name it was in, [{said, who, at}], who
-   and at as in asWritten; seen: the letters of every text that stood there, for what is undone. */
-const blankField=()=>({text:'',letters:[],seen:new Map()});
-let change={}; /* what is about to be done in a field, and from which letter on: {box, how, from} */
+   A field is {text, letters, said, seen}. letters: for each letter of the text who was meant by a name it was in, [{said, who, at}],
+   who and at as in asWritten; said: all of these in the order in which they came; seen: the texts that stood there, with their
+   letters and with what was marked when each was changed, for what is undone. */
+const blankField=()=>({text:'',letters:[],said:[],seen:[]});
+let change={}; /* what somebody does in a field: {box, how, from, to}, from and to what was marked before, and done once it has happened */
+const typedIn=box=>!!box&&change.box===box&&!!change.done;
 /* The field with another text. In front of the change and behind it the letters are the same ones as before. Where that is, the
    cursor says (box); what the keyboard has put right by itself, and a text from the app, is compared with the one before. */
 function fieldWith(was,text,box){
-  const {how,from}=box&&change.box===box?change:{},byHand=/^(?:insert|delete)(?!.*(?:Replacement|Composition))/.test(how);
+  const {how,from,to}=typedIn(box)?change:{},byHand=/^(?:insert|delete)(?!.*(?:Replacement|Composition))/.test(how);
   const old=was.text,most=Math.min(old.length,text.length),behind=byHand?text.length-box.selectionEnd:most,same=(i,j)=>old[i].toLowerCase()===text[j].toLowerCase();
-  let letters=/^history/.test(how)&&was.seen.get(text),a=0,b=0;
+  const seen=[...was.seen,{text:old,letters:was.letters,from,to}],back=/^history/.test(how)?seen.filter(one=>one.text===text):[];
+  /* Undone, what was marked before is marked again. */
+  let {letters}=back.filter(one=>one.from===box.selectionStart&&one.to===box.selectionEnd).pop()||back[0]||{},a=0,b=0;
   if(!letters){
     while(b<Math.min(most,behind)&&same(old.length-1-b,text.length-1-b))b++;
     while(a<Math.min(most-b,byHand?from:most)&&same(a,a))a++;
     letters=[...was.letters.slice(0,a),...Array(text.length-a-b).fill([]),...was.letters.slice(old.length-b)];
   }
   change={};
-  was.seen.set(text,letters);
-  return {text,letters,seen:was.seen};
+  return {text,letters,said:was.said,seen};
 }
 /* A note in brackets makes nobody else of somebody from outside. */
 const saidAs=(name,who)=>bareName(who&&who!==GUEST?name:name.replace(/\(.*$/,''));
@@ -2309,17 +2312,18 @@ function lettersOf(name,from){
   const start=name.search(/\S|$/),khun=(name.slice(start).match(KHUN)||[''])[0].length,end=name.search(/\s*(?:\(.*)?$/),first=start+khun<end?start+khun:start;
   return Array.from({length:Math.max(0,end-first)},(n,i)=>from+first+i);
 }
-/* Who a name in the field is, {said, who, at}. find answers who is called that now. */
+/* Who a name in the field is, {said, who, at}: of those its letters know, the one who came first. find answers who is called that now. */
 function whoIsIn(field,name,from,find){
   const own=lettersOf(name,from);
-  let one=own.flatMap(i=>field.letters[i]).find(m=>m.said===saidAs(name,m.who));
-  if(!one){const {who,at}=find(name);one={said:saidAs(name,who),who,at};}
+  let one=field.said.find(m=>m.said===saidAs(name,m.who)&&own.some(i=>field.letters[i].includes(m)));
+  if(!one){const {who,at}=find(name);field.said.push(one={said:saidAs(name,who),who,at});}
   own.forEach(i=>{if(!field.letters[i].includes(one))field.letters[i]=[...field.letters[i],one];});
   return one;
 }
-/* The app says who it is. That comes first, and one of us is called in one way only. */
+/* The app says who it is. That goes before all others, and one of us is called in one way only. */
 function sayWho(field,name,from,{who,at}){
   const one={said:saidAs(name,who),who,at};
+  field.said.unshift(one);
   lettersOf(name,from).forEach(i=>{field.letters[i]=[one,...field.letters[i].filter(m=>!who||who===GUEST||m.who!==who)];});
 }
 /* ---- The names in the form of a card (step 167) ----
@@ -2329,7 +2333,7 @@ const NAMED=['m-assignedby','m-dz-requestor'];
 function namesIn(parts,from){return parts.map(name=>{from+=name.length;return {name,from:from-name.length};}).filter((one,i)=>i%2===0);}
 function meantIn(id){
   const box=document.getElementById(id),all=modalState.meant=modalState.meant||{},was=all[id]||blankField();
-  if(was.meant&&was.text===box.value)return was.meant;
+  if(was.meant&&was.text===box.value&&!typedIn(box))return was.meant;
   const field=all[id]=fieldWith(was,box.value,box),text=field.text.trim(),parts=text.split(BETWEEN),ours=one=>MEMBER_ORDER.includes(one.who);
   /* One of us may have a comma, or "and", in the name. */
   const whole=ours(asWritten(text))||field.letters.flat().some(m=>ours(m)&&m.said===bareName(text));
@@ -2382,7 +2386,8 @@ function applyMemberNames(){
   document.querySelectorAll('[data-does]').forEach(e=>putText(e,memberRole(e.dataset.does)));
   if(window.MarcomTeam)MarcomTeam.heard();
 }
-document.addEventListener('beforeinput',e=>{change={box:e.target,how:e.inputType,from:e.target.selectionStart};},true);
+document.addEventListener('beforeinput',e=>{change={box:e.target,how:e.inputType,from:e.target.selectionStart,to:e.target.selectionEnd};},true);
+document.addEventListener('input',e=>{if(change.box===e.target)change.done=true;},true);
 /* Another name or position: every place that shows one is drawn again, for everybody who has the app open. What keeps
    a name of its own hears 'nameschanged'. The document holds more than the names, so first it is seen whether one is new. */
 function namesNow(){return JSON.stringify([MEMBER_ORDER.map(memberName),MEMBER_ORDER.map(memberRole),memberBefore]);}

@@ -5963,6 +5963,14 @@ rows go on landing in the right tab, and Settings says so.
     - Points 1 to 3 have one rule now, for every place where a name is typed: each letter of a
       name remembers for whom it was written. As long as one of them is left, the same name
       means the same person; typed anew, it is looked up anew.
+  - Codex's sixth look (1 January 2027): the four are right, and three rarer cases beside them,
+    all put right, with their stories in the same place:
+    1. A note typed behind the name of the one who is asked for an approval, a letter put right
+       and the note taken off again: the approval ended. Of those a name can mean, the one who
+       came first counts.
+    2. A name typed over by a longer one and then undone: on the way the old text had stood
+       there once more, and that one counted. What is marked after the undo says which it is.
+    3. A name of one letter, typed over with the very same letter: that is typed anew as well.
   - Left as it is: on keyboards that put a word together before they write it (many on Android),
     a name typed over by one with the same beginning counts as put right, for the browser does
     not say what was marked. And a name that is cut out and pasted back is looked up anew.

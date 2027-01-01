@@ -64,7 +64,7 @@
   }
   /* What stands in a field for one name, {key, name}, and with it what its letters know: see "Names that are typed" in index.html. */
   function read(was, text, box){
-    var now = text === was.text ? was : fieldWith(was, text, box);
+    var now = text === was.text && !typedIn(box) ? was : fieldWith(was, text, box);
     return now === was ? was : Object.assign(now, {name:tidy(text), key:whoIsIn(now, text, 0, function(name){return {who:keyOf(tidy(name))};}).who});
   }
   function write(was, text, key){
