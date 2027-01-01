@@ -574,12 +574,20 @@ standard one back (`MEMBERS` in `index.html`).
   everything from now on has the new one.
 - Only what was changed is saved, and there is one Undo. What was changed on another
   computer in the meantime is not written over; the form says so.
+- Everybody who has the app open sees the new ones at once, without loading the page again,
+  and nothing that somebody is typing is lost. Each device also keeps the names it heard
+  last (`bb_team` in the browser), so the page opens with the right ones.
+- When somebody new takes over a place, their account is a step of its own: add it in
+  Settings under "User access", and take the old one out there.
 - The tabs of the Google Sheet keep their names (Boss, Dew, O and Eye), because its script
   knows them by name.
 - They are kept in `dept_settings/team`, which every member may read and only Boss may
   write: `names`, `positions` and `before`, each with one part for `boss`, `dew`, `o` and
   `junior`. `before` has the earlier names of that place, the oldest first (the last 20):
   `name`, `until` (the moment of the change) and `same` (the person stayed the same).
+- For new parts of the app: ask `memberName(key)` and `memberRole(key)` at the moment of
+  drawing, and never write a name into a text. What is drawn only once puts the name in with
+  `nameHTML(key)`, or listens to `nameschanged`.
 
 ## 10. Google Sheet link (November 2026)
 

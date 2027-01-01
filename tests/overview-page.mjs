@@ -15,7 +15,7 @@ export const between = (from, to) => {
 };
 const line = start => { const at = html.indexOf('\n' + start) + 1; assert.ok(at, start); return html.slice(at, html.indexOf('\n', at + 1) + 1); };
 const code = [line('const MSHORT='), line('const SC={').trimEnd() + between("\n  'pending':{l:'Pending'", '\n};') + '\n};\n', between('function fmtDate(d){', '\n}') + '\n}\n',
-  between('function fmtNear(d){', '\n}') + '\n}\n', line('function daysUntil('), line('function todayStr('), line('function escHtml('), between('function myBoardKey(', '\n}') + '\n}\n', between('function whoHTML(', '/* What is finished, as a ring'),
+  between('function fmtNear(d){', '\n}') + '\n}\n', line('function daysUntil('), line('function todayStr('), line('function escHtml('), between('/* A name in a text that is drawn only once', 'function tabLabel(w)'), between('function myBoardKey(', '\n}') + '\n}\n', between('function whoHTML(', '/* What is finished, as a ring'),
   between('var __migCache=', '/* Every write goes through here'),
   between('  var MEM=(typeof MEMBERS', '  /* ---------- shell ---------- */'),
   between('  /* ---------- availability ---------- */', '  /* ---------- master calendar ---------- */'),

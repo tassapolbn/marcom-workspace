@@ -8,16 +8,20 @@ import { between, boardPage, people } from './board-page.mjs';
 export const TEAM = 'dept_settings/team', team = readFileSync(new URL('../assets/team.js', import.meta.url), 'utf8');
 export const standard = { names: { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' }, positions: { boss: 'Marcom Manager', dew: 'Graphic Designer', o: 'Photographer & Video Editor', junior: 'Junior Events Coordinator' } };
 
-/* saved: what the database holds (null: nothing yet); the rest as for boardPage. */
-export function teamPage({ saved = { names: standard.names }, ...more } = {}) {
+/* saved: what the database holds (null: nothing yet); kept: what this device has kept from before; the rest as for boardPage. */
+export function teamPage({ saved = { names: standard.names }, kept, ...more } = {}) {
   const h = boardPage({ ...more, docs: { [TEAM]: saved, ...more.docs } }), { c, document } = h, box = document.createElement('div');
   box.innerHTML = between('<!-- TEAM SETTINGS -->', '<!-- STORY SUBMISSION EMAIL -->');
   h.field('settings-modal').innerHTML = box.querySelector('#settings-modal').innerHTML;
   h.field('settings-modal').className = 'modal-overlay';
-  document.body.appendChild(document.createElement('div')).innerHTML = people.map(w => '<b id="' + w + '-tablabel"></b><b id="' + w + '-headname"></b><i id="' + w + '-headrole"></i>').join('');
-  Object.assign(h, { yes: true, questions: [] });
-  Object.assign(c, { menuAnchorValid: () => false, teamRef: null, uiConfirm(question) { h.questions.push(question); return Promise.resolve(h.yes); } });
-  vm.runInContext(between('const MEMBERS={', 'let teamRef=') + between('function memberName(w)', 'function renderMember(who){') + between('function applyMemberNames(){', 'let gcalData=') + team
+  document.body.appendChild(document.createElement('div')).innerHTML = people.map(w => '<b id="' + w + '-tablabel" data-called="' + w + '"></b><b id="' + w + '-headname" data-called="' + w + '"></b><i id="' + w + '-headrole" data-does="' + w + '"></i>').join('');
+  document.body.appendChild(document.createElement('div')).id = 'cmdk-overlay';
+  /* h.drawn: what has been drawn again, in this order; what hears a change of the names by itself is in h.hear('nameschanged'). */
+  Object.assign(h, { yes: true, questions: [], drawn: [] }); if (kept !== undefined) h.saved.bb_team = kept;
+  const draws = (what, draw) => (...a) => { h.drawn.push(what); if (draw) draw(...a); };
+  Object.assign(c, { menuAnchorValid: () => false, teamRef: null, uiConfirm(question) { h.questions.push(question); return Promise.resolve(h.yes); }, evRedrawCards: draws('boards', c.evRedrawCards), renderOverview: draws('overview'),
+    dispatchEvent(event) { h.drawn.push(event.type); h.hear(event.type).forEach(fn => fn(event)); } });
+  vm.runInContext(between('const MEMBERS={', 'let teamRef=') + between('function memberName(w)', 'function renderMember(who){') + between('function putText(el,v){', 'function putHTML(') + between('function applyMemberNames(){', 'let gcalData=') + team
     + between("  teamRef=db.collection('dept_settings').doc('team');", '  assetsRef=db.collection'), c);
   return Object.assign(h, {
     names: () => people.map(c.memberName), positions: () => people.map(c.memberRole),

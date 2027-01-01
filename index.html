@@ -853,7 +853,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     <div id="sal-badge"></div>
   </div>
   <nav class="tab-nav" role="tablist" aria-label="Workspaces">
-    <button class="tab-btn tint-boss a-boss a-active" role="tab" aria-selected="true" aria-controls="panel-boss" onclick="switchTab('boss')" id="tab-boss"><span class="tab-mono" aria-hidden="true">B</span><i class="ti ti-user"></i><span class="tab-name">Boss</span></button>
+    <button class="tab-btn tint-boss a-boss a-active" role="tab" aria-selected="true" aria-controls="panel-boss" onclick="switchTab('boss')" id="tab-boss"><span class="tab-mono" aria-hidden="true"></span><i class="ti ti-user"></i><span class="tab-name" data-called="boss"></span></button>
   </nav>
  </div>
 </div>
@@ -862,7 +862,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
 <div class="container tab-panel active tint-boss" id="panel-boss">
   <div class="member-head">
     <div class="member-avatar"><i class="ti ti-user"></i></div>
-    <div class="member-head-text"><div class="member-name" id="boss-headname">Boss</div><div class="member-role"><span id="boss-headrole">Marcom Manager</span></div></div>
+    <div class="member-head-text"><div class="member-name" id="boss-headname" data-called="boss"></div><div class="member-role"><span data-does="boss"></span></div></div>
   </div>
   <div class="two-col">
     <div class="main-col">
@@ -1300,7 +1300,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" id="ask-director" onclick="MarcomApproval.send(this,'director')">Ask the Director</button>
-      <button type="button" class="btn btn-navy" id="ask-boss" onclick="MarcomApproval.send(this,'boss')">Ask Boss</button>
+      <button type="button" class="btn btn-navy" id="ask-boss" onclick="MarcomApproval.send(this,'boss')">Ask <span data-called="boss"></span></button>
     </div>
   </div>
 </div>
@@ -1686,9 +1686,11 @@ const MEMBERS={
   o:{role:'Photographer & Video Editor',icon:'ti-camera',type:'standard',def:'O'},
   junior:{role:'Junior Events Coordinator',icon:'ti-user-plus',type:'standard',def:'Eye'}
 };
-let memberNames={boss:'Boss',dew:'Dew',o:'O',junior:'Eye'};
-/* The positions that Boss has changed, and the names from before: see assets/team.js. */
-let memberRoles={},memberBefore={};
+/* What Boss has made of the names and positions, and the names from before: see assets/team.js. This device keeps
+   what was heard last, so that the app opens with the right ones. */
+let memberNames={},memberRoles={},memberBefore={};
+function teamHeard(v){memberNames=v.names||{};memberRoles=v.positions||{};memberBefore=v.before||{};}
+try{teamHeard(JSON.parse(localStorage.getItem('bb_team'))||{});}catch(e){}
 let teamRef=null;
 let pinSearchVal='';
 let deptAssets={};
@@ -1810,8 +1812,7 @@ function meEmail(){try{return String((window.__cur&&window.__cur.email)||'').toL
 function meName(){
   try{
     var c=window.__cur; if(!c)return '';
-    if(c.role==='admin')return memberName('boss')||'Boss';
-    if(c.workspace)return memberName(c.workspace)||c.workspace;
+    if(c.role==='admin'||c.workspace)return memberName(c.role==='admin'?'boss':c.workspace);
     return (c.email||'').split('@')[0];
   }catch(e){return '';}
 }
@@ -1911,9 +1912,14 @@ function sickRefOf(w){return w==='boss'?sickRef:(DATA[w]?DATA[w].sickRef:null);}
 function lieuOf(w){return w==='boss'?lieuRecords:(DATA[w]?DATA[w].lieu:[]);}
 function lieuRefOf(w){return w==='boss'?lieuRef:(DATA[w]?DATA[w].lieuRef:null);}
 /* Somebody who has left the team still stands on old cards (asked, approved, ticked): that name is made of the key. */
-function memberName(w){const n=(memberNames[w]||'').trim();return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
+function memberName(w){const n=String(memberNames[w]||'').trim();return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
 function memberRole(w){return String(memberRoles[w]||'').trim()||(MEMBERS[w]?MEMBERS[w].role:'');}
-function tabLabel(w){const n=memberName(w);if(n)return n;return w==='junior'?'Junior':(MEMBERS[w].def||w);}
+/* A name in a text that is drawn only once, or in a window that may stand open: it follows by itself (applyMemberNames).
+   data-does is the same for a position. */
+function nameHTML(w){return '<span data-called="'+w+'">'+escHtml(memberName(w))+'</span>';}
+/* The letter in a person's round mark. A Thai name that begins with a vowel has it from the consonant after that. */
+function initialOf(name){return (Array.from(String(name||'').replace(/^[\s\u0E40-\u0E44]+/,''))[0]||'').toLocaleUpperCase();}
+function tabLabel(w){return memberName(w);}
 function renderMember(who){
   if(who==='boss')return renderBoss();
   const d=DATA[who];if(!d)return;
@@ -1966,7 +1972,7 @@ function memberPanelHTML(w){
   +'<div class="container tab-panel tint-'+w+'" id="panel-'+w+'">'
   +  '<div class="member-head">'
   +    '<div class="member-avatar"><i class="ti '+M.icon+'"></i></div>'
-  +    '<div class="member-head-text"><div class="member-name" id="'+w+'-headname"></div><div class="member-role"><span id="'+w+'-headrole"></span></div></div>'
+  +    '<div class="member-head-text"><div class="member-name" id="'+w+'-headname" data-called="'+w+'"></div><div class="member-role"><span data-does="'+w+'"></span></div></div>'
   +  '</div>'
   +  '<div class="two-col"><div class="main-col">'
   +    '<div class="evhub"><div class="evhub-head"><div class="evhub-title"><i class="ti ti-confetti"></i> Event Hub</div><div class="evhub-tools"><button class="evhub-btn eh-tl-btn" onclick="toggleEvTimeline()"><i class="ti ti-timeline"></i> Timeline</button><button class="evhub-btn icon-only" onclick="openEventModal()" title="Add event"><i class="ti ti-plus"></i></button><button class="evhub-btn icon-only eh-collapse-btn" onclick="toggleEvHub()" title="Collapse"><i class="ti ti-chevron-up"></i></button></div></div><div class="evhub-body" id="'+w+'-evhub-body"></div></div>'
@@ -2038,8 +2044,8 @@ function buildDepartment(){
       const b=document.createElement('button');
       b.className='tab-btn tint-'+w;b.id='tab-'+w;
       b.setAttribute('onclick',"switchTab('"+w+"')");
-      b.innerHTML='<span class="tab-mono" aria-hidden="true"></span><i class="ti '+MEMBERS[w].icon+'"></i><span class="tab-name" id="'+w+'-tablabel"></span>';
-      b.firstChild.textContent=tabLabel(w).charAt(0).toUpperCase();
+      b.innerHTML='<span class="tab-mono" aria-hidden="true"></span><i class="ti '+MEMBERS[w].icon+'"></i><span class="tab-name" data-called="'+w+'"></span>';
+      b.firstChild.textContent=initialOf(memberName(w));
       nav.appendChild(b);
     });
   }
@@ -2114,7 +2120,7 @@ function openStoryEmail(id){
   if(!t)return;
   const assignedBy=(t.assignedBy||'').trim()||'[Name]';
   const fileLoc=(t.mdFile||'').trim()||'[File location]';
-  const sender=memberName('o')||'O';
+  const sender=memberName('o');
   const body='Dear '+assignedBy+',\n\n'
     +'Please find the photos on the school drive at the location below:\n\n'
     +fileLoc+'\n\n'
@@ -2149,7 +2155,7 @@ function saveAssets(){
   if(assetsRef){
     assetsRef.set(deptAssets,{merge:true}).then(function(){closeAssets();}).catch(function(e){
       syncErr(e);
-      uiToast('Could not save the Asset Library to the shared workspace. Your links are shown for now but were not stored online, so they will not appear after a reload.\n\nPlease let Boss know so the workspace access settings can be checked.\n\nDetails: '+((e&&e.message)?e.message:e));
+      uiToast('Could not save the Asset Library to the shared workspace. Your links are shown for now but were not stored online, so they will not appear after a reload.\n\nPlease let '+memberName('boss')+' know so the workspace access settings can be checked.\n\nDetails: '+((e&&e.message)?e.message:e));
     });
   }else{closeAssets();}
 }
@@ -2210,12 +2216,23 @@ function savePcSettings(){
   closePcSettings();
 }
 function applyMemberNames(){
-  ['boss','dew','o','junior'].forEach(w=>{
-    const lab=document.getElementById(w+'-tablabel');if(lab)lab.textContent=tabLabel(w);
-    const hn=document.getElementById(w+'-headname');if(hn)hn.textContent=memberName(w)||'Name not set';
-    const hr=document.getElementById(w+'-headrole');if(hr)hr.textContent=memberRole(w);
-  });
+  document.querySelectorAll('[data-called]').forEach(e=>putText(e,memberName(e.dataset.called)));
+  document.querySelectorAll('[data-does]').forEach(e=>putText(e,memberRole(e.dataset.does)));
   if(window.MarcomTeam)MarcomTeam.heard();
+}
+/* Another name or position: every place that shows one is drawn again, for everybody who has the app open. What keeps
+   a name of its own hears 'nameschanged'. The document holds more than the names, so first it is seen whether one is new. */
+function namesNow(){return JSON.stringify([MEMBER_ORDER.map(memberName),MEMBER_ORDER.map(memberRole),memberBefore]);}
+let namesDrawn=namesNow();
+function drawNames(){
+  applyMemberNames();
+  if(namesDrawn===namesNow())return;
+  namesDrawn=namesNow();
+  try{localStorage.setItem('bb_team',JSON.stringify({names:memberNames,positions:memberRoles,before:memberBefore}));}catch(e){}
+  evRedrawCards();
+  if(window.renderOverview)renderOverview();
+  if(document.getElementById('cmdk-overlay').classList.contains('open')){const at=cmdkSel;renderCmdk();setCmdkSel(at);}
+  window.dispatchEvent(new Event('nameschanged'));
 }
 function openSettings(){
   /* Non-admins get a personal settings window: their calendar connection only. */
@@ -2306,8 +2323,7 @@ try{
   listen('team',teamRef,d=>{
     if(d&&d.exists){
       const v=d.data()||{};
-      memberNames=Object.assign({boss:'Boss',dew:'Dew',o:'O',junior:'Eye'},v.names||{});
-      memberRoles=v.positions||{};memberBefore=v.before||{};
+      teamHeard(v);
       // Wait for saved team settings so a refused write cannot change the count.
       if(menuAnchorValid(v.menuWeek)&&!(d.metadata&&d.metadata.hasPendingWrites)){
         menuAnchor={week:v.menuWeek.week,monday:v.menuWeek.monday};
@@ -2315,7 +2331,7 @@ try{
         renderMenu();
       }
     }
-  },()=>applyMemberNames());
+  },()=>drawNames());
   assetsRef=db.collection('dew_assets').doc('library');
   listen('assets',assetsRef,d=>{if(d&&d.exists)deptAssets=d.data()||{};},()=>renderDewWidgets());
   // One-time migration from the old settings location (which only Boss could write to)
@@ -2362,7 +2378,7 @@ function dbErrIsPerm(e){
 function dbSaveFailed(e,what,again,label){
   var msg=(e&&e.message)||'unknown error';
   var text=dbErrIsPerm(e)
-    ? ('Could not save '+what+': your account does not have permission for this. A card on somebody\'s own board can only be changed by that person and by Boss. If it is your own, ask Boss to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again.')
+    ? ('Could not save '+what+': your account does not have permission for this. A card on somebody\'s own board can only be changed by that person and by '+memberName('boss')+'. If it is your own, ask '+memberName('boss')+' to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again.')
     : ('Could not save '+what+': '+msg);
   try{console.error('[save] '+what+' failed',e);}catch(_){}
   try{syncErr(e);}catch(_){}
@@ -2688,8 +2704,7 @@ function renderLinksHub(){
     var links=sortedLinks(linksOf(w)).filter(function(l){return l&&l.url&&!l.hidden;});
     if(!links.length)return;
     total+=links.length;
-    var nm=(typeof memberName==='function')?(memberName(w)||w):w;
-    groups+='<div class="lhub-group"><div class="lhub-group-h">'+escHtml(nm)+'</div>'+links.map(function(l){
+    groups+='<div class="lhub-group"><div class="lhub-group-h" data-called="'+w+'">'+escHtml(memberName(w))+'</div>'+links.map(function(l){
       var url=l.url||''; var href=/^https?:\/\//i.test(url)?url:('https://'+url);
       return '<a class="lhub-item" href="'+escHtml(href)+'" target="_blank" rel="noopener noreferrer"><span class="lhub-ic"><i class="ti ti-link"></i></span><span class="lhub-t">'+escHtml(l.title||url)+'</span><i class="ti ti-external-link lhub-ext"></i></a>';
     }).join('')+'</div>';
@@ -3176,7 +3191,7 @@ function taskForFill(who){
   var people=(typeof MEMBER_ORDER!=='undefined'?MEMBER_ORDER:['boss','dew','o','junior']).filter(function(w){return !!refOf(w);});
   g.hidden=((window.__cur||{}).role!=='admin')||!!modalState.editId||people.length<2;
   if(g.hidden)return;
-  sel.innerHTML=people.map(function(w){return '<option value="'+w+'"'+(w===who?' selected':'')+'>'+escHtml(memberName(w))+'</option>';}).join('')
+  sel.innerHTML=people.map(function(w){return '<option value="'+w+'" data-called="'+w+'"'+(w===who?' selected':'')+'>'+escHtml(memberName(w))+'</option>';}).join('')
     +'<option value="__shared">Several people (a shared card)</option>';
 }
 function taskForChange(v){
@@ -3843,7 +3858,7 @@ function taskCardHTML(task,who,from){
     if(_asg.length && !(_asg.length===1 && _asg[0]===who)){
       const _names=_asg.map(function(w){return memberName(w)||w;}).join(', ');
       /* Step 63: each person's initial in their colour; the names in ink. */
-      const _ini=_asg.map(function(w){return '<span class="mb-who" data-member="'+escHtml(w)+'" aria-hidden="true">'+escHtml((Array.from(String(memberName(w)||w).trim())[0]||'').toLocaleUpperCase())+'</span>';}).join('');
+      const _ini=_asg.map(function(w){return '<span class="mb-who" data-member="'+escHtml(w)+'" aria-hidden="true">'+escHtml(initialOf(memberName(w)))+'</span>';}).join('');
       evBadge+='<span class="mb mb-shared" title="Shared card. A status change by anyone updates it for everyone.">'+_ini+' '+escHtml(_asg.length>1?('Shared · '+_names):_names)+'</span>';
     } else if(!_asg.length) {
       evBadge+='<span class="mb mb-shared"><i class="ti ti-users-group" style="font-size:11px;"></i> Unassigned</span>';
@@ -4419,7 +4434,7 @@ function sickErr(e){
   console.error('[sick] write failed',e);
   var code=(e&&e.code)||'';
   var msg=/permission|insufficient/i.test(code+' '+((e&&e.message)||''))
-    ? 'Saving was blocked by the database permissions for this workspace. Please ask Boss to re-publish the Firestore rules.'
+    ? 'Saving was blocked by the database permissions for this workspace. Please ask '+memberName('boss')+' to re-publish the Firestore rules.'
     : 'Could not save this sick leave record: '+((e&&e.message)||code||'unknown error');
   try{uiToast(msg,{duration:9000});}catch(_){ alert(msg); }
 }
@@ -5082,7 +5097,7 @@ function renderGCal(who){
   const body=document.getElementById(who+'-gcal-body');
   if(!body)return;
   if(gcalEditW[who]){
-    body.innerHTML='<p class="gcal-setup-text">Paste '+(memberName(who)||who)+'\u2019s Google Apps Script Web App URL (ends with /exec).</p>'
+    body.innerHTML='<p class="gcal-setup-text">Paste '+nameHTML(who)+'\u2019s Google Apps Script Web App URL (ends with /exec).</p>'
       +'<input class="gcal-url-input" id="'+who+'-gcal-url-input" value="'+escHtml(getGCalUrl(who))+'" placeholder="https://script.google.com/macros/s/.../exec" />'
       +'<button class="btn btn-navy btn-full btn-sm" onclick="saveGCalUrl(\''+who+'\')"><i class="ti ti-plug"></i> Connect Calendar</button>';
     return;
@@ -5251,7 +5266,7 @@ function renderCmdk(){
   const acts=cmdkActions(q);
   if(acts.length){
     html+='<div class="cmdk-section">Actions</div>';
-    acts.forEach(a=>{const i=cmdkItems.length;cmdkItems.push(a);html+=cmdkRow(i,a.icon,a.cls,a.title,a.sub,'');});
+    acts.forEach(a=>{const i=cmdkItems.length;cmdkItems.push(a);html+=cmdkRow(i,a.icon,a.cls,escHtml(a.title),escHtml(a.sub),'');});
   }
   if(q.length>=2&&window.marcomFind){
     /* Everything the workspace holds, grouped (step 48). A task opens in its editor;
@@ -5434,7 +5449,7 @@ function evTileKey(e){
 function whoHTML(people,max){
   if(!people.length)return '<span class="ov-dl-who ov-dl-unowned" aria-hidden="true"><i class="ti ti-user-question"></i></span>';
   return people.slice(0,max).map(function(w){
-    var name=tabLabel(w),ini=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase();
+    var name=tabLabel(w),ini=initialOf(name);
     return '<span class="ov-dl-who" data-member="'+escHtml(w)+'" title="'+escHtml(name)+'" aria-hidden="true">'+escHtml(ini)+'</span>';
   }).join('')+(people.length>max?'<span class="ov-dl-who ov-dl-extra" aria-hidden="true">+'+(people.length-max)+'</span>':'');
 }
@@ -5752,7 +5767,7 @@ function openEventModal(id,who,typed){
   eventModalWho=who||curTab();
   const ev=id?eventsOf(eventModalWho).find(e=>e.id===id):null;
   eventEditId=ev?id:null;
-  document.getElementById('event-modal-title').textContent=(ev?'Edit Event':'Add Event')+' \u00b7 '+(memberName(eventModalWho)||eventModalWho);
+  document.getElementById('event-modal-title').innerHTML=(ev?'Edit Event':'Add Event')+' \u00b7 '+nameHTML(eventModalWho);
   function fill(x){
     document.getElementById('ev-name').value=x.name||'';
     document.getElementById('ev-date').value=x.date||'';
@@ -5921,7 +5936,7 @@ function renderPinned(){
   else html=items.map(function(it){
     const n=it.n,who=it.who;
     return '<div class="pin-item">'
-      +'<div class="pin-item-top"><span class="pin-item-title">'+(n.title?escHtml(n.title):'Untitled')+'</span><span class="pin-item-tag pin-tag-'+who+'">'+escHtml(memberName(who)||who)+'</span></div>'
+      +'<div class="pin-item-top"><span class="pin-item-title">'+(n.title?escHtml(n.title):'Untitled')+'</span><span class="pin-item-tag pin-tag-'+who+'" data-called="'+who+'">'+escHtml(memberName(who))+'</span></div>'
       +(n.content?'<div class="pin-item-content">'+escHtml(n.content)+'</div>':'')
       +'<div class="pin-item-actions">'
       +'<button class="pin-act" onclick="copyNote(\''+who+'\',\''+n.id+'\',this)"><i class="ti ti-copy"></i> Copy</button>'
@@ -6446,7 +6461,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
       /* "In a meeting", then "free in 20 min": two pieces, so a narrow tile can put them one under the other. */
       if(cal&&cal.cls==='busy')cal.txt.split(' \u00b7 ').forEach(function(text,i){ add(i?'soon':'meet',i?'':'ti-calendar-time',text); });
       if(cal&&cal.cls==='soon')add('soon','ti-calendar-time',cal.txt);
-      var name=nm(w),initial=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase(),leave=leaveLine(w);
+      var name=nm(w),initial=initialOf(name),leave=leaveLine(w);
       if(done)words.push(done+' done in the last 7 days');
       if(leave)words.push(leave.replace(' \u00b7 Lieu',', lieu'));
       return '<button type="button" class="tm tint-'+esc(w)+'" data-member="'+esc(w)+'" onclick="ovGoto(\''+esc(w)+'\')" aria-label="'+esc(name+': '+words.join(', ')+'. Open '+name+'’s tab.')+'">'
@@ -6747,9 +6762,10 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   }
 
   /* ---------- announcements (Firebase, shared) ---------- */
-  function annAuthorName(){ var c=window.__cur; if(!c)return 'Team'; if(c.role==='admin')return (nm('boss')||'Boss'); if(c.workspace)return (nm(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
+  function annAuthorName(){ var c=window.__cur; if(!c)return 'Team'; if(c.role==='admin')return nm('boss'); if(c.workspace)return (nm(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
   function buildAuthorOptions(){ var s=document.getElementById('ov-ann-asname'); if(s)s.textContent=annAuthorName(); }
-  try{ window.addEventListener('authchanged',function(){ try{buildAuthorOptions();}catch(e){} }); }catch(e){}
+  window.addEventListener('authchanged',buildAuthorOptions);
+  window.addEventListener('nameschanged',buildAuthorOptions);
   /* The Overview shows the pinned or newest announcement on one line. Its text
      opens the full list (whole text, author, date, pin and delete), as does
      "All N" when there are more; "Show fewer" folds it back. */
@@ -7092,7 +7108,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
     var tt=document.getElementById('l2-to'); if(tt){tt.onchange=syncHoursFromTime;}
     var uh=document.getElementById('l2-usehours'); if(uh){uh.value='1'; uh.oninput=updateHint;}
     lieu2Type('earned'); lieu2Use('full');
-    var ti=document.getElementById('lieu2-title'); if(ti)ti.textContent='Leave in Lieu · '+nm(who2);
+    var ti=document.getElementById('lieu2-title'); if(ti)ti.innerHTML='Leave in Lieu · '+nameHTML(who2);
     var m=document.getElementById('lieu2-modal'); if(m)m.classList.add('open'); };
   window.lieu2Close=function(){ var m=document.getElementById('lieu2-modal'); if(m)m.classList.remove('open'); };
   window.lieu2Save=function(){
@@ -7118,7 +7134,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
       if(btn)btn.disabled=false;
       var code=(e&&e.code)||'';
       var msg=/permission|insufficient/i.test(code+' '+((e&&e.message)||''))
-        ? 'Saving was blocked by the database permissions for this workspace. Please ask Boss to re-publish the Firestore rules.'
+        ? 'Saving was blocked by the database permissions for this workspace. Please ask '+memberName('boss')+' to re-publish the Firestore rules.'
         : 'Could not save this record: '+((e&&e.message)||code||'unknown error');
       try{uiToast(msg,{duration:9000});}catch(_){ alert(msg); }
     });
@@ -7276,11 +7292,24 @@ body.auth-locked{overflow:hidden;}
     if(role==='admin')injectUsersPanel();
     hideGate();
   }
+  /* An account stands for a place of the team: who that is, as it is now. */
+  function whoIs(role,ws){
+    var w=role==='admin'?'boss':ws||ROLE_WS[role];
+    return esc(MEMBERS[w]?memberName(w)+', '+memberRole(w):role||'?')+(role==='admin'?' (full access)':'');
+  }
+  function roleOptions(){return Object.keys(ROLE_WS).map(function(r){return '<option value="'+r+'">'+whoIs(r)+'</option>';}).join('');}
+  window.addEventListener('nameschanged',function(){
+    var pick=el('u-role'),now=pick&&pick.value;
+    if(cur)buildBanner();
+    if(!pick)return;
+    pick.innerHTML=roleOptions();pick.value=now;
+    renderUsers();
+  });
   function buildBanner(){
     var host=document.querySelector('.header-right'); if(!host)return;
     var b=el('auth-banner'); if(!b){ b=document.createElement('div'); b.id='auth-banner'; b.className='auth-banner'; host.insertBefore(b,host.firstChild); }
-    var rl={admin:'Admin',designer:'Designer',media:'Media',junior:'Junior'}[cur.role]||cur.role;
-    b.innerHTML='<span class="auth-banner-em" title="'+esc(cur.email)+'"><i class="ti ti-user-circle"></i> '+esc((cur.email||'').split('@')[0])+'</span><span class="auth-banner-role">'+rl+'</span><button class="auth-out" title="Sign out" onclick="authSignOut()"><i class="ti ti-logout"></i></button>';
+    var does=esc(memberRole(myBoardKey())||cur.role);
+    MarcomUI.setHTML(b,'<span class="auth-banner-em" title="'+esc(cur.email)+'"><i class="ti ti-user-circle"></i> '+esc((cur.email||'').split('@')[0])+'</span><span class="auth-banner-role" title="'+does+'">'+does+'</span><button class="auth-out" title="Sign out" onclick="authSignOut()"><i class="ti ti-logout"></i></button>');
   }
 
   function injectUsersPanel(){
@@ -7288,7 +7317,7 @@ body.auth-locked{overflow:hidden;}
     var d=document.createElement('div'); d.id='users-panel'; d.style.cssText='margin-top:16px;padding-top:14px;border-top:1px solid var(--border);';
     d.innerHTML='<label class="form-label"><i class="ti ti-users-group" style="margin-right:5px;"></i> User access (roles &amp; permissions)</label>'
       +'<div id="users-list" class="users-list"></div>'
-      +'<div class="users-add"><input type="email" id="u-email" class="form-input" placeholder="email@headstartphuket.com"><select id="u-role" aria-label="Role" class="form-select" style="max-width:170px;"><option value="admin">Admin (full access)</option><option value="designer">Designer (Dew)</option><option value="media">Media (O)</option><option value="junior">Junior Events</option></select><button class="btn btn-navy btn-sm" onclick="usersSave()"><i class="ti ti-plus"></i> Add / Update</button></div>'
+      +'<div class="users-add"><input type="email" id="u-email" class="form-input" placeholder="email@headstartphuket.com"><select id="u-role" aria-label="Role" class="form-select">'+roleOptions()+'</select><button class="btn btn-navy btn-sm" onclick="usersSave()"><i class="ti ti-plus"></i> Add / Update</button></div>'
       +'<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">Authorises who may sign in and what they can edit. Enforced by the database. Users log in with their own school account.</div>';
     body.appendChild(d); usersWatch();
   }
@@ -7297,9 +7326,8 @@ body.auth-locked{overflow:hidden;}
     try{ usersUnsub=listen('users',f.collection('acl'),function(s){ usersCache=s.docs.map(function(x){ return Object.assign({id:x.id},x.data()); }); },renderUsers); renderUsers(); }catch(e){ console.error(e); } }
   function renderUsers(){ var box=el('users-list'); if(!box)return;
     if(!usersCache.length){ box.innerHTML=whenHere(['users'],'users','<div style="font-size:12px;color:var(--muted);padding:6px 0;">No users yet. Add the first one below.</div>'); return; }
-    var rl={admin:'Admin',designer:'Designer',media:'Media',junior:'Junior'};
     box.innerHTML=usersCache.map(function(u){
-      return '<div class="user-row'+(u.disabled?' off':'')+'"><div class="user-row-main"><div class="user-em">'+esc(u.id)+'</div><div class="user-rl">'+(rl[u.role]||u.role||'?')+(u.disabled?' &middot; disabled':'')+'</div></div>'
+      return '<div class="user-row'+(u.disabled?' off':'')+'"><div class="user-row-main"><div class="user-em">'+esc(u.id)+'</div><div class="user-rl">'+whoIs(u.role,u.workspace)+(u.disabled?' &middot; disabled':'')+'</div></div>'
         +'<button class="icon-btn" title="'+(u.disabled?'Enable':'Disable')+'" onclick="usersToggle(\''+esc(u.id)+'\','+(u.disabled?'false':'true')+')"><i class="ti ti-'+(u.disabled?'circle-check':'ban')+'"></i></button>'
         +'<button class="icon-btn del" title="Remove" onclick="usersDel(\''+esc(u.id)+'\')"><i class="ti ti-trash"></i></button></div>';
     }).join('');
@@ -7660,7 +7688,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     var data={name:name,category:((el('tpl-cat')||{}).value||'').trim(),recurType:rec,days:(rec==='weekly'?getDays():[]),dayOfMonth:(rec==='monthly'?(parseInt((el('tpl-dom')||{}).value)||1):null),notes:((el('tpl-notes')||{}).value||'').trim()};
     var f=FS(); if(!f){ tplClose(); return; }
     if(tplEditId){ var p=f.collection('o_templates').doc(tplEditId).set(data,{merge:true}); if(p&&p.catch)p.catch(function(e){uiToast('Could not save: '+((e&&e.message)||e));}); }
-    else { data.createdAt=ts(); var p2=f.collection('o_templates').add(data); if(p2&&p2.catch)p2.catch(function(e){uiToast('Could not save (O or admin only): '+((e&&e.message)||e));}); }
+    else { data.createdAt=ts(); var p2=f.collection('o_templates').add(data); if(p2&&p2.catch)p2.catch(function(e){uiToast('Could not save (only '+memberName('o')+' and '+memberName('boss')+' can): '+((e&&e.message)||e));}); }
     tplClose();
   };
   window.tplUse=function(id){ var t=templates.find(function(x){return x.id===id;}); if(!t)return; var ref=refOfT('o'); if(!ref)return;
@@ -7668,7 +7696,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     var p=ref.add(task).then(function(doc){
       try{if(window.sheetSyncNew)sheetSyncNew('o',doc.id,task,ref);}catch(e){console.error('[sheet] step failed',e);}
     });
-    if(p&&p.catch)p.catch(function(e){uiToast('Could not create task (O or admin only): '+((e&&e.message)||e));});
+    if(p&&p.catch)p.catch(function(e){uiToast('Could not create task (only '+memberName('o')+' and '+memberName('boss')+' can): '+((e&&e.message)||e));});
   };
 
   /* ---------- open-app auto-create ---------- */
@@ -7797,7 +7825,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     var bid='rov-banner-'+who, b=document.getElementById(bid);
     if(on){
       if(!b){ b=document.createElement('div'); b.id=bid; b.className='rov-banner';
-        b.innerHTML='<i class="ti ti-eye"></i> Read Only View: you are viewing '+escHtml(mn(who)||who)+'\u2019s workspace. You can see this information but cannot make changes.';
+        b.innerHTML='<i class="ti ti-eye"></i> Read Only View: you are viewing '+nameHTML(who)+'\u2019s workspace. You can see this information but cannot make changes.';
         p.insertBefore(b,p.firstChild); }
     } else if(b&&b.parentNode){ b.parentNode.removeChild(b); }
   }
@@ -8023,7 +8051,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   function tcHandlePhoto(file){
     if(!file)return;
     if(!me()){ try{uiToast('Please sign in to chat.');}catch(e){} return; }
-    if(!(window.phoConfigured&&window.phoConfigured())){ try{uiToast('Photo upload is not set up yet. '+(isAdmin()?'Connect the Drive uploader in Settings.':'Please ask Boss to connect it in Settings.'),{duration:9000});}catch(e){} return; }
+    if(!(window.phoConfigured&&window.phoConfigured())){ try{uiToast('Photo upload is not set up yet. '+(isAdmin()?'Connect the Drive uploader in Settings.':'Please ask '+memberName('boss')+' to connect it in Settings.'),{duration:9000});}catch(e){} return; }
     if(!/^image\//.test(file.type||'')){ try{uiToast('Please choose an image file.');}catch(e){} return; }
     closePops();
     tcShowProgress(0.06,'Preparing photo…');
@@ -8048,7 +8076,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   function me(){ return window.__cur||null; }
   function myEmail(){ var c=me(); return c?(c.email||''):''; }
   function isAdmin(){ var c=me(); return !!(c&&c.role==='admin'); }
-  function myName(){ var c=me(); if(!c)return 'You'; if(c.role==='admin')return (mn('boss')||'Boss'); if(c.workspace)return (mn(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
+  function myName(){ var c=me(); if(!c)return 'You'; if(c.role==='admin')return mn('boss'); if(c.workspace)return (mn(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
   function myWs(){ var c=me(); if(!c)return ''; return c.role==='admin'?'boss':(c.workspace||''); }
   function fmt(t){ try{ var d=t&&t.toDate?t.toDate():(t&&t.seconds?new Date(t.seconds*1000):null); if(!d)return ''; var now=new Date(); var sd=d.toDateString()===now.toDateString(); return (sd?'':fmtDate(d)+' ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }catch(e){return '';} }
   /* ---- presence + read receipts ----
@@ -8275,6 +8303,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     else if(badge){ var u=msgs.length-seen; if(u>0){ badge.textContent=u>99?'99+':u; badge.style.display='flex'; } else badge.style.display='none'; }
   }
   window.addEventListener('authchanged',function(){ render(); renderPresence(); beat(open); });
+  window.addEventListener('nameschanged',function(){ render(); renderPresence(); });
   function boot(){ build(); watch(); watchPresence(); startHeartbeat(); }
   var __gatedBoot=function(){whenAuthed(boot);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__gatedBoot); else __gatedBoot();
@@ -9539,7 +9568,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   function me(){ return window.__cur||null; }
   function myEmail(){ var c=me(); return c?(c.email||''):''; }
   function isAdmin(){ var c=me(); return !!(c&&c.role==='admin'); }
-  function myName(){ var c=me(); if(!c)return 'Member'; if(c.role==='admin')return (mn('boss')||'Boss'); if(c.workspace)return (mn(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
+  function myName(){ var c=me(); if(!c)return 'Member'; if(c.role==='admin')return mn('boss'); if(c.workspace)return (mn(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
   function fmt(t){ try{ var d=t&&t.toDate?t.toDate():(t&&t.seconds?new Date(t.seconds*1000):null); if(!d)return ''; return fmtDate(d)+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }catch(e){return '';} }
   function ensureCard(){
     /* App feedback lives in Settings, so the Overview stays about the team's work. */
@@ -9647,7 +9676,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   }
   function render(){ var box=document.getElementById('ovasset-body'); if(!box)return;
     var any=ROWS.some(function(r){return data[r[0]];});
-    if(!any){ box.innerHTML=whenHere(['assets'],'links','<div style="padding:10px 2px;font-size:12.5px;color:var(--muted);">No links shared yet. They are added in '+esc(memberName('dew'))+'’s tab.</div>'); return; }
+    if(!any){ box.innerHTML=whenHere(['assets'],'links','<div style="padding:10px 2px;font-size:12.5px;color:var(--muted);">No links shared yet. They are added in '+nameHTML('dew')+'’s tab.</div>'); return; }
     box.innerHTML=ROWS.map(function(r){
       var url=data[r[0]]||'';
       return '<div class="asset-row"><div class="asset-label"><i class="ti '+r[2]+'"></i> '+r[1]+'</div>'
@@ -10091,6 +10120,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     function check(){ renderAll(); var b=document.getElementById('boss-sub-sop'),j=document.getElementById('junior-sub-sop'); return b&&b.getAttribute('data-built')&&j&&j.getAttribute('data-built'); }
     if(!check()){ try{ var mo=new MutationObserver(function(){ if(check())mo.disconnect(); }); mo.observe(document.body,{childList:true,subtree:true}); }catch(e){ var n=0,iv=setInterval(function(){ if(check()||++n>50)clearInterval(iv); },400); } }
     try{ window.addEventListener('authchanged',function(){ renderAll(); }); }catch(e){}
+    window.addEventListener('nameschanged',function(){ renderAll(); });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
@@ -11682,7 +11712,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   function myName(){
     var c=window.__cur;
     if(!c)return nm('boss')||'team';
-    if(c.role==='admin')return nm('boss')||'Boss';
+    if(c.role==='admin')return nm('boss');
     if(c.workspace)return nm(c.workspace)||c.workspace;
     return (c.email||'team').split('@')[0];
   }
@@ -11898,7 +11928,7 @@ body.request-mode .rc-hero-band{background:linear-gradient(90deg,#e6a417,#ffd056
   window.__rcMode=RC_MODE;
   function esc(s){try{return escHtml(s);}catch(e){return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}}
   function FS(){try{if(typeof db!=='undefined'&&db)return db;return firebase.firestore();}catch(e){return null;}}
-  function nmW(w){try{return tabLabel(w)||w;}catch(e){return w==='dew'?'Dew':(w==='o'?'O':w);}}
+  function nmW(w){return memberName(w);}
   function fdt(x){try{return fmtDate(x);}catch(e){return x||'';}}
   function dU(x){try{return daysUntil(x);}catch(e){return null;}}
   function rcUrl(){return location.origin+location.pathname+'?request=1';}
@@ -13369,6 +13399,7 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     var label=t==='overview'?'Overview':(function(){try{return tabLabel(t);}catch(e){return '';}})();
     document.title=(label?label+' · ':'')+'MARCOM Workspace';
   }
+  window.addEventListener('nameschanged',function(){uxpTitle(evOpenTab()||'overview');badge();});
   /* Esc closes any open legacy modal; aria labels from titles */
   function handleOverlayEscape(e){
     if(e.key!=='Escape'||e.defaultPrevented)return;
@@ -13563,13 +13594,13 @@ html.dark .uxp-rail-btn{color:#8fb4dc;}
   function decorateDrawer(panel){
     var col=panel.querySelector('.two-col>.side-col'),nav=panel.querySelector('.sub-nav'); if(!col)return;
     if(!col.querySelector(':scope>.uxp-drawer-head')){
-      var nmEl=panel.querySelector('.member-name'),who=nmEl?nmEl.textContent.trim():'Widgets';
+      var who=panel.id.replace('panel-','');
       var head=document.createElement('div'); head.className='uxp-drawer-head';
-      var t=document.createElement('div'); t.className='uxp-drawer-title'; t.textContent=who+' \u00b7 widgets';
+      var t=document.createElement('div'); t.className='uxp-drawer-title'; t.id=who+'-widgets-title'; t.innerHTML=nameHTML(who)+' \u00b7 widgets';
       var x=document.createElement('button'); x.type='button'; x.className='uxp-drawer-close'; x.setAttribute('aria-label','Close widgets'); x.innerHTML='<i class="ti ti-x"></i>';
       x.onclick=function(){ window.uxpDrawer(false); };
       head.appendChild(t); head.appendChild(x); col.insertBefore(head,col.firstChild);
-      col.setAttribute('aria-label',who+' widgets');
+      col.setAttribute('aria-labelledby',t.id);
     }
     if(nav&&!nav.querySelector('.uxp-drawer-btn')){
       var b=document.createElement('button'); b.type='button'; b.className='uxp-drawer-btn'; b.setAttribute('aria-expanded','false');
@@ -13828,9 +13859,9 @@ html.dark .uxp-mi i{color:#8fb4dc;}
     }
     var admin=(window.__cur||{}).role==='admin';
     var syncTxt=(document.getElementById('sync-text')||{}).textContent||'';
-    var me=window.__cur||{},rl={admin:'Admin',designer:'Designer',media:'Media',junior:'Junior'}[me.role]||me.role||'';
+    var me=window.__cur||{},w=myBoardKey(),does=memberRole(w)||me.role||'';
     p.innerHTML=''
-      +(me.email?'<div class="uxp-mi-who"><i class="ti ti-user-circle"></i><span class="uxp-mi-name">'+esc(String(me.email).split('@')[0])+'</span>'+(rl?'<span class="uxp-mi-role">'+esc(rl)+'</span>':'')+'</div>':'')
+      +(me.email?'<div class="uxp-mi-who"><i class="ti ti-user-circle"></i><span class="uxp-mi-name">'+esc(String(me.email).split('@')[0])+(does?'<small'+(MEMBERS[w]?' data-does="'+w+'"':'')+'>'+esc(does)+'</small>':'')+'</span></div>':'')
       +'<button type="button" class="uxp-mi" role="menuitem" onclick="uxpMoreToggle(true);openCmdk()"><i class="ti ti-search"></i> Search<span class="uxp-mi-kbd"> (Ctrl K)</span></button>'
       +'<button type="button" class="uxp-mi" role="menuitem" onclick="uxpQuickAdd()"><i class="ti ti-plus"></i> New task</button>'
       +'<button type="button" class="uxp-mi" role="menuitem" onclick="toggleDark(this)"><i class="ti ti-'+(document.documentElement.classList.contains('dark')?'sun':'moon')+'"></i> Dark mode: '+(document.documentElement.classList.contains('dark')?'on':'off')+'</button>'
@@ -13862,8 +13893,7 @@ html.dark .uxp-mi i{color:#8fb4dc;}
   /* workspace context pill beside the logo */
   function setContext(t){
     var el=document.getElementById('hdr-context'); if(!el)return;
-    var label=t==='overview'?'Overview':(function(){try{return tabLabel(t);}catch(e){return '';}})();
-    if(label){el.textContent=label;el.style.display='inline-flex';}
+    el.innerHTML=t==='overview'?'Overview':nameHTML(t);el.style.display='inline-flex';
   }
   function boot(){
     dockSalary();
@@ -14422,7 +14452,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         var ic=(typeof iconOf==='function')?iconOf(w):'ti-user';
         return '<label class="evt-chip'+(on?' on':'')+'" data-w="'+w+'">'
           +'<input type="checkbox" value="'+w+'"'+(on?' checked':'')+' onchange="evtPeopleSync(this)">'
-          +'<i class="ti '+ic+'"></i>'+esc(nm(w))+'</label>';
+          +'<i class="ti '+ic+'"></i>'+nameHTML(w)+'</label>';
       }).join('');
     }
     var st=document.getElementById('m-evt-stamp');
@@ -14746,7 +14776,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       +'Until Step 3 removes them, each of these shows twice and a status change looks like it reverts after a refresh. Press <b>Step 3</b> to finish the migration.</div>';
   }
   window.evtMigrate=function(){
-    if(!isAdmin()){try{uiToast('Only Boss can run the migration.');}catch(e){}return;}
+    if(!isAdmin()){try{uiToast('Only '+memberName('boss')+' can run the migration.');}catch(e){}return;}
     panel('<div class="rc-note">Reading all four task collections. Nothing is being changed.</div>','');
     scan().then(function(p){
       panel(leftoverHTML(p.leftover.length)+rowsHTML(p.fresh),
@@ -15414,7 +15444,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         var msg=(e&&e.message)||'unknown error';
         var perm=(e&&e.code==='permission-denied')||/insufficient permission|permission-denied|missing or insufficient/i.test(msg);
         var friendly=perm
-          ? 'Could not save: your account does not have permission for this yet. Ask Boss to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again. (The Web app URL and secret are fine; this is a database permission, not a calendar problem.)'
+          ? 'Could not save: your account does not have permission for this yet. Ask '+memberName('boss')+' to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again. (The Web app URL and secret are fine; this is a database permission, not a calendar problem.)'
           : ('Could not save: '+msg);
         try{uiToast(friendly,{duration:12000});}catch(_){}
         var out2=document.getElementById('gcs-test-out');
@@ -15451,6 +15481,9 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var s2=document.getElementById('gcs-secret'); if(s2&&document.activeElement!==s2)s2.value=c.secret||'';
     /* Step 64: who still has to connect, here in Settings instead of on the
        Overview. Boss sees the team; everyone else sees their own calendar. */
+    paintTeam(w);
+  };
+  function paintTeam(w){
     var tm=document.getElementById('gcs-team');
     if(tm){
       if((window.__cur||{}).role==='admin'){
@@ -15458,15 +15491,15 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         tm.textContent=miss.length?('Not connected yet: '+miss.join(', ')+'. Each person connects their own calendar here.'):'Everyone\'s calendar is connected.';
       }else tm.textContent=gcsConfigured(w)?'Your calendar is connected.':'Your calendar is not connected yet.';
     }
-
-  };
+  }
+  window.addEventListener('nameschanged',function(){paintTeam(myWs());});
   function inject(){
     var body=document.querySelector('#settings-modal .modal-body');
     if(!body||document.getElementById('gcs-cfg'))return;
     var w=myWs(); if(!w)return;
     var d=document.createElement('div'); d.id='gcs-cfg';
     d.style.cssText='margin-top:14px;padding-top:14px;border-top:1px solid var(--border);';
-    d.innerHTML='<label class="form-label"><i class="ti ti-calendar-cog" style="margin-right:5px;"></i> Google Calendar sync ('+esc(nm(w))+')</label>'
+    d.innerHTML='<label class="form-label"><i class="ti ti-calendar-cog" style="margin-right:5px;"></i> Google Calendar sync ('+nameHTML(w)+')</label>'
       +'<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;">Create events automatically when you add a task, and remove them when the task is deleted. Follow google-apps-script/SETUP.md, then paste your Web app URL below.</div>'
       +'<div class="gcs-team" id="gcs-team" role="status"></div>'
       +'<input class="form-input" id="gcs-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:6px;">'

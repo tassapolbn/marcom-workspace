@@ -39,7 +39,7 @@
   function chipsHTML(who, then){
     return MEMBER_ORDER.map(function(w){
       var on = who.indexOf(w) >= 0;
-      return '<label class="evt-chip' + (on ? ' on' : '') + '" data-w="' + w + '"><input type="checkbox" value="' + w + '"' + (on ? ' checked' : '') + ' onchange="evtPeopleSync(this);' + (then || '') + '">' + escHtml(memberName(w)) + '</label>';
+      return '<label class="evt-chip' + (on ? ' on' : '') + '" data-w="' + w + '"><input type="checkbox" value="' + w + '"' + (on ? ' checked' : '') + ' onchange="evtPeopleSync(this);' + (then || '') + '">' + nameHTML(w) + '</label>';
     }).join('');
   }
 

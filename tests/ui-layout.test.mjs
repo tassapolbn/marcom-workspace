@@ -720,7 +720,7 @@ function card(task,{who='dew',admin=true,soon=false,acts=false,du=-1,events=null
     memberName:w=>(names&&names[w])||w,escHtml:esc,fmtDate:d=>d,fmtDue:()=>du===0?'Due today':du+' days left',safeUrl:u=>u,oCardExtra:()=>'',dewCardExtra:()=>'<div class="role-x">role</div>'});
   /* With events, the real colour helpers (step 63: the card draws the event's own tag). */
   if(events)vm.runInContext(slice('function evOkClr(','const EV_TEXT_COLORS'),context);
-  vm.runInContext(slice('function myBoardKey(', 'function refOf(')+slice('function scColors(s){','function setTaskStatus(')+slice('function moveSelectHTML(who,task){','function moveCardTo(')
+  vm.runInContext(slice('/* A name in a text that is drawn only once','function tabLabel(w)')+slice('function myBoardKey(', 'function refOf(')+slice('function scColors(s){','function setTaskStatus(')+slice('function moveSelectHTML(who,task){','function moveCardTo(')
     +slice('function evLabelHTML(','function kanbanHTML(')+'\nthis.taskCardHTML=taskCardHTML;',context);
   return context.taskCardHTML(task,who);
 }
@@ -1262,7 +1262,7 @@ test('"For" at the top of Add Task: an admin picks whose board, or several peopl
   vm.runInContext('var modalState={who:"boss",editId:null};'+slice('function taskForFill(who){','function setTaskType(mode){'),c);
   c.taskForFill('boss');
   assert.equal(els['m-for-group'].hidden,false);
-  assert.match(els['m-for'].innerHTML,/^<option value="boss" selected>BOSS<\/option><option value="dew">DEW<\/option>.*<option value="__shared">Several people \(a shared card\)<\/option>$/);
+  assert.match(els['m-for'].innerHTML,/^<option value="boss" data-called="boss" selected>BOSS<\/option><option value="dew" data-called="dew">DEW<\/option>.*<option value="__shared">Several people \(a shared card\)<\/option>$/);
   c.taskForChange('dew');
   assert.equal(vm.runInContext('modalState.who',c),'dew','the task goes on Dew\'s board');
   assert.deepEqual(calls,['style:dew','events:dew:open-day','type:role','people:dew'],'the form follows Dew and keeps the event');
@@ -1480,7 +1480,7 @@ test('the calendar setup note lives in Settings: Boss sees who is missing, every
   const paint=slice('  window.gcsPaintSettings=function(){','  function inject(){');
   const run=(role,cfg,missing)=>{const tm={textContent:''};
     const c=vm.createContext({window:{__cur:{role,workspace:'dew'},avlMissing:()=>missing},document:{getElementById:id=>id==='gcs-team'?tm:null,activeElement:null},
-      myWs:()=>role==='admin'?'boss':'dew',cfgOf:()=>cfg,gcsConfigured:()=>!!(cfg&&cfg.url)});
+      myWs:()=>role==='admin'?'boss':'dew',cfgOf:()=>cfg,gcsConfigured:()=>!!(cfg&&cfg.url)});c.window.addEventListener=()=>{};
     vm.runInContext(paint.replace('window.gcsPaintSettings=','this.paint='),c);c.paint();return tm.textContent;};
   assert.equal(run('admin',{url:'x'},['Dew','Eye']),'Not connected yet: Dew, Eye. Each person connects their own calendar here.');
   assert.equal(run('admin',{url:'x'},[]),"Everyone's calendar is connected.");

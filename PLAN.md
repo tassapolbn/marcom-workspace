@@ -5771,9 +5771,10 @@ rows go on landing in the right tab, and Settings says so.
     person without a question. A name has at most 24 letters, a position 60. "Save Names" at
     the end of Settings is now "Save & Close": it saves what is typed above and not saved yet,
     and the hours of a working day as before. "Marcom Manager" has one spelling now.
-- [ ] **165. Every place follows at once**
-  - Files: `index.html`, `assets/team.js`, `assets/approval.js`,
-    `assets/event-cards.js`, `assets/waiting.js`, new `tests/ui-step165.test.mjs`.
+- [x] **165. Every place follows at once**
+  - Files: `index.html`, `assets/approval.js`, `assets/event-cards.js`,
+    `assets/event-plan.js`, `assets/ui-tabs.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step165.test.mjs`, tests that need fitting.
   - Change: when a name or a position changes, every place that shows it is drawn
     again, for everybody, without loading the page: tabs and their letters,
     headings, Overview, boards, calendars, chat, bell, search, widgets, dialogs.
@@ -5782,6 +5783,20 @@ rows go on landing in the right tab, and Settings says so.
   - Test: all four people get new names and positions; every page and dialog is
     read again, and no old name or position may be left. The same after loading the
     page. A name of 24 letters and a Thai name on ten sizes in both themes.
+  - How it was built: one function, `drawNames`, runs when the document has another name or
+    position, and not when only the menu week is new. It draws the boards, the Overview and
+    an open search again and then says `nameschanged`, for the six parts of the page that
+    keep a name of their own (announcements, accounts, chat, templates, title and bell,
+    calendars). A text that is drawn only once, or stands in a window, carries the mark
+    `data-called` (a name) or `data-does` (a position) and follows by itself, so an open form
+    keeps everything that was chosen and typed. This device keeps the names it heard last, so
+    the page opens with the right ones before the database has answered. No name and no
+    position is written into the sentences any more; a test reads the whole app for that. The
+    small label beside the own account, in the header and in the menu of the phone, says the
+    position now and no longer "Admin" or "Designer"; where the header is narrow it gives way
+    first. The letter of a Thai name is its first consonant.
+  - Left as it is: a question that stands open at that very moment ("Move ... to Dew's
+    board?") keeps the old name until it is answered.
 - [ ] **166. The Director's page, and what was written earlier**
   - Files: `netlify/functions/team-board.js`, `netlify/functions/board-action.js`,
     `assets/team-board.js`, `index.html` (chat, announcements, requests, "Last

@@ -45,7 +45,7 @@ function harness(cur=admin,task={id:'t1',topic:'Brief',status:'pending',dueDate:
     MEMBER_ORDER:['boss','dew','o','junior'],evTagHTML:()=>''
   });
   c.window=c;c.__cur=cur;
-  vm.runInContext(source('function cardOn(','/* Own tasks plus shared cards')+source('function meEmail(','/* Step 113: unseen recipients')+helpers
+  vm.runInContext(source('function cardOn(','/* Own tasks plus shared cards')+source('function meEmail(','/* Step 113: unseen recipients')+helpers+source('function initialOf(','function tabLabel(w)')
     +source('const SC=','function moveSelectHTML(')
     +source('function moveSelectHTML(','function moveCardTo(')
     +source('function moveCardTo(','function openLinksHub(')

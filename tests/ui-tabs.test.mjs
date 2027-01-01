@@ -7,6 +7,7 @@ const script = readFileSync(new URL('../assets/ui-tabs.js', import.meta.url), 'u
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../assets/workspace-ui.css', import.meta.url), 'utf8');
 const step34 = css.slice(css.indexOf('/* Step 34:'));
+const initialOf = vm.runInNewContext(html.slice(html.indexOf('function initialOf('), html.indexOf('function tabLabel(w)')) + ';initialOf');
 
 /* ---------- a small fake page: enough DOM for the tab bar script ---------- */
 class FakeNode {
@@ -136,6 +137,7 @@ function page({ reducedMotion = false, registerProperty = true } = {}) {
     performance: { now: () => 1000 },
     addEventListener() {},
   };
+  window.initialOf = initialOf;
   const context = vm.createContext({ window });
   vm.runInContext(script, context);
   const api = window.MarcomTabs;
@@ -151,13 +153,13 @@ function page({ reducedMotion = false, registerProperty = true } = {}) {
 
 /* ---------- the script ---------- */
 test('the dock monogram is the first letter of the name, for any name', () => {
-  const { api } = page();
-  assert.equal(api.initialOf('Boss'), 'B');
-  assert.equal(api.initialOf('  eye '), 'E');
-  assert.equal(api.initialOf('นก'), 'น', 'a Thai name');
-  assert.equal(api.initialOf('😀 Joy'), '😀', 'never half a character');
-  assert.equal(api.initialOf(''), '');
-  assert.equal(api.initialOf(null), '');
+  assert.equal(initialOf('Boss'), 'B');
+  assert.equal(initialOf('  eye '), 'E');
+  assert.equal(initialOf('นก'), 'น', 'a Thai name');
+  assert.deepEqual(['โอ๋', 'เมย์', 'แนน', 'ใบเฟิร์น', ' ไอซ์'].map(initialOf), ['อ', 'ม', 'น', 'บ', 'อ'], 'a Thai name that begins with a vowel has the consonant after it');
+  assert.equal(initialOf('😀 Joy'), '😀', 'never half a character');
+  assert.equal(initialOf(''), '');
+  assert.equal(initialOf(null), '');
 });
 
 test('the view enters from the side you moved towards', () => {
@@ -258,9 +260,9 @@ test('the script ignores its own changes, so it never loops', () => {
 test('every tab carries a monogram for the dock and its name in its own element', () => {
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover">/,
     'the page may reach the screen edges, so the dock can sit clear of the home bar');
-  assert.match(html, /id="tab-boss"><span class="tab-mono" aria-hidden="true">B<\/span><i class="ti ti-user"><\/i><span class="tab-name">Boss<\/span><\/button>/);
-  assert.match(html, /b\.innerHTML='<span class="tab-mono" aria-hidden="true"><\/span><i class="ti '\+MEMBERS\[w\]\.icon\+'"><\/i><span class="tab-name" id="'\+w\+'-tablabel"><\/span>';/);
-  assert.match(html, /b\.firstChild\.textContent=tabLabel\(w\)\.charAt\(0\)\.toUpperCase\(\);/, 'member tabs start with their initial');
+  assert.match(html, /id="tab-boss"><span class="tab-mono" aria-hidden="true"><\/span><i class="ti ti-user"><\/i><span class="tab-name" data-called="boss"><\/span><\/button>/);
+  assert.match(html, /b\.innerHTML='<span class="tab-mono" aria-hidden="true"><\/span><i class="ti '\+MEMBERS\[w\]\.icon\+'"><\/i><span class="tab-name" data-called="'\+w\+'"><\/span>';/);
+  assert.match(html, /b\.firstChild\.textContent=initialOf\(memberName\(w\)\);/, 'member tabs start with their initial');
   assert.match(html, /<span class="tab-mono" data-mark aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false">(<rect [^>]+\/>){4}<\/svg><\/span><i class="ti ti-layout-dashboard"><\/i><span class="tab-name">Overview<\/span>/,
     'Overview has a four-square mark drawn inline, not from the icon font');
   const motion = html.indexOf('<script src="assets/ui-motion.js"></script>');

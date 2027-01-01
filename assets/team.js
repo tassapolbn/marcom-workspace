@@ -51,9 +51,8 @@
   }
   /* Settings have been opened: all fields show what is saved. */
   function fill(){
-    if(!el('set-team').firstChild)el('set-team').innerHTML = MEMBER_ORDER.map(rowHTML).join('');
+    el('set-team').innerHTML = MEMBER_ORDER.map(rowHTML).join('');
     each(function(part, who){field(part, who).value = shown[part + who] = saved(part, who);});
-    is = {};
     say('');
     ask();
   }

@@ -502,7 +502,6 @@
     el('ask-link').value = card && (card.approval && card.approval.link || links.length && links[links.length - 1].url) || '';
     el('ask-say').value = '';
     el('ask-boss').hidden = boss;
-    el('ask-boss').textContent = 'Ask ' + memberName('boss');
     el('ask-director').className = 'btn ' + (boss ? 'btn-navy' : 'btn-ghost');
     show('ask-modal', who, id);
   }
