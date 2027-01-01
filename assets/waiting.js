@@ -413,10 +413,10 @@
     }
     mark();
   }
-  /* What was changed there by hand, in words: the name, or the day alone. null: nothing. */
+  /* What was changed there by hand, in words: the name, the day, or both. null: nothing. */
   function byHand(){
-    var name = tidy(el('m-wait').value), day = el('m-wait-since').value;
-    return name !== tidy(first.waitFor) ? name : day === first.set ? null : day && 'since ' + fmtNear(day);
+    var name = tidy(el('m-wait').value), day = el('m-wait-since').value, renamed = name !== tidy(first.waitFor), moved = day !== first.set;
+    return !renamed && !moved ? null : [renamed && name, moved && day && 'since ' + fmtNear(day)].filter(Boolean).join(' ');
   }
   function choose(name){
     var field = el('m-wait');

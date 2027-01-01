@@ -570,11 +570,22 @@
     return run;
   }
   function notTaken(who, id, words){
-    uiToast('Somebody else has changed a step to \u201c' + words.theirs + '\u201d in the meantime, so your words for it are not saved: \u201c' + words.mine + '\u201d.', {duration:12000, actionLabel:'Save mine', action:function save(){
-      var card = cardOn(who, id, true), ref = card && !gone((card.checks || {})[words.id]) && taskRef(card, who);
-      if(!ref)return uiToast('This step is not there any more.');
-      ref.doc(id).update(Object.assign(parts(words.id, {text:words.mine}), taskSeenFields(card, who), stampEdit(card))).catch(function(e){dbSaveFailed(e, 'the step \u201c' + words.mine + '\u201d', save, 'Try again');});
-    }});
+    uiToast('Somebody else has changed a step to \u201c' + words.theirs + '\u201d in the meantime, so your words for it are not saved: \u201c' + words.mine + '\u201d.',
+      {duration:12000, actionLabel:'Save mine', action:function(){saveMine(who, id, words);}});
+  }
+  /* Only over the words that were said there. When the step has got others again by now, those are said. */
+  function saveMine(who, id, words){
+    var card = cardOn(who, id, true), ref = card && taskRef(card, who);
+    (!ref ? Promise.resolve('') : MarcomOnce.save(function(turn){
+      return turn.get(ref.doc(id)).then(function(is){
+        var now = tidy(((is.exists && is.data().checks || {})[words.id] || {}).text);
+        if(now === words.theirs)turn.update(ref.doc(id), Object.assign(parts(words.id, {text:words.mine}), taskSeenFields(card, who), stampEdit(card)));
+        return now;
+      });
+    })).then(function(now){
+      if(!now)uiToast('This step is not there any more.');
+      else if(now !== words.theirs && now !== words.mine)notTaken(who, id, {id:words.id, mine:words.mine, theirs:now});
+    }, function(e){dbSaveFailed(e, 'the step \u201c' + words.mine + '\u201d', function(){saveMine(who, id, words);}, 'Try again');});
   }
   /* null when the steps are as they were. Else a function that says what to write on the card. */
   function fromForm(){
