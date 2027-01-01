@@ -6143,6 +6143,128 @@ with a test for each, in four small steps. Nothing new is added. Since 1 January
     Codex signed off Waiting for whom in its closing look, and the checklists and the
     approval once the last two points were mended.
 
+## Plan 30: Projects with parts, a progress bar, and a red "Needs input" (waits for Boss's approval)
+
+**What Boss asked for (1 January 2027, in Boss's words):** "Can you add the function
+to switch a task to project ad can switch back? Like creating project function you can
+create Prospectus project then sub task in the project as O - to finish editing photos
+(also has a tick box when finish and also should show in O'tabs task space), Dew -
+working on the design (also has a tick box when finish and also should show in O'tabs
+task space). And then status of each person : in progress etc. - add the status of
+"Need consulting (or what wording you can suggest)" that team member can mark as red
+that they need to ask about such as "what wording should be added" - Make progress bar
+of each project". Dew's line says "O'tabs"; the plan takes it that Dew's part shows on
+Dew's own tab, as O's part does on O's.
+
+**What was found:**
+
+- A card can hold a checklist, but its steps belong to nobody and show on no other
+  tab. A shared card shows on several tabs, but has one status for all of them. So a
+  job with a part for each person is several cards today that know nothing of each
+  other.
+- Every member may read all boards, and may add, change and tick a shared card. So a
+  part for somebody else needs **no change of the database rules**.
+- The app, the Director's page and the Google Sheet know six statuses. A seventh word
+  would be shown wrongly in the Sheet and in an app that is still open from before. So
+  the red status is kept as "Waiting" with a question on it: they go on saying
+  "Waiting", the app shows it in red with its own name.
+
+**How it works:**
+
+- **A project is a card with parts.** Every card can be made a project, and a plain
+  task again, with one press. Nothing is lost either way: the parts stay on
+  everybody's tab as ordinary tasks, and they are back in their place when the card
+  becomes a project again.
+- **A part is an ordinary task of one person.** It stands on that person's tab with
+  its tick, its status and its day, and it names its project; a press on the name opens
+  the project.
+- **The project shows its parts**, each with the person, the tick and the status, and
+  one bar above them: a piece for each part (full: done, light: in progress, red: needs
+  input, empty: not begun) and "2 of 5 done". Canceled parts do not count. When the
+  last part is ticked the card offers "Mark the project as done".
+- **The red status** is in the status menu of every task. It asks two things: the
+  question ("What wording should be added?") and whom to ask. Whoever is asked finds it
+  under "Waiting for you", on the bell and on the Overview, and answers on the card. The
+  answer stays there, and the task goes back to "In progress".
+
+**What stays as it is:** the rules of the database; the Google Sheet, its columns and
+its script; who may change what (a card on somebody's own board is changed by that
+person and by Boss). Red stays for overdue and canceled, and now for this one status;
+it always comes with its word and its own sign, never with the colour alone.
+
+- [ ] **172. What a project is (nothing to see yet)**
+  - Files: new `assets/projects.js`, `index.html` (the script tag), `README.md`, new
+    `tests/ui-step172.test.mjs`.
+  - Change: the rules in one place: which card is a project, which cards are its parts
+    (also after a card was moved to another board), in which order, how far it is, what
+    happens when it is switched off and on, and when a project or a part is deleted.
+  - Test: every rule by itself; a part whose project is gone; a project that is moved to
+    somebody else; two people who add a part at the same moment; an app from before.
+- [ ] **173. Switch to a project and back; the card with its parts**
+  - Files: `index.html`, `assets/projects.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step173.test.mjs`.
+  - Change: "Make it a project" and "Make it a plain task" under "More actions" and in
+    the form, with Undo. The card shows the bar and its parts; a tick or another status
+    there is the same as on the person's tab. Each part names its project.
+  - Test: on and off and on again with five parts; a tick on both sides; the phone at
+    390 px; both themes; the keyboard; a refused save is said and nothing is lost.
+- [ ] **174. New project, and adding parts**
+  - Files: `index.html`, `assets/projects.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step174.test.mjs`.
+  - Change: a window for a project: its name, who leads it, the day, and its parts.
+    "Add a part" asks for three things: who, what, by when. A task that exists already
+    can be put in and taken out again. The order can be changed. A part takes the event
+    of the project.
+  - Test: the example of Boss (Prospectus: O the photos, Dew the design) from beginning
+    to end on a computer and on a phone; a part for everybody; twenty parts; a very long
+    name; what was typed is kept when the window closes by mistake.
+- [ ] **175. The red status**
+  - Files: `index.html`, `assets/waiting.js`, `assets/projects.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step175.test.mjs`.
+  - Change: the seventh entry in the status menu, with the question, whom to ask, and
+    the answer on the card; "Waiting for you" and the bell for whoever is asked; the one
+    who asked hears of the answer. On the board it has a column of its own only while
+    there is such a card.
+  - Test: question, answer, a second question; answered by two people at once; the
+    status is changed without an answer; the Google Sheet and an older app say
+    "Waiting"; letters on red pass 4.5 to 1 in both themes.
+- [ ] **176. Projects on the Overview, the Event Board and in the search**
+  - Files: `index.html`, `assets/projects.js`, `assets/event-board.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step176.test.mjs`.
+  - Change: a card "Projects" on the Overview with every open project, its bar, its day
+    and who still has something to do; "New project" stands there too. On the Event
+    Board the parts stand under their project instead of under "Other". The search finds
+    projects and parts.
+  - Test: none, one and ten projects; a page that is still loading; ten sizes in both
+    themes; the speed of the Overview against the live version.
+- [ ] **177. The Director's page, the Google Sheet and the weekly report**
+  - Files: `netlify/functions/team-board.js`, `assets/team-board.css`, `index.html`,
+    `assets/weekly-report.js`, new `tests/ui-step177.test.mjs`.
+  - Change: the Director sees the projects with their bars; a question inside the team
+    is shown there as its status only, not with its words. In the Google Sheet a part
+    without an event has the name of its project in the column "Event". The weekly
+    report says how far each project has come.
+  - Test: the page of the Director with and without projects; the rows of the Sheet,
+    column by column, as before for every other card; the report in English and Thai.
+- [ ] **178. Check of plan 30, Codex's signature, live, report to Boss**
+  - The whole suite; deliberate faults, one by one, each noticed by a test; the real
+    database engine with the rules of this project; computer and phone, light and dark;
+    the speed; then Codex's review, and live once both have signed it off.
+
+**Small additions to offer later (not in this plan):** a new project made from an
+earlier one ("Prospectus 2028" from "Prospectus 2027"), and the steps of a checklist
+turned into parts.
+
+### Decisions needed from Boss (plan 30)
+
+1. **What should the red status be called?** "Needs input" (recommended: short, and it
+   says what is missing), "Needs an answer", "Question" or "Needs advice".
+2. **Where may it be used?** On every task (recommended), or only on the parts of a
+   project.
+3. **Who may make projects?** Everyone in the team (recommended), or only Boss.
+4. **Should the Director see the projects and their bars on the Team Board?** Yes
+   (recommended), or no.
+
 ## Small steps to offer Boss (not approved, nothing is built)
 
 - **The form of a card writes only what was changed in it**, as the form of an event
