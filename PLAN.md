@@ -1,8 +1,9 @@
-> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) are live with
-> pull request 19, and the corrections of a second look at three of them (plan 29, steps 168
-> to 171) go live with pull request 20. Claude and Codex have signed off all of it. What comes
-> next and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to 26"
-> near the end of this file.
+> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) and the
+> corrections of a second look at three of them (plan 29, steps 168 to 171) are live (pull
+> requests 19 and 20). Being built now: names and positions, changed once, right everywhere
+> (plan 28, steps 164 to 167), and only that, as Boss said on 1 January 2027. What comes
+> after it and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to
+> 26" near the end of this file.
 
 # Plan: Tidy up the MARCOM Workspace (UX/UI review, October 2026)
 
@@ -4585,17 +4586,16 @@ Boss, in Boss's words, on the same evening: "yes, if the name and position editi
 is finish, please go live for anything that finish too", and then "after go live you can
 pause this project until I say to continue as I will work on another project first".
 
-- **Live with pull request 19 (1 Jan 2027, Bangkok time):** the first five tools, steps 132
-  to 145: Waiting for whom, Checklist in a card, Approval button, Event plan with real dates,
-  Weekly report. Their corrections follow with pull request 20 (plan 29). To go back to the
-  tools without the corrections, publish commit `5fb3c0e` again in Netlify; to the version of
-  25 December without the tools, commit `9885276`.
-- **Boss on 1 January 2027: "Continue".** First the second signature for the three tools that
-  had only one (plan 29), live with pull request 20. Whether the next part (names and
-  positions) begins now is Boss's word; until then nothing new is built.
-- **Then, in this order:** names and positions (plan 28, steps 164 to 167, not begun);
-  the Planner tab with the workload (146 to 148); the posts (149 to 152); the equipment
-  (153 to 156); the phone app with notifications (157 to 162).
+- **Live with pull requests 19 and 20 (1 Jan 2027, Bangkok time):** the first five tools,
+  steps 132 to 145: Waiting for whom, Checklist in a card, Approval button, Event plan with
+  real dates, Weekly report, with the corrections of plan 29. To go back to the tools without
+  the corrections, publish commit `5fb3c0e` again in Netlify; to the version of 25 December
+  without the tools, commit `9885276`.
+- **Boss on 1 January 2027:** "Start", and some minutes later "Name and position only for
+  now". So plan 28 is built (steps 164 to 167) and nothing else.
+- **Paused until Boss says so, in this order:** the Planner tab with the workload (146 to
+  148); the posts (149 to 152); the equipment (153 to 156); the phone app with notifications
+  (157 to 162).
 - **Going live from then on:** each part as soon as it is finished and Claude and Codex have
   both signed it off. Boss is told each time.
 - **Open question to Boss:** may the corrected database rules (plan 27) be added to the
@@ -5722,7 +5722,7 @@ say on the screen that they could not be saved.
   - Publishing: only Boss can do it, in the Firebase Console (Firestore Database,
     Rules). The console keeps the old rules, so going back is one press.
 
-## Plan 28: Names and positions, changed once, right everywhere (approved by Boss on 29 Dec 2026, paused before it was begun)
+## Plan 28: Names and positions, changed once, right everywhere (approved by Boss on 29 Dec 2026, begun on 1 Jan 2027)
 
 **What Boss asked for (26 Dec 2026, in Boss's words):** "Make sure that all
 member names, positions are editable and will make changes to all spot in the app
@@ -5750,9 +5750,9 @@ events, and Boss with their own widgets. The tabs of the Google Sheet keep their
 names (Boss, Dew, O, Eye), because the script of the Sheet knows them by name; the
 rows go on landing in the right tab, and Settings says so.
 
-- [ ] **164. One place for names and positions**
+- [x] **164. One place for names and positions**
   - Files: `index.html` (Team Settings, `memberName`), new `assets/team.js`,
-    `assets/workspace-ui.css`, new `tests/ui-step164.test.mjs`.
+    `assets/workspace-ui.css`, new `tests/ui-step164.test.mjs`, `tests/team-page.mjs`.
   - Change: Settings shows a name and a position for each person, with their own
     save button right below. Only what was changed is saved; a refused save is said
     and what was typed stays; there is one Undo. An empty field gives the standard
@@ -5762,6 +5762,15 @@ rows go on landing in the right tab, and Settings says so.
     has the new one).
   - Test: every field; English and Thai; very long; two computers at once; refused;
     Undo; the same person and somebody new.
+  - How it was built: kept in `dept_settings/team`, for each place of the team: `names`,
+    `positions` and `before` (the names it had earlier, each with the moment of the change
+    and whether the person stayed the same, the last 20). A save looks at what stands there
+    now: what somebody else has changed in the meantime is not written over, and the form
+    says so. The question comes once the field is left, so that nothing moves under a press,
+    and nothing is chosen beforehand. A name that differs in capitals only is the same
+    person without a question. A name has at most 24 letters, a position 60. "Save Names" at
+    the end of Settings is now "Save & Close": it saves what is typed above and not saved yet,
+    and the hours of a working day as before. "Marcom Manager" has one spelling now.
 - [ ] **165. Every place follows at once**
   - Files: `index.html`, `assets/team.js`, `assets/approval.js`,
     `assets/event-cards.js`, `assets/waiting.js`, new `tests/ui-step165.test.mjs`.
@@ -5784,9 +5793,6 @@ rows go on landing in the right tab, and Settings says so.
   - Test: the page of the Director with the new names; entries from before and
     after the change, for the same person and for somebody new.
 - [ ] **167. Check of plan 28:** as step 136.
-
-When: first of all when Boss says to continue, before the planner and the posts, because
-they show names, too.
 
 **Read already for it (29 Dec 2026):**
 

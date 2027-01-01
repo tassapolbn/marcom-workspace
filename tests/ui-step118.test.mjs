@@ -27,7 +27,7 @@ test('a dialog keeps its buttons in view, on a solid ground, except Team Setting
   assert.match(block, /html\.dark \.modal-overlay>\.modal>\.modal-header\{background:var\(--surface\);\}/);
   assert.match(block, /@media\(max-height:480px\)\{[^@]*\.modal-overlay:not\(#settings-modal\)>\.modal>\.modal-footer\{position:static;\}/);
   assert.match(block, /\.modal-overlay>\.modal\{scroll-padding:76px 0 132px;\}/, 'a field reached with the Tab key is not left under them');
-  assert.match(slice('function saveSettings(){', '\n}'), /names:memberNames/, 'the buttons of Team Settings save the names only');
+  assert.match(slice('function saveSettings(){', '\n}'), /MarcomTeam\.save\(\)/, 'the button of Team Settings saves the names, the positions and the hours, not the rest');
 });
 
 test('the task dialog has two rows of buttons on a phone, for a new and for a saved task', () => {
@@ -114,6 +114,7 @@ test('the first widgets of Dew and O are drawn like the others', () => {
 });
 
 test('each dot in Team Settings has the colour the person has everywhere else', () => {
-  const dots = [...html.matchAll(/class="set-dot" style="background:([^;]+);"/g)].map(m => m[1]);
-  assert.deepEqual(dots, ['boss', 'dew', 'o', 'junior'].map(who => 'var(--member-' + who + ')'));
+  const team = readFileSync(new URL('../assets/team.js', import.meta.url), 'utf8');
+  assert.match(team, /class="set-dot" style="background:var\(--member-' \+ who \+ '\);"/);
+  assert.match(team, /MEMBER_ORDER\.map\(rowHTML\)/, 'one row for each person, drawn in tests/ui-step164.test.mjs');
 });

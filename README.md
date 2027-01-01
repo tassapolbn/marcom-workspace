@@ -353,6 +353,7 @@ than a week ago, the bell shows the whole request with **Mark as handled**.
 | `sheet-sync.js` | Google Sheet columns for each member's tab; tested in `tests/ui-sheet-sync.test.mjs` |
 | `once.js` | What is saved in one go counts once, also when the answer of the database gets lost and the same is asked for again |
 | `work-days.js` | The school's working days and the closed days in Settings |
+| `team.js` | The names and positions of the team in Settings (section 9b) |
 | `waiting.js` | Who a card waits for, the reminder, "Waiting for you" (section 9a) |
 | `checklist.js` | The steps of a card, on the card and in the form (section 9a) |
 | `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
@@ -562,6 +563,23 @@ columns of the Google Sheet stay as they are.
 | A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. `planDay` (how many days from the event) and `planDue` (the date that came out of it) stay on it too: as long as the card is due on `planDue`, a new day of the event is worked out from its plan and not from the date it has. When that card was given to another event since, the next one has `_2` at the end. One that went to another list got a new id; it keeps the first one (see the next line), so that no other card gets that |
 | A card in the Google Calendar | On the card: `gcalEventId` (its entry), `gcalOwner` (whose calendar has it) and `calendarAddedAt`. Before Google is asked for a new entry the card gets `calendarAskedAt` (since when) and `calendarAskedDay` (for which day), and they go when the answer is there. As long as they stand on the card nobody knows whether the entry was made: for seven minutes no second one is asked for, and after that it is still looked for first, around that day, by the mark of the card in its description. That is the id the card was made with, and for the card of a plan also its `planRun`. A card with `calendarAddedAt` alone was put in by hand, or somebody has pressed "Add manually" |
 | A card that went to another list | From the Event Board to the board of one person, back, to somebody else's board, or with the tool that moves old event cards onto the Event Board: it gets a new id there, and keeps the one it was made with as `firstId`. Its rows in the Google Sheet answer to that one for good, so they stay its own. Only when another card has that id as well (an original that this tool has kept beside its copy, for example), "Refresh all" gives it rows of its own, and its `firstId` is empty from then on |
+
+## 9b. Names and positions (January 2027, plan 28)
+
+Boss changes them in **Settings**, with their own save button. An empty field gives the
+standard one back (`MEMBERS` in `index.html`).
+
+- When a name is another one now, the app asks who it is. "The same person": old messages,
+  ticks and approvals show the new name, too. "Somebody new": they keep the old name, and
+  everything from now on has the new one.
+- Only what was changed is saved, and there is one Undo. What was changed on another
+  computer in the meantime is not written over; the form says so.
+- The tabs of the Google Sheet keep their names (Boss, Dew, O and Eye), because its script
+  knows them by name.
+- They are kept in `dept_settings/team`, which every member may read and only Boss may
+  write: `names`, `positions` and `before`, each with one part for `boss`, `dew`, `o` and
+  `junior`. `before` has the earlier names of that place, the oldest first (the last 20):
+  `name`, `until` (the moment of the change) and `same` (the person stayed the same).
 
 ## 10. Google Sheet link (November 2026)
 

@@ -979,7 +979,7 @@ test('the header search lists the tabs you can see, by today\'s names, and what 
     closeCmdk:()=>calls.push('close'),switchTab:w=>calls.push('tab:'+w),openEdit:(w,id)=>calls.push('edit:'+w+':'+id),ovGoto:w=>calls.push('goto:'+w),
     showTask:(w,id,o)=>calls.push('show:'+w+':'+id+(o&&o.open?':open':'')),
     setTimeout:f=>f(),highlightCmdk:()=>{},cmdkItems:[],cmdkSel:0});
-  c.window=c;c.marcomRoleOf=w=>({boss:'Marcom manager',dew:'Graphic Designer',junior:'Junior Events Coordinator'})[w];
+  c.window=c;c.memberRole=w=>({boss:'Marcom manager',dew:'Graphic Designer',junior:'Junior Events Coordinator'})[w];
   c.marcomFind=q=>[{kind:'task',w:'dew',id:'t9',ic:'ti-clipboard-list',label:'Poster',sub:'Dew'},{kind:'note',w:'boss',id:'n2',ic:'ti-notes',label:'Ideas',sub:'Boss'}];
   vm.runInContext('let cmdkItems=[],cmdkSel=0;'+slice('function cmdkActions(q){','function setCmdkSel(')+'\nthis.run=i=>cmdkItems[i].run();',c);
   const titles=JSON.parse(JSON.stringify(c.cmdkActions('').map(a=>a.title)));

@@ -862,7 +862,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
 <div class="container tab-panel active tint-boss" id="panel-boss">
   <div class="member-head">
     <div class="member-avatar"><i class="ti ti-user"></i></div>
-    <div class="member-head-text"><div class="member-name" id="boss-headname">Boss</div><div class="member-role">MARCOM Manager</div></div>
+    <div class="member-head-text"><div class="member-name" id="boss-headname">Boss</div><div class="member-role"><span id="boss-headrole">Marcom Manager</span></div></div>
   </div>
   <div class="two-col">
     <div class="main-col">
@@ -1496,16 +1496,15 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     </div>
     <div class="modal-body">
       <div id="set-admin-only">
-      <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.5;">Set the display name for each team member. These names appear on the tabs and headers and are saved for everyone.</p>
-      <div class="form-group"><label class="form-label" for="set-name-boss"><span class="set-dot" style="background:var(--member-boss);"></span> Boss &middot; Marcom manager</label><input type="text" class="form-input" id="set-name-boss" placeholder="Boss" /></div>
-      <div class="form-group"><label class="form-label" for="set-name-dew"><span class="set-dot" style="background:var(--member-dew);"></span> Dew &middot; Graphic Designer</label><input type="text" class="form-input" id="set-name-dew" placeholder="Dew" /></div>
-      <div class="form-group"><label class="form-label" for="set-name-o"><span class="set-dot" style="background:var(--member-o);"></span> O &middot; Photographer &amp; Video Editor</label><input type="text" class="form-input" id="set-name-o" placeholder="O" /></div>
-      <div class="form-group set-admin-last"><label class="form-label" for="set-name-junior"><span class="set-dot" style="background:var(--member-junior);"></span> Junior Events Coordinator</label><input type="text" class="form-input" id="set-name-junior" placeholder="Enter name..." /></div>
+      <p class="tm-hint">The name and the position of each person. Everybody sees a change at once, on every page and on the Director’s Team Board.</p>
+      <div id="set-team"></div>
+      <div id="set-team-msg" role="status"></div>
+      <button type="button" class="btn btn-navy btn-full" id="set-team-save" style="justify-content:center;" onclick="MarcomTeam.save()"><i class="ti ti-check" aria-hidden="true"></i> Save names and positions</button>
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeSettings()">Cancel</button>
-      <button class="btn btn-navy" id="set-save-names" style="flex:1;justify-content:center;" onclick="saveSettings()"><i class="ti ti-check"></i> Save Names</button>
+      <button class="btn btn-navy" id="set-save-names" style="flex:1;justify-content:center;" onclick="saveSettings()"><i class="ti ti-check"></i> Save &amp; Close</button>
       <button class="btn btn-navy" id="set-save-cal" style="flex:1;justify-content:center;display:none;" onclick="settingsSaveAndClose()"><i class="ti ti-check"></i> Save &amp; Close</button>
     </div>
   </div>
@@ -1682,12 +1681,14 @@ let modalState={who:'boss',editId:null};
 /* ===== DEPARTMENT TEAM MODEL ===== */
 const MEMBER_ORDER=['boss','dew','o','junior'];
 const MEMBERS={
-  boss:{role:'Marcom manager',icon:'ti-user',type:'legacy',def:'Boss'},
+  boss:{role:'Marcom Manager',icon:'ti-user',type:'legacy',def:'Boss'},
   dew:{role:'Graphic Designer',icon:'ti-palette',type:'standard',def:'Dew'},
   o:{role:'Photographer & Video Editor',icon:'ti-camera',type:'standard',def:'O'},
   junior:{role:'Junior Events Coordinator',icon:'ti-user-plus',type:'standard',def:'Eye'}
 };
 let memberNames={boss:'Boss',dew:'Dew',o:'O',junior:'Eye'};
+/* The positions that Boss has changed, and the names from before: see assets/team.js. */
+let memberRoles={},memberBefore={};
 let teamRef=null;
 let pinSearchVal='';
 let deptAssets={};
@@ -1911,6 +1912,7 @@ function lieuOf(w){return w==='boss'?lieuRecords:(DATA[w]?DATA[w].lieu:[]);}
 function lieuRefOf(w){return w==='boss'?lieuRef:(DATA[w]?DATA[w].lieuRef:null);}
 /* Somebody who has left the team still stands on old cards (asked, approved, ticked): that name is made of the key. */
 function memberName(w){const n=(memberNames[w]||'').trim();return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
+function memberRole(w){return String(memberRoles[w]||'').trim()||(MEMBERS[w]?MEMBERS[w].role:'');}
 function tabLabel(w){const n=memberName(w);if(n)return n;return w==='junior'?'Junior':(MEMBERS[w].def||w);}
 function renderMember(who){
   if(who==='boss')return renderBoss();
@@ -1964,7 +1966,7 @@ function memberPanelHTML(w){
   +'<div class="container tab-panel tint-'+w+'" id="panel-'+w+'">'
   +  '<div class="member-head">'
   +    '<div class="member-avatar"><i class="ti '+M.icon+'"></i></div>'
-  +    '<div class="member-head-text"><div class="member-name" id="'+w+'-headname"></div><div class="member-role">'+M.role+'</div></div>'
+  +    '<div class="member-head-text"><div class="member-name" id="'+w+'-headname"></div><div class="member-role"><span id="'+w+'-headrole"></span></div></div>'
   +  '</div>'
   +  '<div class="two-col"><div class="main-col">'
   +    '<div class="evhub"><div class="evhub-head"><div class="evhub-title"><i class="ti ti-confetti"></i> Event Hub</div><div class="evhub-tools"><button class="evhub-btn eh-tl-btn" onclick="toggleEvTimeline()"><i class="ti ti-timeline"></i> Timeline</button><button class="evhub-btn icon-only" onclick="openEventModal()" title="Add event"><i class="ti ti-plus"></i></button><button class="evhub-btn icon-only eh-collapse-btn" onclick="toggleEvHub()" title="Collapse"><i class="ti ti-chevron-up"></i></button></div></div><div class="evhub-body" id="'+w+'-evhub-body"></div></div>'
@@ -2211,13 +2213,15 @@ function applyMemberNames(){
   ['boss','dew','o','junior'].forEach(w=>{
     const lab=document.getElementById(w+'-tablabel');if(lab)lab.textContent=tabLabel(w);
     const hn=document.getElementById(w+'-headname');if(hn)hn.textContent=memberName(w)||'Name not set';
+    const hr=document.getElementById(w+'-headrole');if(hr)hr.textContent=memberRole(w);
   });
+  if(window.MarcomTeam)MarcomTeam.heard();
 }
 function openSettings(){
   /* Non-admins get a personal settings window: their calendar connection only. */
   const admin=((window.__cur||{}).role==='admin');
   if(admin&&!editable(['team','hours'],'The team settings'))return;
-  ['boss','dew','o','junior'].forEach(w=>{const inp=document.getElementById('set-name-'+w);if(inp)inp.value=(memberNames[w]||'');});
+  if(admin)MarcomTeam.fill();
   const box=document.getElementById('set-admin-only'); if(box)box.style.display=admin?'':'none';
   const sv=document.getElementById('set-save-names'); if(sv)sv.style.display=admin?'':'none';
   const sc=document.getElementById('set-save-cal'); if(sc)sc.style.display=admin?'none':'';
@@ -2232,13 +2236,9 @@ function settingsSaveAndClose(){
   try{ if(window.gcsSave)gcsSave(); }catch(e){}
   setTimeout(closeSettings,350);
 }
+/* The button at the end of Team Settings: names and positions that are typed but not saved yet, and the hours (see there). */
 function saveSettings(){
-  const names={};
-  ['boss','dew','o','junior'].forEach(w=>{const inp=document.getElementById('set-name-'+w);names[w]=inp?inp.value.trim():(memberNames[w]||'');});
-  memberNames=Object.assign({},memberNames,names);
-  applyMemberNames();
-  if(teamRef)teamRef.set({names:memberNames},{merge:true}).catch(e=>syncErr(e));
-  closeSettings();
+  return MarcomTeam.save().then(ok=>{if(ok)closeSettings();});
 }
 let gcalData={boss:null,dew:null,o:null,junior:null};
 let gcalUrls={boss:'',dew:'',o:'',junior:''};
@@ -2307,6 +2307,7 @@ try{
     if(d&&d.exists){
       const v=d.data()||{};
       memberNames=Object.assign({boss:'Boss',dew:'Dew',o:'O',junior:'Eye'},v.names||{});
+      memberRoles=v.positions||{};memberBefore=v.before||{};
       // Wait for saved team settings so a refused write cannot change the count.
       if(menuAnchorValid(v.menuWeek)&&!(d.metadata&&d.metadata.hasPendingWrites)){
         menuAnchor={week:v.menuWeek.week,monday:v.menuWeek.monday};
@@ -5231,7 +5232,7 @@ function cmdkActions(q){
     if(!b.id||getComputedStyle(b).display==='none')return;
     const w=b.id.replace(/^tab-/,''),name=((b.querySelector('.tab-name')||b).textContent||w).trim();
     const ic=(((b.querySelector('i.ti')||{}).className||'').match(/ti-[a-z0-9-]+/)||['ti-layout-grid'])[0];
-    const role=w==='overview'?'The whole team':((window.marcomRoleOf&&window.marcomRoleOf(w))||'');
+    const role=w==='overview'?'The whole team':memberRole(w);
     acts.push({icon:ic,cls:'',title:'Go to '+name,sub:role,run:()=>{closeCmdk();switchTab(w);}});
   });
   acts.push({icon:'ti-moon',cls:'',title:'Toggle dark mode',sub:'Appearance',run:()=>{closeCmdk();setTimeout(()=>toggleDark(),180);}}); /* once the box has left, or the circle opens over half of it */
@@ -6166,7 +6167,6 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
 
   /* safe wrappers around existing helpers */
   function nm(w){ if(typeof tabLabel==='function')return tabLabel(w)||w; if(typeof memberName==='function')return memberName(w)||w; return w; }
-  function roleOf(w){ return (MEM[w]&&MEM[w].role)||''; }
   function iconOf(w){ return (MEM[w]&&MEM[w].icon)||'ti-user'; }
   function tOf(w){ try{ return ovTasksOf(w)||[]; }catch(e){ return []; } }
   /* Per-member workload = what is actually on that member's board (a shared card
@@ -6834,7 +6834,6 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   window.ovPickDay=function(ds){ ovSel=ds; renderCal(); };
   window.ovCalToday=function(){var now=new Date();ovCalY=now.getFullYear();ovCalM=now.getMonth();ovSel=tdy();renderCal();};
   window.marcomFind=marcomFind;
-  window.marcomRoleOf=roleOf;
   window.ovAddAnnouncement=function(){
     var ta=document.getElementById('ov-ann-text'); if(!ta)return; var txt=ta.value.trim(); if(!txt)return;
     if(!editable(['announcements'],'The announcements'))return;
@@ -7127,7 +7126,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
 
   function injectSettings(){ var body=document.querySelector('#settings-modal .modal-body'); if(!body||document.getElementById('lieu-cfg'))return;
     var div=document.createElement('div'); div.id='lieu-cfg'; div.style.cssText='margin-top:14px;padding-top:14px;border-top:1px solid var(--border);';
-    div.innerHTML='<label class="form-label" for="lieu-hpd-input"><i class="ti ti-beach" style="margin-right:5px;"></i> Leave in Lieu · hours per working day</label><input type="number" class="form-input" id="lieu-hpd-input" min="1" step="0.5" style="max-width:160px;" value="'+fmtNum(HPD)+'"><div style="font-size:11px;color:var(--muted);margin-top:5px;">Converts earned hours into days. Saved with the button below.</div>';
+    div.innerHTML='<label class="form-label" for="lieu-hpd-input"><i class="ti ti-beach" style="margin-right:5px;"></i> Leave in Lieu · hours per working day</label><input type="number" class="form-input" id="lieu-hpd-input" min="1" step="0.5" style="max-width:160px;" value="'+fmtNum(HPD)+'"><div style="font-size:11px;color:var(--muted);margin-top:5px;">Converts earned hours into days. Saved with “Save &amp; Close” at the end.</div>';
     body.appendChild(div); }
   var _openS=window.openSettings;
   window.openSettings=function(){ try{if(_openS)_openS();}catch(e){} injectSettings(); var i=document.getElementById('lieu-hpd-input'); if(i)i.value=fmtNum(HPD); };
@@ -9229,7 +9228,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     d.style.cssText='margin-top:14px;padding-top:14px;border-top:1px solid var(--border);';
     if(!isAdmin()){d.style.fontSize='12px';d.style.color='var(--muted)';d.textContent=memberLine();body.appendChild(d);return;}
     d.innerHTML='<label class="form-label"><i class="ti ti-table" style="margin-right:5px;"></i> Google Sheet link</label>'
-      +'<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;">New cards are also added to their owner\'s tab (Boss, Dew, O or Eye) in the team\'s Google Sheet. Follow google-apps-script/SHEET-SETUP.md, then paste the Web app URL and the same secret phrase below. This applies to the whole team.</div>'
+      +'<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;">New cards are also added to their owner\'s tab in the team\'s Google Sheet. The tabs there keep their names (Boss, Dew, O and Eye), also when a person is called otherwise here. Follow google-apps-script/SHEET-SETUP.md, then paste the Web app URL and the same secret phrase below. This applies to the whole team.</div>'
       +'<input class="form-input" id="sheet-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:6px;">'
       +'<input class="form-input" id="sheet-secret" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Secret phrase (must match the script)" style="margin-bottom:6px;">'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="sheet-test" class="btn btn-ghost btn-sm" onclick="sheetTest()"><i class="ti ti-plug-connected"></i> Test connection</button>'
@@ -10349,10 +10348,6 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
   else { window.renderMeeting=rmeet; }
 
   /* ---- Name bars: ensure one for every tab (incl. Boss) + enrich ---- */
-  var DEF={boss:{name:'Boss',role:'Marcom Manager',icon:'ti-user'},
-           dew:{role:'Graphic Designer',icon:'ti-palette'},
-           o:{role:'Photographer & Video Editor',icon:'ti-camera'},
-           junior:{role:'Junior Events Coordinator',icon:'ti-user-plus'}};
   /* The header numbers are also the quickest filters for the board below. */
   var STAT_CHIPS='<button type="button" class="mh-stat mh-stat-active" data-f="all" title="Show all tasks"><i class="ti ti-clipboard-list"></i> <b></b> <span class="mh-l">active</span></button>'
                 +'<button type="button" class="mh-stat mh-stat-soon" data-f="soon" title="Show tasks due soon"><i class="ti ti-clock"></i> <b></b> <span class="mh-l">due soon</span></button>'
@@ -10371,18 +10366,10 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
     if(list){ try{ list.scrollIntoView({behavior:(typeof motionBehavior==='function'?motionBehavior():'auto'),block:'start'}); }catch(err){} }
   });
   function ensureHeads(){
-    Object.keys(DEF).forEach(function(w){
-      var panel=document.getElementById('panel-'+w); if(!panel) return;
-      var head=panel.querySelector('.member-head');
-      if(!head){
-        head=document.createElement('div'); head.className='member-head'; head.id=w+'-member-head';
-        head.innerHTML='<div class="member-avatar"><i class="ti '+DEF[w].icon+'"></i></div>'
-          +'<div class="member-head-text"><div class="member-name">'+(DEF[w].name||w)+'</div>'
-          +'<div class="member-role"><i class="ti '+DEF[w].icon+'"></i> '+DEF[w].role+'</div></div>';
-        panel.insertBefore(head, panel.firstChild);
-      }
+    MEMBER_ORDER.forEach(function(w){
+      var head=document.querySelector('#panel-'+w+' .member-head'); if(!head) return;
       var role=head.querySelector('.member-role');
-      if(role && !role.querySelector('i')){ role.innerHTML='<i class="ti '+DEF[w].icon+'"></i> '+role.innerHTML; }
+      if(!role.querySelector('i')) role.insertAdjacentHTML('afterbegin','<i class="ti '+MEMBERS[w].icon+'"></i> ');
       if(!head.querySelector('.member-head-stats')){
         var st=document.createElement('div'); st.className='member-head-stats'; st.innerHTML=STAT_CHIPS; head.appendChild(st);
       }
@@ -10430,7 +10417,7 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
     var dt='<i class="ti ti-calendar-event"></i> '+DOWs[now.getDay()]+', '+now.getDate()+' '+MOs[now.getMonth()]+' '+now.getFullYear()+' &middot; '+pad(now.getHours())+':'+pad(now.getMinutes());
     document.querySelectorAll('.mh-greet').forEach(function(e){putText(e,greet);});
     document.querySelectorAll('.mh-dt').forEach(function(e){putHTML(e,dt);});
-    Object.keys(DEF).forEach(headCounts);
+    MEMBER_ORDER.forEach(headCounts);
     if(typeof renderAllMeetings==='function'){ try{ renderAllMeetings(); }catch(e){} }
   }
   function boot(){ upd(); [600,1500,3000,6000].forEach(function(ms){setTimeout(upd,ms);}); setInterval(upd,15000); }
@@ -16554,6 +16541,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/widget-summary.js"></script>
 <script src="assets/once.js"></script>
 <script src="assets/work-days.js"></script>
+<script src="assets/team.js"></script>
 <script src="assets/waiting.js"></script>
 <script src="assets/checklist.js"></script>
 <script src="assets/ready-lists.js"></script>
