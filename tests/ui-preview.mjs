@@ -232,9 +232,10 @@ const server = http.createServer(async (request, response) => {
   response.setHeader('Content-Security-Policy', appPolicy);
   try {
     if (url.pathname === '/team-board-preview') {
-      /* This one page posts back to /board-action below, so it needs connect-src. */
+      /* This one page posts back to /board-action below, so it needs connect-src.
+         ?team={"names":{"junior":"Mint"}} shows it with other names and positions, as set in Team Settings. */
       response.setHeader('Content-Security-Policy', boardPolicy);
-      const page = await renderTeamBoard({ collections: boardCollections, notes: boardNotes });
+      const page = await renderTeamBoard({ collections: boardCollections, notes: boardNotes, team: JSON.parse(url.searchParams.get('team') || 'null') || undefined });
       response.writeHead(page.statusCode, page.headers);
       return response.end(page.body);
     }

@@ -853,7 +853,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     <div id="sal-badge"></div>
   </div>
   <nav class="tab-nav" role="tablist" aria-label="Workspaces">
-    <button class="tab-btn tint-boss a-boss a-active" role="tab" aria-selected="true" aria-controls="panel-boss" onclick="switchTab('boss')" id="tab-boss"><span class="tab-mono" aria-hidden="true">B</span><i class="ti ti-user"></i><span class="tab-name">Boss</span></button>
+    <button class="tab-btn tint-boss a-boss a-active" role="tab" aria-selected="true" aria-controls="panel-boss" onclick="switchTab('boss')" id="tab-boss"><span class="tab-mono" aria-hidden="true"></span><i class="ti ti-user"></i><span class="tab-name" data-called="boss"></span></button>
   </nav>
  </div>
 </div>
@@ -862,7 +862,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
 <div class="container tab-panel active tint-boss" id="panel-boss">
   <div class="member-head">
     <div class="member-avatar"><i class="ti ti-user"></i></div>
-    <div class="member-head-text"><div class="member-name" id="boss-headname">Boss</div><div class="member-role">MARCOM Manager</div></div>
+    <div class="member-head-text"><div class="member-name" id="boss-headname" data-called="boss"></div><div class="member-role"><span data-does="boss"></span></div></div>
   </div>
   <div class="two-col">
     <div class="main-col">
@@ -1160,7 +1160,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label" for="m-dz-type">Design Type</label><input type="text" class="form-input" id="m-dz-type" placeholder="e.g. Poster, Social, Banner" /></div>
-          <div class="form-group"><label class="form-label" for="m-dz-requestor">Requested by</label><input type="text" class="form-input" id="m-dz-requestor" placeholder="e.g. Khun Miki" /></div>
+          <div class="form-group"><label class="form-label" for="m-dz-requestor">Requested by</label><input type="text" class="form-input" id="m-dz-requestor" placeholder="e.g. Khun Miki" oninput="meantIn(this.id)" /></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label" for="m-dz-brand">Brand / Campaign</label><input type="text" class="form-input" id="m-dz-brand" placeholder="Filled from the event, or type a campaign" /></div>
@@ -1183,7 +1183,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         </button>
         <div class="tf-more-body" id="m-more-body">
       <div class="form-row">
-        <div class="form-group"><label class="form-label" for="m-assignedby">Assigned By <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="text" class="form-input" id="m-assignedby" placeholder="e.g. Khun Miki" /></div>
+        <div class="form-group"><label class="form-label" for="m-assignedby">Assigned By <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="text" class="form-input" id="m-assignedby" placeholder="e.g. Khun Miki" oninput="meantIn(this.id)" /></div>
         <div class="form-group"><label class="form-label" for="m-assigned">Assigned Date</label><input type="date" class="form-input" id="m-assigned" /></div>
       </div>
       <div class="form-row">
@@ -1300,7 +1300,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" id="ask-director" onclick="MarcomApproval.send(this,'director')">Ask the Director</button>
-      <button type="button" class="btn btn-navy" id="ask-boss" onclick="MarcomApproval.send(this,'boss')">Ask Boss</button>
+      <button type="button" class="btn btn-navy" id="ask-boss" onclick="MarcomApproval.send(this,'boss')">Ask <span data-called="boss"></span></button>
     </div>
   </div>
 </div>
@@ -1496,16 +1496,15 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     </div>
     <div class="modal-body">
       <div id="set-admin-only">
-      <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.5;">Set the display name for each team member. These names appear on the tabs and headers and are saved for everyone.</p>
-      <div class="form-group"><label class="form-label" for="set-name-boss"><span class="set-dot" style="background:var(--member-boss);"></span> Boss &middot; Marcom manager</label><input type="text" class="form-input" id="set-name-boss" placeholder="Boss" /></div>
-      <div class="form-group"><label class="form-label" for="set-name-dew"><span class="set-dot" style="background:var(--member-dew);"></span> Dew &middot; Graphic Designer</label><input type="text" class="form-input" id="set-name-dew" placeholder="Dew" /></div>
-      <div class="form-group"><label class="form-label" for="set-name-o"><span class="set-dot" style="background:var(--member-o);"></span> O &middot; Photographer &amp; Video Editor</label><input type="text" class="form-input" id="set-name-o" placeholder="O" /></div>
-      <div class="form-group set-admin-last"><label class="form-label" for="set-name-junior"><span class="set-dot" style="background:var(--member-junior);"></span> Junior Events Coordinator</label><input type="text" class="form-input" id="set-name-junior" placeholder="Enter name..." /></div>
+      <p class="tm-hint">The name and the position of each person. Everybody sees a change at once, on every page and on the Director’s Team Board.</p>
+      <div id="set-team"></div>
+      <div id="set-team-msg" role="status"></div>
+      <button type="button" class="btn btn-navy btn-full" id="set-team-save" style="justify-content:center;" onclick="MarcomTeam.save()"><i class="ti ti-check" aria-hidden="true"></i> Save names and positions</button>
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" style="flex:0 0 auto;" onclick="closeSettings()">Cancel</button>
-      <button class="btn btn-navy" id="set-save-names" style="flex:1;justify-content:center;" onclick="saveSettings()"><i class="ti ti-check"></i> Save Names</button>
+      <button class="btn btn-navy" id="set-save-names" style="flex:1;justify-content:center;" onclick="saveSettings()"><i class="ti ti-check"></i> Save &amp; Close</button>
       <button class="btn btn-navy" id="set-save-cal" style="flex:1;justify-content:center;display:none;" onclick="settingsSaveAndClose()"><i class="ti ti-check"></i> Save &amp; Close</button>
     </div>
   </div>
@@ -1682,12 +1681,16 @@ let modalState={who:'boss',editId:null};
 /* ===== DEPARTMENT TEAM MODEL ===== */
 const MEMBER_ORDER=['boss','dew','o','junior'];
 const MEMBERS={
-  boss:{role:'Marcom manager',icon:'ti-user',type:'legacy',def:'Boss'},
+  boss:{role:'Marcom Manager',icon:'ti-user',type:'legacy',def:'Boss'},
   dew:{role:'Graphic Designer',icon:'ti-palette',type:'standard',def:'Dew'},
   o:{role:'Photographer & Video Editor',icon:'ti-camera',type:'standard',def:'O'},
   junior:{role:'Junior Events Coordinator',icon:'ti-user-plus',type:'standard',def:'Eye'}
 };
-let memberNames={boss:'Boss',dew:'Dew',o:'O',junior:'Eye'};
+/* What Boss has made of the names and positions, and the names from before: see assets/team.js. This device keeps
+   what was heard last, so that the app opens with the right ones. */
+let memberNames={},memberRoles={},memberBefore={};
+function teamHeard(v){memberNames=v.names||{};memberRoles=v.positions||{};memberBefore=v.before||{};}
+try{teamHeard(JSON.parse(localStorage.getItem('bb_team'))||{});}catch(e){}
 let teamRef=null;
 let pinSearchVal='';
 let deptAssets={};
@@ -1809,8 +1812,7 @@ function meEmail(){try{return String((window.__cur&&window.__cur.email)||'').toL
 function meName(){
   try{
     var c=window.__cur; if(!c)return '';
-    if(c.role==='admin')return memberName('boss')||'Boss';
-    if(c.workspace)return memberName(c.workspace)||c.workspace;
+    if(c.role==='admin'||c.workspace)return memberName(c.role==='admin'?'boss':c.workspace);
     return (c.email||'').split('@')[0];
   }catch(e){return '';}
 }
@@ -1910,8 +1912,14 @@ function sickRefOf(w){return w==='boss'?sickRef:(DATA[w]?DATA[w].sickRef:null);}
 function lieuOf(w){return w==='boss'?lieuRecords:(DATA[w]?DATA[w].lieu:[]);}
 function lieuRefOf(w){return w==='boss'?lieuRef:(DATA[w]?DATA[w].lieuRef:null);}
 /* Somebody who has left the team still stands on old cards (asked, approved, ticked): that name is made of the key. */
-function memberName(w){const n=(memberNames[w]||'').trim();return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
-function tabLabel(w){const n=memberName(w);if(n)return n;return w==='junior'?'Junior':(MEMBERS[w].def||w);}
+function memberName(w){const n=String(memberNames[w]||'').trim().replace(/\s+/g,' ');return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
+function memberRole(w){return String(memberRoles[w]||'').trim()||(MEMBERS[w]?MEMBERS[w].role:'');}
+/* A name in a text that is drawn only once, or in a window that may stand open: it follows by itself (applyMemberNames).
+   data-does is the same for a position. */
+function nameHTML(w){return '<span data-called="'+w+'">'+escHtml(memberName(w))+'</span>';}
+/* The letter in a person's round mark. A Thai name that begins with a vowel has it from the consonant after that. */
+function initialOf(name){return (Array.from(String(name||'').replace(/^[\s\u0E40-\u0E44]+/,''))[0]||'').toLocaleUpperCase();}
+function tabLabel(w){return memberName(w);}
 function renderMember(who){
   if(who==='boss')return renderBoss();
   const d=DATA[who];if(!d)return;
@@ -1964,7 +1972,7 @@ function memberPanelHTML(w){
   +'<div class="container tab-panel tint-'+w+'" id="panel-'+w+'">'
   +  '<div class="member-head">'
   +    '<div class="member-avatar"><i class="ti '+M.icon+'"></i></div>'
-  +    '<div class="member-head-text"><div class="member-name" id="'+w+'-headname"></div><div class="member-role">'+M.role+'</div></div>'
+  +    '<div class="member-head-text"><div class="member-name" id="'+w+'-headname" data-called="'+w+'"></div><div class="member-role"><span data-does="'+w+'"></span></div></div>'
   +  '</div>'
   +  '<div class="two-col"><div class="main-col">'
   +    '<div class="evhub"><div class="evhub-head"><div class="evhub-title"><i class="ti ti-confetti"></i> Event Hub</div><div class="evhub-tools"><button class="evhub-btn eh-tl-btn" onclick="toggleEvTimeline()"><i class="ti ti-timeline"></i> Timeline</button><button class="evhub-btn icon-only" onclick="openEventModal()" title="Add event"><i class="ti ti-plus"></i></button><button class="evhub-btn icon-only eh-collapse-btn" onclick="toggleEvHub()" title="Collapse"><i class="ti ti-chevron-up"></i></button></div></div><div class="evhub-body" id="'+w+'-evhub-body"></div></div>'
@@ -2036,8 +2044,8 @@ function buildDepartment(){
       const b=document.createElement('button');
       b.className='tab-btn tint-'+w;b.id='tab-'+w;
       b.setAttribute('onclick',"switchTab('"+w+"')");
-      b.innerHTML='<span class="tab-mono" aria-hidden="true"></span><i class="ti '+MEMBERS[w].icon+'"></i><span class="tab-name" id="'+w+'-tablabel"></span>';
-      b.firstChild.textContent=tabLabel(w).charAt(0).toUpperCase();
+      b.innerHTML='<span class="tab-mono" aria-hidden="true"></span><i class="ti '+MEMBERS[w].icon+'"></i><span class="tab-name" data-called="'+w+'"></span>';
+      b.firstChild.textContent=initialOf(memberName(w));
       nav.appendChild(b);
     });
   }
@@ -2092,7 +2100,7 @@ function renderDewWidgets(){
   if(rq){
     const items=tasks.filter(t=>t.dzStatus==='Review');
     if(!items.length)rq.innerHTML=whenHere(['dew tasks','shared'],'tasks','<div class="widget-empty">Nothing awaiting review.</div>');
-    else rq.innerHTML=items.map(t=>'<div class="wf-item" onclick="openEdit(\'dew\',\''+t.id+'\')"><span class="wf-dot" style="background:#2563eb;"></span><div class="wf-text"><div class="wf-name">'+escHtml(t.topic||t.title||'Untitled')+'</div>'+((t.dzBrand||t.dzRequestor)?'<div class="wf-sub">'+escHtml([t.dzBrand,t.dzRequestor].filter(Boolean).join(' \u00b7 '))+'</div>':'')+'</div></div>').join('');
+    else rq.innerHTML=items.map(t=>'<div class="wf-item" onclick="openEdit(\'dew\',\''+t.id+'\')"><span class="wf-dot" style="background:#2563eb;"></span><div class="wf-text"><div class="wf-name">'+escHtml(t.topic||t.title||'Untitled')+'</div>'+((t.dzBrand||t.dzRequestor)?'<div class="wf-sub">'+escHtml([t.dzBrand,askerOf(t)].filter(Boolean).join(' \u00b7 '))+'</div>':'')+'</div></div>').join('');
   }
   const rt=document.getElementById('dew-revision-body');
   if(rt){
@@ -2110,9 +2118,9 @@ function renderDewWidgets(){
 function openStoryEmail(id){
   const t=tasksOf('o').find(x=>x.id===id); /* a card shared with the team has the button too */
   if(!t)return;
-  const assignedBy=(t.assignedBy||'').trim()||'[Name]';
+  const assignedBy=giverOf(t)||'[Name]';
   const fileLoc=(t.mdFile||'').trim()||'[File location]';
-  const sender=memberName('o')||'O';
+  const sender=memberName('o');
   const body='Dear '+assignedBy+',\n\n'
     +'Please find the photos on the school drive at the location below:\n\n'
     +fileLoc+'\n\n'
@@ -2147,7 +2155,7 @@ function saveAssets(){
   if(assetsRef){
     assetsRef.set(deptAssets,{merge:true}).then(function(){closeAssets();}).catch(function(e){
       syncErr(e);
-      uiToast('Could not save the Asset Library to the shared workspace. Your links are shown for now but were not stored online, so they will not appear after a reload.\n\nPlease let Boss know so the workspace access settings can be checked.\n\nDetails: '+((e&&e.message)?e.message:e));
+      uiToast('Could not save the Asset Library to the shared workspace. Your links are shown for now but were not stored online, so they will not appear after a reload.\n\nPlease let '+memberName('boss')+' know so the workspace access settings can be checked.\n\nDetails: '+((e&&e.message)?e.message:e));
     });
   }else{closeAssets();}
 }
@@ -2207,17 +2215,202 @@ function savePcSettings(){
   if(pettyMetaRef)pettyMetaRef.set(pettyMeta,{merge:true}).catch(e=>syncErr(e));
   closePcSettings();
 }
-function applyMemberNames(){
-  ['boss','dew','o','junior'].forEach(w=>{
-    const lab=document.getElementById(w+'-tablabel');if(lab)lab.textContent=tabLabel(w);
-    const hn=document.getElementById(w+'-headname');if(hn)hn.textContent=memberName(w)||'Name not set';
+/* ---- What was written earlier (step 166) ----
+   The work of a place goes on with whoever is there now. What somebody said, ticked or approved stays with that person: it
+   shows the later name as long as the person is the same, and keeps its own once somebody new has come. memberBefore has
+   the earlier names of each place, the oldest first, each with the moment until which it was used.
+   netlify/functions/lib/team.js answers in the same way. */
+function namesBefore(w){const was=memberBefore[w];return Array.isArray(was)?was:[];}
+/* What somebody was called in the end: {name, since, until}. i: one of the earlier names of that place. */
+function calledFrom(w,i){
+  const was=namesBefore(w);
+  while(was[i]&&was[i].same)i++;
+  return Object.assign({name:memberName(w),until:Infinity},was[i],{since:(was[i-1]||{until:0}).until});
+}
+/* A moment (also a time stamp of the database), or a day, which counts to its end: on the day of a change the name is the
+   new one already. What is no moment means now. */
+function momentOf(when){
+  const at=typeof when==='string'?Date.parse(when.length===10?when+'T23:59:59':when):when?+(when.toDate?when.toDate():when):NaN;
+  return isNaN(at)?Infinity:at;
+}
+function nameAt(w,when){const at=momentOf(when);return calledFrom(w,namesBefore(w).findIndex(b=>at<=b.until)).name;}
+/* "Khun" in front of a name, in all the ways it is written. The last one is the Thai word; with a vowel behind it, it is the
+   beginning of a name like Khunakorn. */
+const KHUN=/^(?:khun\s+|k\.\s*|\u0e04\u0e38\u0e13(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
+const plainName=s=>s.trim().replace(/\s+/g,' ').toLowerCase(),bareName=s=>plainName(s).replace(KHUN,'')||plainName(s);
+/* What stands between several names: "Dew, Eye", "Dew and Eye", "Dew and/or Eye", "Dew, Eye, and O", and the Thai words for and,
+   with and or. */
+const BETWEEN=/(\s*[,;/&+]\s*(?:(?:and|or)\s+)?|\s+(?:and\s*\/\s*or|and|or|with)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
+/* Which of our names that is, {who, i, until, other}: whoever was called that at that moment, or else the nearest to it: it may
+   come from an app that had not heard of the newer name yet. "Khun" in front makes nobody else of it: that counts only between
+   two at the same moment (other: it is not written in the same way). Long before any of us was called that (by more than a day,
+   for clocks differ) it was somebody else's. */
+function nameUse(name,at,w){
+  const all=[];
+  MEMBER_ORDER.filter(who=>!w||who===w).forEach(who=>namesBefore(who).concat({name:memberName(who),until:Infinity}).forEach((b,i,was)=>{
+    const since=i?was[i-1].until:0,far=at>b.until?Math.min(at,8e15)-b.until:at>since?0:since-at+1;
+    if(bareName(b.name)===bareName(name)&&at>since-864e5)all.push({who,i,until:b.until,far,other:plainName(b.name)!==plainName(name)});
+  }));
+  return all.sort((a,b)=>a.far-b.far||a.other-b.other)[0];
+}
+/* A name that was written down, as it is now: {name, who, at, here}. who: the place in the team, when it is one of us; here:
+   that person is still there. at: a moment in which that person was called so, the first one, for this page may not have heard of
+   a newer name yet. With who and at the same person is found again, whatever becomes of the names. "Khun" stays in front of a
+   name, and one that was never ours stays as it is. Several names go along one by one: then who is a list, {who, at} for each of
+   them. Who has sent a request (GUEST in the place of who) is somebody from outside, also when one of us is called the same. */
+const GUEST='guest';
+function asWritten(text,when,w){
+  const name=String(text||'').trim(),khun=(name.match(KHUN)||[''])[0],at=momentOf(when),parts=name.split(BETWEEN),each=Array.isArray(w);
+  if(each&&parts.length!==2*w.length-1)return asWritten(text,when); /* an older app has put other names there */
+  const use=!each&&nameUse(name,at,w);
+  if(use){
+    const last=calledFrom(use.who,use.i);
+    return {name:use.until===Infinity?name:(use.other&&!KHUN.test(last.name)?khun:'')+last.name,who:use.who,at:last.since+1,here:last.until===Infinity};
+  }
+  const one={name,who:w===GUEST?w:'',at:Math.min(at,Date.now()),here:false};
+  if(parts.length<2||w&&!each)return one;
+  const all=parts.map((part,i)=>{const by=each&&w[i/2]||{};return i%2?{name:part}:asWritten(part,by.at||when,by.who);});
+  return Object.assign(one,{name:all.map(p=>p.name).join(''),who:all.filter((p,i)=>i%2===0).map(({who,at})=>({who,at}))});
+}
+function nameWritten(text,when,w){return asWritten(text,when,w).name;}
+/* Who gave a task (assignedBy), or asked for a design (dzRequestor), is typed by hand, and often it is one of us. meant has for
+   both who that is, {who, at} as above. A card that was saved last before step 167, or was not made with the form, has none: then
+   it is whoever was called that when the card was made. */
+function nameOnCard(t,part){const by=(t.meant||{})[part]||{who:t.requestId?GUEST:''};return asWritten(t[part],by.at||t.createdAt||t.assignedDate,by.who);}
+function giverOf(t){return nameOnCard(t,'assignedBy').name;}
+function askerOf(t){return nameOnCard(t,'dzRequestor').name;}
+/* ---- Names that are typed (step 167) ----
+   A name that is typed means whoever is called that at that moment, and its letters remember it. As long as one of them is left,
+   the same name means the same person: with "Khun" in front, with a letter put right, beside other names, and whatever anybody is
+   called by then. Typed anew, it is looked up anew.
+   A field is {text, letters, said, seen}. letters: for each letter of the text who was meant by a name it was in, [{said, who, at}],
+   who and at as in asWritten; said: all of these in the order in which they came; seen: the texts that stood there, with their
+   letters and with what was marked when each was changed, for what is undone. */
+const blankField=()=>({text:'',letters:[],said:[],seen:[]});
+let change={}; /* what somebody does in a field: {box, how, from, to}, from and to what was marked before, and done once it has happened */
+const typedIn=box=>!!box&&change.box===box&&!!change.done;
+/* The field with another text. In front of the change and behind it the letters are the same ones as before. Where that is, the
+   cursor says (box); what the keyboard has put right by itself, and a text from the app, is compared with the one before. */
+function fieldWith(was,text,box){
+  const {how,from,to}=typedIn(box)?change:{},byHand=/^(?:insert|delete)(?!.*(?:Replacement|Composition))/.test(how);
+  const old=was.text,most=Math.min(old.length,text.length),behind=byHand?text.length-box.selectionEnd:most,same=(i,j)=>old[i].toLowerCase()===text[j].toLowerCase();
+  const seen=[...was.seen,{text:old,letters:was.letters,from,to}],back=/^history/.test(how)?seen.filter(one=>one.text===text):[];
+  /* Undone, what was marked before is marked again. */
+  let {letters}=back.filter(one=>one.from===box.selectionStart&&one.to===box.selectionEnd).pop()||back[0]||{},a=0,b=0;
+  if(!letters){
+    while(b<Math.min(most,behind)&&same(old.length-1-b,text.length-1-b))b++;
+    while(a<Math.min(most-b,byHand?from:most)&&same(a,a))a++;
+    letters=[...was.letters.slice(0,a),...Array(text.length-a-b).fill([]),...was.letters.slice(old.length-b)];
+  }
+  change={};
+  return {text,letters,said:was.said,seen};
+}
+/* A note in brackets makes nobody else of somebody from outside. */
+const saidAs=(name,who)=>bareName(who&&who!==GUEST?name:name.replace(/\(.*$/,''));
+/* The letters of a name that begins at from: without "Khun" in front and without the note. */
+function lettersOf(name,from){
+  const start=name.search(/\S|$/),khun=(name.slice(start).match(KHUN)||[''])[0].length,end=name.search(/\s*(?:\(.*)?$/),first=start+khun<end?start+khun:start;
+  return Array.from({length:Math.max(0,end-first)},(n,i)=>from+first+i);
+}
+/* Who a name in the field is, {said, who, at}: of those its letters know, the one who came first. find answers who is called that now. */
+function whoIsIn(field,name,from,find){
+  const own=lettersOf(name,from);
+  let one=field.said.find(m=>m.said===saidAs(name,m.who)&&own.some(i=>field.letters[i].includes(m)));
+  if(!one){const {who,at}=find(name);field.said.push(one={said:saidAs(name,who),who,at});}
+  own.forEach(i=>{if(!field.letters[i].includes(one))field.letters[i]=[...field.letters[i],one];});
+  return one;
+}
+/* The app says who it is. That goes before all others, and one of us is called in one way only. */
+function sayWho(field,name,from,{who,at}){
+  const one={said:saidAs(name,who),who,at};
+  field.said.unshift(one);
+  lettersOf(name,from).forEach(i=>{field.letters[i]=[one,...field.letters[i].filter(m=>!who||who===GUEST||m.who!==who)];});
+}
+/* ---- The names in the form of a card (step 167) ----
+   modalState.meant has both fields, and with each of them meant, who that is: {name, who, at} as in asWritten. */
+const NAMED=['m-assignedby','m-dz-requestor'];
+/* The names of a text that was cut at what stands between them, and the letter at which each of them begins. */
+function namesIn(parts,from){return parts.map(name=>{from+=name.length;return {name,from:from-name.length};}).filter((one,i)=>i%2===0);}
+function meantIn(id){
+  const box=document.getElementById(id),all=modalState.meant=modalState.meant||{},was=all[id]||blankField();
+  if(was.meant&&was.text===box.value&&!typedIn(box))return was.meant;
+  const field=all[id]=fieldWith(was,box.value,box),text=field.text.trim(),parts=text.split(BETWEEN),ours=one=>MEMBER_ORDER.includes(one.who);
+  /* One of us may have a comma, or "and", in the name. */
+  const whole=ours(asWritten(text))||field.letters.flat().some(m=>ours(m)&&m.said===bareName(text));
+  const each=namesIn(whole?[text]:parts,field.text.search(/\S|$/)).map(({name,from})=>whoIsIn(field,name,from,asWritten));
+  return field.meant=each.length>1?asWritten(text,'',each):asWritten(text,each[0].at,each[0].who);
+}
+function nameToField(id,meant){
+  const all=modalState.meant=modalState.meant||{},text=meant.name,who=meant.who,field=all[id]=fieldWith(all[id]||blankField(),text);
+  const each=Array.isArray(who),parts=each||who===GUEST?text.split(BETWEEN):[text];
+  if(!each||parts.length===2*who.length-1)namesIn(parts,0).forEach(({name,from},i)=>sayWho(field,name,from,each?who[i]:meant));
+  field.meant=meant;
+  document.getElementById(id).value=text;
+}
+/* Who that is, whatever anybody is called by now and however it is written: to see whether it was changed (task-draft.js). */
+function peopleIn(meant){
+  const {who,at}=asWritten(meant.name,meant.at,meant.who);
+  return JSON.stringify((Array.isArray(who)?who:[{who,at}]).map(one=>MEMBER_ORDER.includes(one.who)?one:one.who));
+}
+/* The form of a design has one field for both. */
+function namesToForm(card){
+  const giver=nameOnCard(card,'assignedBy'),asker=nameOnCard(card,'dzRequestor');
+  nameToField(NAMED[0],giver);
+  nameToField(NAMED[1],asker.name?asker:giver);
+}
+/* Names of a draft, or of what could not be saved (take in task-draft.js). */
+function namesBack(draft){
+  NAMED.forEach(id=>{
+    const text=(draft.fields||{})[id],meant=(draft.meant||{})[id];
+    if(text)nameToField(id,asWritten(text,meant?meant.at:draft.savedAt,meant&&meant.who));
   });
+}
+/* What is saved of them (data), by the name of now. card: as it was. */
+function keepNames(card,data){
+  const meant=meantIn(data.dzRequestor===undefined?NAMED[0]:NAMED[1]),{name,who,at}=asWritten(meant.name,meant.at,meant.who);
+  ['assignedBy','dzRequestor'].forEach(part=>{if(data[part])Object.assign(data,{[part]:name,meant:Object.assign({},(card||{}).meant,data.meant,{[part]:{who,at}})});});
+}
+/* Somebody is called otherwise now: the fields of the form that stands open go along. Not under the fingers of somebody who types
+   there; the person who is meant is known all the same. */
+function namesInForm(){
+  if(document.getElementById('modal').classList.contains('open'))NAMED.forEach(id=>{
+    const box=document.getElementById(id),shown=box.value,was=((modalState.meant||{})[id]||{}).meant,first=(modalState.first||{}).fields||{};
+    if(!was||box===document.activeElement)return;
+    nameToField(id,asWritten(shown,was.at,was.who));
+    if(first[id]===shown)first[id]=box.value; /* nobody has touched it: see changes in task-draft.js */
+    if(window.tfSummary)tfSummary(); /* the line on the folded details */
+  });
+}
+function applyMemberNames(){
+  document.querySelectorAll('[data-called]').forEach(e=>putText(e,memberName(e.dataset.called)));
+  document.querySelectorAll('[data-does]').forEach(e=>putText(e,memberRole(e.dataset.does)));
+  if(window.MarcomTeam)MarcomTeam.heard();
+}
+document.addEventListener('beforeinput',e=>{change={box:e.target,how:e.inputType,from:e.target.selectionStart,to:e.target.selectionEnd};},true);
+document.addEventListener('input',e=>{if(change.box===e.target)change.done=true;},true);
+/* Another name or position: every place that shows one is drawn again, for everybody who has the app open. What keeps
+   a name of its own hears 'nameschanged'. The document holds more than the names, so first it is seen whether one is new. */
+function namesNow(){return JSON.stringify([MEMBER_ORDER.map(memberName),MEMBER_ORDER.map(memberRole),memberBefore]);}
+let namesDrawn=namesNow();
+function drawNames(){
+  applyMemberNames();
+  if(namesDrawn===namesNow())return;
+  namesDrawn=namesNow();
+  try{localStorage.setItem('bb_team',JSON.stringify({names:memberNames,positions:memberRoles,before:memberBefore}));}catch(e){}
+  evRedrawCards();
+  namesInForm();
+  if(window.renderOverview)renderOverview();
+  if(document.getElementById('cmdk-overlay').classList.contains('open')){
+    const was=(cmdkItems[cmdkSel]||{}).key; /* the same line, wherever it stands now */
+    renderCmdk();setCmdkSel(Math.max(0,cmdkItems.findIndex(i=>i.key===was)));
+  }
+  window.dispatchEvent(new Event('nameschanged'));
 }
 function openSettings(){
   /* Non-admins get a personal settings window: their calendar connection only. */
   const admin=((window.__cur||{}).role==='admin');
   if(admin&&!editable(['team','hours'],'The team settings'))return;
-  ['boss','dew','o','junior'].forEach(w=>{const inp=document.getElementById('set-name-'+w);if(inp)inp.value=(memberNames[w]||'');});
+  if(admin)MarcomTeam.fill();
   const box=document.getElementById('set-admin-only'); if(box)box.style.display=admin?'':'none';
   const sv=document.getElementById('set-save-names'); if(sv)sv.style.display=admin?'':'none';
   const sc=document.getElementById('set-save-cal'); if(sc)sc.style.display=admin?'none':'';
@@ -2232,13 +2425,9 @@ function settingsSaveAndClose(){
   try{ if(window.gcsSave)gcsSave(); }catch(e){}
   setTimeout(closeSettings,350);
 }
+/* The button at the end of Team Settings: names and positions that are typed but not saved yet, and the hours (see there). */
 function saveSettings(){
-  const names={};
-  ['boss','dew','o','junior'].forEach(w=>{const inp=document.getElementById('set-name-'+w);names[w]=inp?inp.value.trim():(memberNames[w]||'');});
-  memberNames=Object.assign({},memberNames,names);
-  applyMemberNames();
-  if(teamRef)teamRef.set({names:memberNames},{merge:true}).catch(e=>syncErr(e));
-  closeSettings();
+  return MarcomTeam.save().then(ok=>{if(ok)closeSettings();});
 }
 let gcalData={boss:null,dew:null,o:null,junior:null};
 let gcalUrls={boss:'',dew:'',o:'',junior:''};
@@ -2306,7 +2495,7 @@ try{
   listen('team',teamRef,d=>{
     if(d&&d.exists){
       const v=d.data()||{};
-      memberNames=Object.assign({boss:'Boss',dew:'Dew',o:'O',junior:'Eye'},v.names||{});
+      teamHeard(v);
       // Wait for saved team settings so a refused write cannot change the count.
       if(menuAnchorValid(v.menuWeek)&&!(d.metadata&&d.metadata.hasPendingWrites)){
         menuAnchor={week:v.menuWeek.week,monday:v.menuWeek.monday};
@@ -2314,7 +2503,8 @@ try{
         renderMenu();
       }
     }
-  },()=>applyMemberNames());
+    else if(d&&!(d.metadata&&d.metadata.fromCache))teamHeard({}); /* nothing is set (any more), whatever this device has kept */
+  },()=>drawNames());
   assetsRef=db.collection('dew_assets').doc('library');
   listen('assets',assetsRef,d=>{if(d&&d.exists)deptAssets=d.data()||{};},()=>renderDewWidgets());
   // One-time migration from the old settings location (which only Boss could write to)
@@ -2361,7 +2551,7 @@ function dbErrIsPerm(e){
 function dbSaveFailed(e,what,again,label){
   var msg=(e&&e.message)||'unknown error';
   var text=dbErrIsPerm(e)
-    ? ('Could not save '+what+': your account does not have permission for this. A card on somebody\'s own board can only be changed by that person and by Boss. If it is your own, ask Boss to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again.')
+    ? ('Could not save '+what+': your account does not have permission for this. A card on somebody\'s own board can only be changed by that person and by '+memberName('boss')+'. If it is your own, ask '+memberName('boss')+' to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again.')
     : ('Could not save '+what+': '+msg);
   try{console.error('[save] '+what+' failed',e);}catch(_){}
   try{syncErr(e);}catch(_){}
@@ -2687,8 +2877,7 @@ function renderLinksHub(){
     var links=sortedLinks(linksOf(w)).filter(function(l){return l&&l.url&&!l.hidden;});
     if(!links.length)return;
     total+=links.length;
-    var nm=(typeof memberName==='function')?(memberName(w)||w):w;
-    groups+='<div class="lhub-group"><div class="lhub-group-h">'+escHtml(nm)+'</div>'+links.map(function(l){
+    groups+='<div class="lhub-group"><div class="lhub-group-h" data-called="'+w+'">'+escHtml(memberName(w))+'</div>'+links.map(function(l){
       var url=l.url||''; var href=/^https?:\/\//i.test(url)?url:('https://'+url);
       return '<a class="lhub-item" href="'+escHtml(href)+'" target="_blank" rel="noopener noreferrer"><span class="lhub-ic"><i class="ti ti-link"></i></span><span class="lhub-t">'+escHtml(l.title||url)+'</span><i class="ti ti-external-link lhub-ext"></i></a>';
     }).join('')+'</div>';
@@ -3120,7 +3309,7 @@ function openEdit(who,id){
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';
   document.getElementById('m-priority').value=_pr;
-  document.getElementById('m-assignedby').value=task.assignedBy||'';
+  namesToForm(task);
   document.getElementById('m-assigned').value=task.assignedDate||'';
   document.getElementById('m-attach').value=task.attachment||'';
   document.getElementById('m-notes').value=task.notes||'';
@@ -3137,7 +3326,6 @@ function openEdit(who,id){
   document.getElementById('m-md-watermark').value=task.mdWatermark||'';
   document.getElementById('m-md-mailsent').checked=!!task.mdMailSent;
   document.getElementById('m-dz-type').value=task.dzType||'';
-  document.getElementById('m-dz-requestor').value=task.dzRequestor||task.assignedBy||'';
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
@@ -3175,7 +3363,7 @@ function taskForFill(who){
   var people=(typeof MEMBER_ORDER!=='undefined'?MEMBER_ORDER:['boss','dew','o','junior']).filter(function(w){return !!refOf(w);});
   g.hidden=((window.__cur||{}).role!=='admin')||!!modalState.editId||people.length<2;
   if(g.hidden)return;
-  sel.innerHTML=people.map(function(w){return '<option value="'+w+'"'+(w===who?' selected':'')+'>'+escHtml(memberName(w))+'</option>';}).join('')
+  sel.innerHTML=people.map(function(w){return '<option value="'+w+'" data-called="'+w+'"'+(w===who?' selected':'')+'>'+escHtml(memberName(w))+'</option>';}).join('')
     +'<option value="__shared">Several people (a shared card)</option>';
 }
 function taskForChange(v){
@@ -3344,6 +3532,7 @@ function saveTask(){
     data.dzRevisions=parseInt(document.getElementById('m-dz-revisions').value||'0',10)||0;
     data.dzStart=gv('m-dz-start');data.dzEnd=gv('m-dz-end');
   }
+  keepNames(_prev,data);
   if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
   if(window.MarcomApproval)Object.assign(data,MarcomApproval.fromForm(modalState.who,_prev,data));
   const fit=window.MarcomApproval&&MarcomApproval.fitting(_prev,data); /* for a card that asks for an approval */
@@ -3506,7 +3695,7 @@ function duplicateTask(who,id){
   if(window.MarcomChecks)MarcomChecks.fillForm(task,true);
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';document.getElementById('m-priority').value=_pr;
-  document.getElementById('m-assignedby').value=task.assignedBy||'';
+  namesToForm(task);
   document.getElementById('m-assigned').value=task.assignedDate||'';
   document.getElementById('m-attach').value=task.attachment||'';
   document.getElementById('m-notes').value=task.notes||'';
@@ -3523,7 +3712,6 @@ function duplicateTask(who,id){
   document.getElementById('m-md-watermark').value=task.mdWatermark||'';
   document.getElementById('m-md-mailsent').checked=!!task.mdMailSent;
   document.getElementById('m-dz-type').value=task.dzType||'';
-  document.getElementById('m-dz-requestor').value=task.dzRequestor||'';
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
@@ -3842,7 +4030,7 @@ function taskCardHTML(task,who,from){
     if(_asg.length && !(_asg.length===1 && _asg[0]===who)){
       const _names=_asg.map(function(w){return memberName(w)||w;}).join(', ');
       /* Step 63: each person's initial in their colour; the names in ink. */
-      const _ini=_asg.map(function(w){return '<span class="mb-who" data-member="'+escHtml(w)+'" aria-hidden="true">'+escHtml((Array.from(String(memberName(w)||w).trim())[0]||'').toLocaleUpperCase())+'</span>';}).join('');
+      const _ini=_asg.map(function(w){return '<span class="mb-who" data-member="'+escHtml(w)+'" aria-hidden="true">'+escHtml(initialOf(memberName(w)))+'</span>';}).join('');
       evBadge+='<span class="mb mb-shared" title="Shared card. A status change by anyone updates it for everyone.">'+_ini+' '+escHtml(_asg.length>1?('Shared · '+_names):_names)+'</span>';
     } else if(!_asg.length) {
       evBadge+='<span class="mb mb-shared"><i class="ti ti-users-group" style="font-size:11px;"></i> Unassigned</span>';
@@ -3851,7 +4039,7 @@ function taskCardHTML(task,who,from){
     evBadge=evTagHTML(task.eventName||'',task,who);
   }
   const reqBadge=task.requestRef?'<span class="mb mb-req"><i class="ti ti-send" style="font-size:11px;"></i> '+escHtml(task.requestRef)+'</span>':'';
-  const byBadge=task.assignedBy?'<span class="mb mb-assign"><i class="ti ti-user-check" style="font-size:11px;"></i> '+escHtml(task.assignedBy)+'</span>':'';
+  const byBadge=task.assignedBy?'<span class="mb mb-assign"><i class="ti ti-user-check" style="font-size:11px;"></i> '+escHtml(giverOf(task))+'</span>':'';
   let dueLabel='';
   if(task.dueDate){
     if(overdue)dueLabel='<span class="mb mb-overdue"><i class="ti ti-calendar" style="font-size:11px;"></i> Overdue · '+fmtDate(task.dueDate).replace(/ /g,'\u00a0')+'</span>'; /* short, and a date never breaks in two */
@@ -3933,7 +4121,7 @@ function kbSearchPass(task,text){
   var words=String(text||'').toLocaleLowerCase().normalize('NFC').trim().split(/\s+/).filter(Boolean);
   if(!words.length)return true;
   task=task||{};
-  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,task.assignedBy,task.status==='waiting'&&task.waitFor,task.checks&&window.MarcomChecks&&MarcomChecks.words(task)];
+  var fields=[task.topic||task.title,task.description,task.eventName,task.eventLabel,task.category,task.requestRef,giverOf(task),task.status==='waiting'&&window.MarcomWait&&MarcomWait.nameOn(task),task.checks&&window.MarcomChecks&&MarcomChecks.words(task)];
   if(Array.isArray(task.links))task.links.forEach(function(link){if(link)fields.push(link.title);});
   fields=fields.map(function(value){return String(value==null?'':value).toLocaleLowerCase().normalize('NFC');});
   return words.every(function(word){return fields.some(function(field){return field.includes(word);});});
@@ -4223,7 +4411,7 @@ function dewCardExtra(task){
   if(task.dzType)h+='<span class="mb mb-cat"><i class="ti ti-shape" style="font-size:11px;"></i> '+escHtml(task.dzType)+'</span>';
   if(task.dzBrand)h+='<span class="mb mb-media"><i class="ti ti-flag" style="font-size:11px;"></i> '+escHtml(task.dzBrand)+'</span>';
   if(typeof task.dzRevisions==='number'&&task.dzRevisions>0)h+='<span class="mb mb-rev"><i class="ti ti-rotate" style="font-size:11px;"></i> '+task.dzRevisions+' revision'+(task.dzRevisions>1?'s':'')+'</span>';
-  if(task.dzRequestor)h+='<span class="mb mb-assign"><i class="ti ti-user" style="font-size:11px;"></i> '+escHtml(task.dzRequestor)+'</span>';
+  if(task.dzRequestor)h+='<span class="mb mb-assign"><i class="ti ti-user" style="font-size:11px;"></i> '+escHtml(askerOf(task))+'</span>';
   h+='</div>';
   if(task.dzFile){h+='<div class="role-actions">';if(isUrl(task.dzFile))h+='<a class="task-link" href="'+escHtml(safeUrl(task.dzFile))+'" target="_blank" rel="noopener"><i class="ti ti-file"></i> Final file</a>';else h+='<span class="task-link" style="cursor:default;"><i class="ti ti-file"></i> '+escHtml(task.dzFile)+'</span>';h+='</div>';}
   return h;
@@ -4418,7 +4606,7 @@ function sickErr(e){
   console.error('[sick] write failed',e);
   var code=(e&&e.code)||'';
   var msg=/permission|insufficient/i.test(code+' '+((e&&e.message)||''))
-    ? 'Saving was blocked by the database permissions for this workspace. Please ask Boss to re-publish the Firestore rules.'
+    ? 'Saving was blocked by the database permissions for this workspace. Please ask '+memberName('boss')+' to re-publish the Firestore rules.'
     : 'Could not save this sick leave record: '+((e&&e.message)||code||'unknown error');
   try{uiToast(msg,{duration:9000});}catch(_){ alert(msg); }
 }
@@ -5081,7 +5269,7 @@ function renderGCal(who){
   const body=document.getElementById(who+'-gcal-body');
   if(!body)return;
   if(gcalEditW[who]){
-    body.innerHTML='<p class="gcal-setup-text">Paste '+(memberName(who)||who)+'\u2019s Google Apps Script Web App URL (ends with /exec).</p>'
+    body.innerHTML='<p class="gcal-setup-text">Paste '+nameHTML(who)+'\u2019s Google Apps Script Web App URL (ends with /exec).</p>'
       +'<input class="gcal-url-input" id="'+who+'-gcal-url-input" value="'+escHtml(getGCalUrl(who))+'" placeholder="https://script.google.com/macros/s/.../exec" />'
       +'<button class="btn btn-navy btn-full btn-sm" onclick="saveGCalUrl(\''+who+'\')"><i class="ti ti-plug"></i> Connect Calendar</button>';
     return;
@@ -5226,16 +5414,16 @@ function closeCmdk(){document.getElementById('cmdk-overlay').classList.remove('o
 function cmdkActions(q){
   /* One "New task" (the board you are on), one "Go to" per tab you can see, then
      the two settings (step 48). Names and roles come from Settings, never fixed. */
-  const acts=[{icon:'ti-plus',cls:'',title:'New task',sub:'On the board you are on',run:()=>{closeCmdk();if(window.uxpQuickAdd)uxpQuickAdd();else openAdd('boss');}}];
+  const acts=[{key:'new',icon:'ti-plus',cls:'',title:'New task',sub:'On the board you are on',run:()=>{closeCmdk();if(window.uxpQuickAdd)uxpQuickAdd();else openAdd('boss');}}];
   document.querySelectorAll('.tab-nav .tab-btn').forEach(b=>{
     if(!b.id||getComputedStyle(b).display==='none')return;
     const w=b.id.replace(/^tab-/,''),name=((b.querySelector('.tab-name')||b).textContent||w).trim();
     const ic=(((b.querySelector('i.ti')||{}).className||'').match(/ti-[a-z0-9-]+/)||['ti-layout-grid'])[0];
-    const role=w==='overview'?'The whole team':((window.marcomRoleOf&&window.marcomRoleOf(w))||'');
-    acts.push({icon:ic,cls:'',title:'Go to '+name,sub:role,run:()=>{closeCmdk();switchTab(w);}});
+    const role=w==='overview'?'The whole team':memberRole(w);
+    acts.push({key:w,icon:ic,cls:'',title:'Go to '+name,sub:role,run:()=>{closeCmdk();switchTab(w);}});
   });
-  acts.push({icon:'ti-moon',cls:'',title:'Toggle dark mode',sub:'Appearance',run:()=>{closeCmdk();setTimeout(()=>toggleDark(),180);}}); /* once the box has left, or the circle opens over half of it */
-  acts.push({icon:'ti-settings',cls:'',title:'Settings',sub:'Names, colours and lunch',run:()=>{closeCmdk();openSettings();}});
+  acts.push({key:'dark',icon:'ti-moon',cls:'',title:'Toggle dark mode',sub:'Appearance',run:()=>{closeCmdk();setTimeout(()=>toggleDark(),180);}}); /* once the box has left, or the circle opens over half of it */
+  acts.push({key:'settings',icon:'ti-settings',cls:'',title:'Settings',sub:'Names, colours and lunch',run:()=>{closeCmdk();openSettings();}});
   return q?acts.filter(a=>a.title.toLowerCase().includes(q)):acts;
 }
 function cmdkRow(idx,icon,cls,title,sub,tag){
@@ -5250,7 +5438,7 @@ function renderCmdk(){
   const acts=cmdkActions(q);
   if(acts.length){
     html+='<div class="cmdk-section">Actions</div>';
-    acts.forEach(a=>{const i=cmdkItems.length;cmdkItems.push(a);html+=cmdkRow(i,a.icon,a.cls,a.title,a.sub,'');});
+    acts.forEach(a=>{const i=cmdkItems.length;cmdkItems.push(a);html+=cmdkRow(i,a.icon,a.cls,escHtml(a.title),escHtml(a.sub),'');});
   }
   if(q.length>=2&&window.marcomFind){
     /* Everything the workspace holds, grouped (step 48). A task opens in its editor;
@@ -5262,7 +5450,7 @@ function renderCmdk(){
       html+='<div class="cmdk-section">'+k[1]+' ('+rows.length+')</div>';
       rows.slice(0,k[2]).forEach(r=>{
         const i=cmdkItems.length;
-        cmdkItems.push({run:r.kind==='task'?()=>{closeCmdk();if(r.w)showTask(r.w,r.id,{open:true});else evbShowTask(r.id);}:()=>{closeCmdk();if(window.ovGoto)ovGoto(r.w);else switchTab(r.w);}});
+        cmdkItems.push({key:[r.kind,r.w,r.id].join(),run:r.kind==='task'?()=>{closeCmdk();if(r.w)showTask(r.w,r.id,{open:true});else evbShowTask(r.id);}:()=>{closeCmdk();if(window.ovGoto)ovGoto(r.w);else switchTab(r.w);}});
         html+=cmdkRow(i,r.ic,'',escHtml(r.label),escHtml(r.sub),'');
       });
     });
@@ -5433,7 +5621,7 @@ function evTileKey(e){
 function whoHTML(people,max){
   if(!people.length)return '<span class="ov-dl-who ov-dl-unowned" aria-hidden="true"><i class="ti ti-user-question"></i></span>';
   return people.slice(0,max).map(function(w){
-    var name=tabLabel(w),ini=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase();
+    var name=tabLabel(w),ini=initialOf(name);
     return '<span class="ov-dl-who" data-member="'+escHtml(w)+'" title="'+escHtml(name)+'" aria-hidden="true">'+escHtml(ini)+'</span>';
   }).join('')+(people.length>max?'<span class="ov-dl-who ov-dl-extra" aria-hidden="true">+'+(people.length-max)+'</span>':'');
 }
@@ -5751,7 +5939,7 @@ function openEventModal(id,who,typed){
   eventModalWho=who||curTab();
   const ev=id?eventsOf(eventModalWho).find(e=>e.id===id):null;
   eventEditId=ev?id:null;
-  document.getElementById('event-modal-title').textContent=(ev?'Edit Event':'Add Event')+' \u00b7 '+(memberName(eventModalWho)||eventModalWho);
+  document.getElementById('event-modal-title').innerHTML=(ev?'Edit Event':'Add Event')+' \u00b7 '+nameHTML(eventModalWho);
   function fill(x){
     document.getElementById('ev-name').value=x.name||'';
     document.getElementById('ev-date').value=x.date||'';
@@ -5920,7 +6108,7 @@ function renderPinned(){
   else html=items.map(function(it){
     const n=it.n,who=it.who;
     return '<div class="pin-item">'
-      +'<div class="pin-item-top"><span class="pin-item-title">'+(n.title?escHtml(n.title):'Untitled')+'</span><span class="pin-item-tag pin-tag-'+who+'">'+escHtml(memberName(who)||who)+'</span></div>'
+      +'<div class="pin-item-top"><span class="pin-item-title">'+(n.title?escHtml(n.title):'Untitled')+'</span><span class="pin-item-tag pin-tag-'+who+'" data-called="'+who+'">'+escHtml(memberName(who))+'</span></div>'
       +(n.content?'<div class="pin-item-content">'+escHtml(n.content)+'</div>':'')
       +'<div class="pin-item-actions">'
       +'<button class="pin-act" onclick="copyNote(\''+who+'\',\''+n.id+'\',this)"><i class="ti ti-copy"></i> Copy</button>'
@@ -6166,7 +6354,6 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
 
   /* safe wrappers around existing helpers */
   function nm(w){ if(typeof tabLabel==='function')return tabLabel(w)||w; if(typeof memberName==='function')return memberName(w)||w; return w; }
-  function roleOf(w){ return (MEM[w]&&MEM[w].role)||''; }
   function iconOf(w){ return (MEM[w]&&MEM[w].icon)||'ti-user'; }
   function tOf(w){ try{ return ovTasksOf(w)||[]; }catch(e){ return []; } }
   /* Per-member workload = what is actually on that member's board (a shared card
@@ -6446,7 +6633,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
       /* "In a meeting", then "free in 20 min": two pieces, so a narrow tile can put them one under the other. */
       if(cal&&cal.cls==='busy')cal.txt.split(' \u00b7 ').forEach(function(text,i){ add(i?'soon':'meet',i?'':'ti-calendar-time',text); });
       if(cal&&cal.cls==='soon')add('soon','ti-calendar-time',cal.txt);
-      var name=nm(w),initial=(Array.from(String(name).trim())[0]||'').toLocaleUpperCase(),leave=leaveLine(w);
+      var name=nm(w),initial=initialOf(name),leave=leaveLine(w);
       if(done)words.push(done+' done in the last 7 days');
       if(leave)words.push(leave.replace(' \u00b7 Lieu',', lieu'));
       return '<button type="button" class="tm tint-'+esc(w)+'" data-member="'+esc(w)+'" onclick="ovGoto(\''+esc(w)+'\')" aria-label="'+esc(name+': '+words.join(', ')+'. Open '+name+'’s tab.')+'">'
@@ -6683,9 +6870,9 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     var el=document.getElementById('ov-activity'); if(!el)return;
     var acts=[];
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ var dt=tsToDate(t.createdAt); if(dt)acts.push({dt:dt,i:'ti-clipboard-plus',txt:'<b>'+esc(nm(w))+'</b> created "'+esc(topicOf(t))+'"'}); });
-      eOf(w).forEach(function(e){ var dt=tsToDate(e.createdAt); if(dt){ var by=(e.createdByName||e.lastEditedByName||'').trim(); acts.push({dt:dt,i:'ti-calendar-plus',txt:(by?'<b>'+esc(by)+'</b> added':'New')+' event "'+esc(e.name||'')+'"'}); } });
-      lOf(w).forEach(function(r){ var dt=tsToDate(r.createdAt); if(dt)acts.push({dt:dt,i:'ti-beach',txt:'<b>'+esc(nm(w))+'</b> '+(r.type==='earned'?'earned a day-off in lieu':'logged leave taken')}); });
+      tOf(w).forEach(function(t){ var dt=tsToDate(t.createdAt); if(dt)acts.push({dt:dt,i:'ti-clipboard-plus',txt:'New task for <b>'+(isEventTask(t)?taskAssignees(t):[w]).map(function(x){ return esc(memberName(x)); }).join('</b>, <b>')+'</b>: "'+esc(topicOf(t))+'"'}); });
+      eOf(w).forEach(function(e){ var dt=tsToDate(e.createdAt); if(dt)acts.push({dt:dt,i:'ti-calendar-plus',txt:'New event "'+esc(e.name||'')+'"'}); });
+      lOf(w).forEach(function(r){ var dt=tsToDate(r.createdAt); if(dt)acts.push({dt:dt,i:'ti-beach',txt:'<b>'+esc(nameAt(w,dt))+'</b> '+(r.type==='earned'?'earned a day-off in lieu':'logged leave taken')}); });
     });
     acts.sort(function(a,b){ return b.dt-a.dt; });
     if(!acts.length){ MarcomUI.setHTML(el,tasksAnswered()?tasksRefused()?refusedHTML('The activity'):'<div class="ov-empty-sm">No recent activity.</div>':ghosts('activity','<div class="ov-act">'+ghost('60%')+'</div><div class="ov-act">'+ghost('48%')+'</div>')); return; }
@@ -6747,9 +6934,10 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   }
 
   /* ---------- announcements (Firebase, shared) ---------- */
-  function annAuthorName(){ var c=window.__cur; if(!c)return 'Team'; if(c.role==='admin')return (nm('boss')||'Boss'); if(c.workspace)return (nm(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
+  function annAuthorName(){ var c=window.__cur; if(!c)return 'Team'; if(c.role==='admin')return nm('boss'); if(c.workspace)return (nm(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
   function buildAuthorOptions(){ var s=document.getElementById('ov-ann-asname'); if(s)s.textContent=annAuthorName(); }
-  try{ window.addEventListener('authchanged',function(){ try{buildAuthorOptions();}catch(e){} }); }catch(e){}
+  window.addEventListener('authchanged',buildAuthorOptions);
+  window.addEventListener('nameschanged',function(){ buildAuthorOptions(); renderAnnouncements(); });
   /* The Overview shows the pinned or newest announcement on one line. Its text
      opens the full list (whole text, author, date, pin and delete), as does
      "All N" when there are more; "Show fewer" folds it back. */
@@ -6785,7 +6973,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
         +(a.pinned?'<div class="ov-ann-pinbadge"><i class="ti ti-pin-filled"></i> Pinned</div>':'')
         +(ovAnnAll?'<div class="ov-ann-text">'+text+'</div>'
           :'<button type="button" class="ov-ann-text ov-ann-open" onclick="ovAnnShowAll()" aria-expanded="false" title="Show the whole announcement">'+text+'</button>')
-        +'<div class="ov-ann-foot"><span class="ov-ann-meta">'+esc(a.author||'Team')+(when?' · '+when:'')+'</span>'
+        +'<div class="ov-ann-foot"><span class="ov-ann-meta">'+esc(nameWritten(a.author,a.createdAt)||'Team')+(when?' · '+when:'')+'</span>'
         +'<span class="ov-ann-acts"><button class="ov-ann-act" onclick="ovTogglePin(\''+a.id+'\')" title="Pin / Unpin"><i class="ti ti-pin"></i></button><button class="ov-ann-act del" onclick="ovDeleteAnn(\''+a.id+'\')" title="Delete"><i class="ti ti-trash"></i></button></span></div>'
         +'</div>';
     }).join('')+(ovAnnAll?'<button type="button" class="ov-more-link" onclick="ovAnnShowAll()" aria-label="'+(annTotal>1?'Show fewer announcements':'Show the announcement on one line')+'">Show fewer</button>'
@@ -6799,7 +6987,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   function marcomFind(q){
     q=(q||'').trim().toLowerCase();
     var res=[]; if(q.length<2)return res;
-    function task(t,w){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:w?nm(w):'Nobody yet'}); }
+    function task(t,w){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&window.MarcomWait?MarcomWait.nameOn(t):'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:w?nm(w):'Nobody yet'}); }
     MORDER.forEach(function(w){
       tOf(w).forEach(function(t){ task(t,w); });
       eOf(w).forEach(function(e){ if(((e.name||'')+' '+(e.notes||'')+' '+(e.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'event',w:w,id:e.id,ic:'ti-confetti',label:e.name||'Event',sub:'Team event'+(e.date?' · '+fdt(e.date):'')}); });
@@ -6834,7 +7022,6 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   window.ovPickDay=function(ds){ ovSel=ds; renderCal(); };
   window.ovCalToday=function(){var now=new Date();ovCalY=now.getFullYear();ovCalM=now.getMonth();ovSel=tdy();renderCal();};
   window.marcomFind=marcomFind;
-  window.marcomRoleOf=roleOf;
   window.ovAddAnnouncement=function(){
     var ta=document.getElementById('ov-ann-text'); if(!ta)return; var txt=ta.value.trim(); if(!txt)return;
     if(!editable(['announcements'],'The announcements'))return;
@@ -7093,7 +7280,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
     var tt=document.getElementById('l2-to'); if(tt){tt.onchange=syncHoursFromTime;}
     var uh=document.getElementById('l2-usehours'); if(uh){uh.value='1'; uh.oninput=updateHint;}
     lieu2Type('earned'); lieu2Use('full');
-    var ti=document.getElementById('lieu2-title'); if(ti)ti.textContent='Leave in Lieu · '+nm(who2);
+    var ti=document.getElementById('lieu2-title'); if(ti)ti.innerHTML='Leave in Lieu · '+nameHTML(who2);
     var m=document.getElementById('lieu2-modal'); if(m)m.classList.add('open'); };
   window.lieu2Close=function(){ var m=document.getElementById('lieu2-modal'); if(m)m.classList.remove('open'); };
   window.lieu2Save=function(){
@@ -7119,7 +7306,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
       if(btn)btn.disabled=false;
       var code=(e&&e.code)||'';
       var msg=/permission|insufficient/i.test(code+' '+((e&&e.message)||''))
-        ? 'Saving was blocked by the database permissions for this workspace. Please ask Boss to re-publish the Firestore rules.'
+        ? 'Saving was blocked by the database permissions for this workspace. Please ask '+memberName('boss')+' to re-publish the Firestore rules.'
         : 'Could not save this record: '+((e&&e.message)||code||'unknown error');
       try{uiToast(msg,{duration:9000});}catch(_){ alert(msg); }
     });
@@ -7127,7 +7314,7 @@ html.dark .l2-hint b{color:#2bb3a5;}
 
   function injectSettings(){ var body=document.querySelector('#settings-modal .modal-body'); if(!body||document.getElementById('lieu-cfg'))return;
     var div=document.createElement('div'); div.id='lieu-cfg'; div.style.cssText='margin-top:14px;padding-top:14px;border-top:1px solid var(--border);';
-    div.innerHTML='<label class="form-label" for="lieu-hpd-input"><i class="ti ti-beach" style="margin-right:5px;"></i> Leave in Lieu · hours per working day</label><input type="number" class="form-input" id="lieu-hpd-input" min="1" step="0.5" style="max-width:160px;" value="'+fmtNum(HPD)+'"><div style="font-size:11px;color:var(--muted);margin-top:5px;">Converts earned hours into days. Saved with the button below.</div>';
+    div.innerHTML='<label class="form-label" for="lieu-hpd-input"><i class="ti ti-beach" style="margin-right:5px;"></i> Leave in Lieu · hours per working day</label><input type="number" class="form-input" id="lieu-hpd-input" min="1" step="0.5" style="max-width:160px;" value="'+fmtNum(HPD)+'"><div style="font-size:11px;color:var(--muted);margin-top:5px;">Converts earned hours into days. Saved with “Save &amp; Close” at the end.</div>';
     body.appendChild(div); }
   var _openS=window.openSettings;
   window.openSettings=function(){ try{if(_openS)_openS();}catch(e){} injectSettings(); var i=document.getElementById('lieu-hpd-input'); if(i)i.value=fmtNum(HPD); };
@@ -7277,11 +7464,24 @@ body.auth-locked{overflow:hidden;}
     if(role==='admin')injectUsersPanel();
     hideGate();
   }
+  /* An account stands for a place of the team: who that is, as it is now. */
+  function whoIs(role,ws){
+    var w=role==='admin'?'boss':ws||ROLE_WS[role];
+    return esc(MEMBERS[w]?memberName(w)+', '+memberRole(w):role||'?')+(role==='admin'?' (full access)':'');
+  }
+  function roleOptions(){return Object.keys(ROLE_WS).map(function(r){return '<option value="'+r+'">'+whoIs(r)+'</option>';}).join('');}
+  window.addEventListener('nameschanged',function(){
+    var pick=el('u-role'),now=pick&&pick.value;
+    if(cur)buildBanner();
+    if(!pick)return;
+    pick.innerHTML=roleOptions();pick.value=now;
+    renderUsers();
+  });
   function buildBanner(){
     var host=document.querySelector('.header-right'); if(!host)return;
     var b=el('auth-banner'); if(!b){ b=document.createElement('div'); b.id='auth-banner'; b.className='auth-banner'; host.insertBefore(b,host.firstChild); }
-    var rl={admin:'Admin',designer:'Designer',media:'Media',junior:'Junior'}[cur.role]||cur.role;
-    b.innerHTML='<span class="auth-banner-em" title="'+esc(cur.email)+'"><i class="ti ti-user-circle"></i> '+esc((cur.email||'').split('@')[0])+'</span><span class="auth-banner-role">'+rl+'</span><button class="auth-out" title="Sign out" onclick="authSignOut()"><i class="ti ti-logout"></i></button>';
+    var does=esc(memberRole(myBoardKey())||cur.role);
+    MarcomUI.setHTML(b,'<span class="auth-banner-em" title="'+esc(cur.email)+'"><i class="ti ti-user-circle"></i> '+esc((cur.email||'').split('@')[0])+'</span><span class="auth-banner-role" title="'+does+'">'+does+'</span><button class="auth-out" title="Sign out" onclick="authSignOut()"><i class="ti ti-logout"></i></button>');
   }
 
   function injectUsersPanel(){
@@ -7289,7 +7489,7 @@ body.auth-locked{overflow:hidden;}
     var d=document.createElement('div'); d.id='users-panel'; d.style.cssText='margin-top:16px;padding-top:14px;border-top:1px solid var(--border);';
     d.innerHTML='<label class="form-label"><i class="ti ti-users-group" style="margin-right:5px;"></i> User access (roles &amp; permissions)</label>'
       +'<div id="users-list" class="users-list"></div>'
-      +'<div class="users-add"><input type="email" id="u-email" class="form-input" placeholder="email@headstartphuket.com"><select id="u-role" aria-label="Role" class="form-select" style="max-width:170px;"><option value="admin">Admin (full access)</option><option value="designer">Designer (Dew)</option><option value="media">Media (O)</option><option value="junior">Junior Events</option></select><button class="btn btn-navy btn-sm" onclick="usersSave()"><i class="ti ti-plus"></i> Add / Update</button></div>'
+      +'<div class="users-add"><input type="email" id="u-email" class="form-input" placeholder="email@headstartphuket.com"><select id="u-role" aria-label="Role" class="form-select">'+roleOptions()+'</select><button class="btn btn-navy btn-sm" onclick="usersSave()"><i class="ti ti-plus"></i> Add / Update</button></div>'
       +'<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">Authorises who may sign in and what they can edit. Enforced by the database. Users log in with their own school account.</div>';
     body.appendChild(d); usersWatch();
   }
@@ -7298,9 +7498,8 @@ body.auth-locked{overflow:hidden;}
     try{ usersUnsub=listen('users',f.collection('acl'),function(s){ usersCache=s.docs.map(function(x){ return Object.assign({id:x.id},x.data()); }); },renderUsers); renderUsers(); }catch(e){ console.error(e); } }
   function renderUsers(){ var box=el('users-list'); if(!box)return;
     if(!usersCache.length){ box.innerHTML=whenHere(['users'],'users','<div style="font-size:12px;color:var(--muted);padding:6px 0;">No users yet. Add the first one below.</div>'); return; }
-    var rl={admin:'Admin',designer:'Designer',media:'Media',junior:'Junior'};
     box.innerHTML=usersCache.map(function(u){
-      return '<div class="user-row'+(u.disabled?' off':'')+'"><div class="user-row-main"><div class="user-em">'+esc(u.id)+'</div><div class="user-rl">'+(rl[u.role]||u.role||'?')+(u.disabled?' &middot; disabled':'')+'</div></div>'
+      return '<div class="user-row'+(u.disabled?' off':'')+'"><div class="user-row-main"><div class="user-em">'+esc(u.id)+'</div><div class="user-rl">'+whoIs(u.role,u.workspace)+(u.disabled?' &middot; disabled':'')+'</div></div>'
         +'<button class="icon-btn" title="'+(u.disabled?'Enable':'Disable')+'" onclick="usersToggle(\''+esc(u.id)+'\','+(u.disabled?'false':'true')+')"><i class="ti ti-'+(u.disabled?'circle-check':'ban')+'"></i></button>'
         +'<button class="icon-btn del" title="Remove" onclick="usersDel(\''+esc(u.id)+'\')"><i class="ti ti-trash"></i></button></div>';
     }).join('');
@@ -7661,7 +7860,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     var data={name:name,category:((el('tpl-cat')||{}).value||'').trim(),recurType:rec,days:(rec==='weekly'?getDays():[]),dayOfMonth:(rec==='monthly'?(parseInt((el('tpl-dom')||{}).value)||1):null),notes:((el('tpl-notes')||{}).value||'').trim()};
     var f=FS(); if(!f){ tplClose(); return; }
     if(tplEditId){ var p=f.collection('o_templates').doc(tplEditId).set(data,{merge:true}); if(p&&p.catch)p.catch(function(e){uiToast('Could not save: '+((e&&e.message)||e));}); }
-    else { data.createdAt=ts(); var p2=f.collection('o_templates').add(data); if(p2&&p2.catch)p2.catch(function(e){uiToast('Could not save (O or admin only): '+((e&&e.message)||e));}); }
+    else { data.createdAt=ts(); var p2=f.collection('o_templates').add(data); if(p2&&p2.catch)p2.catch(function(e){uiToast('Could not save (only '+memberName('o')+' and '+memberName('boss')+' can): '+((e&&e.message)||e));}); }
     tplClose();
   };
   window.tplUse=function(id){ var t=templates.find(function(x){return x.id===id;}); if(!t)return; var ref=refOfT('o'); if(!ref)return;
@@ -7669,7 +7868,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     var p=ref.add(task).then(function(doc){
       try{if(window.sheetSyncNew)sheetSyncNew('o',doc.id,task,ref);}catch(e){console.error('[sheet] step failed',e);}
     });
-    if(p&&p.catch)p.catch(function(e){uiToast('Could not create task (O or admin only): '+((e&&e.message)||e));});
+    if(p&&p.catch)p.catch(function(e){uiToast('Could not create task (only '+memberName('o')+' and '+memberName('boss')+' can): '+((e&&e.message)||e));});
   };
 
   /* ---------- open-app auto-create ---------- */
@@ -7798,7 +7997,7 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     var bid='rov-banner-'+who, b=document.getElementById(bid);
     if(on){
       if(!b){ b=document.createElement('div'); b.id=bid; b.className='rov-banner';
-        b.innerHTML='<i class="ti ti-eye"></i> Read Only View: you are viewing '+escHtml(mn(who)||who)+'\u2019s workspace. You can see this information but cannot make changes.';
+        b.innerHTML='<i class="ti ti-eye"></i> Read Only View: you are viewing '+nameHTML(who)+'\u2019s workspace. You can see this information but cannot make changes.';
         p.insertBefore(b,p.firstChild); }
     } else if(b&&b.parentNode){ b.parentNode.removeChild(b); }
   }
@@ -8024,7 +8223,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   function tcHandlePhoto(file){
     if(!file)return;
     if(!me()){ try{uiToast('Please sign in to chat.');}catch(e){} return; }
-    if(!(window.phoConfigured&&window.phoConfigured())){ try{uiToast('Photo upload is not set up yet. '+(isAdmin()?'Connect the Drive uploader in Settings.':'Please ask Boss to connect it in Settings.'),{duration:9000});}catch(e){} return; }
+    if(!(window.phoConfigured&&window.phoConfigured())){ try{uiToast('Photo upload is not set up yet. '+(isAdmin()?'Connect the Drive uploader in Settings.':'Please ask '+memberName('boss')+' to connect it in Settings.'),{duration:9000});}catch(e){} return; }
     if(!/^image\//.test(file.type||'')){ try{uiToast('Please choose an image file.');}catch(e){} return; }
     closePops();
     tcShowProgress(0.06,'Preparing photo…');
@@ -8049,7 +8248,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
   function me(){ return window.__cur||null; }
   function myEmail(){ var c=me(); return c?(c.email||''):''; }
   function isAdmin(){ var c=me(); return !!(c&&c.role==='admin'); }
-  function myName(){ var c=me(); if(!c)return 'You'; if(c.role==='admin')return (mn('boss')||'Boss'); if(c.workspace)return (mn(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
+  function myName(){ var c=me(); if(!c)return 'You'; if(c.role==='admin')return mn('boss'); if(c.workspace)return (mn(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
   function myWs(){ var c=me(); if(!c)return ''; return c.role==='admin'?'boss':(c.workspace||''); }
   function fmt(t){ try{ var d=t&&t.toDate?t.toDate():(t&&t.seconds?new Date(t.seconds*1000):null); if(!d)return ''; var now=new Date(); var sd=d.toDateString()===now.toDateString(); return (sd?'':fmtDate(d)+' ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }catch(e){return '';} }
   /* ---- presence + read receipts ----
@@ -8089,7 +8288,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     mo().forEach(function(w){
       var p=presence[w]; if(!p)return;
       if((p.email||'')===(msg.authorEmail||''))return;   // the sender does not count as a reader
-      if(tsMs(p.lastReadAt)>=mt)out.push(mn(w)||p.name||w);
+      if(tsMs(p.lastReadAt)>=mt)out.push(nameAt(w,p.lastReadAt));
     });
     return out;
   }
@@ -8190,7 +8389,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       if(!('Notification' in window) || Notification.permission!=='granted') return;
       if(!document.hidden && open) return; // already viewing the chat
       var nbody=(d.type==='gif')?'Sent a GIF':((d.type==='image')?'Sent a photo':(d.text||''));
-      var n=new Notification((d.authorName||'Team member')+' \u00b7 Team Chat',{ body:nbody, tag:'tc-msg', renotify:true });
+      var n=new Notification((nameWritten(d.authorName,d.createdAt,d.authorWs)||'Team member')+' \u00b7 Team Chat',{ body:nbody, tag:'tc-msg', renotify:true });
       n.onclick=function(){ try{window.focus();}catch(e){} if(!open){ toggle(); } try{this.close();}catch(e){} };
     }catch(e){}
   }
@@ -8229,7 +8428,16 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       ref.doc(id).delete().then(function(){uiToast('Message deleted');}).catch(function(e){ console.error(e); uiToast('Could not delete this message.'); });
     });
   };
-  function render(){ var box=document.getElementById('tc-messages'); if(!box)return;
+  /* The copy of a request from the Team Board is written by the server (netlify/functions/board-action.js) with the names of its
+     day: the one that the Director gave, and those it is for. */
+  function textOf(m){
+    if(!m.text||m.authorEmail!=='team-board@marcom.local')return m.text;
+    function named(all,before,names,end){ return before+nameWritten(names,m.createdAt)+end; }
+    return m.text.replace(/( - Please (?:assign this task|give an update) to )(.+?)( - "| \(for )/,named).replace(/^([^]* \(for )([^]+)(\))$/,named);
+  }
+  /* stay: who has scrolled up to read stays there. */
+  function render(stay){ var box=document.getElementById('tc-messages'); if(!box)return;
+    var top=stay===true&&box.scrollHeight-box.scrollTop-box.clientHeight>40?box.scrollTop:null;
     if(!msgs.length){ box.innerHTML=whenHere(['chat'],'messages','<div class="tc-empty"><i class="ti ti-messages" style="font-size:26px;opacity:.5;display:block;margin-bottom:6px;"></i>No messages yet.<br>Start the conversation.</div>'); }
     else{
       /* the read receipt is shown only under my most recent sent message */
@@ -8262,20 +8470,21 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           var inner=vurl?('<a href="'+esc(safeUrl(vurl))+'" target="_blank" rel="noopener" title="Open in Google Drive">'+imgTag+'</a>'):imgTag;
           bubble='<div class="tc-bubble tc-media">'+inner+'</div>';
         } else {
-          bubble='<div class="tc-bubble'+wsc+'">'+esc(m.text||(isMedia?'[media]':''))+'</div>';
+          bubble='<div class="tc-bubble'+wsc+'">'+esc(textOf(m)||(isMedia?'[media]':''))+'</div>';
         }
         return '<div class="tc-msg '+(mine?'tc-mine':'tc-theirs')+'">'
-          +(mine?'':'<div class="tc-author">'+esc(m.authorName||'Member')+'</div>')
+          +(mine?'':'<div class="tc-author">'+esc(nameWritten(m.authorName,m.createdAt,m.authorWs)||'Member')+'</div>')
           +bubble
           +'<div class="tc-meta">'+fmt(m.createdAt)+ed+(acts?' &middot; '+acts:'')+'</div>'+rc+'</div>';
       }).join('');
-      box.scrollTop=box.scrollHeight;
+      box.scrollTop=top===null?box.scrollHeight:top;
     }
     var badge=document.getElementById('tc-unread');
     if(open){ seen=msgs.length; localStorage.setItem('tc_seen',seen); if(badge)badge.style.display='none'; }
     else if(badge){ var u=msgs.length-seen; if(u>0){ badge.textContent=u>99?'99+':u; badge.style.display='flex'; } else badge.style.display='none'; }
   }
   window.addEventListener('authchanged',function(){ render(); renderPresence(); beat(open); });
+  window.addEventListener('nameschanged',function(){ render(true); renderPresence(); });
   function boot(){ build(); watch(); watchPresence(); startHeartbeat(); }
   var __gatedBoot=function(){whenAuthed(boot);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__gatedBoot); else __gatedBoot();
@@ -9229,7 +9438,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
     d.style.cssText='margin-top:14px;padding-top:14px;border-top:1px solid var(--border);';
     if(!isAdmin()){d.style.fontSize='12px';d.style.color='var(--muted)';d.textContent=memberLine();body.appendChild(d);return;}
     d.innerHTML='<label class="form-label"><i class="ti ti-table" style="margin-right:5px;"></i> Google Sheet link</label>'
-      +'<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;">New cards are also added to their owner\'s tab (Boss, Dew, O or Eye) in the team\'s Google Sheet. Follow google-apps-script/SHEET-SETUP.md, then paste the Web app URL and the same secret phrase below. This applies to the whole team.</div>'
+      +'<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;">New cards are also added to their owner\'s tab in the team\'s Google Sheet. The tabs there keep their names (Boss, Dew, O and Eye), also when a person is called otherwise here. Follow google-apps-script/SHEET-SETUP.md, then paste the Web app URL and the same secret phrase below. This applies to the whole team.</div>'
       +'<input class="form-input" id="sheet-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:6px;">'
       +'<input class="form-input" id="sheet-secret" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Secret phrase (must match the script)" style="margin-bottom:6px;">'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="sheet-test" class="btn btn-ghost btn-sm" onclick="sheetTest()"><i class="ti ti-plug-connected"></i> Test connection</button>'
@@ -9373,9 +9582,10 @@ html.dark .dirq-ok{color:#f0b95f;}
   function mn(w){ try{ return (typeof memberName==='function')?(memberName(w)||w):w; }catch(e){ return w; } }
   function day(iso){ try{ return iso?fmtDate(window.MarcomDays?MarcomDays.dayOf(iso):String(iso).slice(0,10)):''; }catch(e){ return ''; } }
   function requestText(n){
-    return n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||'')
-      ?(n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value)
-      :(n.sentence||n.actionLabel||'Request')+(n.question&&whyNot(n)||'');
+    var said=n.sentence||n.actionLabel||'Request';
+    if(n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||''))return (n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value);
+    if(n.value&&said===n.actionLabel+' '+n.value)said=n.actionLabel+' '+nameWritten(n.value,n.createdAtIso); /* who is meant may be one of us, or several */
+    return said+(n.question&&whyNot(n)||'');
   }
   /* Where its card is now: null when it is not there any more, undefined while nobody can say. */
   function place(n){ return window.MarcomApproval?MarcomApproval.placeOf(n):undefined; }
@@ -9540,7 +9750,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   function me(){ return window.__cur||null; }
   function myEmail(){ var c=me(); return c?(c.email||''):''; }
   function isAdmin(){ var c=me(); return !!(c&&c.role==='admin'); }
-  function myName(){ var c=me(); if(!c)return 'Member'; if(c.role==='admin')return (mn('boss')||'Boss'); if(c.workspace)return (mn(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
+  function myName(){ var c=me(); if(!c)return 'Member'; if(c.role==='admin')return mn('boss'); if(c.workspace)return (mn(c.workspace)||c.workspace); return (c.email||'').split('@')[0]; }
   function fmt(t){ try{ var d=t&&t.toDate?t.toDate():(t&&t.seconds?new Date(t.seconds*1000):null); if(!d)return ''; return fmtDate(d)+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }catch(e){return '';} }
   function ensureCard(){
     /* App feedback lives in Settings, so the Overview stays about the team's work. */
@@ -9611,10 +9821,11 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
       var ed=m.editedAt?' &middot; edited':'';
       return '<div class="trq-item '+d.it+'">'+top
         +'<div class="trq-text">'+esc(m.text||'')+'</div>'
-        +'<div class="trq-foot"><i class="ti ti-user" style="font-size:12px;"></i> '+esc(m.authorName||'Member')+' &middot; '+fmt(m.createdAt)+ed+(acts?' &middot; '+acts:'')+'</div></div>';
+        +'<div class="trq-foot"><i class="ti ti-user" style="font-size:12px;"></i> '+esc(nameWritten(m.authorName,m.createdAt)||'Member')+' &middot; '+fmt(m.createdAt)+ed+(acts?' &middot; '+acts:'')+'</div></div>';
     }).join('');
   }
   window.addEventListener('authchanged',render);
+  window.addEventListener('nameschanged',render);
   function boot(){ watch();
     if(ensureCard())return;
     try{ var mo=new MutationObserver(function(){ if(ensureCard())mo.disconnect(); }); mo.observe(document.body,{childList:true,subtree:true}); }
@@ -9648,7 +9859,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
   }
   function render(){ var box=document.getElementById('ovasset-body'); if(!box)return;
     var any=ROWS.some(function(r){return data[r[0]];});
-    if(!any){ box.innerHTML=whenHere(['assets'],'links','<div style="padding:10px 2px;font-size:12.5px;color:var(--muted);">No links shared yet. They are added in '+esc(memberName('dew'))+'’s tab.</div>'); return; }
+    if(!any){ box.innerHTML=whenHere(['assets'],'links','<div style="padding:10px 2px;font-size:12.5px;color:var(--muted);">No links shared yet. They are added in '+nameHTML('dew')+'’s tab.</div>'); return; }
     box.innerHTML=ROWS.map(function(r){
       var url=data[r[0]]||'';
       return '<div class="asset-row"><div class="asset-label"><i class="ti '+r[2]+'"></i> '+r[1]+'</div>'
@@ -10092,6 +10303,7 @@ html.dark :is(#panel-overview,#settings-modal) .trq-status.s-reject{color:#f4a3a
     function check(){ renderAll(); var b=document.getElementById('boss-sub-sop'),j=document.getElementById('junior-sub-sop'); return b&&b.getAttribute('data-built')&&j&&j.getAttribute('data-built'); }
     if(!check()){ try{ var mo=new MutationObserver(function(){ if(check())mo.disconnect(); }); mo.observe(document.body,{childList:true,subtree:true}); }catch(e){ var n=0,iv=setInterval(function(){ if(check()||++n>50)clearInterval(iv); },400); } }
     try{ window.addEventListener('authchanged',function(){ renderAll(); }); }catch(e){}
+    window.addEventListener('nameschanged',function(){ renderAll(); });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
@@ -10349,10 +10561,6 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
   else { window.renderMeeting=rmeet; }
 
   /* ---- Name bars: ensure one for every tab (incl. Boss) + enrich ---- */
-  var DEF={boss:{name:'Boss',role:'Marcom Manager',icon:'ti-user'},
-           dew:{role:'Graphic Designer',icon:'ti-palette'},
-           o:{role:'Photographer & Video Editor',icon:'ti-camera'},
-           junior:{role:'Junior Events Coordinator',icon:'ti-user-plus'}};
   /* The header numbers are also the quickest filters for the board below. */
   var STAT_CHIPS='<button type="button" class="mh-stat mh-stat-active" data-f="all" title="Show all tasks"><i class="ti ti-clipboard-list"></i> <b></b> <span class="mh-l">active</span></button>'
                 +'<button type="button" class="mh-stat mh-stat-soon" data-f="soon" title="Show tasks due soon"><i class="ti ti-clock"></i> <b></b> <span class="mh-l">due soon</span></button>'
@@ -10371,18 +10579,10 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
     if(list){ try{ list.scrollIntoView({behavior:(typeof motionBehavior==='function'?motionBehavior():'auto'),block:'start'}); }catch(err){} }
   });
   function ensureHeads(){
-    Object.keys(DEF).forEach(function(w){
-      var panel=document.getElementById('panel-'+w); if(!panel) return;
-      var head=panel.querySelector('.member-head');
-      if(!head){
-        head=document.createElement('div'); head.className='member-head'; head.id=w+'-member-head';
-        head.innerHTML='<div class="member-avatar"><i class="ti '+DEF[w].icon+'"></i></div>'
-          +'<div class="member-head-text"><div class="member-name">'+(DEF[w].name||w)+'</div>'
-          +'<div class="member-role"><i class="ti '+DEF[w].icon+'"></i> '+DEF[w].role+'</div></div>';
-        panel.insertBefore(head, panel.firstChild);
-      }
+    MEMBER_ORDER.forEach(function(w){
+      var head=document.querySelector('#panel-'+w+' .member-head'); if(!head) return;
       var role=head.querySelector('.member-role');
-      if(role && !role.querySelector('i')){ role.innerHTML='<i class="ti '+DEF[w].icon+'"></i> '+role.innerHTML; }
+      if(!role.querySelector('i')) role.insertAdjacentHTML('afterbegin','<i class="ti '+MEMBERS[w].icon+'"></i> ');
       if(!head.querySelector('.member-head-stats')){
         var st=document.createElement('div'); st.className='member-head-stats'; st.innerHTML=STAT_CHIPS; head.appendChild(st);
       }
@@ -10430,7 +10630,7 @@ html.dark #lunch-cfg .lc-day.on{background:var(--hs-blue-strong);border-color:va
     var dt='<i class="ti ti-calendar-event"></i> '+DOWs[now.getDay()]+', '+now.getDate()+' '+MOs[now.getMonth()]+' '+now.getFullYear()+' &middot; '+pad(now.getHours())+':'+pad(now.getMinutes());
     document.querySelectorAll('.mh-greet').forEach(function(e){putText(e,greet);});
     document.querySelectorAll('.mh-dt').forEach(function(e){putHTML(e,dt);});
-    Object.keys(DEF).forEach(headCounts);
+    MEMBER_ORDER.forEach(headCounts);
     if(typeof renderAllMeetings==='function'){ try{ renderAllMeetings(); }catch(e){} }
   }
   function boot(){ upd(); [600,1500,3000,6000].forEach(function(ms){setTimeout(upd,ms);}); setInterval(upd,15000); }
@@ -11695,7 +11895,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   function myName(){
     var c=window.__cur;
     if(!c)return nm('boss')||'team';
-    if(c.role==='admin')return nm('boss')||'Boss';
+    if(c.role==='admin')return nm('boss');
     if(c.workspace)return nm(c.workspace)||c.workspace;
     return (c.email||'team').split('@')[0];
   }
@@ -11911,7 +12111,7 @@ body.request-mode .rc-hero-band{background:linear-gradient(90deg,#e6a417,#ffd056
   window.__rcMode=RC_MODE;
   function esc(s){try{return escHtml(s);}catch(e){return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}}
   function FS(){try{if(typeof db!=='undefined'&&db)return db;return firebase.firestore();}catch(e){return null;}}
-  function nmW(w){try{return tabLabel(w)||w;}catch(e){return w==='dew'?'Dew':(w==='o'?'O':w);}}
+  function nmW(w){return memberName(w);}
   function fdt(x){try{return fmtDate(x);}catch(e){return x||'';}}
   function dU(x){try{return daysUntil(x);}catch(e){return null;}}
   function rcUrl(){return location.origin+location.pathname+'?request=1';}
@@ -12502,10 +12702,9 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
   function rcSuccess(T,d){
     var root=document.getElementById('rc-root');if(!root)return;
     rcView='success';
-    var name=nmW(T.ws);
     var sent=(rcLang()==='th')
       ? 'คำขอ'+esc(LT(T.short))+' สำหรับงาน <b>'+esc(d.eventName||'-')+'</b> ถูกส่งถึงทีมเรียบร้อยแล้ว'
-      : 'Your '+esc(T.short)+' request for <b>'+esc(d.eventName||'your event')+'</b> has been sent to '+esc(name)+'.';
+      : 'Your '+esc(T.short)+' request for <b>'+esc(d.eventName||'your event')+'</b> has been sent to the MARCOM team.';
     root.innerHTML=brandHTML()
       +'<div class="rc-card rc-success">'
       +'<div class="rc-success-ic"><i class="ti ti-circle-check"></i></div>'
@@ -13382,6 +13581,7 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     var label=t==='overview'?'Overview':(function(){try{return tabLabel(t);}catch(e){return '';}})();
     document.title=(label?label+' · ':'')+'MARCOM Workspace';
   }
+  window.addEventListener('nameschanged',function(){uxpTitle(evOpenTab()||'overview');badge();});
   /* Esc closes any open legacy modal; aria labels from titles */
   function handleOverlayEscape(e){
     if(e.key!=='Escape'||e.defaultPrevented)return;
@@ -13576,13 +13776,13 @@ html.dark .uxp-rail-btn{color:#8fb4dc;}
   function decorateDrawer(panel){
     var col=panel.querySelector('.two-col>.side-col'),nav=panel.querySelector('.sub-nav'); if(!col)return;
     if(!col.querySelector(':scope>.uxp-drawer-head')){
-      var nmEl=panel.querySelector('.member-name'),who=nmEl?nmEl.textContent.trim():'Widgets';
+      var who=panel.id.replace('panel-','');
       var head=document.createElement('div'); head.className='uxp-drawer-head';
-      var t=document.createElement('div'); t.className='uxp-drawer-title'; t.textContent=who+' \u00b7 widgets';
+      var t=document.createElement('div'); t.className='uxp-drawer-title'; t.id=who+'-widgets-title'; t.innerHTML=nameHTML(who)+' \u00b7 widgets';
       var x=document.createElement('button'); x.type='button'; x.className='uxp-drawer-close'; x.setAttribute('aria-label','Close widgets'); x.innerHTML='<i class="ti ti-x"></i>';
       x.onclick=function(){ window.uxpDrawer(false); };
       head.appendChild(t); head.appendChild(x); col.insertBefore(head,col.firstChild);
-      col.setAttribute('aria-label',who+' widgets');
+      col.setAttribute('aria-labelledby',t.id);
     }
     if(nav&&!nav.querySelector('.uxp-drawer-btn')){
       var b=document.createElement('button'); b.type='button'; b.className='uxp-drawer-btn'; b.setAttribute('aria-expanded','false');
@@ -13841,9 +14041,9 @@ html.dark .uxp-mi i{color:#8fb4dc;}
     }
     var admin=(window.__cur||{}).role==='admin';
     var syncTxt=(document.getElementById('sync-text')||{}).textContent||'';
-    var me=window.__cur||{},rl={admin:'Admin',designer:'Designer',media:'Media',junior:'Junior'}[me.role]||me.role||'';
+    var me=window.__cur||{},w=myBoardKey(),does=memberRole(w)||me.role||'';
     p.innerHTML=''
-      +(me.email?'<div class="uxp-mi-who"><i class="ti ti-user-circle"></i><span class="uxp-mi-name">'+esc(String(me.email).split('@')[0])+'</span>'+(rl?'<span class="uxp-mi-role">'+esc(rl)+'</span>':'')+'</div>':'')
+      +(me.email?'<div class="uxp-mi-who"><i class="ti ti-user-circle"></i><span class="uxp-mi-name">'+esc(String(me.email).split('@')[0])+(does?'<small'+(MEMBERS[w]?' data-does="'+w+'"':'')+'>'+esc(does)+'</small>':'')+'</span></div>':'')
       +'<button type="button" class="uxp-mi" role="menuitem" onclick="uxpMoreToggle(true);openCmdk()"><i class="ti ti-search"></i> Search<span class="uxp-mi-kbd"> (Ctrl K)</span></button>'
       +'<button type="button" class="uxp-mi" role="menuitem" onclick="uxpQuickAdd()"><i class="ti ti-plus"></i> New task</button>'
       +'<button type="button" class="uxp-mi" role="menuitem" onclick="toggleDark(this)"><i class="ti ti-'+(document.documentElement.classList.contains('dark')?'sun':'moon')+'"></i> Dark mode: '+(document.documentElement.classList.contains('dark')?'on':'off')+'</button>'
@@ -13875,8 +14075,7 @@ html.dark .uxp-mi i{color:#8fb4dc;}
   /* workspace context pill beside the logo */
   function setContext(t){
     var el=document.getElementById('hdr-context'); if(!el)return;
-    var label=t==='overview'?'Overview':(function(){try{return tabLabel(t);}catch(e){return '';}})();
-    if(label){el.textContent=label;el.style.display='inline-flex';}
+    el.innerHTML=t==='overview'?'Overview':nameHTML(t);el.style.display='inline-flex';
   }
   function boot(){
     dockSalary();
@@ -14398,7 +14597,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   function fdt(d){try{return fmtDate(d);}catch(e){return d||'';}}
   function stampText(t){
     if(!t||!t.lastEditedBy)return '';
-    var who=t.lastEditedByName||String(t.lastEditedBy).split('@')[0];
+    var who=nameWritten(t.lastEditedByName,t.lastEditedAt)||String(t.lastEditedBy).split('@')[0];
     var d=null,v=t.lastEditedAt;
     try{ d=v&&v.toDate?v.toDate():(v&&v.seconds?new Date(v.seconds*1000):null); }catch(e){}
     return 'Last edited by '+who+(d?(' · '+fmtDate(d)+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})):'');
@@ -14435,13 +14634,19 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         var ic=(typeof iconOf==='function')?iconOf(w):'ti-user';
         return '<label class="evt-chip'+(on?' on':'')+'" data-w="'+w+'">'
           +'<input type="checkbox" value="'+w+'"'+(on?' checked':'')+' onchange="evtPeopleSync(this)">'
-          +'<i class="ti '+ic+'"></i>'+esc(nm(w))+'</label>';
+          +'<i class="ti '+ic+'"></i>'+nameHTML(w)+'</label>';
       }).join('');
     }
-    var st=document.getElementById('m-evt-stamp');
-    if(st){var txt=stampText(task);st.innerHTML=txt?'<i class="ti ti-history"></i> '+esc(txt):'';st.style.display=txt?'flex':'none';}
+    stamped=task;
+    showStamp();
     evtToggle();
   };
+  var stamped=null; /* the card in the window */
+  function showStamp(){
+    var st=document.getElementById('m-evt-stamp'),txt=stampText(stamped);
+    if(st){st.innerHTML=txt?'<i class="ti ti-history"></i> '+esc(txt):'';st.style.display=txt?'flex':'none';}
+  }
+  window.addEventListener('nameschanged',showStamp);
   /* keep the chip's highlight in step with its checkbox */
   window.evtPeopleSync=function(inp){
     try{var lab=inp.closest('.evt-chip'); if(lab)lab.classList.toggle('on',!!inp.checked);}catch(e){}
@@ -14759,7 +14964,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       +'Until Step 3 removes them, each of these shows twice and a status change looks like it reverts after a refresh. Press <b>Step 3</b> to finish the migration.</div>';
   }
   window.evtMigrate=function(){
-    if(!isAdmin()){try{uiToast('Only Boss can run the migration.');}catch(e){}return;}
+    if(!isAdmin()){try{uiToast('Only '+memberName('boss')+' can run the migration.');}catch(e){}return;}
     panel('<div class="rc-note">Reading all four task collections. Nothing is being changed.</div>','');
     scan().then(function(p){
       panel(leftoverHTML(p.leftover.length)+rowsHTML(p.fresh),
@@ -14822,7 +15027,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   };
 
   /* Is everything that somebody has put on the original on its copy, too? What the app itself writes onto a card does not count. */
-  var APPS=['createdBy','lastEditedBy','lastEditedByName','lastEditedAt','newFor','sortOrder','doneAt','firstId','eventLabel','owner','assignees'];
+  var APPS=['createdBy','lastEditedBy','lastEditedByName','lastEditedAt','newFor','sortOrder','doneAt','firstId','eventLabel','owner','assignees','meant'];
   function sameWork(was,now){
     function text(x){
       return JSON.stringify(x,function(name,v){
@@ -15427,7 +15632,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         var msg=(e&&e.message)||'unknown error';
         var perm=(e&&e.code==='permission-denied')||/insufficient permission|permission-denied|missing or insufficient/i.test(msg);
         var friendly=perm
-          ? 'Could not save: your account does not have permission for this yet. Ask Boss to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again. (The Web app URL and secret are fine; this is a database permission, not a calendar problem.)'
+          ? 'Could not save: your account does not have permission for this yet. Ask '+memberName('boss')+' to publish the latest security rules in the Firebase Console, and to confirm your role in Settings > Users, then try again. (The Web app URL and secret are fine; this is a database permission, not a calendar problem.)'
           : ('Could not save: '+msg);
         try{uiToast(friendly,{duration:12000});}catch(_){}
         var out2=document.getElementById('gcs-test-out');
@@ -15464,6 +15669,9 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     var s2=document.getElementById('gcs-secret'); if(s2&&document.activeElement!==s2)s2.value=c.secret||'';
     /* Step 64: who still has to connect, here in Settings instead of on the
        Overview. Boss sees the team; everyone else sees their own calendar. */
+    paintTeam(w);
+  };
+  function paintTeam(w){
     var tm=document.getElementById('gcs-team');
     if(tm){
       if((window.__cur||{}).role==='admin'){
@@ -15471,15 +15679,15 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
         tm.textContent=miss.length?('Not connected yet: '+miss.join(', ')+'. Each person connects their own calendar here.'):'Everyone\'s calendar is connected.';
       }else tm.textContent=gcsConfigured(w)?'Your calendar is connected.':'Your calendar is not connected yet.';
     }
-
-  };
+  }
+  window.addEventListener('nameschanged',function(){paintTeam(myWs());});
   function inject(){
     var body=document.querySelector('#settings-modal .modal-body');
     if(!body||document.getElementById('gcs-cfg'))return;
     var w=myWs(); if(!w)return;
     var d=document.createElement('div'); d.id='gcs-cfg';
     d.style.cssText='margin-top:14px;padding-top:14px;border-top:1px solid var(--border);';
-    d.innerHTML='<label class="form-label"><i class="ti ti-calendar-cog" style="margin-right:5px;"></i> Google Calendar sync ('+esc(nm(w))+')</label>'
+    d.innerHTML='<label class="form-label"><i class="ti ti-calendar-cog" style="margin-right:5px;"></i> Google Calendar sync ('+nameHTML(w)+')</label>'
       +'<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;">Create events automatically when you add a task, and remove them when the task is deleted. Follow google-apps-script/SETUP.md, then paste your Web app URL below.</div>'
       +'<div class="gcs-team" id="gcs-team" role="status"></div>'
       +'<input class="form-input" id="gcs-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:6px;">'
@@ -15591,7 +15799,7 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
     parts.push(line('Deadline',t.dueDate?fdt(t.dueDate):''));
     parts.push(line('Event',t.eventLabel||t.eventName||''));
     parts.push(line('Category',t.category||''));
-    parts.push(line('Requested by',t.assignedBy||''));
+    parts.push(line('Requested by',giverOf(t)));
     parts.push(line('Request ref',t.requestRef||''));
 
     /* Photography and video fields (O) */
@@ -15607,7 +15815,7 @@ html.dark .icon-btn.cal-on{color:#5fcf85;}
     parts.push(line('Design type',t.dzType||''));
     parts.push(line('Design stage',t.dzStatus||''));
     parts.push(line('Brand / event',t.dzBrand||''));
-    parts.push(line('Requestor',t.dzRequestor||''));
+    parts.push(line('Requestor',askerOf(t)));
     if(t.dzRevisions)parts.push(line('Revisions',String(t.dzRevisions)));
     parts.push(line('Design file',t.dzFile||''));
 
@@ -16554,6 +16762,7 @@ html:not(.dark) .app-header .salary-info-sub,html:not(.dark) .app-header .salary
 <script src="assets/widget-summary.js"></script>
 <script src="assets/once.js"></script>
 <script src="assets/work-days.js"></script>
+<script src="assets/team.js"></script>
 <script src="assets/waiting.js"></script>
 <script src="assets/checklist.js"></script>
 <script src="assets/ready-lists.js"></script>

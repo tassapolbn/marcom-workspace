@@ -18,7 +18,7 @@ const line = start => { const at = html.indexOf('\n' + start) + 1; assert.ok(at,
 const whole = start => between(start, '\n}') + '\n}\n';
 export const people = ['boss', 'dew', 'o', 'junior'];
 const code = [line('const MSHORT='), line('const SC={').trimEnd() + between("\n  'pending':{l:'Pending'", '\n};') + '\n};\n', whole('function fmtDate(d){'), whole('function fmtNear(d){'), whole('function fmtDue(d){'),
-  line('function daysUntil('), line('function todayStr('), line('function escHtml('), whole('function isSoon('),
+  line('function daysUntil('), line('function todayStr('), line('function escHtml('), between('/* A name in a text that is drawn only once', 'function tabLabel(w)'), whole('function isSoon('),
   between('var __migCache=', '/* Every write goes through here'), between('function taskAssignees(t){', 'function notesOf('),
   between('function eventsOf(w){', '/* Step 63: a card'), between('function teamEvents(){', 'function sickOf('),
   between('let evTimelineMode=false', 'const EV_TEXT_COLORS'), between('function eventRefById(', 'function createTaskForEvent('),

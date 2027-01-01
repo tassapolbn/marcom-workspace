@@ -720,7 +720,7 @@ function card(task,{who='dew',admin=true,soon=false,acts=false,du=-1,events=null
     memberName:w=>(names&&names[w])||w,escHtml:esc,fmtDate:d=>d,fmtDue:()=>du===0?'Due today':du+' days left',safeUrl:u=>u,oCardExtra:()=>'',dewCardExtra:()=>'<div class="role-x">role</div>'});
   /* With events, the real colour helpers (step 63: the card draws the event's own tag). */
   if(events)vm.runInContext(slice('function evOkClr(','const EV_TEXT_COLORS'),context);
-  vm.runInContext(slice('function myBoardKey(', 'function refOf(')+slice('function scColors(s){','function setTaskStatus(')+slice('function moveSelectHTML(who,task){','function moveCardTo(')
+  vm.runInContext(slice('/* A name in a text that is drawn only once','function tabLabel(w)')+slice('function myBoardKey(', 'function refOf(')+slice('function scColors(s){','function setTaskStatus(')+slice('function moveSelectHTML(who,task){','function moveCardTo(')
     +slice('function evLabelHTML(','function kanbanHTML(')+'\nthis.taskCardHTML=taskCardHTML;',context);
   return context.taskCardHTML(task,who);
 }
@@ -979,7 +979,7 @@ test('the header search lists the tabs you can see, by today\'s names, and what 
     closeCmdk:()=>calls.push('close'),switchTab:w=>calls.push('tab:'+w),openEdit:(w,id)=>calls.push('edit:'+w+':'+id),ovGoto:w=>calls.push('goto:'+w),
     showTask:(w,id,o)=>calls.push('show:'+w+':'+id+(o&&o.open?':open':'')),
     setTimeout:f=>f(),highlightCmdk:()=>{},cmdkItems:[],cmdkSel:0});
-  c.window=c;c.marcomRoleOf=w=>({boss:'Marcom manager',dew:'Graphic Designer',junior:'Junior Events Coordinator'})[w];
+  c.window=c;c.memberRole=w=>({boss:'Marcom manager',dew:'Graphic Designer',junior:'Junior Events Coordinator'})[w];
   c.marcomFind=q=>[{kind:'task',w:'dew',id:'t9',ic:'ti-clipboard-list',label:'Poster',sub:'Dew'},{kind:'note',w:'boss',id:'n2',ic:'ti-notes',label:'Ideas',sub:'Boss'}];
   vm.runInContext('let cmdkItems=[],cmdkSel=0;'+slice('function cmdkActions(q){','function setCmdkSel(')+'\nthis.run=i=>cmdkItems[i].run();',c);
   const titles=JSON.parse(JSON.stringify(c.cmdkActions('').map(a=>a.title)));
@@ -1234,7 +1234,7 @@ test('showTask opens the person\'s tab at the task, marks it, and resets a filte
   calls.length=0;c.showTask('ghost','x',{open:true});
   assert.deepEqual(calls,['edit:ghost:x'],'no tab: the editor still opens');
   assert.match(source,/if\(!panel\.classList\.contains\('active'\)\)\{try\{window\.scrollTo\(0,0\);\}catch\(e\)\{\}\}/,'every tab opens at its top');
-  assert.match(source,/cmdkItems\.push\(\{run:r\.kind==='task'\?\(\)=>\{closeCmdk\(\);if\(r\.w\)showTask\(r\.w,r\.id,\{open:true\}\);else evbShowTask\(r\.id\);\}:/,'search shows the task, then opens it');
+  assert.match(source,/cmdkItems\.push\(\{key:\[r\.kind,r\.w,r\.id\]\.join\(\),run:r\.kind==='task'\?\(\)=>\{closeCmdk\(\);if\(r\.w\)showTask\(r\.w,r\.id,\{open:true\}\);else evbShowTask\(r\.id\);\}:/,'search shows the task, then opens it');
   assert.match(source,/window\.ovShowTask=function\(w,id\)\{ try\{ showTask\(w,id\); \}catch\(e\)\{ window\.ovGoto\(w\); \} \};/);
 });
 
@@ -1262,7 +1262,7 @@ test('"For" at the top of Add Task: an admin picks whose board, or several peopl
   vm.runInContext('var modalState={who:"boss",editId:null};'+slice('function taskForFill(who){','function setTaskType(mode){'),c);
   c.taskForFill('boss');
   assert.equal(els['m-for-group'].hidden,false);
-  assert.match(els['m-for'].innerHTML,/^<option value="boss" selected>BOSS<\/option><option value="dew">DEW<\/option>.*<option value="__shared">Several people \(a shared card\)<\/option>$/);
+  assert.match(els['m-for'].innerHTML,/^<option value="boss" data-called="boss" selected>BOSS<\/option><option value="dew" data-called="dew">DEW<\/option>.*<option value="__shared">Several people \(a shared card\)<\/option>$/);
   c.taskForChange('dew');
   assert.equal(vm.runInContext('modalState.who',c),'dew','the task goes on Dew\'s board');
   assert.deepEqual(calls,['style:dew','events:dew:open-day','type:role','people:dew'],'the form follows Dew and keeps the event');
@@ -1480,7 +1480,7 @@ test('the calendar setup note lives in Settings: Boss sees who is missing, every
   const paint=slice('  window.gcsPaintSettings=function(){','  function inject(){');
   const run=(role,cfg,missing)=>{const tm={textContent:''};
     const c=vm.createContext({window:{__cur:{role,workspace:'dew'},avlMissing:()=>missing},document:{getElementById:id=>id==='gcs-team'?tm:null,activeElement:null},
-      myWs:()=>role==='admin'?'boss':'dew',cfgOf:()=>cfg,gcsConfigured:()=>!!(cfg&&cfg.url)});
+      myWs:()=>role==='admin'?'boss':'dew',cfgOf:()=>cfg,gcsConfigured:()=>!!(cfg&&cfg.url)});c.window.addEventListener=()=>{};
     vm.runInContext(paint.replace('window.gcsPaintSettings=','this.paint='),c);c.paint();return tm.textContent;};
   assert.equal(run('admin',{url:'x'},['Dew','Eye']),'Not connected yet: Dew, Eye. Each person connects their own calendar here.');
   assert.equal(run('admin',{url:'x'},[]),"Everyone's calendar is connected.");

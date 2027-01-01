@@ -15,7 +15,7 @@
 
   function el(id){return document.getElementById(id);}
   function tidy(text, most){return Array.from(String(text || '').trim()).slice(0, most).join('');}
-  function theOne(key){return key === 'director' ? 'the Director' : memberName(key);}
+  function theOne(key, when){return key === 'director' ? 'the Director' : nameAt(key, when);} /* when: for what was done on an earlier day */
   /* It asks as long as it waits for that person. A tick leaves the question: taken back, the card asks on. */
   function isOpen(card){
     var a = card && card.approval;
@@ -144,7 +144,7 @@
   function lateFor(card){
     var a = card.approval || {};
     if(isOpen(card))return memberName(a.by) + ' has asked ' + (a.of === myBoardKey() ? 'again in the meantime. Please look at the new draft first.' : theOne(a.of) + ' in the meantime.');
-    return a.state === 'approved' ? theOne(a.of) + ' has approved it already.' : a.state === 'changes' ? theOne(a.of) + ' has asked for changes already.'
+    return a.state === 'approved' ? theOne(a.of, a.at) + ' has approved it already.' : a.state === 'changes' ? theOne(a.of, a.at) + ' has asked for changes already.'
       : 'the card does not ask for approval any more.';
   }
   /* Everything as it was, as long as nobody has changed what would be put back. */
@@ -374,13 +374,13 @@
     var above = askedAt(a);
     return '<ul class="ap-said">' + log.map(function(l, i){
       var words = l.did === 'asked' && i !== above ? l.say : l.note;
-      return '<li>' + dayOf(l.on) + ': ' + escHtml(theOne(l.by) + (l.name ? ' (' + l.name + ')' : '') + ' ' + (l.did === 'asked' ? 'asked ' + theOne(l.of) : did[l.did]) + ', round ' + l.round + (words ? ': ' + words : ''))
+      return '<li>' + dayOf(l.on) + ': ' + escHtml(theOne(l.by, l.on) + (l.name ? ' (' + l.name + ')' : '') + ' ' + (l.did === 'asked' ? 'asked ' + theOne(l.of, l.on) : did[l.did]) + ', round ' + l.round + (words ? ': ' + words : ''))
         + (l.did === 'asked' && i !== above ? linkHTML(l, 'Draft of round ' + l.round) : '') + '</li>';
     }).join('') + '</ul>';
   }
   function whenOf(card, from){
     var a = card.approval;
-    return [from && 'from ' + memberName(a.by), a.round > 1 && 'round ' + a.round, MarcomWait.whenOf(card)].filter(Boolean).join(', ');
+    return [from && 'from ' + nameAt(a.by, a.on), a.round > 1 && 'round ' + a.round, MarcomWait.whenOf(card)].filter(Boolean).join(', ');
   }
   /* On their own board everybody can ask, for a card on which they are at work. */
   function cardHTML(card, who){
@@ -397,12 +397,12 @@
       look = ' tc-wait-long';
       icon = 'ti-pencil';
       line = 'Changes wanted' + (a.note ? ': ' + a.note : '');
-      small = [MarcomWait.nameOf(a.of), dayOf(a.at), a.round > 1 && 'round ' + a.round].filter(Boolean).join(', ');
+      small = [MarcomWait.nameOf(a.of, a.at), dayOf(a.at), a.round > 1 && 'round ' + a.round].filter(Boolean).join(', ');
       acts = again ? button('tc-remind', 'ti-rubber-stamp', 'Ask again', 'open(' + at + ')') : '';
     }else if(a.state === 'approved' && card.status !== 'canceled'){
       look = ' tc-appr-yes';
       icon = 'ti-circle-check';
-      line = 'Approved by ' + theOne(a.of) + ', ' + dayOf(a.at);
+      line = 'Approved by ' + theOne(a.of, a.at) + ', ' + dayOf(a.at);
       small = card.dzStatus === 'Approved' && !over ? 'Ready for the final files' : '';
       more = again ? button('ap-back', 'ti-rubber-stamp', 'Ask for one more approval', 'open(' + at + ')') : '';
     }else return again && card.status === 'in-progress' ? button('tc-appr-ask', 'ti-rubber-stamp', 'Ask for approval', 'open(' + at + ')') : '';
@@ -467,8 +467,8 @@
     MarcomWait.each(who, function(card, on){
       var a = card.approval || {}, name = card.topic || card.title || 'Task', item = {k:'answer ' + on + '/' + card.id + ' ' + markOf(a), g:'Your approvals', go:on, id:card.id};
       if(a.by !== who || card.status === 'done' || card.status === 'canceled')return;
-      if(a.state === 'changes')out.push(Object.assign(item, {cls:'warn', ic:'ti-pencil', t:'Changes wanted: ' + name, s:a.note || 'from ' + theOne(a.of)}));
-      if(a.state === 'approved' && MarcomDays.between(a.came || a.at, todayStr()) < 2)out.push(Object.assign(item, {cls:'ok', ic:'ti-circle-check', t:'Approved: ' + name, s:'by ' + theOne(a.of) + ', ' + dayOf(a.at)}));
+      if(a.state === 'changes')out.push(Object.assign(item, {cls:'warn', ic:'ti-pencil', t:'Changes wanted: ' + name, s:a.note || 'from ' + theOne(a.of, a.at)}));
+      if(a.state === 'approved' && MarcomDays.between(a.came || a.at, todayStr()) < 2)out.push(Object.assign(item, {cls:'ok', ic:'ti-circle-check', t:'Approved: ' + name, s:'by ' + theOne(a.of, a.at) + ', ' + dayOf(a.at)}));
     });
     return out;
   }
@@ -502,7 +502,6 @@
     el('ask-link').value = card && (card.approval && card.approval.link || links.length && links[links.length - 1].url) || '';
     el('ask-say').value = '';
     el('ask-boss').hidden = boss;
-    el('ask-boss').textContent = 'Ask ' + memberName('boss');
     el('ask-director').className = 'btn ' + (boss ? 'btn-navy' : 'btn-ghost');
     show('ask-modal', who, id);
   }

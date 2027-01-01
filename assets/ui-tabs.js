@@ -10,13 +10,6 @@
   'use strict';
   var doc = root.document;
 
-  /* The dock shows each person's initial, taken from the tab's own name so a
-     renamed member keeps a matching monogram. */
-  function initialOf(text){
-    var first = Array.from(String(text == null ? '' : text).trim())[0] || '';
-    return first.toLocaleUpperCase();
-  }
-
   /* Moving right enters from the right, moving left from the left. */
   function direction(from, to){
     if(from < 0 || to < 0 || from === to)return '';
@@ -34,10 +27,12 @@
     return null;
   }
 
+  /* The dock shows each person's initial, taken from the tab's own name so a
+     renamed member keeps a matching monogram. */
   function syncInitial(btn){
     var mono = child(btn, 'tab-mono'), name = child(btn, 'tab-name');
     if(!mono || !name || mono.hasAttribute('data-mark'))return;
-    var letter = initialOf(name.textContent);
+    var letter = root.initialOf(name.textContent);
     if(letter && mono.textContent !== letter)mono.textContent = letter;
   }
 
@@ -209,7 +204,7 @@
     if(nav && !nav.marcomTabs)nav.marcomTabs = attach(nav);
   }
 
-  root.MarcomTabs = {initialOf:initialOf, direction:direction, paintInk:paintInk, attach:attach};
+  root.MarcomTabs = {direction:direction, paintInk:paintInk, attach:attach};
   if(doc.readyState === 'loading')doc.addEventListener('DOMContentLoaded', boot);
   else boot();
 })(window);

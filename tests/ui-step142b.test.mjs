@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
+import { earlierNames } from './earlier-names.mjs';
 import { fixture, page, plain, read, tick } from './sheet-page.mjs';
 
 const html = read('../index.html');
@@ -129,9 +130,9 @@ function calendar(answer = () => ({ ok: true, eventId: 'x' }), mine = ['boss', '
   const h = { calls: [], toasts: [], errors: [], open: 0, most: 0, now: {}, cut: false };
   const ref = { doc: id => ({ id, async get() { if (h.cut) throw new Error('offline'); return { exists: id in h.now, data: () => ({ ...h.now[id] }) }; } }) };
   const db = { async runTransaction(fn) { if (h.cut) throw Object.assign(new Error('offline'), { code: 'unavailable' }); const out = [], res = await fn({ get: async doc => ({ exists: doc.id in h.now, data: () => ({ ...h.now[doc.id] }) }), update: (doc, change) => out.push([doc.id, plain(change)]) }); out.forEach(([id, change]) => Object.assign(h.now[id], change)); return res; } };
-  const c = vm.createContext({ db, Date, line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text), uiConfirm: question => h.toasts.push(question.title), taskRef: () => ref, twinOf: () => null, UNDO: 0, hold: async () => {}, setTimeout: fn => setImmediate(fn), stampEdit: () => ({}), console: { error: (...e) => h.errors.push(e.join(' ')) },
+  const c = vm.createContext({ db, Date, MEMBER_ORDER: ['boss'], memberName: () => 'Boss', line: () => '', nm: w => w, labelOfStatus: () => '', fdt: d => d, taskAssignees: t => t.assignees || [], gcsConfigured: w => mine.includes(w), gcsTargetWs: w => mine.includes(w) ? w : mine.includes('boss') ? 'boss' : '', uiToast: text => h.toasts.push(text), uiConfirm: question => h.toasts.push(question.title), taskRef: () => ref, twinOf: () => null, UNDO: 0, hold: async () => {}, setTimeout: fn => setImmediate(fn), stampEdit: () => ({}), console: { error: (...e) => h.errors.push(e.join(' ')) },
     async call(who, message) { h.calls.push([who, plain(message)]); h.most = Math.max(h.most, ++h.open); await tick(); h.open--; return answer(who, message); } });
-  c.window = c; vm.runInContext(between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  function payloadFor(task,taskId,who){', '  /* Live availability for the Overview.') + between('  var moving=', '  /* As long as an Undo is offered'), c); h.c = c;
+  c.window = c; vm.runInContext(earlierNames + between('  window.taskCalendarPayload=', '\n  };') + '\n  };\n' + between('  function payloadFor(task,taskId,who){', '  /* Live availability for the Overview.') + between('  var moving=', '  /* As long as an Undo is offered'), c); h.c = c;
   h.move = (...cards) => c.gcsMoveMany(cards.map(([id, who, before, change]) => { const was = { topic: 'Task ' + id, ...h.now[id], ...before }; h.now[id] = { ...was, ...change }; return { id, who, ref, before: was, after: { ...was, ...change } }; }));
   h.sent = () => h.calls.map(([, m]) => [m.taskId, m.date]);
   return h;

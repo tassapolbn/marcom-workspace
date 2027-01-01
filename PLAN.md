@@ -1,8 +1,9 @@
-> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) are live with
-> pull request 19, and the corrections of a second look at three of them (plan 29, steps 168
-> to 171) go live with pull request 20. Claude and Codex have signed off all of it. What comes
-> next and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to 26"
-> near the end of this file.
+> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) and the
+> corrections of a second look at three of them (plan 29, steps 168 to 171) are live (pull
+> requests 19 and 20). Being built now: names and positions, changed once, right everywhere
+> (plan 28, steps 164 to 167), and only that, as Boss said on 1 January 2027. What comes
+> after it and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to
+> 26" near the end of this file.
 
 # Plan: Tidy up the MARCOM Workspace (UX/UI review, October 2026)
 
@@ -4585,17 +4586,16 @@ Boss, in Boss's words, on the same evening: "yes, if the name and position editi
 is finish, please go live for anything that finish too", and then "after go live you can
 pause this project until I say to continue as I will work on another project first".
 
-- **Live with pull request 19 (1 Jan 2027, Bangkok time):** the first five tools, steps 132
-  to 145: Waiting for whom, Checklist in a card, Approval button, Event plan with real dates,
-  Weekly report. Their corrections follow with pull request 20 (plan 29). To go back to the
-  tools without the corrections, publish commit `5fb3c0e` again in Netlify; to the version of
-  25 December without the tools, commit `9885276`.
-- **Boss on 1 January 2027: "Continue".** First the second signature for the three tools that
-  had only one (plan 29), live with pull request 20. Whether the next part (names and
-  positions) begins now is Boss's word; until then nothing new is built.
-- **Then, in this order:** names and positions (plan 28, steps 164 to 167, not begun);
-  the Planner tab with the workload (146 to 148); the posts (149 to 152); the equipment
-  (153 to 156); the phone app with notifications (157 to 162).
+- **Live with pull requests 19 and 20 (1 Jan 2027, Bangkok time):** the first five tools,
+  steps 132 to 145: Waiting for whom, Checklist in a card, Approval button, Event plan with
+  real dates, Weekly report, with the corrections of plan 29. To go back to the tools without
+  the corrections, publish commit `5fb3c0e` again in Netlify; to the version of 25 December
+  without the tools, commit `9885276`.
+- **Boss on 1 January 2027:** "Start", and some minutes later "Name and position only for
+  now". So plan 28 is built (steps 164 to 167) and nothing else.
+- **Paused until Boss says so, in this order:** the Planner tab with the workload (146 to
+  148); the posts (149 to 152); the equipment (153 to 156); the phone app with notifications
+  (157 to 162).
 - **Going live from then on:** each part as soon as it is finished and Claude and Codex have
   both signed it off. Boss is told each time.
 - **Open question to Boss:** may the corrected database rules (plan 27) be added to the
@@ -5722,7 +5722,7 @@ say on the screen that they could not be saved.
   - Publishing: only Boss can do it, in the Firebase Console (Firestore Database,
     Rules). The console keeps the old rules, so going back is one press.
 
-## Plan 28: Names and positions, changed once, right everywhere (approved by Boss on 29 Dec 2026, paused before it was begun)
+## Plan 28: Names and positions, changed once, right everywhere (approved by Boss on 29 Dec 2026, begun on 1 Jan 2027)
 
 **What Boss asked for (26 Dec 2026, in Boss's words):** "Make sure that all
 member names, positions are editable and will make changes to all spot in the app
@@ -5750,9 +5750,9 @@ events, and Boss with their own widgets. The tabs of the Google Sheet keep their
 names (Boss, Dew, O, Eye), because the script of the Sheet knows them by name; the
 rows go on landing in the right tab, and Settings says so.
 
-- [ ] **164. One place for names and positions**
+- [x] **164. One place for names and positions**
   - Files: `index.html` (Team Settings, `memberName`), new `assets/team.js`,
-    `assets/workspace-ui.css`, new `tests/ui-step164.test.mjs`.
+    `assets/workspace-ui.css`, new `tests/ui-step164.test.mjs`, `tests/team-page.mjs`.
   - Change: Settings shows a name and a position for each person, with their own
     save button right below. Only what was changed is saved; a refused save is said
     and what was typed stays; there is one Undo. An empty field gives the standard
@@ -5762,9 +5762,19 @@ rows go on landing in the right tab, and Settings says so.
     has the new one).
   - Test: every field; English and Thai; very long; two computers at once; refused;
     Undo; the same person and somebody new.
-- [ ] **165. Every place follows at once**
-  - Files: `index.html`, `assets/team.js`, `assets/approval.js`,
-    `assets/event-cards.js`, `assets/waiting.js`, new `tests/ui-step165.test.mjs`.
+  - How it was built: kept in `dept_settings/team`, for each place of the team: `names`,
+    `positions` and `before` (the names it had earlier, each with the moment of the change
+    and whether the person stayed the same, the last 20). A save looks at what stands there
+    now: what somebody else has changed in the meantime is not written over, and the form
+    says so. The question comes once the field is left, so that nothing moves under a press,
+    and nothing is chosen beforehand. A name that differs in capitals only is the same
+    person without a question. A name has at most 24 letters, a position 60. "Save Names" at
+    the end of Settings is now "Save & Close": it saves what is typed above and not saved yet,
+    and the hours of a working day as before. "Marcom Manager" has one spelling now.
+- [x] **165. Every place follows at once**
+  - Files: `index.html`, `assets/approval.js`, `assets/event-cards.js`,
+    `assets/event-plan.js`, `assets/ui-tabs.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step165.test.mjs`, tests that need fitting.
   - Change: when a name or a position changes, every place that shows it is drawn
     again, for everybody, without loading the page: tabs and their letters,
     headings, Overview, boards, calendars, chat, bell, search, widgets, dialogs.
@@ -5773,20 +5783,206 @@ rows go on landing in the right tab, and Settings says so.
   - Test: all four people get new names and positions; every page and dialog is
     read again, and no old name or position may be left. The same after loading the
     page. A name of 24 letters and a Thai name on ten sizes in both themes.
-- [ ] **166. The Director's page, and what was written earlier**
-  - Files: `netlify/functions/team-board.js`, `netlify/functions/board-action.js`,
-    `assets/team-board.js`, `index.html` (chat, announcements, requests, "Last
-    edited by"), new `tests/ui-step166.test.mjs`.
+  - How it was built: one function, `drawNames`, runs when the document has another name or
+    position, and not when only the menu week is new. It draws the boards, the Overview and
+    an open search again and then says `nameschanged`, for the six parts of the page that
+    keep a name of their own (announcements, accounts, chat, templates, title and bell,
+    calendars). A text that is drawn only once, or stands in a window, carries the mark
+    `data-called` (a name) or `data-does` (a position) and follows by itself, so an open form
+    keeps everything that was chosen and typed. This device keeps the names it heard last, so
+    the page opens with the right ones before the database has answered. No name and no
+    position is written into the sentences any more; a test reads the whole app for that. The
+    small label beside the own account, in the header and in the menu of the phone, says the
+    position now and no longer "Admin" or "Designer"; where the header is narrow it gives way
+    first. The letter of a Thai name is its first consonant.
+  - Left as it is: a question that stands open at that very moment ("Move ... to Dew's
+    board?") keeps the old name until it is answered.
+- [x] **166. The Director's page, and what was written earlier**
+  - Files: `netlify/functions/team-board.js`, `netlify/functions/board-action.js`, new
+    `netlify/functions/lib/team.js`, `assets/team-board.js`, `assets/team-board.css`,
+    `index.html` (chat, announcements, requests, "Last edited by"), `assets/checklist.js`,
+    `assets/approval.js`, `assets/waiting.js`, new `tests/ui-step166.test.mjs`,
+    `tests/earlier-names.mjs` and `tests/director-page.mjs`, tests that need fitting.
   - Change: the Team Board takes the positions from the same place, also in its
     sentences ("... and the Marcom Manager have been told"). Chat, announcements,
     requests, ticks, approvals and "Last edited by" show the right name for their
     day, as chosen in Settings.
   - Test: the page of the Director with the new names; entries from before and
     after the change, for the same person and for somebody new.
-- [ ] **167. Check of plan 28:** as step 136.
-
-When: first of all when Boss says to continue, before the planner and the posts, because
-they show names, too.
+  - How it was built: two functions answer for a day that has passed. `nameAt(who, day)` is
+    for what keeps only the place of the team (ticks, approvals, "Read by", what happened
+    lately). `nameWritten(text, day)` is for a name that was written down (chat,
+    announcements, suggestions for the app, "Last edited by"): the name itself says who it
+    was, and the day helps where two people had the same one. The server has the same two
+    in `lib/team.js`, and a test asks both sides the same questions. The Director's page and
+    the message in the chat take names, positions and the letters in the marks from there;
+    where the document cannot be read they show the standard ones, so the page always opens.
+  - What that means: the work itself, a wait and the weekly report go with the place, so
+    they show whoever is there now. A tick or an approval keeps only its day, so on the day
+    of a change itself it shows the new name already. "Assigned by" and "Requested by" are
+    typed by hand; where somebody of the team was typed they follow as well, and the next
+    save of that card keeps the later name (since step 167 with who is meant beside it, so
+    that it stays the same person). Anything else that was typed stays as it is. The
+    Google Sheet is not touched: a row gets the name when its card is saved with the form.
+- [x] **167. Check of plan 28:** as step 136.
+  - Codex's first look at the three steps named ten points, and three small ones. All were
+    right, and all are put right, each with its story in the new `tests/ui-step167.test.mjs`:
+    1. A card that waits, or asks for an approval, stood open in its form while the one who
+       is asked got another name: the save took the old name for somebody else and ended the
+       question. The form keeps the place in the team now, its field goes along with the
+       name, and the question goes on with its first day.
+    2. A position that was saved on another computer in the meantime was written over without
+       a word. It is said first now, as with a name, and a second press saves.
+    3. The Undo took back also what another computer had saved already. Now only what was
+       written here: nothing when nothing was, and nothing either when the name has been
+       another one in between.
+    4. "Save & Close" lost what was typed while the save was on its way. (First the window
+       stayed open for it; since the second look nothing can be typed there until the
+       answer has come, see below.)
+    5. When a name goes from one to the other (Dew is called Dada now, and Eye is called
+       Dew), the next save of a card turned who had given it into the other one. A card
+       keeps beside the name who is meant (`meant`, see the second look), and a name that is
+       typed means whoever is called that at this moment.
+    6. In the same way a wait could go to the wrong one of the two. The buttons for "who"
+       mean the place in the team, and a typed name means whoever is called that now.
+       "Khun Dew" and "K. Dew" are Dew, too.
+    7. The requests of the Director ("Please assign this task to Khun Dew") and their copies
+       in the chat kept the old name. They follow now, also with "Khun" or "K." in front.
+    8. The request form, which everybody in the school can open, said "sent to" and a name of
+       ours. It says "the MARCOM team" now, as it did in Thai.
+    9. "What happened lately" said who had made a new card, though the app does not know that:
+       it was the one it was made for. It says "New task for ..." now, with everybody on it.
+    10. Names of the device stayed when the document of the team was deleted, and two spaces
+        inside a name made it another one.
+    - Small ones: the note of a new chat message has the right name; the chat stays where
+      somebody has scrolled to; an open search keeps the line that was chosen.
+  - Found by Claude beside them: a name that had gone to somebody else within one hour
+    could mean the wrong one of the two when it came from an app that had not heard of it
+    yet. Of several who had that name it is the nearest in time now. The names in a form that
+    stands open follow as long as nobody has changed them there. And the example for "who" on
+    the Director's page named somebody of the team.
+  - Codex's second look (1 January 2027) named ten more points, most of them about what was
+    new since the first one. Each was tried out, all were right, and all are put right, each
+    with its story in `tests/ui-step167.test.mjs`:
+    1. Two names change places, and somebody whose page has heard only of the first saves a
+       note: the card had another giver from then on. A card keeps who is meant now: the
+       place in the team and a moment that is taken from the list of names itself, never
+       from the clock of a computer (`meant`).
+    2. A draft that was brought back, or what could not be saved, came back as words, and a
+       wait could go to the wrong one of the two. Both keep who was meant.
+    3. After a new name and its Undo, what was written in between kept the name that had been
+       taken back. Both names stay in the list, as one person.
+    4. Two windows, the same new name, but "the same person" here and "somebody new" there:
+       the second answer was dropped without a word. It is said now, also when the page had
+       heard of it before the save.
+    5. A copy of a card that stands open did not follow a new name. All forms do now.
+    6. A copy of a standard card on Dew's board lost who had given it when it had a stage of
+       the design. Copy and form show the same name now.
+    7. A name from before won over the one of today when it was written in the same way
+       ("Khun Dew"). "Khun" and "K." do not count any more when names are compared.
+    8. What was corrected while a save was on its way could be lost. The fields and the two
+       answers are locked until the answer has come (a second at most, as a rule).
+    9. "New task for ..." named somebody who never had the card. It names who has it now.
+    10. A request for two people ("Dew and Eye") kept both old names. Names are looked at one
+        by one, in the app and on the Director's page, and on a card as well.
+  - Found by Claude beside them: a card from before this step goes by the moment it was made,
+    not by the morning of its day; a field in which somebody is typing is left alone while
+    names change, and still means the same person; the short line on the folded "More
+    details" follows too. Somebody from outside who sends a request with the name of one of
+    ours ("Khun Eye" from another office) stays as it was typed there, on the card, on its
+    copies and on the Director's page: a new name for our Eye is none for them. And a name
+    that is nothing but a title ("K.") is a name like any other.
+  - Codex's third look (1 January 2027) named eight more points, most of them about what was
+    new since the second one. Each was tried out, all were right, and all are put right, each
+    with its story in `tests/ui-step167.test.mjs`:
+    1. The names were corrected in Settings after a save that had been refused: "Try again"
+       still wrote what had been refused. It saves what stands in the form by then. In a form
+       that was opened anew, what was refused comes back first, where nothing else was typed.
+    2. Two windows, the same name in other capitals, and another answer to "Who is it?": the
+       question went away without a word. It is said now.
+    3. A card given by two people ("Dew and Eye") had one moment for both, and after a note
+       was saved both could turn into one person. Each of them is kept (`who` is a list then).
+    4. Somebody from outside who has sent a request, with the name of one of ours, became our
+       colleague through the suggestions of "Waiting for whom?". They are offered as
+       "Khun Eye (requester)" now.
+    5. A name from before, typed under "Assigned by", meant somebody else when another one got
+       that name while the cursor was still in the field. It stays the one who was meant; the
+       card, and its row in the Google Sheet with it, get the name of now.
+    6. A draft from before this step that waited for somebody who has left came back with
+       nobody of ours. A wait goes with the place, so it is for whoever has come there since.
+    7. An answer to "Waiting for whom?" that could not be saved came back as a word, and two
+       new names later it meant another one. It keeps who was pressed or typed.
+    8. "Dew, Eye, and O": the comma before "and" cut the names in the wrong place.
+  - Found by Claude beside them: of two with one name, the one who gave the card is suggested
+    first, not simply the first of that name; and when the window of Settings is closed by the
+    time the answer comes, what another computer has changed is said in a note.
+  - Codex's fourth look (1 January 2027) named five more points and a small one, nearly all of
+    them about the words of a name and the person meant by it drifting apart. Each was tried
+    out, all were right, and all are put right, each with its story in
+    `tests/ui-step167.test.mjs`:
+    1. "Khun" was put in front of the one whose approval is asked for, the save was refused,
+       and that one got another name before it was tried again: the approval ended. The words
+       and who is meant come back together now. That goes for "Assigned by" and "Requested by"
+       as well, where the same name typed anew can be another person.
+    2. One more name typed beside somebody from outside ("Khun Eye and O") looked up all of
+       them again, and the one from outside became our colleague. Only what is new there is
+       looked up; whoever stood there already stays the same one, also when only the spelling
+       is put right.
+    3. Two windows, the same name in another spelling ("Mint" and "MINT") and the same answer:
+       the second one was written over the first without a word. It is said first now, and a
+       second press saves.
+    4. Somebody outside was waited for, one of us got the same name, and was chosen then: the
+       wait went on counting from the first day of the other one. It is another wait, from
+       today.
+    5. "Dew and/or Eye" kept Dew's old name. "and/or" stands between two names now, and so
+       does "with".
+    - The small one: another spelling of a position is no "somebody new".
+  - Found by Claude beside them: what the second point says goes also for somebody outside who
+    was typed by hand, and for the field "Waiting for" in the form, where "Khun" in front or
+    "(requester)" taken off behind makes nobody else of the one who stands there. A real
+    keyboard showed one more case of it: letter by letter, "Mai" is "KMai" on its way to
+    "Khun Mai". And the suggestions for "Waiting for whom?" offer everybody from outside, and
+    who has left, as "Mai (requester)" when one of us is called that now, not only those who
+    have sent a request.
+  - Left as it is: a name of ours with a comma, a stroke or "and" in it ("Bo and Co") is found
+    where it stands alone, but not beside other names in the same field. And one of ours with
+    something in brackets behind the name ("Eye (Events)") is somebody outside, as with the
+    office that stands there in a request.
+  - Codex's fifth look (1 January 2027) named four more points: three about a name that is
+    changed by hand, one about Settings in two windows. All were right and are put right, each
+    with its story in `tests/ui-step167.test.mjs`, which types like a real keyboard now:
+    1. One letter put right ("Khun eye" to "Khun Eye") could make somebody else of the person,
+       and even end an approval.
+    2. A name typed just now, which went on to somebody else while the cursor was there, and
+       then "Khun" in front of it: the wrong colleague was meant, in the form and in the
+       question on a card.
+    3. Two of one name in one field changed places when something was typed in front of them or
+       taken out.
+    4. "MIN" typed here, "Mint" saved in another window, "MINT" finished here: written over
+       without a word. It is said first now, and a second press saves. The same for positions.
+    - Points 1 to 3 have one rule now, for every place where a name is typed: each letter of a
+      name remembers for whom it was written. As long as one of them is left, the same name
+      means the same person; typed anew, it is looked up anew.
+  - Codex's sixth look (1 January 2027): the four are right, and three rarer cases beside them,
+    all put right, with their stories in the same place:
+    1. A note typed behind the name of the one who is asked for an approval, a letter put right
+       and the note taken off again: the approval ended. Of those a name can mean, the one who
+       came first counts.
+    2. A name typed over by a longer one and then undone: on the way the old text had stood
+       there once more, and that one counted. What is marked after the undo says which it is.
+    3. A name of one letter, typed over with the very same letter: that is typed anew as well.
+  - Left as it is: on keyboards that put a word together before they write it (many on Android),
+    a name typed over by one with the same beginning counts as put right, for the browser does
+    not say what was marked. And a name that is cut out and pasted back is looked up anew.
+  - Codex's seventh look (1 January 2027): "Signed off". Signed off by Claude as well. It goes
+    live with pull request 21, as Boss asked on the same day ("Go live once finish name and
+    position").
+  - Checked on that state: the whole suite (2,028 tests); 964 single checks on the real
+    database engine with the rules of this project; about 19,000 in a real browser, on ten
+    sizes in both themes, and the stories of this step with a real keyboard on computer and
+    phone. The Director's page is the same picture as before but for one word: the position
+    is written "Marcom Manager" everywhere now. Not tested here: Safari, and the real Google
+    Calendar and Google Sheets.
 
 **Read already for it (29 Dec 2026):**
 
@@ -5955,6 +6151,128 @@ with a test for each, in four small steps. Nothing new is added. Since 1 January
     and phone in both themes, 789 on the real database engine with the rules of this project.
     Codex signed off Waiting for whom in its closing look, and the checklists and the
     approval once the last two points were mended.
+
+## Plan 30: Projects with parts, a progress bar, and a red "Needs input" (waits for Boss's approval)
+
+**What Boss asked for (1 January 2027, in Boss's words):** "Can you add the function
+to switch a task to project ad can switch back? Like creating project function you can
+create Prospectus project then sub task in the project as O - to finish editing photos
+(also has a tick box when finish and also should show in O'tabs task space), Dew -
+working on the design (also has a tick box when finish and also should show in O'tabs
+task space). And then status of each person : in progress etc. - add the status of
+"Need consulting (or what wording you can suggest)" that team member can mark as red
+that they need to ask about such as "what wording should be added" - Make progress bar
+of each project". Dew's line says "O'tabs"; the plan takes it that Dew's part shows on
+Dew's own tab, as O's part does on O's.
+
+**What was found:**
+
+- A card can hold a checklist, but its steps belong to nobody and show on no other
+  tab. A shared card shows on several tabs, but has one status for all of them. So a
+  job with a part for each person is several cards today that know nothing of each
+  other.
+- Every member may read all boards, and may add, change and tick a shared card. So a
+  part for somebody else needs **no change of the database rules**.
+- The app, the Director's page and the Google Sheet know six statuses. A seventh word
+  would be shown wrongly in the Sheet and in an app that is still open from before. So
+  the red status is kept as "Waiting" with a question on it: they go on saying
+  "Waiting", the app shows it in red with its own name.
+
+**How it works:**
+
+- **A project is a card with parts.** Every card can be made a project, and a plain
+  task again, with one press. Nothing is lost either way: the parts stay on
+  everybody's tab as ordinary tasks, and they are back in their place when the card
+  becomes a project again.
+- **A part is an ordinary task of one person.** It stands on that person's tab with
+  its tick, its status and its day, and it names its project; a press on the name opens
+  the project.
+- **The project shows its parts**, each with the person, the tick and the status, and
+  one bar above them: a piece for each part (full: done, light: in progress, red: needs
+  input, empty: not begun) and "2 of 5 done". Canceled parts do not count. When the
+  last part is ticked the card offers "Mark the project as done".
+- **The red status** is in the status menu of every task. It asks two things: the
+  question ("What wording should be added?") and whom to ask. Whoever is asked finds it
+  under "Waiting for you", on the bell and on the Overview, and answers on the card. The
+  answer stays there, and the task goes back to "In progress".
+
+**What stays as it is:** the rules of the database; the Google Sheet, its columns and
+its script; who may change what (a card on somebody's own board is changed by that
+person and by Boss). Red stays for overdue and canceled, and now for this one status;
+it always comes with its word and its own sign, never with the colour alone.
+
+- [ ] **172. What a project is (nothing to see yet)**
+  - Files: new `assets/projects.js`, `index.html` (the script tag), `README.md`, new
+    `tests/ui-step172.test.mjs`.
+  - Change: the rules in one place: which card is a project, which cards are its parts
+    (also after a card was moved to another board), in which order, how far it is, what
+    happens when it is switched off and on, and when a project or a part is deleted.
+  - Test: every rule by itself; a part whose project is gone; a project that is moved to
+    somebody else; two people who add a part at the same moment; an app from before.
+- [ ] **173. Switch to a project and back; the card with its parts**
+  - Files: `index.html`, `assets/projects.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step173.test.mjs`.
+  - Change: "Make it a project" and "Make it a plain task" under "More actions" and in
+    the form, with Undo. The card shows the bar and its parts; a tick or another status
+    there is the same as on the person's tab. Each part names its project.
+  - Test: on and off and on again with five parts; a tick on both sides; the phone at
+    390 px; both themes; the keyboard; a refused save is said and nothing is lost.
+- [ ] **174. New project, and adding parts**
+  - Files: `index.html`, `assets/projects.js`, `assets/workspace-ui.css`, new
+    `tests/ui-step174.test.mjs`.
+  - Change: a window for a project: its name, who leads it, the day, and its parts.
+    "Add a part" asks for three things: who, what, by when. A task that exists already
+    can be put in and taken out again. The order can be changed. A part takes the event
+    of the project.
+  - Test: the example of Boss (Prospectus: O the photos, Dew the design) from beginning
+    to end on a computer and on a phone; a part for everybody; twenty parts; a very long
+    name; what was typed is kept when the window closes by mistake.
+- [ ] **175. The red status**
+  - Files: `index.html`, `assets/waiting.js`, `assets/projects.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step175.test.mjs`.
+  - Change: the seventh entry in the status menu, with the question, whom to ask, and
+    the answer on the card; "Waiting for you" and the bell for whoever is asked; the one
+    who asked hears of the answer. On the board it has a column of its own only while
+    there is such a card.
+  - Test: question, answer, a second question; answered by two people at once; the
+    status is changed without an answer; the Google Sheet and an older app say
+    "Waiting"; letters on red pass 4.5 to 1 in both themes.
+- [ ] **176. Projects on the Overview, the Event Board and in the search**
+  - Files: `index.html`, `assets/projects.js`, `assets/event-board.js`,
+    `assets/workspace-ui.css`, new `tests/ui-step176.test.mjs`.
+  - Change: a card "Projects" on the Overview with every open project, its bar, its day
+    and who still has something to do; "New project" stands there too. On the Event
+    Board the parts stand under their project instead of under "Other". The search finds
+    projects and parts.
+  - Test: none, one and ten projects; a page that is still loading; ten sizes in both
+    themes; the speed of the Overview against the live version.
+- [ ] **177. The Director's page, the Google Sheet and the weekly report**
+  - Files: `netlify/functions/team-board.js`, `assets/team-board.css`, `index.html`,
+    `assets/weekly-report.js`, new `tests/ui-step177.test.mjs`.
+  - Change: the Director sees the projects with their bars; a question inside the team
+    is shown there as its status only, not with its words. In the Google Sheet a part
+    without an event has the name of its project in the column "Event". The weekly
+    report says how far each project has come.
+  - Test: the page of the Director with and without projects; the rows of the Sheet,
+    column by column, as before for every other card; the report in English and Thai.
+- [ ] **178. Check of plan 30, Codex's signature, live, report to Boss**
+  - The whole suite; deliberate faults, one by one, each noticed by a test; the real
+    database engine with the rules of this project; computer and phone, light and dark;
+    the speed; then Codex's review, and live once both have signed it off.
+
+**Small additions to offer later (not in this plan):** a new project made from an
+earlier one ("Prospectus 2028" from "Prospectus 2027"), and the steps of a checklist
+turned into parts.
+
+### Decisions needed from Boss (plan 30)
+
+1. **What should the red status be called?** "Needs input" (recommended: short, and it
+   says what is missing), "Needs an answer", "Question" or "Needs advice".
+2. **Where may it be used?** On every task (recommended), or only on the parts of a
+   project.
+3. **Who may make projects?** Everyone in the team (recommended), or only Boss.
+4. **Should the Director see the projects and their bars on the Team Board?** Yes
+   (recommended), or no.
 
 ## Small steps to offer Boss (not approved, nothing is built)
 

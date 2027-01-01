@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import {earlierNames} from './earlier-names.mjs';
 import {loading} from './loading.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -72,7 +73,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
   const timers=new Map(),scrolls=[],focuses=[],foldWrites=[],filterCalls=[],subCalls=[];
   const elements={},pills={},tabs={},filters={dew:filter,o:'pending'};
   let saved={},next=0;
-  const c=vm.createContext({console,tasksOf:w=>w==='dew'?tasks:[],
+  const c=vm.createContext({console,tasksOf:w=>w==='dew'?tasks:[],MEMBER_ORDER:['dew'],memberName:()=>'Dew',
     localStorage:{getItem:()=>JSON.stringify(saved),setItem(key,value){saved=JSON.parse(value);foldWrites.push(plain(saved));}},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),
     db:new Proxy({},{get(){assert.fail('revealing must never access the database');}}),
@@ -115,7 +116,7 @@ function board(tasks,{filter='all',search='',own=true,reduced=false,sub='tasks'}
     querySelector(sel){return sel.includes('.st-tasks')?tabs.tasks:sel.includes('[data-f="all"]')?pills.all:null;},
     querySelectorAll(sel){return sel.includes('.sub-panel')?[elements['dew-sub-tasks'],elements['dew-sub-events']]:sel.includes('.sub-tab')?Object.values(tabs):Object.values(pills);}};
   helpers(c);
-  vm.runInContext(loading+source('function motionBehavior(','\n')
+  vm.runInContext(loading+earlierNames+source('function motionBehavior(','\n')
     +source('function switchSub(','// DATES')
     +source('function setFilter(','const SC=')
     +source('function dueSortValue(','function taskOrder(')

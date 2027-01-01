@@ -32,6 +32,7 @@
   const configEl=document.getElementById('board-config');
   const config=configEl?JSON.parse(configEl.textContent):{actions:[],token:'',endpoint:'/.netlify/functions/board-action'};
   const actions=Array.isArray(config.actions)?config.actions:[];
+  const manager='the '+esc(config.manager); /* the position of whoever leads the team, as it is set in the app */
   const rows=Array.from(document.querySelectorAll('[data-task-id]'));
   const controls=document.getElementById('board-controls');
   const query=document.getElementById('board-search');
@@ -176,7 +177,7 @@
       +'<label class="dv-f"><span>Message to the owner (optional)</span><textarea id="act-note" rows="2" maxlength="600" placeholder="Add any detail that helps"></textarea></label>'
       +'<div class="dv-act-row"><button type="submit" class="act-send" id="act-send">Send request</button>'
       +'<span class="act-msg" id="act-msg" role="status" aria-live="polite"></span></div>'
-      +'<p class="dv-act-n">This does not change the task. The owner and the MARCOM Manager are notified and apply it.</p>'
+      +'<p class="dv-act-n">This does not change the task. The owner and '+manager+' are notified and apply it.</p>'
       +'</form>';
   }
   /* Sends one action. It fails with the words to show. */
@@ -225,7 +226,7 @@
         (tasks[id].requests=tasks[id].requests||[]).push({sentence:body.sentence,from:payload.from,note:payload.note,when:'just now'});
         paintRequestPill(id);
         form.innerHTML='<div class="dv-act-ok"><b>Request sent.</b> '+esc(body.sentence)
-          +'<span>'+esc(tasks[id].who)+' and the MARCOM Manager have been notified.</span></div>';
+          +'<span>'+esc(tasks[id].who)+' and '+manager+' have been notified.</span></div>';
       },error=>{send.disabled=false;say(error.message,true);});
     });
   }
@@ -278,7 +279,7 @@
     function answered(action,note){
       delete typed[id];
       tasks[id].approval.sent={sentence:action.label};
-      asks[id].acts='<p class="ask-done" tabindex="-1"><b>'+esc(action.label)+(note?':</b> '+esc(note):'</b>')+'</p><p class="ask-when">'+esc(tasks[id].who)+' and the MARCOM Manager have been told.</p>';
+      asks[id].acts='<p class="ask-done" tabindex="-1"><b>'+esc(action.label)+(note?':</b> '+esc(note):'</b>')+'</p><p class="ask-when">'+esc(tasks[id].who)+' and '+manager+' have been told.</p>';
       Array.from(document.querySelectorAll('.ask[data-ask="'+id+'"]')).forEach(place=>{
         place.classList.remove('asking');place.classList.add('sent');
         place.querySelector('.ask-acts').innerHTML=asks[id].acts;

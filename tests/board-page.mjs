@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { earlierNames } from './earlier-names.mjs';
 import { loading } from './loading.mjs';
 import { miniDom } from './mini-dom.mjs';
 
@@ -19,7 +20,7 @@ export const plain = value => JSON.parse(JSON.stringify(value));
 export const people = ['boss', 'dew', 'o', 'junior'], names = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
 /* Stricter than the app: here a person whom nobody knows is a mistake in the code. */
 export const nameOf = w => { assert.ok(names[w], 'memberName was asked for ' + w); return names[w]; };
-const code = [between('const MONTHS=', 'function getPayday('), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'), between('function safeUrl(', '\n}') + '\n}',
+const code = [between('const MONTHS=', 'function getPayday('), between('// DATES', '// FILTERS'), between('const SC={', 'function moveSelectHTML('), between('function escHtml(', '\n'), between('/* A name in a text that is drawn only once', 'function tabLabel(w)'), between('function safeUrl(', '\n}') + '\n}',
   between('function taskAssignees(t){', '/* Own tasks plus shared cards'), between('function taskRef(', '/* Identity for change'), between('function myBoardKey(', 'function refOf('),
   between('function dbErrIsPerm(', '// SALARY'), between('function editable(', '/* An empty list'), between('function taskDoneFields(', '/* One event label wherever'), between('function evLabelHTML(', '/* The board is rebuilt'),
   between('var __boardArgs=', 'function isUrl('), between('function oCardExtra(', 'function dewCardExtra('), between('function dewCardExtra(', '\n}') + '\n}',
@@ -139,7 +140,8 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
     settle: () => new Promise(done => setImmediate(done)) });
   document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
-  vm.runInContext(loading + read('assets/ui-render.js') + code.join('\n') + '\n' + read('assets/once.js') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + read('assets/event-cards.js') + '\n' + (templates ? templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
+  vm.runInContext(loading + earlierNames + read('assets/ui-render.js') + code.join('\n') + '\n' + read('assets/once.js') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + read('assets/event-cards.js') + '\n' + (templates ? templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
+  document.querySelectorAll('[data-called]').forEach(el => { el.textContent = c.memberName(el.dataset.called); }); /* as the app does when it starts */
   document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
   document.body.focus();
   return h;

@@ -21,6 +21,7 @@ and Video Editor), Eye (Junior Events Coordinator).
 | `netlify/functions/team-board.js` | The Director's board page (`/team-board?token=...`), server rendered |
 | `netlify/functions/board-action.js` | The Director's action endpoint (`/board-action`): writes a request, never edits a task |
 | `netlify/functions/lib/board-actions.js` | The action list, shared by the page and the endpoint so they can never disagree |
+| `netlify/functions/lib/team.js` | The names and positions of the team for these two (section 9b) |
 | `netlify/functions/lib/admin.js` | Shared Firebase Admin bootstrap and helpers |
 | `firestore.rules` | Least-privilege Firestore rules (deploy AFTER the site, see below) |
 | `tests/rules.test.mjs` | Emulator tests for every role |
@@ -155,7 +156,8 @@ The Team Board uses `assets/team-board.css` and `assets/team-board.js`.
 Open `/team-board-preview` on the local preview server to check its real server
 renderer with synthetic data, without a share token or Firebase credentials. The
 preview also answers `/board-action` from the same in-memory data, so the whole
-request flow can be tried locally. Its filters run locally; Refresh fetches a new
+request flow can be tried locally, and `?team={"names":{"junior":"Mint"}}` shows it
+with other names and positions. Its filters run locally; Refresh fetches a new
 snapshot. Shared tasks appear once and remain visible when filtering for any of
 their assignees. Deadline badges use the Bangkok calendar day. UI tests cover
 share access, data escaping, filtering, shared-task counts, the Bangkok midnight
@@ -353,6 +355,7 @@ than a week ago, the bell shows the whole request with **Mark as handled**.
 | `sheet-sync.js` | Google Sheet columns for each member's tab; tested in `tests/ui-sheet-sync.test.mjs` |
 | `once.js` | What is saved in one go counts once, also when the answer of the database gets lost and the same is asked for again |
 | `work-days.js` | The school's working days and the closed days in Settings |
+| `team.js` | The names and positions of the team in Settings (section 9b) |
 | `waiting.js` | Who a card waits for, the reminder, "Waiting for you" (section 9a) |
 | `checklist.js` | The steps of a card, on the card and in the form (section 9a) |
 | `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
@@ -562,6 +565,47 @@ columns of the Google Sheet stay as they are.
 | A card of a plan | In `event_tasks` like any shared card, under the id `p_<event>_<task>` (`p_0_<task>` without an event), with `eventId`, `planTask` (the id of its task in the template) and `planRun` (the same on all cards that were made together). That is how a second press knows what is there already, and Undo which cards are its own. `planDay` (how many days from the event) and `planDue` (the date that came out of it) stay on it too: as long as the card is due on `planDue`, a new day of the event is worked out from its plan and not from the date it has. When that card was given to another event since, the next one has `_2` at the end. One that went to another list got a new id; it keeps the first one (see the next line), so that no other card gets that |
 | A card in the Google Calendar | On the card: `gcalEventId` (its entry), `gcalOwner` (whose calendar has it) and `calendarAddedAt`. Before Google is asked for a new entry the card gets `calendarAskedAt` (since when) and `calendarAskedDay` (for which day), and they go when the answer is there. As long as they stand on the card nobody knows whether the entry was made: for seven minutes no second one is asked for, and after that it is still looked for first, around that day, by the mark of the card in its description. That is the id the card was made with, and for the card of a plan also its `planRun`. A card with `calendarAddedAt` alone was put in by hand, or somebody has pressed "Add manually" |
 | A card that went to another list | From the Event Board to the board of one person, back, to somebody else's board, or with the tool that moves old event cards onto the Event Board: it gets a new id there, and keeps the one it was made with as `firstId`. Its rows in the Google Sheet answer to that one for good, so they stay its own. Only when another card has that id as well (an original that this tool has kept beside its copy, for example), "Refresh all" gives it rows of its own, and its `firstId` is empty from then on |
+
+## 9b. Names and positions (January 2027, plan 28)
+
+Boss changes them in **Settings**, with their own save button. An empty field gives the
+standard one back (`MEMBERS` in `index.html`).
+
+- When a name is another one now, the app asks who it is. "The same person": old messages,
+  ticks and approvals show the new name, too. "Somebody new": they keep the old name, and
+  everything from now on has the new one.
+- Only what was changed is saved, and there is one Undo. What was changed on another
+  computer in the meantime is not written over; the form says so.
+- Everybody who has the app open sees the new ones at once, without loading the page again,
+  and nothing that somebody is typing is lost. Each device also keeps the names it heard
+  last (`bb_team` in the browser), so the page opens with the right ones.
+- When somebody new takes over a place, their account is a step of its own: add it in
+  Settings under "User access", and take the old one out there.
+- The tabs of the Google Sheet keep their names (Boss, Dew, O and Eye), because its script
+  knows them by name.
+- They are kept in `dept_settings/team`, which every member may read and only Boss may
+  write: `names`, `positions` and `before`, each with one part for `boss`, `dew`, `o` and
+  `junior`. `before` has the earlier names of that place, the oldest first (the last 20):
+  `name`, `until` (the moment of the change) and `same` (the person stayed the same).
+- The Director's Team Board takes them from the same place when it is opened or refreshed
+  (`netlify/functions/lib/team.js`).
+- What was written earlier has the right name for its day: the later one as long as the
+  person is the same, its own once somebody new has come. The work itself goes with the
+  place and shows whoever is there now. A name typed under "Assigned by" follows, too, when
+  it is one of the team's, also with "Khun" or "K." in front of it, and also where several names
+  stand there ("Dew and Eye"). The card keeps beside it who is meant (`meant`, with
+  `assignedBy` and `dzRequestor`, each with `who`, the place in the team, and `at`, a moment in
+  which that person was called so), because the name may go to somebody else one day. `who` is
+  empty for everybody outside the team, and `guest` for somebody who has sent a request: that
+  name stays as it was typed there, also when one of us is called the same. Where several names
+  stand there, `who` is a list with `who` and `at` for each of them. A card from before that
+  goes by the moment it was made.
+- While names are being saved the fields and the two answers are locked. An Undo keeps both
+  names in `before`, as one person, so what was written in between has the right name as well.
+- For new parts of the app: ask `memberName(key)` and `memberRole(key)` at the moment of
+  drawing, and never write a name into a text. What is drawn only once puts the name in with
+  `nameHTML(key)`, or listens to `nameschanged`. For something from an earlier day ask
+  `nameAt(key, day)`, and for a name that was saved as text `nameWritten(text, day)`.
 
 ## 10. Google Sheet link (November 2026)
 

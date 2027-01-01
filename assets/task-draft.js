@@ -42,17 +42,23 @@
       }
     });
     return {who:modalState.who, taskType:modalState.taskType, fields:fields, people:Array.isArray(people) ? people.slice() : [],
-      links:copyLinks(typeof modalLinks !== 'undefined' ? modalLinks : []), checks:root.MarcomChecks ? root.MarcomChecks.inForm() : []};
+      links:copyLinks(typeof modalLinks !== 'undefined' ? modalLinks : []), checks:root.MarcomChecks ? root.MarcomChecks.inForm() : [],
+      meant:typeof meantIn === 'function' ? NAMED.reduce(function(all, id){all[id] = meantIn(id);return all;}, {}) : {}, wait:root.MarcomWait ? root.MarcomWait.inForm() : null};
   }
   /* What was changed in the form of a card since it was opened (first). Its steps go along with those that the card had then:
      so a step which somebody has added or ticked since stays as it is. */
   function changes(first, now){
     var out = {who:now.who, fields:{}};
     Object.keys(now.fields).forEach(function(id){if(now.fields[id] !== first.fields[id])out.fields[id] = now.fields[id];});
-    ['taskType', 'people', 'links', 'checks'].forEach(function(name){
+    ['taskType', 'people', 'links', 'checks', 'wait'].forEach(function(name){
       if(JSON.stringify(now[name]) !== JSON.stringify(first[name]))out[name] = now[name];
     });
     if(out.checks)out.were = first.checks;
+    /* The words and who is meant go together: "Khun" in front of a name is the same one as before, and the same name can be
+       another one. */
+    Object.keys(now.meant).forEach(function(id){if(peopleIn(now.meant[id]) !== peopleIn(first.meant[id]))out.fields[id] = now.fields[id];});
+    if('m-wait' in out.fields)out.wait = now.wait;
+    out.meant = now.meant;
     return out;
   }
   function save(state){
@@ -114,6 +120,9 @@
       else if(field.type === 'checkbox')field.checked = !!draft.fields[id];
       else field.value = draft.fields[id];
     });
+    /* A name means the same person as it did then, whatever that one is called by now. */
+    if(typeof namesBack === 'function')namesBack(draft);
+    if(root.MarcomWait)root.MarcomWait.putBack(draft);
     if(typeof evtToggle === 'function')evtToggle();
     if(draft.people && typeof evtPeopleSet === 'function')evtPeopleSet(draft.people);
     if(draft.links && typeof modalLinks !== 'undefined')modalLinks = copyLinks(draft.links);

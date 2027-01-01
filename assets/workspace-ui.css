@@ -1107,7 +1107,6 @@ html:not(.dark) .ev-ink{color:var(--evc-ink)!important;}
   .salary-dock:not(:has(#lunch-banner.show)) .uxp-sal-bar{display:none;}
   .uxp-mi-who{display:flex;align-items:center;gap:8px;padding:10px 12px 9px;margin-bottom:4px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;color:var(--text);}
   .uxp-mi-who i{font-size:18px;color:var(--muted);}
-  .uxp-mi-who .uxp-mi-role{margin-left:auto;padding:2px 8px;border:1px solid var(--border-strong,#d6dbe4);border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--text);}
 }
 /* The smallest iPhones: the banknote and "2 days". */
 @media(max-width:360px){.header-right .uxp-sal-toggle :is(.uxp-sal-word,.uxp-sal-sep){display:none;}}
@@ -3237,3 +3236,37 @@ div.uxp-nt:hover{background:none;}
   .ap-said .ap-link{min-height:40px;}
   .uxp-nt .dirq-ok{min-height:44px;}
 }
+
+/* Step 164: names and positions in Team Settings. Under a name that is another one now stands the question who it is. */
+.tm-hint{margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--muted);}
+.tm-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:0 10px;}
+html.dark .tm-row .set-dot{box-shadow:0 0 0 1px rgba(255,255,255,.4);} /* as round the circle in the heading of a tab */
+.tm-who{grid-column:1/-1;margin:-2px 0 16px;padding:13px 14px;border-radius:12px;background:var(--tray);}
+.tm-who[hidden]{display:none;}
+.tm-who>b{display:block;font-size:13.5px;font-weight:700;line-height:1.45;color:var(--text);overflow-wrap:anywhere;}
+.tm-who>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.tm-who .evt-chip{font-family:inherit;}
+.tm-who .evt-chip:not(.on) i{display:none;}
+.tm-row input:read-only,.tm-who button:disabled{opacity:.6;cursor:default;} /* while they are being saved */
+.tm-who>p{margin:9px 0 0;font-size:13px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;}
+.tm-who>p:empty{margin:0;}
+#set-team-msg{font-size:13px;line-height:1.5;color:var(--st-waiting-ink,var(--st-waiting));overflow-wrap:anywhere;}
+#set-team-msg:not(:empty){margin-bottom:10px;}
+@media(max-width:600px){
+  .tm-row{grid-template-columns:minmax(0,1fr);}
+  .tm-row+.tm-row{margin-top:8px;}
+}
+@media(max-width:600px),(pointer:coarse){
+  .tm-who .evt-chip{min-height:40px;}
+}
+
+/* Step 165: names and positions of any length keep their place, in the head of a tab, in the header and in its menu. */
+.member-head .member-name{min-width:0;flex-shrink:1;overflow-wrap:anywhere;}
+.auth-banner-role{min-width:44px;max-width:170px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* Where the header is narrow, the position gives way first, then the name of the account. */
+.app-logo,.header-right>*,.auth-banner>*{flex-shrink:0;}
+.header-right,.header-right>.auth-banner,.auth-banner>.auth-banner-em{min-width:0;}
+.header-right>.auth-banner,.auth-banner>.auth-banner-em{flex-shrink:1;}
+.auth-banner>.auth-banner-role{flex-shrink:99;}
+.uxp-mi-name{min-width:0;overflow-wrap:anywhere;}
+.uxp-mi-name small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted);}

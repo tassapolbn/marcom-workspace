@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { earlierNames } from './earlier-names.mjs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 function extract(start, end) {
@@ -128,13 +129,13 @@ function saveFixture() {
     todayStr: () => '2026-12-17', tasksOf: () => [h.old], eventTasks: [], refOf: () => ref, taskRef: () => ref,
     modalLinks: [], isEventTask: () => false, stampEdit: () => ({}), closeModal() {},
     rcMirrorStatus: (...args) => h.mirrors.push(args),
-    firebase: { firestore: { FieldValue: { serverTimestamp: () => 'now' } } }, meEmail: () => 'test@example.com',
+    firebase: { firestore: { FieldValue: { serverTimestamp: () => 'now' } } }, meEmail: () => 'test@example.com', MEMBER_ORDER: ['boss', 'dew'], memberName: w => w,
   });
   field('m-topic').value = 'Design task';
   field('m-dz-requestor').value = 'Requester';
   field('m-assignedby').value = 'Old requester';
   field('m-status').value = 'done';
-  vm.runInContext(extract('function cardOn(', '/* Own tasks plus shared cards')+extract('function myBoardKey(', 'function refOf(')+extract('function newCard(', 'function deleteTask('), c);
+  vm.runInContext(earlierNames+extract('function cardOn(', '/* Own tasks plus shared cards')+extract('function myBoardKey(', 'function refOf(')+extract('function newCard(', 'function deleteTask('), c);
   vm.runInContext(extract('function setDesignStatus(', '\n') + extract('function statusFields(', 'function toggleTaskDone('), c);
   return h;
 }

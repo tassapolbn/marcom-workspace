@@ -47,6 +47,8 @@ export function miniDom({ layout = () => null } = {}) {
     set id(value) { this.setAttribute('id', value); }
     get lang() { return this.getAttribute('lang') || ''; }
     set lang(value) { this.setAttribute('lang', value); }
+    get hidden() { return this.map.has('hidden'); }
+    set hidden(value) { if (value) this.map.set('hidden', ''); else this.map.delete('hidden'); }
     get draggable() { return this.held ?? this.getAttribute('draggable') === 'true'; }
     set draggable(value) { this.held = value; }
     get defaultSelected() { return this.map.has('selected'); }

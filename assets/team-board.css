@@ -104,7 +104,7 @@ h1{margin:0;font-size:clamp(1.75rem,2.5vw,2.5rem);line-height:1.22;letter-spacin
 .av{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border-radius:13px;background:var(--brand);color:var(--navy);font-size:1rem;font-weight:800;}
 .hd>div:nth-child(2){min-width:0;}
 .nm{font-size:.9375rem;font-weight:800;color:var(--ink);overflow-wrap:anywhere;}
-.rl{font-size:.75rem;color:var(--muted);line-height:1.4;margin-top:2px;}
+.rl{font-size:.75rem;color:var(--muted);line-height:1.4;margin-top:2px;overflow-wrap:anywhere;}
 .cnt{margin-left:auto;min-width:30px;text-align:center;padding:4px 9px;border-radius:999px;background:#eef2f6;border:1px solid var(--line);font-size:.8125rem;font-weight:800;color:#46566a;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .list{padding:0 10px 12px;display:flex;flex-direction:column;gap:8px;}
 /* Team-member groups keep the navy header and gold monogram of the workspace. */

@@ -84,7 +84,7 @@
   function mark(icon, text){return '<span class="sop-mark"><i class="ti ' + icon + '" aria-hidden="true"></i> ' + text + '</span>';}
   /* Of cards on the boards of others. */
   function boards(who){return 'on the board' + (names(who) === memberName(who[0]) ? '' : 's') + ' of ' + names(who);}
-  function onlyThey(n){return ' Only the owner or Boss can move ' + (n === 1 ? 'it.' : 'them.');}
+  function onlyThey(n){return ' Only the owner or ' + memberName('boss') + ' can move ' + (n === 1 ? 'it.' : 'them.');}
 
   /* From the form of the event, as soon as its own save is on the way. */
   function moved(w, ev, now, ref, saved){

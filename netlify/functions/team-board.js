@@ -8,15 +8,8 @@
    It never exposes leave, pay or any other private field. */
 const { getDb, rateLimited, json, clientIp } = require('./lib/admin');
 const { ACTIONS, questionOf } = require('./lib/board-actions');
+const { ORDER, readTeam, initialOf } = require('./lib/team');
 
-const ORDER = ['boss', 'dew', 'o', 'junior'];
-const ROLE = {
-  boss: 'Marcom Manager',
-  dew: 'Graphic Designer',
-  o: 'Photographer & Video Editor',
-  junior: 'Junior Events Coordinator'
-};
-const DEFAULT_NAME = { boss: 'Boss', dew: 'Dew', o: 'O', junior: 'Eye' };
 /* Official supplied HeadStart artwork, preserved at its original aspect ratio. */
 const LOGO_TAG = '<img src="/assets/headstart-landscape-dark.png" alt="HeadStart International School Phuket" width="2048" height="510">';
 const PEOPLE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M20.5 20c0-2.4-1.5-4.2-3.7-4.8"/></svg>';
@@ -89,7 +82,8 @@ function isSharedMany(t) { return taskAssignees(t).length >= 2; }
 function assignedTo(t, ws) { return taskAssignees(t).indexOf(ws) >= 0; }
 
 /* Only work-related, non-personal fields ever reach the page. */
-function detailOf(t, whoName, colors, notes) {
+function detailOf(t, whoName, colors, notes, team) {
+  const by = (t.meant || {}).assignedBy || { who: t.requestId ? 'guest' : '' }; /* who gave it: see nameOnCard in index.html */
   const d = {
     who: whoName, c: colors[0], c2: colors[1],
     topic: t.topic || t.title || 'Untitled',
@@ -101,7 +95,7 @@ function detailOf(t, whoName, colors, notes) {
     category: t.category || '',
     event: (t.eventLabel || t.eventName || ''),
     description: t.description || '',
-    assignedBy: t.assignedBy || '',
+    assignedBy: team.nameWritten(t.assignedBy, by.at || t.createdAt || t.assignedDate, by.who),
     assignedDate: t.assignedDate ? fmtDate(t.assignedDate) : ''
   };
   if (t.mdTaken || t.mdLocation || t.mdStart || t.mdEnd || t.mdEvent) {
@@ -142,12 +136,12 @@ function webLink(raw) {
 
 /* One question to the Director: whose it is, what was said, the draft and the two answers. Everything but the name of
    the task stands in its own window as well (assets/team-board.js). */
-function askRow(t, id, sent, nameOf) {
+function askRow(t, id, sent, team) {
   const a = t.approval, last = a.last || {}, link = webLink(a.link);
   const before = last.state === 'changes' && last.of === 'director' && last.note;
   return '<article class="ask' + (sent ? ' sent' : '') + '" data-ask="' + id + '">'
     + '<div class="ask-text"><button type="button" class="ask-name" onclick="showDetail(\'' + id + '\')">' + esc(t.topic || t.title || 'Untitled') + '</button>'
-    + '<p class="ask-when">' + esc(['from ' + nameOf(a.by), a.round > 1 && 'round ' + a.round, 'since ' + fmtDate(a.on), t.dueDate && 'due ' + fmtDate(t.dueDate)].filter(Boolean).join(' \u00b7 ')) + '</p>'
+    + '<p class="ask-when">' + esc(['from ' + team.nameAt(a.by, a.on), a.round > 1 && 'round ' + a.round, 'since ' + fmtDate(a.on), t.dueDate && 'due ' + fmtDate(t.dueDate)].filter(Boolean).join(' \u00b7 ')) + '</p>'
     + (a.say ? '<p class="ask-say">' + esc(a.say) + '</p>' : '')
     + (before ? '<p class="ask-last">You asked for changes on ' + esc(fmtDate(last.at)) + ': ' + esc(last.note) + '</p>' : '') + '</div>'
     + '<div class="ask-acts">' + (sent
@@ -241,9 +235,7 @@ exports.handler = async (event) => {
       '<div class="wrap"><div class="hero" style="animation:none;"><div class="hero-accent"></div><div class="hero-in"><div class="brand"><div class="logo">' + LOGO_TAG + '</div><div><h1>This link is not available</h1><p class="sub">The link is incorrect or has been turned off. Please ask the MARCOM team for a current link.</p></div></div></div></div></div>');
   }
 
-  let names = Object.assign({}, DEFAULT_NAME);
-  try { const t = await db.collection('dept_settings').doc('team').get(); if (t.exists) names = Object.assign(names, (t.data() || {}).names || {}); }
-  catch (e) { console.error(e); }
+  const team = await readTeam(db), nameOf = team.nameOf;
 
   let eventTasks = [];
   try { const es = await db.collection('event_tasks').get(); eventTasks = es.docs.map(d => Object.assign(d.data() || {}, { __id: d.id, __coll: 'event_tasks' })); }
@@ -259,8 +251,9 @@ exports.handler = async (event) => {
       const n = d.data() || {};
       const key = String(n.taskKey || '');
       if (!key) return;
+      const sentence = String(n.sentence || n.actionLabel || ''), named = n.value && sentence === n.actionLabel + ' ' + n.value; /* who is meant may be one of us, or several */
       NOTES.push({ at: key, first: n.firstId || key.split('/')[1], said: {
-        sentence: String(n.sentence || n.actionLabel || ''),
+        sentence: named ? n.actionLabel + ' ' + team.nameWritten(n.value, n.createdAtIso) : sentence,
         from: String(n.from || ''),
         note: String(n.note || ''),
         when: dayOf(n.createdAtIso),
@@ -273,7 +266,6 @@ exports.handler = async (event) => {
   let idc = 0;
   let totalActive = 0, overdue = 0, dueWeek = 0;
   function bump(t) { const du = daysUntil(t.dueDate); totalActive++; if (du !== null && du < 0) overdue++; else if (du !== null && du <= 7) dueWeek++; }
-  const nameOf = (w) => names[w] || DEFAULT_NAME[w] || w;
   /* Every task is rendered exactly once. Both groupings are built from this
      one list, and the browser moves the rendered cards between them. */
   const built = [], asks = [];
@@ -283,7 +275,7 @@ exports.handler = async (event) => {
     openReq += d.requests.length;
     built.push({ id: id, status: statusOf(t), home: home,
       html: taskRow(t, id, owners, d.requests.length, home, ask && !ask.sent) });
-    if (ask) asks.push({ since: String(t.approval.on || ''), sent: ask.sent, html: askRow(t, id, ask.sent, nameOf) });
+    if (ask) asks.push({ since: String(t.approval.on || ''), sent: ask.sent, html: askRow(t, id, ask.sent, team) });
   }
   const memberCards = [];
   const sharedCards = [];
@@ -297,7 +289,7 @@ exports.handler = async (event) => {
     shared.forEach(t => {
       const id = 't' + (idc++);
       const owners = taskAssignees(t).map(ws => ({ ws: ws, name: nameOf(ws) }));
-      TASKS[id] = detailOf(t, owners.map(o => o.name).join(', ') || 'The team', ['#F0B323', '#003057'], NOTES);
+      TASKS[id] = detailOf(t, owners.map(o => o.name).join(', ') || 'The team', ['#F0B323', '#003057'], NOTES, team);
       TASKS[id].members = taskAssignees(t);
       add(t, id, owners, 'shared');
     });
@@ -321,14 +313,14 @@ exports.handler = async (event) => {
     const colors = COLOR[ws] || COLOR.boss;
     mine.forEach(t => {
       const id = 't' + (idc++);
-      TASKS[id] = detailOf(t, nm, colors, NOTES);
+      TASKS[id] = detailOf(t, nm, colors, NOTES, team);
       TASKS[id].members = [ws];
       add(t, id, [{ ws: ws, name: nm }], ws);
     });
     memberCards.push(groupCard({
       extra: 'mcard m-' + ws,
-      avatar: esc((nm || '?').trim().charAt(0).toUpperCase() || '?'),
-      name: nm, role: ROLE[ws] || '', count: mine.length, rows: '',
+      avatar: esc(initialOf(nm)),
+      name: nm, role: team.roleOf(ws), count: mine.length, rows: '',
       listAttr: ' data-member-list="' + esc(ws) + '"', empty: 'No ongoing tasks'
     }));
   }
@@ -392,14 +384,14 @@ exports.handler = async (event) => {
     + '<div class="grid" id="grid-status">' + statusCards + '</div>'
     + '<div class="grid" id="grid-member" hidden>' + memberCards.concat(sharedCards).join('') + '</div>'
     + '<div id="board-empty" class="no-results" hidden><h2>No matching tasks</h2><p>Try a different search or clear the filters to see the whole team.</p></div>'
-    + '<div class="foot">Ongoing work only · shared tasks appear once · your requests and answers reach the owner and the MARCOM Manager · refresh to load the latest updates.</div>'
+    + '<div class="foot">Ongoing work only · shared tasks appear once · your requests and answers reach the owner and the ' + esc(team.roleOf('boss')) + ' · refresh to load the latest updates.</div>'
     + '</main>'
     + '<dialog class="dv" id="dv" aria-labelledby="dv-title"><div id="dv-inner"></div></dialog>';
 
   const dataJson = JSON.stringify(TASKS).replace(/</g, '\\u003c');
   /* The token is already in this reader's address bar; the page carries it so an
      action can be posted back and re-checked on the server. */
-  const configJson = JSON.stringify({ token: token, actions: ACTIONS, endpoint: '/.netlify/functions/board-action' }).replace(/</g, '\\u003c');
+  const configJson = JSON.stringify({ token: token, actions: ACTIONS, endpoint: '/.netlify/functions/board-action', manager: team.roleOf('boss') }).replace(/</g, '\\u003c');
   const script = '<script id="board-data" type="application/json">' + dataJson + '</script>'
     + '<script id="board-config" type="application/json">' + configJson + '</script>'
     + '<script src="/assets/team-board.js" defer></script>';
