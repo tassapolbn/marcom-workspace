@@ -159,7 +159,10 @@ function fixtureBootstrap() {
       for (const [name, value] of Object.entries(data)) {
         const parts = name.split('.'), last = parts.pop();
         const at = parts.reduce((into, part) => into[part] ||= {}, doc);
-        if (value === DELETED) delete at[last]; else at[last] = value;
+        if (value === DELETED) delete at[last];
+        else if (value?.puts) at[last] = [...new Set([...at[last] || [], ...value.puts])];
+        else if (value?.takes) at[last] = (at[last] || []).filter(x => !value.takes.includes(x));
+        else at[last] = value;
       }
       return this.set(doc);
     }
@@ -174,7 +177,7 @@ function fixtureBootstrap() {
   };
   const firestore = () => database;
   firestore.Timestamp = Timestamp;
-  firestore.FieldValue = { serverTimestamp: () => Timestamp.now(), delete: () => null, increment: value => value, arrayUnion: (...values) => values, arrayRemove: () => [] };
+  firestore.FieldValue = { serverTimestamp: () => Timestamp.now(), delete: () => null, increment: value => value, arrayUnion: (...puts) => ({ puts }), arrayRemove: (...takes) => ({ takes }) };
   const user = { uid: 'local-preview', email: 'preview@example.test', displayName: 'Preview', getIdToken: async () => 'local-preview' };
   /* ?auth=out starts signed out; ?authDelay=<ms> slows the session check. */
   const authUser = fixtureParams.get('auth') === 'out' ? null : user;

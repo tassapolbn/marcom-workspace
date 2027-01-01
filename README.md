@@ -230,18 +230,30 @@ sends. The same question stands in the window of the task. The filters leave thi
 part alone, and without a question it is not there.
 
 The page still never edits a card. The answer is kept in `director_notes`, like a
-request, with `question`: the round of the approval and how much was said by then.
-The server takes it only while the card asks this very question, and only once
-(the note has a fixed id for each question). As soon as the card's owner, or Boss,
-has the workspace open, the app puts the answer on the card and closes the note in
-the same moment (`hear` in `assets/approval.js`); with several apps open it counts
-once. Google Sheet, request form and Team Chat follow as always.
+request, with `question`: the round of the approval, how much was said by then, and
+the key which every question gets when it is asked. So a question that was taken back
+and asked again is another one. The server takes an answer only while the card asks
+this very question, and only once (the note has a fixed id for each question). As
+soon as the card's owner, or Boss, has the workspace open, the app puts on the card
+what the answer says at that moment and closes the note in the same go (`hear` in
+`assets/approval.js`); with several apps open it counts once. Google Sheet, request
+form and Team Chat follow as always. The day on the card is the day on which the
+Director answered.
 
 - An answer that comes too late, because the question was taken back meanwhile,
   changes nothing. It stays on the card as a Director request with the note "the
   card did not ask any more", so that somebody reads it.
-- An answer that could not be saved is shown the same way ("not on the card yet")
-  and tried again every minute.
+- An answer that could not be saved is shown the same way ("not on the card yet",
+  with "Try again") and tried again every minute.
+- A shared card that nobody has been given yet stands on the board as long as it asks
+  the Director, under "Shared across the team".
+
+A request and an answer follow their card when it goes to another person or to the
+Event Board: a note keeps `firstId`, the id the card was made with, and the card keeps
+it too. When the card has gone to the board of somebody else, Boss's app puts the
+answer there, and only Boss or the earlier owner can close a request (the database
+rules go by the `owners` of the note). When the card was deleted, or was finished more
+than a week ago, the bell shows the whole request with **Mark as handled**.
 
 ## 8. Recommended follow-ups (not yet implemented)
 
@@ -333,7 +345,7 @@ once. Google Sheet, request form and Team Chat follow as always.
 |---|---|
 | `ui-motion.js` | Everything that moves: folding, cards that glide to their new place, the moment of a finished job, dragging, the swipe on a phone, dialogs that grow out of a card, the circle of the other theme. Also the dropdown helper. All of it stands still with reduced motion |
 | `ui-dialogs.js` | Background-click protection and the discard question; the keyboard's place in a dialog; the sheet that is pulled down on a phone |
-| `ui-render.js` | Draws a list again without losing the keyboard's place, the fields and what is on its way |
+| `ui-render.js` | Draws a list again without losing the keyboard's place, the fields and what is on its way. Holds the boards still between a press and its click, so that a button does not move away from under the finger |
 | `ui-tabs.js` | The marker that glides along the tabs |
 | `task-draft.js` | New-task drafts |
 | `event-board.js` | Grouping and sorting for the Event Board |
@@ -366,24 +378,39 @@ columns of the Google Sheet stay as they are.
   most and the suppliers of its event. The question can be left alone.
 - The card then says who holds it up and for how many working days. The first day
   is not counted, nor are weekends and closed days. From the third working day
-  the line is amber, never red.
+  the line is amber, never red. Another name is another wait and begins today, on the
+  card and in the form; there the first day can also be put right by hand.
 - The closed days are one list for the team, in Settings (Boss). Until one is
   saved, those of the school year 2026 to 2027 in `assets/work-days.js` count.
   **Once a year the closed days of the new school year must be added in Settings.**
+  Each change is made in the list as it stands in the database, so two windows that
+  change it at the same moment do not lose each other's days.
 - "Remind" writes a polite text in English or Thai to copy, to share from a phone
   or to open as an e-mail. The app sends nothing by itself.
-- A teammate who is waited for sees "Waiting for you" in Today and on the bell.
+- A teammate who is waited for sees "Waiting for you" in Today and on the bell. A press
+  leads to the card; a search, a filter or a folded shelf that hides it there gives way.
 
 **Checklist in a card** (round 1)
 
 - Steps are written in the form (Enter for the next one, the grip or the arrow
   keys to move one) or on the card itself. A list pasted from a letter becomes
-  one step for each line. At most 60 steps of 160 letters.
+  one step for each line. At most 60 steps of 160 letters: what does not fit is said
+  and nothing of it is added. A step that could not be saved can be added once more.
+- The form saves only the steps that were changed in it, on the card as it is at that
+  moment: a step to which a teammate has given other words is not taken off by a form
+  that was opened before. For that the form needs a connection. Without one it says so
+  and can be opened again with all that was typed.
+- When two people give the same step other words, those on the card stay. The others are
+  said, and "Save mine" puts them there after all. It writes only over the words that were
+  said: when the step has got others once more by then, those are said first.
 - The card shows "2 of 5" with a bar; a press opens the steps to tick them there.
-  When all are ticked the app offers "Mark as done" and never does it by itself.
+  When all are ticked the app offers "Mark as done" and never does it by itself. That
+  button only finishes: when a teammate was quicker, it says so and changes nothing.
 - Ready-made lists (Design, Photo and video, Event, and any other) are kept on the
   Templates page. A task template may have one, and brings its steps along. A list
-  that is changed later leaves the cards alone.
+  that is changed later leaves the cards alone. When two people change the steps of one
+  list at the same time, the second one is asked whose are to stay. No two lists have the
+  same name, also when both are made at the same moment or a deleted one is brought back.
 
 **Approval button** (round 2)
 
@@ -397,11 +424,25 @@ columns of the Google Sheet stay as they are.
   **Approve**, and **Ask for changes**, which needs a few words.
 - The Director answers on the Team Board, without signing in (section 7a). The
   answer comes to the card by itself.
+- An answer goes to the question that was on the screen. When the draft was sent anew
+  in the meantime, nothing is approved: the app says so and shows the new one.
 - Who has asked reads the answer on the card and on the bell: "Approved by Boss,
   26 Dec", or "Changes wanted:" with the words and "Ask again".
-- A press on that line opens everything that was said so far, round by round.
+- A press on that line opens everything that was said so far, round by round, with the
+  link to the draft of each round.
 - For a design the stage and the number of revisions move along: Review, Approved,
-  Revision Required.
+  Revision Required. Boss can also answer with the stage.
+- A status or a stage set by hand, on the card or in the form, never writes over an
+  answer that has just been given somewhere else. An answer and a move by hand have an
+  Undo, as long as nobody has gone on with the card.
+- A question ends with its answer, or by the hand of somebody who has seen it. When a
+  card is changed on one computer in the very moment in which an approval is asked for on
+  another, the question comes back within seconds, and whoever changed the card is told
+  what was not kept. It stands as well when it comes while the form of the card, one of its
+  menus or the phone's status sheet is open, or while the card is in the hand, and another
+  status is chosen there, unless that is Done or Canceled.
+- A request of the Director about a card that nobody has been given yet is read and closed
+  on the bell. "Show the card" leads to it on the Event Board.
 
 **Event plan** (round 3)
 
@@ -513,8 +554,8 @@ columns of the Google Sheet stay as they are.
 | Who a card waits for | On the card: `waitFor` (the name), `waitWho` (a teammate's key or `director`), `waitSince` (the day). They are read only while the card waits |
 | The steps of a card | On the card: `checks.<id>` with `text`, `place`, `done`, `by`, `on`. A change writes only the part that was changed, so two people can tick at the same moment |
 | When a card was finished | On the card: `doneOn` (the day) and `doneAt` (the moment of the press, also when it was made without a connection), with `statusBefore` and, for a design, `stageBefore`: what it goes back to when it is opened again. All of it is written together with the new status, on own and on shared cards alike. A card that was finished before that (December 2026) and has neither counts from its last change |
-| An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40) |
-| The Director's answer, until it is on the card | `director_notes/answer_<list>_<card>_<question>`, with `question` (`<round>.<lines said>`) next to the fields of a request |
+| An approval | On the card: `approval` with `state` (`asked`, `approved`, `changes`), `of`, `by`, `on`, `round`, `link`, `say`, the answer (`at`, `name`, `note`, and `came`, the day it reached the card, when that was a later one), what the card was before (`was`, `last`) and `log`, a line for every move (the last 40); that of a question with its words, its link and its `key` |
+| The Director's answer, until it is on the card | `director_notes/answer_<firstId>_<question>`, with `question` (`<round>.<lines said>.<key>`) next to the fields of a request. Every note has `firstId`, the id its card was made with |
 | Closed days | `dept_settings/closed_days`, field `days` |
 | Ready-made lists | `sop_templates/lists`, field `lists.<id>` with `name`, `place`, `steps`; a task template keeps the id of its list |
 | Templates of events | `sop_templates/main`, field `terms`: terms with `events` with `tasks`. A task has `id` and `title`, and only when it is said: `day` (counted from the event, -21 is three weeks before, 0 the day itself), `who` (the keys of the people), `priority` (`high` or `low`), `list`. Next to `terms` stands `rev`, a number that grows with every change |

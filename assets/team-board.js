@@ -283,9 +283,9 @@
         place.classList.remove('asking');place.classList.add('sent');
         place.querySelector('.ask-acts').innerHTML=asks[id].acts;
       });
-      acts.querySelector('.ask-done').focus();
       const pill=document.querySelector('[data-task-id="'+id+'"] .asks-you');if(pill)pill.remove();
       document.getElementById('asks-count').textContent=document.querySelectorAll('.asks .ask:not(.sent)').length;
+      const done=acts.querySelector('.ask-done');if(done)done.focus(); /* its window may show another task by now */
     }
     box.addEventListener('click',event=>{
       const press=event.target.closest('[data-answer]'),action=press&&actions.filter(a=>a.id===press.dataset.answer)[0];

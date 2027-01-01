@@ -114,7 +114,7 @@ test('only the answer of the database was lost, and somebody has gone on with th
   assert.equal(await h.c.MarcomApproval.ask('dew', 'a', 'boss', link, words), false); assert.deepEqual([said(h), told], [['Nothing was changed: Boss has approved it already.'], []]); assert.equal(h.writes.length, 1, 'the first time only');
   /* Boss has asked for changes, and Dew asks again: the new question is not answered unseen. */
   const b = page('admin', 'dew').put('dew', 'a', 'waiting', question('boss', 'dew', '2026-12-16')).draw(), next = question('boss', 'dew', '2026-12-17', { round: 2, log: [asked('dew', '2026-12-16'), did('changes', '2026-12-17', 1, 'Blue'), asked('dew', '2026-12-17', 2)] });
-  b.lose(() => { b.ahead.a = next; }); assert.equal(await b.c.MarcomApproval.change('dew', 'a', 'Blue'), false); assert.deepEqual([said(b), b.writes.length], [['Nothing was changed: Dew has already asked for approval.'], 1]);
+  b.lose(() => { b.ahead.a = next; }); assert.equal(await b.c.MarcomApproval.change('dew', 'a', 'Blue'), false); assert.deepEqual([said(b), b.writes.length], [['Nothing was changed: Dew has asked again in the meantime. Please look at the new draft first.'], 1]);
   /* Something else on the card is no reason to give up. */
   const c = page('dew').put('dew', 'a', 'in-progress').draw(); c.lose(() => { c.writes.length = 0; c.ahead.a = { notes: 'By O' }; }); assert.equal(await c.c.MarcomApproval.ask('dew', 'a', 'boss', link, words), true); assert.deepEqual([said(c), c.writes.length], [['Asked Boss to approve: Task a'], 1]);
 });

@@ -31,5 +31,27 @@
     else draw();
     return true;
   }
-  root.MarcomUI = Object.assign(root.MarcomUI || {}, {setHTML:setHTML, keepFocus:keepFocus});
+  /* Between a press and its click the boards stand still (step 168). What is pressed would move away from under the pointer, and
+     the click would go to something else: a step typed on a card is added by the very press that leaves its field. press says that
+     somebody is pressing just now; when no end of it is heard, it counts for a second. */
+  var held = [], timer = 0;
+  function over(ms){
+    clearTimeout(timer);
+    timer = setTimeout(function(){
+      root.MarcomUI.press = false;
+      held.splice(0).forEach(function(run){run();});
+    }, ms);
+  }
+  /* At once, or as soon as what is being pressed has done its work. */
+  function afterPress(run){
+    if(root.MarcomUI.press)held.push(run);
+    else run();
+  }
+  if(root.addEventListener){
+    root.addEventListener('mousedown', function(){root.MarcomUI.press = true;over(1000);}, true);
+    root.addEventListener('mouseup', function(){over(0);}, true);
+    root.addEventListener('dragend', function(){over(0);}, true);
+    root.addEventListener('click', function(){root.MarcomUI.press = false;}, true); /* what the click does is seen at once */
+  }
+  root.MarcomUI = Object.assign(root.MarcomUI || {}, {setHTML:setHTML, keepFocus:keepFocus, afterPress:afterPress, press:false});
 })(window);

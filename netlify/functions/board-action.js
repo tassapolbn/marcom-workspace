@@ -119,6 +119,7 @@ exports.handler = async (event) => {
     taskKey: taskKey,
     taskColl: coll,
     taskId: docId,
+    firstId: task.firstId || docId, /* the id the card was made with: in another list it has another one, and keeps this */
     taskTopic: topic,
     owners: owners,
     status: 'new',
@@ -132,8 +133,8 @@ exports.handler = async (event) => {
     if (action.asked) {
       /* The question that was on the screen, and no other. Card and earlier
          answer are read again at the moment of saving, so it counts once. */
-      record.question = clean(body.question, 20);
-      const ref = db.collection('director_notes').doc(['answer', coll, docId, record.question].join('_'));
+      record.question = clean(body.question, 40);
+      const ref = db.collection('director_notes').doc(['answer', record.firstId, record.question].join('_'));
       await db.runTransaction(async turn => {
         const card = await turn.get(db.collection(coll).doc(docId)), before = await turn.get(ref);
         refused = !record.question || questionOf(card.data()) !== record.question

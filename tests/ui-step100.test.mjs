@@ -90,5 +90,6 @@ test('dragging onto the Done shelf highlights it and dropping calls the existing
   vm.runInContext(attrs.match(/ondrop="([^"]+)"/)[1],context);
   assert.equal(classes.has('kb-over'),false);
   assert.equal(prevented,2);
-  assert.deepEqual(changes,[['boss','moving','done']]);
+  assert.deepEqual(changes.map(change=>change.slice(0,3)),[['boss','moving','done']]);
+  assert.equal(changes[0][3],context.event.currentTarget,'with the card that was in the hand (step 171)');
 });

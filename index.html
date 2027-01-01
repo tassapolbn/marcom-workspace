@@ -1312,6 +1312,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
     </div>
     <div class="modal-body">
       <p class="ap-for"></p>
+      <div id="change-about"></div>
       <label class="form-label" for="change-note">What should change?</label>
       <textarea class="form-textarea" id="change-note" rows="4" maxlength="600"></textarea>
     </div>
@@ -2495,23 +2496,19 @@ function switchTab(t){
 }
 function motionBehavior(){return window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';}
 /* Step 60: bring a task into view on its person's tab and mark it for a moment,
-   from search, an Overview deadline or the "Show" after saving. A board filter
-   that hides it goes back to All; opts.open then opens its editor as before. */
+   from search, an Overview deadline or the "Show" after saving. What hides it there
+   gives way (step 168); opts.open then opens its editor as before. */
 function showTask(who,id,opts){
   opts=opts||{};
   var panel=document.getElementById('panel-'+who);
   if(!panel){if(opts.open)openEdit(who,id);return;}
   if(!panel.classList.contains('active'))switchTab(who);
-  var tries=0,reset=false;
+  var tries=0,free=false;
   (function find(){
-    var card=null;
-    panel.querySelectorAll('.task-card[data-id]').forEach(function(c){ if(!card&&c.getAttribute('data-id')===String(id))card=c; });
+    var card=Array.from(panel.querySelectorAll('.task-card[data-id]')).find(function(c){return c.dataset.id===String(id)&&c.getClientRects().length;});
     if(!card){
       if(opts.open&&isAutoArchived(cardOn(who,id,true)))return openEdit(who,id); /* it has left the Done shelf: no board shows it */
-      if(!reset&&filterOf(who)!=='all'){
-        reset=true;var all=document.querySelector('.fpill[data-who="'+who+'"][data-f="all"]');
-        if(all)setFilter(who,'all',all);
-      }
+      if(!free)free=taskUnhide(who,id);
       if(++tries<15)return setTimeout(find,80);
       if(opts.open)openEdit(who,id);
       return;
@@ -2522,6 +2519,17 @@ function showTask(who,id,opts){
     setTimeout(function(){card.classList.remove('tc-found');},2400);
     if(opts.open)openEdit(who,id);
   })();
+}
+/* Another part of the tab, a filter, a search or a folded shelf: whatever hides this task on its board. Answers whether the task
+   is known here yet. */
+function taskUnhide(who,id){
+  var task=cardOn(who,id,true),tab=document.querySelector('#panel-'+who+' .sub-nav .st-tasks');
+  if(!task)return false;
+  if(tab&&!tab.classList.contains('act'))switchSub(who,'tasks',tab);
+  if(!kbFilterPass(task,filterOf(who)))setFilter(who,'all');
+  if((task.status==='done'||task.status==='canceled')&&kbFoldGet(who,task.status)){kbFoldSet(who,task.status,false);renderMember(who);}
+  if(!kbSearchPass(task,kbSearchGet(who))){kbSearchSet(who,'');kbSearchRender(who);}
+  return true;
 }
 document.addEventListener('keydown',function(e){
   const tab=e.target.closest&&e.target.closest('.tab-nav .tab-btn');
@@ -2608,10 +2616,11 @@ function dzColors(s){const m={'Waiting for Brief':['var(--purple-light)','var(--
 /* this.blur() after choosing: the board redraw is deferred while a select
    inside it keeps focus, so releasing focus lets the card move to its new
    column immediately instead of waiting for a click elsewhere. */
-function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function setTaskStatus(who,id,val){const card=cardOn(who,id);if(card)saveStatus(who,card,Object.assign(statusFields(card,val),window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id)),'the status change');}
-function setDesignStatus(who,id,val){const card=cardOn(who,id),status=dzToStatus(val);if(card)saveStatus(who,card,Object.assign(statusFields(card,status),{dzStatus:val},window.MarcomWait&&MarcomWait.begin(who,card,status)),'the design status');}
+function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value,this);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
+function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value,this);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
+/* at: the menu, or the card in the hand, with which it was chosen. */
+function setTaskStatus(who,id,val,at){const card=cardOn(who,id);if(card)saveStatus(who,card,Object.assign(statusFields(card,val),window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id)),'the status change',at);}
+function setDesignStatus(who,id,val,at){const card=cardOn(who,id),status=dzToStatus(val);if(card)saveStatus(who,card,Object.assign(statusFields(card,status),{dzStatus:val},window.MarcomWait&&MarcomWait.begin(who,card,status)),'the design status',at);}
 function moveSelectHTML(who,task){
   if(!(window.__cur&&window.__cur.role==='admin'))return '';
   var opts=MEMBER_ORDER.filter(function(w){return w!==who;});
@@ -3337,6 +3346,7 @@ function saveTask(){
   }
   if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
   if(window.MarcomApproval)Object.assign(data,MarcomApproval.fromForm(modalState.who,_prev,data));
+  const fit=window.MarcomApproval&&MarcomApproval.fitting(_prev,data); /* for a card that asks for an approval */
   Object.assign(data,Object.assign(statusFields(_prev||{},data.status),data));
   const evSel=document.getElementById('m-event');
   if(evSel){
@@ -3354,7 +3364,7 @@ function saveTask(){
   const wasEvent=isEventTask(old);
   const carried=!!modalState.editId&&wasEvent!==evtOn,steps=window.MarcomChecks&&(carried||!modalState.editId)?MarcomChecks.toWhole():card=>card;
   if(!modalState.editId)steps(data);
-  else if(window.MarcomChecks&&!carried)Object.assign(data,MarcomChecks.fromForm());
+  const ticks=modalState.editId&&!carried&&window.MarcomChecks?MarcomChecks.fromForm():null;
   if(evtOn){
     /* Step 58: the Event Board files a shared card by this name; left empty, the
        event picked above names it. */
@@ -3381,15 +3391,16 @@ function saveTask(){
     try{calAfterSave(ref,id,card,who);}
     catch(e){console.error('[calendar] step failed',e);try{uiToast('Calendar step failed: '+((e&&e.message)||'unknown error'),{duration:9000});}catch(_){}}
   }
-  /* The Google Sheet, the calendar and the request of the card hear of a change once it is saved. */
-  function saved(newId,card){
-    try{if(window.sheetSyncEdit)sheetSyncEdit(who,newId,old,card,ref);}catch(e){console.error('[sheet] step failed',e);}
+  /* The Google Sheet, the calendar and the request of the card hear of a change once it is saved. before: the card as it was. */
+  function saved(newId,card,before){
+    try{if(window.sheetSyncEdit)sheetSyncEdit(who,newId,before,card,ref);}catch(e){console.error('[sheet] step failed',e);}
     calendar(ref,newId,card);
-    if(old&&old.status!==card.status)tellRequest(old,card.status);
+    if(before&&before.status!==card.status)tellRequest(before,card.status);
   }
   /* What was typed is not lost. Another form may be open by now: when that one stays, this is said once more. */
   function refused(e){
     const again=typed&&function(){requestCloseModal(function(){openTyped(id,typed,first);},function(){refused(e);});};
+    if(e&&e.late)return uiToast('Your changes are not saved yet: '+MarcomApproval.lateFor(e.card),{duration:12000,action:again,actionLabel:'Open again'});
     console.error('[task] update failed',e);
     function say(there){
       if(there)return dbSaveFailed(e,'your changes',again);
@@ -3402,21 +3413,28 @@ function saveTask(){
   }
   if(id&&!carried){
     if(old&&old.dueDate!==data.dueDate)data.sortOrder=firebase.firestore.FieldValue.delete();
-    ref.doc(id).update(data).then(function(){
-      saved(id,Object.assign({},old||{},data));
-    },refused);
+    const doc=ref.doc(id);
+    /* The question of the card, and its steps, are looked at as they stand there in that moment: somebody may have gone on with them
+       before this page has heard of it. */
+    (!fit&&!ticks?doc.update(data).then(()=>[old||{},data]):MarcomOnce.save(turn=>turn.get(doc).then(is=>{
+      if(!is.exists)throw Object.assign(new Error('the card is gone'),{code:'not-found'});
+      const there=Object.assign({id},is.data(),wasEvent?{__src:'event'}:{}),put=Object.assign({},fit?fit(there):data,ticks?ticks(there):{});
+      turn.update(doc,put);
+      return [there,put];
+    }))).then(([before,put])=>{saved(id,Object.assign({},before,put),before);if(ticks)ticks.tell(who,id);},refused);
   }
   else if(id){
     /* It becomes a shared card, or one of this board only. */
     carryCard(taskRef(old,who),ref,id,is=>{
-      const card=steps(Object.assign(is,data));
+      const card=steps(Object.assign(is,fit?fit(is):data));
       if(!evtOn){delete card.eventLabel;delete card.owner;delete card.assignees;}
       /* The security rules want the signed-in person as the one who made a shared card (an admin may share another member's task). */
       if(evtOn||!card.createdBy)card.createdBy=meEmail();
       return card;
     }).then(moved=>{
-      saved(moved.id,evtOn?Object.assign({__src:'event'},moved.card):moved.card); /* as a shared one it is for nobody else than its people */
+      saved(moved.id,evtOn?Object.assign({__src:'event'},moved.card):moved.card,old); /* as a shared one it is for nobody else than its people */
       uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');
+      if(steps.tell)steps.tell(who,moved.id);
     },refused);
   }
   else{
@@ -3509,7 +3527,9 @@ function duplicateTask(who,id){
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
-  document.getElementById('m-dz-status').value=task.dzStatus||'Brief Received';
+  /* The stage that belongs to its status, as when it is opened: a design dragged to Waiting waits in the copy too. The copy of one
+     that is finished or canceled is a new job. */
+  document.getElementById('m-dz-status').value=task.status==='on-hold'?'__on-hold':task.status==='done'||task.status==='canceled'?'Brief Received':statusToDz(task.status||'pending',task.dzStatus);
   modalLinks=JSON.parse(JSON.stringify(task.links||[]));renderModalLinks();
   populateEventSelect(who,task.eventId||'');
   let _mode='standard';
@@ -3579,23 +3599,38 @@ function statusFields(card,status){
 }
 /* Saves it, for the tick, the menus, a drag and Undo alike, and gives back the card as it is then. The Google Sheet and the request
    of the card hear of it once it is saved, as from the form. */
-function saveStatus(who,card,fields,what){
-  const ref=taskRef(card,who),now=Object.assign({},card,Object.assign(fields,window.MarcomApproval&&MarcomApproval.moved(who,card,fields),taskSeenFields(card,who)));
-  if(ref)ref.doc(card.id).update(Object.assign(fields,stampEdit(now))).then(function(){
+function saveStatus(who,card,fields,what,at){
+  if(at&&window.MarcomApproval&&MarcomApproval.unseen(who,card,fields,at))return card; /* it asks for an approval by now, and that stands */
+  const ref=taskRef(card,who),seen=taskSeenFields(card,who),now=Object.assign({},card,Object.assign(fields,window.MarcomWait&&MarcomWait.moved(who,card,fields),window.MarcomApproval&&MarcomApproval.moved(who,card,fields)),seen);
+  /* It answers a question, or leaves it: what somebody has answered meanwhile must not be lost (step 170). */
+  if(ref&&fields.approval)MarcomApproval.goOn(who,card,fields,what);
+  else if(ref)ref.doc(card.id).update(Object.assign(fields,seen,stampEdit(now))).then(function(){
     try{if(window.sheetSyncEdit)sheetSyncEdit(who,card.id,card,now,ref);}catch(e){console.error('[sheet] step failed',e);}
     tellRequest(card,now.status);
   },function(e){dbSaveFailed(e,what);});
   return now;
+}
+/* What was chosen in a menu of this card is not saved: its menus show again what it is. */
+function menusBack(id){
+  document.querySelectorAll('.task-card[data-id] select').forEach(function(s){
+    if(s.closest('.task-card').dataset.id===id)s.selectedIndex=Math.max(0,Array.prototype.findIndex.call(s.options,function(o){return o.defaultSelected;}));
+  });
 }
 /* The person who made a request sees what becomes of its card. */
 function tellRequest(card,status){
   const over=s=>s==='done'||s==='canceled',opened=!!card&&over(card.status)&&!over(status);
   try{if(card&&card.requestId&&window.rcMirrorStatus)rcMirrorStatus(card.requestId,status,opened,opened&&card.status==='done'&&status===card.statusBefore);}catch(e){}
 }
-function toggleTaskDone(who,id){
+/* ticked: what the tick shows. A board waits while somebody types on it, so a teammate can have been quicker (step 169): then
+   the card is as it was meant to be, and only has to be drawn. */
+function toggleTaskDone(who,id,ticked){
   const t=cardOn(who,id);
   if(!t||!taskRef(t,who))return;
   const was=t.status||'pending',completing=was!=='done';
+  if(ticked===completing){
+    uiToast(ticked?'Somebody else has opened this card again in the meantime.':'Somebody else has finished this card already.');
+    return evRedrawCards(who);
+  }
   tcLinger(who,id,was);
   tcMoment(id,completing);
   const done=saveStatus(who,t,taskDoneFields(t,completing),completing?'the completed task':'the reopened task');
@@ -3660,7 +3695,7 @@ function taskDropHintHide(){if(_kbDropHint)_kbDropHint.style.display='none';}
 /* Step 124: the card in the hand is drawn by carry in assets/ui-motion.js. On the board of an event
    the name above it comes along. */
 function taskDragStart(e,who,id){
-  _taskDrag={who:who,id:id};
+  _taskDrag={who:who,id:id,card:e.currentTarget};
   try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id);}catch(_){}
   var c=e.currentTarget;
   if(window.MarcomMotion)MarcomMotion.carry(c.closest('.ews-ownwrap')||c,id,e,BOARD_GLIDE);
@@ -3699,7 +3734,7 @@ function taskDropped(who,id,status){
       if(MarcomMotion.carried())MarcomMotion.finish(MarcomMotion.carried().querySelector('.task-head'),0);
     }
   }
-  setTaskStatus(who,id,status);
+  setTaskStatus(who,id,status,_taskDrag.card);
 }
 function taskCardClick(e,who,id){ if(e.target&&e.target.closest&&e.target.closest('button,select,a,input,label,.tcard-sel'))return; openEdit(who,id); }
 /* Step 124: the status list as a sheet, for a card swiped to the left on a phone: an iPhone opens the
@@ -3846,7 +3881,7 @@ function taskCardHTML(task,who,from){
     +actsBtn+quickSel+'</div>';
   return '<div class="task-card tc-'+status+(isNew?' tc-new':'')+(actsOpen?' acts-open':'')+'" draggable="true" data-id="'+task.id+'" onclick="taskCardClick(event,\''+who+'\',\''+task.id+'\')" ondragstart="taskDragStart(event,\''+who+'\',\''+task.id+'\')" ondragend="taskDragEnd(event)">'
     +'<div class="task-head">'
-      +'<button class="task-check '+(status==='done'?'checked':'')+'" onclick="event.stopPropagation();toggleTaskDone(\''+who+'\',\''+task.id+'\')" title="'+doneLbl+'" aria-label="'+doneLbl+'"><i class="ti ti-check"></i></button>'
+      +'<button class="task-check '+(status==='done'?'checked':'')+'" onclick="event.stopPropagation();toggleTaskDone(\''+who+'\',\''+task.id+'\',this.classList.contains(\'checked\'))" title="'+doneLbl+'" aria-label="'+doneLbl+'"><i class="ti ti-check"></i></button>'
       +'<div class="task-topic '+(finished?'struck':'')+'" title="'+escHtml(topic)+'">'+(finished?'<span><span class="tc-line">'+escHtml(topic)+'</span></span>':escHtml(topic))+'</div>'
     +'</div>'
     +(detHtml?'':'<div class="tc-body">')
@@ -4040,6 +4075,7 @@ function taskShowNew(who){
 var __boardArgs={}, __boardTimer={};
 function boardBusy(list){
   try{
+    if((window.MarcomUI||{}).press)return true; /* the click is still to come: see ui-render.js */
     if(list.querySelector('.task-card.kb-dragging,.task-card.m-swipe'))return true;
     var ae=document.activeElement;
     if(ae&&list.contains(ae)){
@@ -5226,7 +5262,7 @@ function renderCmdk(){
       html+='<div class="cmdk-section">'+k[1]+' ('+rows.length+')</div>';
       rows.slice(0,k[2]).forEach(r=>{
         const i=cmdkItems.length;
-        cmdkItems.push({run:r.kind==='task'?()=>{closeCmdk();showTask(r.w,r.id,{open:true});}:()=>{closeCmdk();if(window.ovGoto)ovGoto(r.w);else switchTab(r.w);}});
+        cmdkItems.push({run:r.kind==='task'?()=>{closeCmdk();if(r.w)showTask(r.w,r.id,{open:true});else evbShowTask(r.id);}:()=>{closeCmdk();if(window.ovGoto)ovGoto(r.w);else switchTab(r.w);}});
         html+=cmdkRow(i,r.ic,'',escHtml(r.label),escHtml(r.sub),'');
       });
     });
@@ -6763,12 +6799,15 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
   function marcomFind(q){
     q=(q||'').trim().toLowerCase();
     var res=[]; if(q.length<2)return res;
+    function task(t,w){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:w?nm(w):'Nobody yet'}); }
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ if((topicOf(t)+' '+(t.description||'')+' '+(t.category||'')+' '+(t.status==='waiting'&&t.waitFor||'')+' '+(t.checks&&window.MarcomChecks?MarcomChecks.words(t):'')).toLowerCase().indexOf(q)>=0)res.push({kind:'task',w:w,id:t.id,ic:'ti-clipboard-list',label:topicOf(t),sub:nm(w)}); });
+      tOf(w).forEach(function(t){ task(t,w); });
       eOf(w).forEach(function(e){ if(((e.name||'')+' '+(e.notes||'')+' '+(e.category||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'event',w:w,id:e.id,ic:'ti-confetti',label:e.name||'Event',sub:'Team event'+(e.date?' · '+fdt(e.date):'')}); });
       nOf(w).forEach(function(n){ if(((n.title||'')+' '+(n.content||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'note',w:w,id:n.id,ic:'ti-notes',label:n.title||'Untitled note',sub:nm(w)}); });
       lkOf(w).forEach(function(l){ if(((l.title||'')+' '+(l.url||'')).toLowerCase().indexOf(q)>=0)res.push({kind:'link',w:w,id:l.id,ic:'ti-link',label:l.title||l.url||'Link',sub:nm(w)}); });
     });
+    /* Shared cards that nobody has been given yet are on no tab, only on the Event Board (step 169). */
+    eventTasks.forEach(function(t){ if(!taskAssignees(t).length)task(t,''); });
     return res;
   }
 
@@ -7772,6 +7811,15 @@ html.dark .brand-asset a.brand-open{color:#8fb4dc;}
     });
   }
   window.__rovRefresh=refresh;
+  /* What the mouse cannot press there does not answer to the keyboard either (step 168). */
+  function locked(e){return !!(e.target.closest&&e.target.closest('.rov-locked .main-col,.rov-locked .side-col'));}
+  ['keydown','keyup'].forEach(function(type){
+    document.addEventListener(type,function(e){
+      if((e.key!=='Enter'&&e.key!==' ')||!locked(e))return;
+      e.preventDefault();e.stopImmediatePropagation();
+    },true);
+  });
+  document.addEventListener('focusin',function(e){if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&locked(e))e.target.blur();});
   try{ var mo=new MutationObserver(function(){ refresh(); }); mo.observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
   refresh();
   var n=0, iv=setInterval(function(){ refresh(); if(++n>30)clearInterval(iv); },400);
@@ -9310,7 +9358,9 @@ html.dark .dirq-ok{color:#f0b95f;}
    one once it has been actioned.
    The Director's answer to a card that asks for approval comes the same way. The
    app puts it on the card (MarcomApproval.hear); it is shown as a request only
-   when the card does not ask any more. */
+   when the card does not ask any more, or while it cannot be saved.
+   Step 170: a request follows its card to another list. One whose card stands on
+   no board any more is read and closed on the bell. */
 (function(){
   if(window.__dirqInit)return; window.__dirqInit=true;
   var NOTES=[], unsub=null, busy={};
@@ -9321,12 +9371,14 @@ html.dark .dirq-ok{color:#f0b95f;}
   function myWs(){ var c=me(); if(!c)return ''; return c.role==='admin'?'boss':(c.workspace||''); }
   function myEmail(){ var c=me(); return c?(c.email||''):''; }
   function mn(w){ try{ return (typeof memberName==='function')?(memberName(w)||w):w; }catch(e){ return w; } }
-  function day(iso){ try{ return iso?fmtDate(String(iso).slice(0,10)):''; }catch(e){ return ''; } }
+  function day(iso){ try{ return iso?fmtDate(window.MarcomDays?MarcomDays.dayOf(iso):String(iso).slice(0,10)):''; }catch(e){ return ''; } }
   function requestText(n){
     return n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||'')
       ?(n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value)
       :(n.sentence||n.actionLabel||'Request')+(n.question&&whyNot(n)||'');
   }
+  /* Where its card is now: null when it is not there any more, undefined while nobody can say. */
+  function place(n){ return window.MarcomApproval?MarcomApproval.placeOf(n):undefined; }
   /* The admin sees every request; a member sees only the ones addressed to them. */
   function whyNot(n){ return window.MarcomApproval?MarcomApproval.whyNot(n):undefined; }
   function mine(n){ if(isAdmin())return true; var w=myWs(); return !!(w&&(n.owners||[]).indexOf(w)>=0); }
@@ -9336,15 +9388,20 @@ html.dark .dirq-ok{color:#f0b95f;}
     try{ shared=(typeof isEventTask==='function')&&isEventTask(task); }catch(e){}
     return (shared?'event_tasks':(who+'_tasks'))+'/'+((task&&task.id)||'');
   }
-  function openFor(key){ return NOTES.filter(function(n){ return n.taskKey===key&&visible(n); }); }
-  /* Feeds the existing notification bell, which groups by the g field. */
+  function openFor(task,who){
+    var key=keyOf(task,who);
+    return NOTES.filter(function(n){ return (window.MarcomApproval?MarcomApproval.isAbout(n,task,key):n.taskKey===key)&&visible(n); });
+  }
+  /* Feeds the existing notification bell, which groups by the g field. A press goes to the card. One that has
+     been deleted, has left the Done shelf, or was given to nobody yet, stands on no board of a person: there the bell
+     shows all of the request (html), with the button that closes it. */
   window.dirqItems=function(){
     return NOTES.filter(visible).map(function(n){
-      var owners=(n.owners||[]).map(mn).join(', ');
-      return { k:'director '+n.id, g:'Director requests', cls:'warn', ic:'ti-user-star',
-        t:requestText(n),
+      var owners=(n.owners||[]).map(mn).join(', '), at=place(n), none=at===null?'the card is not there any more':!at?'':isAutoArchived(at.card)?'the card is finished':at.who?'':'nobody has this card yet';
+      return Object.assign({ k:'director '+n.id, g:'Director requests', cls:'warn', ic:'ti-user-star',
+        t:requestText(n)+(none&&!whyNot(n)?' ('+none+')':''),
         s:(n.taskTopic||'Task')+' \u00b7 from '+(n.from||'the Director')+(owners?' \u00b7 for '+owners:''),
-        go:((n.owners||[])[0]||myWs()||'boss') };
+        go:((n.owners||[])[0]||myWs()||'boss') },none?{html:noteHTML(n)+closeHTML(n)+(at&&!at.who?showHTML(at):'')}:at?{go:at.who,id:at.id}:{});
     });
   };
   window.dirqHandled=function(id){
@@ -9357,14 +9414,23 @@ html.dark .dirq-ok{color:#f0b95f;}
       .catch(function(e){ busy[id]=false; console.error(e);
         try{uiToast('Could not update this request: '+((e&&e.message)||'unknown error'));}catch(_){} });
   };
+  function noteHTML(n){ return n.note?'<div class="dirq-note">'+esc(n.note)+'</div>':''; }
+  /* An answer that is still to be put on its card must not be closed: it would be lost. */
+  function closeHTML(n){
+    var later=window.MarcomApproval&&MarcomApproval.waiting(n);
+    return '<button type="button" class="dirq-ok" onclick="event.stopPropagation();'+(later?'MarcomApproval.again(this,&quot;':'dirqHandled(&quot;')+esc(n.id)+'&quot;)">'
+      +(later?'<i class="ti ti-refresh"></i> Try again':'<i class="ti ti-check"></i> Mark as handled')+'</button>';
+  }
+  /* To its row on the Event Board. */
+  function showHTML(at){
+    return '<button type="button" class="dirq-ok" onclick="uxpBellGo(&quot;&quot;,&quot;'+esc(at.id)+'&quot;)"><i class="ti ti-arrow-up-right"></i> Show the card</button>';
+  }
   function panelHTML(list){
     if(!list.length)return '';
     var rows=list.map(function(n){
       return '<div class="dirq-i"><div class="dirq-s">'+esc(requestText(n))+'</div>'
         +'<div class="dirq-m">'+esc([n.from||'Director',day(n.createdAtIso)].filter(Boolean).join(' \u00b7 '))+'</div>'
-        +(n.note?'<div class="dirq-note">'+esc(n.note)+'</div>':'')
-        +'<button type="button" class="dirq-ok" onclick="event.stopPropagation();dirqHandled(&quot;'+esc(n.id)+'&quot;)">'
-        +'<i class="ti ti-check"></i> Mark as handled</button></div>';
+        +noteHTML(n)+closeHTML(n)+'</div>';
     }).join('');
     return '<div class="dirq" onclick="event.stopPropagation()"><div class="dirq-h">'
       +'<i class="ti ti-user-star"></i> '+(list.length>1?list.length+' Director requests':'Director request')+'</div>'+rows+'</div>';
@@ -9378,7 +9444,7 @@ html.dark .dirq-ok{color:#f0b95f;}
     var wrapped=function(task,who){
       var html=inner.apply(this,arguments);
       try{
-        var list=openFor(keyOf(task,who));
+        var list=openFor(task,who);
         if(!list.length)return html;
         var panel=panelHTML(list);
         var mark='<i class="ti ti-arrow-up-right tc-open-hint"';
@@ -10984,7 +11050,7 @@ html.dark .oc-junior{background:#173323;color:#6fbf8f;}
   /* Somebody writes or chooses something here, or has a card in the hand. */
   function inUse(box){
     var at=document.activeElement;
-    return !!(box.querySelector('.kb-dragging,.m-swipe')||(at&&box.contains(at)&&FIELD.test(at.tagName))
+    return !!((window.MarcomUI||{}).press||box.querySelector('.kb-dragging,.m-swipe')||(at&&box.contains(at)&&FIELD.test(at.tagName))
       ||Array.prototype.some.call(box.querySelectorAll('.ews-body input,.ews-body textarea'),function(f){return f.value!==f.defaultValue;}));
   }
   /* After a change by anybody. What is in use stays as it is until it is let go; again: only to see
@@ -13228,6 +13294,15 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     });
     return out;
   }
+  /* The groups that show all they have, until the bell is closed. The keyboard goes on at the first row that has come. */
+  var bellWhole={};
+  window.uxpBellMore=function(button,g){
+    var p=document.getElementById('uxp-bell-panel'),at=Array.prototype.indexOf.call(p.querySelectorAll('.uxp-nt'),button.previousElementSibling)+1,row;
+    bellWhole[g]=true;
+    renderPanel();
+    row=p.querySelectorAll('.uxp-nt')[at];
+    if(row)(row.localName==='button'?row:row.querySelector('button')).focus({preventScroll:true});
+  };
   function renderPanel(){
     var p=document.getElementById('uxp-bell-panel');
     if(!p){
@@ -13247,11 +13322,13 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     var groups=['To approve','Your approvals','Director requests','Waiting for you','Overdue','Due today','New requests','Waiting / needs clarification'];
     var html='';
     groups.forEach(function(g){
-      var all=list.filter(function(x){return x.g===g;}),gi=all.slice(0,6);
+      var all=list.filter(function(x){return x.g===g;}),gi=bellWhole[g]?all:all.slice(0,6);
       if(!gi.length)return;
       html+='<div class="uxp-nt-h">'+esc(g)+'</div>'+(gi[0].x?MarcomApproval.rowsHTML(all.map(function(x){return x.x;}),'uxpBellGo','bell'):gi.map(function(x){
-        return '<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\''+(x.id?',\''+esc(x.id)+'\'':'')+')"><i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span></span></button>';
-      }).join('')+(all.length>6?'<div class="uxp-nt-more">and '+(all.length-6)+' more</div>':''));
+        var words='<i class="ti '+x.ic+'"></i><span><span class="uxp-nt-t">'+esc(x.t)+'</span><br><span class="uxp-nt-s">'+esc(x.s)+'</span>'+(x.html||'')+'</span>';
+        return x.html?'<div class="uxp-nt '+x.cls+'">'+words+'</div>'
+          :'<button type="button" class="uxp-nt '+x.cls+'" onclick="uxpBellGo(\''+esc(x.go)+'\''+(x.id?',\''+esc(x.id)+'\'':'')+')">'+words+'</button>';
+      }).join('')+(all.length>gi.length?'<button type="button" class="md-wait-all uxp-nt-more" onclick="uxpBellMore(this,\''+g+'\')">Show '+(all.length-gi.length)+' more</button>':''));
     });
     MarcomUI.setHTML(p,lost+html);
     return p;
@@ -13291,6 +13368,7 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,te
     var btn=document.getElementById('uxp-bell');
     var open=forceClose===true?false:!p.classList.contains('open');
     p.classList.toggle('open',open);
+    if(!open)bellWhole={};
     if(btn)btn.setAttribute('aria-expanded',open?'true':'false');
     if(open&&window.uxpReanchor)window.uxpReanchor();
   };
@@ -13990,12 +14068,14 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
       +(finished?'<button type="button" class="myday-chip ok" onclick="uxpGoto(\'#'+w+'-list\')"><b>'+finished+'</b> done today</button>':'')
       +((w==='dew'||w==='o')&&myNew?'<button type="button" class="myday-chip info" onclick="uxpGoto(\'#panel-'+w+' .st-rc\')"><b>'+myNew+'</b> new request'+(myNew>1?'s':'')+'</button>':'');
     var overdueRows='',todayRows='';
+    /* On a board that can only be read (see rov-script) a row leads to its card, and opens no form. */
+    var cur=window.__cur,opens=!cur||cur.role==='admin'||cur.workspace===w?'openEdit':'showTask';
     function rowTitle(x){var name=esc(x.topic||x.title||'Task');return x.status==='done'?'<span class="tc-line">'+name+'</span>':name;}
     overdue.slice(0,2).forEach(function(x){
-      overdueRows+='<button type="button" class="myday-row '+(x.status==='done'?'done':'bad')+'" onclick="openEdit(\''+w+'\',\''+x.id+'\')"><i class="ti '+(x.status==='done'?'ti-circle-check':'ti-alert-triangle')+'"></i><span class="md-title">'+rowTitle(x)+'</span><span class="md-sub">'+(x.status==='done'?'done':'was due '+esc(fdt(x.dueDate)))+'</span></button>';
+      overdueRows+='<button type="button" class="myday-row '+(x.status==='done'?'done':'bad')+'" onclick="'+opens+'(\''+w+'\',\''+x.id+'\')"><i class="ti '+(x.status==='done'?'ti-circle-check':'ti-alert-triangle')+'"></i><span class="md-title">'+rowTitle(x)+'</span><span class="md-sub">'+(x.status==='done'?'done':'was due '+esc(fdt(x.dueDate)))+'</span></button>';
     });
     dueToday.slice(0,2).forEach(function(x){
-      todayRows+='<button type="button" class="myday-row '+(x.status==='done'?'done':'warn')+'" onclick="openEdit(\''+w+'\',\''+x.id+'\')"><i class="ti '+(x.status==='done'?'ti-circle-check':'ti-clock')+'"></i><span class="md-title">'+rowTitle(x)+'</span><span class="md-sub">'+(x.status==='done'?'done':'due today')+'</span></button>';
+      todayRows+='<button type="button" class="myday-row '+(x.status==='done'?'done':'warn')+'" onclick="'+opens+'(\''+w+'\',\''+x.id+'\')"><i class="ti '+(x.status==='done'?'ti-circle-check':'ti-clock')+'"></i><span class="md-title">'+rowTitle(x)+'</span><span class="md-sub">'+(x.status==='done'?'done':'due today')+'</span></button>';
     });
     var rows=(overdue.length||dueToday.length)?'<div class="myday-columns">'
       +'<div class="myday-column myday-overdue"><div class="myday-label">Overdue</div>'+(overdueRows||'<div class="myday-empty">'+(lost?'Not loaded':'Nothing overdue')+'</div>')+'</div>'
@@ -14015,7 +14095,7 @@ html.dark .uxp-wh-drag:hover{color:#8fb4dc;}
     }else if(!rows){
       var next=t.filter(function(x){return x.dueDate>today;}).sort(function(a,b){return a.dueDate<b.dueDate?-1:a.dueDate>b.dueDate?1:0;})[0];
       rows=(lost?'':'<div class="myday-clear"><i class="ti ti-circle-check"></i>All clear for now. '+(next?'Next is:':'A good moment to plan ahead.')+'</div>')
-        +(next?'<button type="button" class="myday-row next" onclick="openEdit(\''+w+'\',\''+next.id+'\')"><i class="ti ti-calendar"></i><span class="md-title">'+esc(next.topic||next.title||'Task')+'</span><span class="md-sub">'+esc(fmtNear(next.dueDate))+'</span></button>':'');
+        +(next?'<button type="button" class="myday-row next" onclick="'+opens+'(\''+w+'\',\''+next.id+'\')"><i class="ti ti-calendar"></i><span class="md-title">'+esc(next.topic||next.title||'Task')+'</span><span class="md-sub">'+esc(fmtNear(next.dueDate))+'</span></button>':'');
     }
     if(lost&&!away)rows=refusedHTML(t.length?'Some of the tasks':'The tasks')+rows;
     return '<div class="myday" role="region" aria-label="Today summary for '+esc(nm(w))+'">'
@@ -14407,6 +14487,13 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
       wrapper.querySelector('.evb-g-h').setAttribute('aria-expanded',String(open));
     });
   };
+  /* Draws the board at once, also while one of its menus has the keyboard. */
+  function evbShow(){
+    var focused=document.activeElement;
+    if(focused&&focused.tagName==='SELECT'&&focused.blur)focused.blur();
+    window.evbRender();
+    var toggle=document.getElementById('evb-show-done');if(toggle)toggle.checked=evbShowDone;
+  }
   window.evbShowEvent=function(name){
     if(!window.MarcomEventBoard)return false;
     function norm(s){return String(s||'').trim().replace(/\s+/g,' ').toLowerCase();}
@@ -14417,10 +14504,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     evbOpen[label]=true;
     if(flt&&flt!==label)flt='';
     if(!group.open)evbShowDone=true;
-    var focused=document.activeElement;
-    if(focused&&focused.tagName==='SELECT'&&focused.blur)focused.blur();
-    window.evbRender();
-    var toggle=document.getElementById('evb-show-done');if(toggle)toggle.checked=evbShowDone;
+    evbShow();
     var body=document.getElementById('evb-body');
     if(body)Array.prototype.forEach.call(body.querySelectorAll('.evb-g[data-label]'),function(row){
       if(row.getAttribute('data-label')===label)evbPoint(row);
@@ -14432,10 +14516,11 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
     if(!task)return;
     var label=MarcomEventBoard.labelOf(task)||'Other';
     evbOpen[label]=true;evbMore[label]=true;
+    if(task.status==='done'||task.status==='canceled')evbShowDone=true;
     if(flt&&flt!==MarcomEventBoard.labelOf(task))flt='';
     var panel=document.getElementById('panel-overview');
     if(panel&&!panel.classList.contains('active'))switchTab('overview');
-    window.evbRender();
+    evbShow();
     var body=document.getElementById('evb-body'); if(!body)return;
     Array.prototype.forEach.call(body.querySelectorAll('.evb-row[data-id]'),function(row){
       if(row.getAttribute('data-id')===String(id))evbPoint(row);

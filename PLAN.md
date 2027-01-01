@@ -1,7 +1,8 @@
-> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) go live with
-> pull request 19. After that Boss wants a pause until Boss says to go on. What comes next
-> and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to 26" near
-> the end of this file.
+> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) are live with
+> pull request 19, and the corrections of a second look at three of them (plan 29, steps 168
+> to 171) go live with pull request 20. Claude and Codex have signed off all of it. What comes
+> next and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to 26"
+> near the end of this file.
 
 # Plan: Tidy up the MARCOM Workspace (UX/UI review, October 2026)
 
@@ -4586,9 +4587,12 @@ pause this project until I say to continue as I will work on another project fir
 
 - **Live with pull request 19 (1 Jan 2027, Bangkok time):** the first five tools, steps 132
   to 145: Waiting for whom, Checklist in a card, Approval button, Event plan with real dates,
-  Weekly report. To go back, publish the version of 25 December again in Netlify (commit
-  `9885276`).
-- **Until Boss says to continue** nothing is built and nothing is changed.
+  Weekly report. Their corrections follow with pull request 20 (plan 29). To go back to the
+  tools without the corrections, publish commit `5fb3c0e` again in Netlify; to the version of
+  25 December without the tools, commit `9885276`.
+- **Boss on 1 January 2027: "Continue".** First the second signature for the three tools that
+  had only one (plan 29), live with pull request 20. Whether the next part (names and
+  positions) begins now is Boss's word; until then nothing new is built.
 - **Then, in this order:** names and positions (plan 28, steps 164 to 167, not begun);
   the Planner tab with the workload (146 to 148); the posts (149 to 152); the equipment
   (153 to 156); the phone app with notifications (157 to 162).
@@ -5802,6 +5806,155 @@ they show names, too.
   announcement nothing but the name.
 - `TABS` in `assets/sheet-sync.js` has the names of the Google Sheet's tabs and stays.
 - These tests look at the places that change: `ui-step107`, `ui-step118`, `ui-step128`.
+
+## Plan 29: Second look at rounds 1 and 2 (1 Jan 2027)
+
+**What it is for:** steps 132 to 139 were built on 25 December, while Codex's usage was
+out. They went live with Claude's signature only. Codex has read them afterwards and named
+eight points for each of the three tools; Claude has read them once more too and found one.
+Each point was checked against the code. What can happen in ordinary use is put right here,
+with a test for each, in four small steps. Nothing new is added. Since 1 January 2027 steps
+132 to 139 and 168 to 171 are signed off by both.
+
+- [x] **168. Waiting for whom**
+  - Files: `index.html` (`showTask`, the read-only boards, Duplicate, the drawing of the
+    boards), `assets/waiting.js`, `assets/work-days.js`, `assets/checklist.js` (only the
+    press after typing), new `tests/ui-step168.test.mjs`, tests that need fitting.
+  - Change:
+    1. A row in "Waiting for you", on the bell or in "To approve" always leads to its card:
+       a search that was left on that board is cleared, another part of the tab (Events,
+       Notes) gives way to the tasks, and a folded Done or Canceled opens.
+    2. A name typed for a card on which somebody has asked for an approval meanwhile does
+       not take that question away: it says so, and nothing is changed.
+    3. In the form another name begins a new wait from today, unless the day was changed by
+       hand; an emptied name and day are saved as empty.
+    4. A half typed name stays when the card is ticked and the tick taken back; a name that
+       could not be saved can be opened again.
+    5. Closed days are saved one by one, so Undo takes back only its own; a day that is
+       not complete is said; days that could not be saved stand in their fields again.
+    6. A copy of a design begins in the stage that belongs to its status, with the name.
+    7. A board that can only be read cannot be changed with the keyboard either.
+    8. A step typed on a card is followed by a press on another button: the button is met,
+       because nothing moves between the press and its click.
+    9. "Khun" stands before no office and before nobody with a title of their own; the
+       keyboard stays on the name it was on when the board is drawn again.
+  - Test: each of these as a story on the test page, with two people where two are needed;
+    the press with a real mouse and a finger in the browser.
+  - Done on 1 January 2027: 23 tests in `ui-step168`, 39 faults put in on purpose and all
+    noticed, 40 checks in the browser on computer and phone. The press is held in
+    `assets/ui-render.js`, for every board and for the page of an event.
+- [x] **169. Checklists and ready-made lists**
+  - Files: `assets/checklist.js`, `assets/ready-lists.js`, `assets/once.js` (parts of a
+    document), `index.html` (the saving of the form, the round tick, the Templates page, the
+    search, the Event Board), new `tests/ui-step169.test.mjs`.
+  - Change:
+    1. "Mark as done" only finishes, and a tick does what the box showed when it was
+       pressed, also when a teammate was quicker.
+    2. A step that could not be saved, or whose card has gone, is not lost: its words can be
+       put back, line by line, and never over something that is being typed.
+    3. The form: a step that a teammate took off comes back only when its words were
+       changed here, and then whole; one whose words a teammate has changed is not taken
+       off by an older form.
+    4. Enter before the first letter of a step puts an empty one above it; the step keeps
+       its tick.
+    5. What does not fit (60 steps, 160 letters) is said before anything is changed.
+    6. Ready-made lists: a list that somebody else has changed while it was open is asked
+       about before it is written over; Undo brings back what was there last; the first
+       save of all is made in one go.
+    7. A template whose list could not be loaded says so.
+    8. The search of the app also finds shared cards that nobody has been given yet, and
+       leads to them on the Event Board, also when they are finished.
+  - Done on 1 January 2027: 22 tests in `ui-step169`, 50 faults put in on purpose and all
+    noticed, 38 checks in the browser on computer and phone.
+- [x] **170. Approval**
+  - Files: `assets/approval.js`, `assets/once.js`, `assets/work-days.js` (the day of a
+    moment), `netlify/functions/board-action.js`, `netlify/functions/lib/board-actions.js`,
+    `netlify/functions/team-board.js`, `index.html` (the form, the menus, the bell, the
+    Director's requests), `assets/workspace-ui.css`, new `tests/ui-step170.test.mjs` and
+    `tests/director-app.mjs`, tests that need fitting.
+  - Change:
+    1. Every question has a mark of its own. An answer carries the mark of the question that
+       was on the screen, for Boss as for the Director, so it never goes to a later one.
+    2. The app puts on the card what the Director's answer says at that moment.
+    3. The day on the card is the day on which the Director answered; the bell counts from
+       the day it reached the card.
+    4. What was said keeps the words and the draft of every question, not only of the last.
+    5. Undo of an answer only as long as nobody has changed what it would put back.
+    6. A question about a shared card without people stands on the Team Board too.
+    7. A request or an answer whose card has gone can be read and closed on the bell; "and 2
+       more" there opens the rest.
+    8. A card that has gone while Boss writes what should change is said, and the words stay.
+    9. A status or a stage set by hand (menu, stage, dragging, the form) does not write over
+       an answer of which this page has not heard yet: nothing is changed and it is said; in
+       the form everything else is saved. An answer given with the stage can be undone too.
+    10. A request and an answer of the Director follow their card to another person or to the
+       Event Board, however often it goes: the note keeps the id the card was made with.
+  - Done on 1 January 2027: 28 tests in `ui-step170` and two more for the bell in
+    `ui-step128`, 111 faults put in on purpose and all noticed, 208 checks in the browser on
+    computer and phone in both themes, with the Director's page and the app joined.
+  - What stays as it is: only Boss or the earlier owner can close a request whose card has
+    gone to somebody else (the database rules go by the note); the history of a card keeps
+    40 lines; a tick on a page that has not heard of an answer keeps the answer, and only the
+    column to which the card would go back is the old one.
+- [x] **171. Check, second signature, live**
+  - The whole suite, faults put in on purpose for every change, the real database engine,
+    the browser round in both themes on computer and phone, Codex's second look. Live once
+    both have signed it off (Boss, 26 and 29 December).
+  - Codex's second look at Waiting for whom and at the checklists named eleven more points,
+    most of them about two people who work on the same thing in the same moment. Ten are
+    put right (new `tests/ui-step171.test.mjs`, and one story more in `ui-once`):
+    1. A name, a status or a form that is saved while somebody asks for an approval no
+       longer takes the question away: the page that has saved it puts the question back as
+       soon as it hears of it, and says what was not kept. A tick stays a tick.
+    2. The closed days are changed in the list as it stands in the database, also the very
+       first time (two windows of Boss lost each other's days there).
+    3. In Today of a board that can only be read a row leads to its card and opens no form.
+    4. The copy of a design that is finished or canceled begins with its brief.
+    5. No "Khun" before an office that stands alone, nor before Principal, Sister and others.
+    6. A form whose steps were changed is saved with a look at the card as it is by then. So
+       a step to which a teammate has just given other words is not taken off.
+    7. A pasted line of more than 160 letters is said and no longer cut off without a word.
+    8. Ready-made lists: a name that another list has got in the meantime is refused.
+    9. "Open again" is still compared with the list that its author had seen, so a step that
+       somebody else has added since is not written over.
+    10. A comma that becomes a new line in a ready-made list counts as a change.
+  - Found on the way: what is saved in one go could overtake an earlier plain change of the
+    same page that was still on its way. The page's own changes go first now
+    (`assets/once.js`), ten seconds at most.
+  - Found in Claude's own second reading of the approval: a question that came while the form
+    of its card stood open was ended by the form when another status was chosen there, though
+    nobody had seen it. It stands now, everything else in the form is saved, and it is said
+    what was not kept; Done and Canceled count as before. And on the Team Board an answer is
+    counted at once also when its window shows another task by the time it has arrived.
+  - Codex's closing looks at all three tools named seven points more, and then two in the
+    answers to them (in 3 and 6). All were right, and all are put right, each with its story:
+    1. A menu that stood open, a card that was in the hand or the sheet of a phone does not
+       answer or end a question that came meanwhile and was not on the screen. Nothing is
+       saved, it is said, and the next press counts. Done and Canceled count as before.
+    2. The words and the draft of a question from before this version stay to be read after
+       its answer and after the next round.
+    3. A name or a day typed in the form is saved when the question is not there any more, and
+       said when it stands, both of them when both were typed.
+    4. A request of the Director about a shared card that nobody has been given yet can be
+       read and closed on the bell, and "Show the card" leads to it on the Event Board.
+    5. A name that was typed and a status that was chosen in the same moment are both said
+       when a question stands against them.
+    6. When two people give the same step other words, those that are on the card stay. The
+       others are said, with "Save mine". The same when the answer of the database was lost
+       and the saving is asked again. "Save mine" writes only over the words that were said:
+       when the step has got others once more by then, those are said first.
+    7. A ready-made list that was deleted does not come back beside another one that has its
+       name by now. Opened again with a new name it is the same list as before, so the
+       templates that bring it along still do.
+  - What stays as it is: when two people have ticked the same card within the same seconds
+    and one of them takes the tick back, the card is open again for both. A tick is saved
+    without waiting for the database, so that it also works on a phone that has no
+    connection for a moment; nothing typed is lost, and one more tick finishes the card.
+  - Done on 1 January 2027: 30 tests in `ui-step171` and one in `ui-once`, 138 faults put in
+    on purpose and all noticed, 683 checks of these corrections in the browser on computer
+    and phone in both themes, 789 on the real database engine with the rules of this project.
+    Codex signed off Waiting for whom in its closing look, and the checklists and the
+    approval once the last two points were mended.
 
 ## Small steps to offer Boss (not approved, nothing is built)
 

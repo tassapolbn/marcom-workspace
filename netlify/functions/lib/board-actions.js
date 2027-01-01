@@ -35,11 +35,12 @@ function findAction(id) {
 
 /* The question to the Director that stands on a card now, or ''. The answer
    carries it along, so it can never be taken for the answer to a later one.
-   assets/approval.js reads the same mark: the round, and how much was said. */
+   assets/approval.js reads the same mark: the round, how much was said, and the
+   key that every question has of its own (step 170). */
 function questionOf(task) {
-  const a = (task && task.approval) || {};
+  const a = (task && task.approval) || {}, log = a.log || [], asked = log[log.length - 1] || {};
   return a.state === 'asked' && a.of === 'director' && task.status === 'waiting' && task.waitWho === 'director'
-    ? [a.round || 1, (a.log || []).length].join('.') : '';
+    ? [a.round || 1, log.length].concat(asked.key || []).join('.') : '';
 }
 
 /* A real calendar date, not merely the YYYY-MM-DD shape: 2026-02-31 is refused. */

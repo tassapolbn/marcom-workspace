@@ -16,18 +16,33 @@
     names = Object.keys(mine);
     return names.length === Object.keys(there).length && names.every(function(name){return same(mine[name], there[name]);});
   }
+  /* In a change of parts "a.b" is the part b of a. */
+  function partOf(there, name){return name.split('.').reduce(function(at, key){return at == null ? undefined : at[key];}, there);}
   function arrived(turn, out){
     return Promise.all(out.map(function(w){return turn.get(w.ref);})).then(function(docs){
       return out.length > 0 && docs.every(function(doc, i){
         var data = out[i].data, there = doc.exists && doc.data();
-        return data ? !!there && Object.keys(data).every(function(name){return same(data[name], there[name]);}) : !there;
+        return data ? !!there && Object.keys(data).every(function(name){return same(data[name], partOf(there, name));}) : !there;
       });
+    });
+  }
+
+  /* A plain change of this page (an update) goes to the database on another road. One that is still on its way there would come in
+     after what is saved here, and write over it although it is the older one. So those go first. Nobody waits for them longer than
+     ten seconds: without a connection nothing can be saved here either, and that has to be said. */
+  function othersFirst(){
+    return new Promise(function(go){
+      setTimeout(go, 10000);
+      db.waitForPendingWrites().then(go, go);
     });
   }
 
   /* step(turn): reads first and then writes, as in a transaction, and may be asked more than once: somebody else can have been
      quicker. Answers with what the step has answered in the run that was saved. */
   function save(step){
+    return db.waitForPendingWrites && navigator.onLine !== false ? othersFirst().then(function(){return run(step);}) : run(step);
+  }
+  function run(step){
     var last = {out:[]};
     return db.runTransaction(function(turn){
       return arrived(turn, last.out).then(function(yes){
@@ -46,5 +61,5 @@
     });
   }
 
-  root.MarcomOnce = {save:save};
+  root.MarcomOnce = {save:save, same:same};
 })(window);

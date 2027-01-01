@@ -34,6 +34,7 @@ export function miniDom({ layout = () => null } = {}) {
     get lastElementChild() { return this.children.at(-1) || null; }
     get nextSibling() { return sibling(this); }
     get nextElementSibling() { const all = this.parentNode ? this.parentNode.children : []; return all[all.indexOf(this) + 1] || null; }
+    get previousElementSibling() { const all = this.parentNode ? this.parentNode.children : []; return all[all.indexOf(this) - 1] || null; }
     get isConnected() { for (let el = this; el; el = el.parentNode) if (el === document.body) return true; return false; }
     getAttribute(name) { return this.map.has(name) ? this.map.get(name) : null; }
     setAttribute(name, value) { this.map.set(name, String(value)); }

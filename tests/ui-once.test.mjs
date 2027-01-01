@@ -17,7 +17,10 @@ function base(docs, ...plan) {
   const h = { docs: Object.fromEntries(Object.entries(docs).map(([id, data]) => [id, kept(data)])), runs: 0, saved: 0 }, doc = id => ({ id });
   const commit = out => { h.saved++; for (const [how, { id }, data, more] of out) {
     if (how === 'delete') { delete h.docs[id]; continue; }
-    const next = how === 'set' && !more.merge ? {} : { ...h.docs[id] }; for (const [name, value] of Object.entries(data)) if (value instanceof Field && value.what === 'delete') delete next[name]; else next[name] = kept(value); h.docs[id] = next;
+    const next = how === 'set' && !more.merge ? {} : { ...h.docs[id] }; for (const [name, value] of Object.entries(data)) {
+      const names = how === 'update' ? name.split('.') : [name], last = names.pop(), at = names.reduce((into, part) => into[part] = { ...into[part] }, next); /* "a.b" is the part b of a */
+      if (value instanceof Field && value.what === 'delete') delete at[last]; else at[last] = kept(value);
+    } h.docs[id] = next;
   } };
   const db = { async runTransaction(fn) {
     for (;;) {
@@ -26,8 +29,8 @@ function base(docs, ...plan) {
       commit(out); if (!now) return result; now.lost(h.docs);
     }
   } };
-  const c = vm.createContext({ db, firebase: { firestore: { FieldValue: Field } } }); c.window = c; vm.runInContext(code, c);
-  return Object.assign(h, { doc, save: step => c.MarcomOnce.save(turn => { h.runs++; return step(turn); }) });
+  const timers = [], c = vm.createContext({ db, navigator: { onLine: true }, setTimeout: (fn, ms) => timers.push([fn, ms]), firebase: { firestore: { FieldValue: Field } } }); c.window = c; vm.runInContext(code, c);
+  return Object.assign(h, { doc, db, c, timers, save: step => c.MarcomOnce.save(turn => { h.runs++; return step(turn); }) });
 }
 /* One that takes a card and says what it was. */
 const take = h => h.save(turn => turn.get(h.doc('a')).then(card => { if (!card.exists || card.data().status !== 'new') return 'too late'; turn.update(h.doc('a'), { status: 'mine', at: Field.serverTimestamp(), old: Field.delete(), done: new Date(7), more: { list: ['x', { y: 1 }], since: new Date(9) } }); return 'it was ' + card.data().status; }));
@@ -64,6 +67,21 @@ test('it has arrived only when everything is as it was written', async () => {
   assert.deepEqual(await carry(base({ a: { n: 1 } }, LOST)), [true]);
   assert.deepEqual(await carry(base({ a: { n: 1 } }, { lost(docs) { docs.a = { n: 1 }; } })), [true, true], 'one that was deleted is there again');
   assert.deepEqual(await carry(base({ a: { n: 1 } }, { lost(docs) { delete docs.b; } })), [true, false], 'one that was made has gone');
+});
+
+test('a part of a document, "a.b", has arrived when that part is as it was written, and not before', async () => {
+  const LISTS = { a: { lists: { x: { name: 'X' }, y: { name: 'Y' } } } }, change = h => h.save(turn => turn.get(h.doc('a')).then(doc => { turn.update(h.doc('a'), { 'lists.x': Field.delete(), 'lists.y': { name: 'New' } }); return Object.keys(doc.data().lists).join(); }));
+  const lost = base(LISTS, LOST); assert.deepEqual([await change(lost), lost.runs], ['x,y', 1]); assert.deepEqual(lost.docs.a, { lists: { y: { name: 'New' } } });
+  const quick = base(LISTS, docs => { docs.a.lists.z = { name: 'Z' }; }); assert.deepEqual([await change(quick), quick.runs, quick.saved], ['x,y,z', 2, 1]); assert.deepEqual(quick.docs.a, { lists: { y: { name: 'New' }, z: { name: 'Z' } } }, 'one that is only to be taken away is not taken for gone');
+  const only = base(LISTS, docs => { docs.a.lists.z = { name: 'Z' }; }), off = await only.save(turn => turn.get(only.doc('a')).then(() => { turn.update(only.doc('a'), { 'lists.x': Field.delete() }); return 'off'; })); assert.deepEqual([off, only.runs], ['off', 2]); assert.deepEqual(Object.keys(only.docs.a.lists), ['y', 'z']);
+});
+
+test('what this page has changed before, and what is still on its way on another road, goes first', async () => {
+  const later = () => new Promise(done => setImmediate(done)), h = base(NEW); let arrive; h.db.waitForPendingWrites = () => new Promise(done => { arrive = done; });
+  const saving = take(h); await later(); assert.equal(h.runs, 0, 'it waits'); h.docs.a.title = 'Flyer'; arrive(); assert.deepEqual([await saving, h.runs, h.docs.a.title, h.docs.a.status], ['it was new', 1, 'Flyer', 'mine']);
+  const slow = base(NEW); slow.db.waitForPendingWrites = () => new Promise(() => {}); const going = take(slow); await later(); assert.deepEqual([slow.runs, slow.timers.map(([, ms]) => ms)], [0, [10000]]); slow.timers[0][0](); assert.equal(await going, 'it was new', 'after ten seconds nobody waits any more');
+  const out = base(NEW); out.db.waitForPendingWrites = () => Promise.reject(new Error('somebody else has signed in')); assert.equal(await take(out), 'it was new');
+  const off = base(NEW); off.c.navigator.onLine = false; off.db.waitForPendingWrites = () => assert.fail('without a connection it is tried at once, so that it is said soon'); assert.equal(await take(off), 'it was new');
 });
 
 test('what the step refuses, and what the database refuses, is handed on', async () => {

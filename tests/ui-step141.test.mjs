@@ -433,7 +433,7 @@ const STEPS = { [LISTS]: { lists: { design: { name: 'Design', place: 1, steps: [
 test('what was done to the checklist goes onto the card that was made again, in the place of its own steps', async () => {
   const h = make(page({ tasks: [t('a', { list: 'design' })], docs: STEPS })), { c } = h; await add(h); hear(h); const card = c.eventTasks[0], old = Object.keys(card.checks); c.openEdit('boss', 'p_ev_a'); h.field('m-evt-on').checked = true;
   const fields = () => h.field('ck-rows').querySelectorAll('.ck-text'); h.type(fields()[1], 'Second draft'); h.press(h.field('ck-rows').querySelectorAll('.ck-tick')[0]);
-  c.eventTasks[0] = { ...card, planRun: 'other', checks: { n1: { text: 'Brief', place: 1, done: false }, n2: { text: 'Draft', place: 2, done: false }, n3: { text: 'Print', place: 3, done: false } } }; c.saveTask(); assert.deepEqual(h.writes, []); c.saveTask();
+  c.eventTasks[0] = { ...card, planRun: 'other', checks: { n1: { text: 'Brief', place: 1, done: false }, n2: { text: 'Draft', place: 2, done: false }, n3: { text: 'Print', place: 3, done: false } } }; c.saveTask(); assert.deepEqual(h.writes, []); c.saveTask(); await h.settle();
   const now = { ...c.eventTasks[0], checks: { ...c.eventTasks[0].checks } }; for (const [name, value] of Object.entries(h.writes[0][2])) if (name.startsWith('checks.')) { const [, id, ...rest] = name.split('.'); assert.equal(rest.length, 0, 'whole steps'); if (value) now.checks[id] = value; else delete now.checks[id]; }
   assert.deepEqual(Object.keys(now.checks).sort(), [...old].sort(), 'its own three are gone'); assert.equal(c.MarcomChecks.words(now), 'Brief\nSecond draft\nPrint'); assert.deepEqual(old.map(id => now.checks[id].done), [true, false, false]);
 });

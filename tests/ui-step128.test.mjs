@@ -303,9 +303,26 @@ test('the list of the bell: shapes, "All clear" only when it is, a word for a lo
   const open = o => { const h = bell(o); h.c.uxpBellToggle(); return h; };
   const { requests, ...waiting } = all; let h = open({ answers: waiting }); assert.equal(shapes(h.panel()), 1); assert.equal(said(h.panel()), '');
   assert.match(said(open({ answers: all }).panel()), /^All clear/); assert.equal(said(open({ answers: { ...all, 'o tasks': false } }).panel()), 'Some of the lists could not be loaded.Try again');
-  const many = Array.from({ length: 9 }, (_, i) => late('n' + i)); h = open({ answers: { ...all, 'o tasks': false }, tasks: { dew: many } }); assert.match(said(h.panel()), /^Some of the lists could not be loaded/); assert.equal(h.panel().querySelectorAll('.uxp-nt').length, 6); assert.equal(said(h.panel().querySelector('.uxp-nt-more')), 'and 3 more');
+  const many = Array.from({ length: 9 }, (_, i) => late('n' + i)); h = open({ answers: { ...all, 'o tasks': false }, tasks: { dew: many } }); assert.match(said(h.panel()), /^Some of the lists could not be loaded/); assert.equal(h.panel().querySelectorAll('.uxp-nt').length, 6); assert.equal(said(h.panel().querySelector('.uxp-nt-more')), 'Show 3 more');
   h.tasks.dew.length = 5; h.draw(); assert.equal(h.panel().querySelectorAll('.uxp-nt').length, 5, 'the open list follows'); assert.ok(!h.panel().querySelector('.uxp-nt-more')); assert.equal(h.document.getElementById('uxp-bell').getAttribute('aria-label'), 'Notifications, 5');
   assert.match(html, /unreadList:__un\.map\(__mini\),\s*waitingList:__wa\.map\(__mini\)/, 'all requests, not only the first six');
+});
+
+test('a press on "Show 3 more" shows the rest of that group, with the keyboard on the first row that has come; closed, the bell is folded again (step 170)', () => {
+  const h = bell({ answers: all, tasks: { dew: Array.from({ length: 9 }, (_, i) => late('n' + i)), o: Array.from({ length: 8 }, (_, i) => late('t' + i, '2026-12-25')) } }); h.c.uxpBellToggle();
+  const rows = () => h.panel().querySelectorAll('.uxp-nt').map(el => said(el.querySelector('.uxp-nt-t'))), more = () => h.panel().querySelectorAll('.uxp-nt-more'), press = el => vm.runInContext('(function(event){' + el.getAttribute('onclick') + '})', h.c).call(el, {});
+  assert.deepEqual(more().map(said), ['Show 3 more', 'Show 2 more']); assert.ok(more().every(el => el.localName === 'button')); press(more()[0]);
+  assert.equal(rows().length, 15); assert.deepEqual(rows().slice(0, 9), Array.from({ length: 9 }, (_, i) => 'Task n' + i)); assert.deepEqual(more().map(said), ['Show 2 more'], 'the other group stays as it is'); assert.ok(h.document.activeElement === h.panel().querySelectorAll('.uxp-nt')[6]);
+  h.draw(); assert.equal(rows().length, 15, 'drawn again it stays open'); press(more()[0]); assert.equal(rows().length, 17); assert.ok(h.document.activeElement === h.panel().querySelectorAll('.uxp-nt')[15]); assert.equal(more().length, 0);
+  h.c.uxpBellToggle(true); h.c.uxpBellToggle(); assert.deepEqual([rows().length, more().map(said)], [12, ['Show 3 more', 'Show 2 more']]);
+});
+
+test('a request whose card stands on no board is all there on the bell, and only its own button can be pressed (step 170)', () => {
+  const h = bell({ answers: all }), wish = i => ({ k: 'd' + i, g: 'Director requests', cls: 'warn', ic: 'ti-user-star', t: 'Request ' + i, s: 'Poster', go: 'dew', ...(i > 4 ? { html: '<div class="dirq-note">Before Friday</div><button type="button" class="dirq-ok">Mark as handled</button>' } : { id: 'x' + i }) });
+  h.c.dirqItems = () => Array.from({ length: 8 }, (_, i) => wish(i)); h.c.uxpBellToggle(); const row = i => h.panel().querySelectorAll('.uxp-nt')[i];
+  assert.deepEqual([row(4), row(5)].map(el => [el.localName, el.getAttribute('onclick')]), [['button', "uxpBellGo('dew','x4')"], ['div', null]]); assert.equal(said(row(5)), 'Request 5PosterBefore FridayMark as handled');
+  const more = h.panel().querySelector('.uxp-nt-more'); vm.runInContext('(function(event){' + more.getAttribute('onclick') + '})', h.c).call(more, {}); assert.ok(h.document.activeElement === row(6).querySelector('.dirq-ok'), 'the keyboard finds the button in it');
+  assert.match(css, /\ndiv\.uxp-nt\{cursor:default;/);
 });
 
 test('twenty lists that answer one after the other make it count once', () => {
