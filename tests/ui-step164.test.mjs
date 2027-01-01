@@ -90,6 +90,7 @@ test('the same name twice is asked about', async () => {
 test('the form follows what somebody else saves, and what is typed stays', async () => {
   const h = teamPage().open().put('positions', 'dew', 'Art Director'); h.doc(TEAM, { positions: { dew: 'Designer', o: 'Videographer' }, names: { o: 'Oh' } }, 'merge');
   assert.equal(h.value('positions', 'o'), 'Videographer'); assert.equal(h.value('names', 'o'), 'Oh'); assert.equal(h.value('positions', 'dew'), 'Art Director'); assert.equal(h.field('set-row-o').getAttribute('aria-label'), 'Oh');
+  await h.save(); assert.equal(h.writes.length, 0, 'not over what somebody else has saved (step 167)'); assert.equal(h.says(), 'Graphic Designer has been changed to Designer in the meantime, on another computer. Please look at it once more.');
   await h.save(); assert.deepEqual(h.writes.map(w => w[2]), [{ 'positions.dew': 'Art Director' }], 'nothing of the others is written'); h.answer(); h.doc(TEAM, { positions: { dew: 'Lead Designer' } }, 'merge'); assert.equal(h.value('positions', 'dew'), 'Lead Designer', 'saved, the field follows again');
   h.put('names', 'junior', 'Mint'); h.doc(TEAM, { names: { junior: 'Min' } }, 'merge'); assert.equal(h.asks('junior'), 'Mint was Min until now. Who is it?'); h.doc(TEAM, { names: { junior: 'Mint' } }, 'merge'); assert.equal(h.asks('junior'), '', 'the other computer has saved the same');
 });
@@ -119,7 +120,7 @@ test('a refused save is said, what was typed stays, and it can be tried again', 
 
 test('one save at a time, and the button says so', async () => {
   const h = teamPage().open().put('positions', 'dew', 'Art Director'); let go, asked = 0; h.c.db.runTransaction = () => new Promise(done => { go = done; asked++; }); h.press(h.field('set-team-save')); h.press(h.field('set-team-save')); await h.settle();
-  assert.equal(h.text(h.field('set-team-save')), 'Saving...'); assert.equal(h.field('set-team-save').getAttribute('aria-busy'), 'true'); await h.close(); assert.ok(h.isOpen(), 'the other button waits too'); assert.equal(asked, 1); go(null); await h.settle(); assert.equal(h.toasts.length, 1); assert.equal(h.text(h.field('set-team-save')), 'Save names and positions');
+  assert.equal(h.text(h.field('set-team-save')), 'Saving...'); assert.equal(h.field('set-team-save').getAttribute('aria-busy'), 'true'); await h.close(); assert.ok(h.isOpen(), 'the other button waits too'); assert.equal(asked, 1); go({ made: [], late: null }); await h.settle(); assert.equal(h.toasts.length, 1); assert.equal(h.text(h.field('set-team-save')), 'Save names and positions');
 });
 
 test('one Undo puts everything back, also the name from before', async () => {
@@ -130,7 +131,7 @@ test('one Undo puts everything back, also the name from before', async () => {
 
 test('an Undo writes over nothing that has come since, and can be tried again', async () => {
   const h = teamPage().open().put('names', 'junior', 'Mint'); h.press(h.field('set-new-junior')); await h.save(); h.answer(); const saved = h.toasts.at(-1); h.doc(TEAM, { names: { junior: 'Nan' } }, 'merge'); saved.undo(); await h.settle();
-  assert.equal(h.writes.length, 0); assert.equal(h.toasts.at(-1).text, 'Mint has been changed to Nan in the meantime, so nothing was put back.'); assert.equal(h.c.memberName('junior'), 'Nan');
+  assert.equal(h.writes.length, 0); assert.equal(h.toasts.at(-1).text, 'Somebody has changed them in the meantime, on another computer, so nothing was put back.'); assert.equal(h.c.memberName('junior'), 'Nan');
   h.doc(TEAM, { names: { junior: 'Mint' } }, 'merge'); h.refuse = 'unavailable'; saved.undo(); await h.settle(); assert.match(h.toasts.at(-1).text, /^Could not save the names and positions/); h.refuse = false; h.toasts.at(-1).action(); await h.settle(); h.answer(); assert.equal(h.c.memberName('junior'), 'Eye');
 });
 

@@ -17,10 +17,11 @@
   /* ---- Names ---- */
   /* when: for what was done on an earlier day. */
   function nameOf(key, when){return key === DIRECTOR ? 'The Director' : nameAt(key, when);}
-  /* A name typed by hand may be one of us. */
+  /* A name typed by hand may be one of us, also with "Khun" in front or by a name from before: whoever is called that now
+     comes first. */
   function keyOf(name){
     var said = name.toLowerCase();
-    return [DIRECTOR].concat(MEMBER_ORDER).find(function(key){return said === key || said === nameOf(key).toLowerCase();}) || '';
+    return asWritten(name).who || (said === nameOf(DIRECTOR).toLowerCase() ? DIRECTOR : /^(director|boss)$/.test(said) ? said : '');
   }
   function nameOn(card){return card.waitWho ? nameOf(card.waitWho) : card.waitFor || '';}
   function suppliersOf(who, card){
@@ -42,35 +43,41 @@
     return Object.keys(times).sort(function(a, b){return times[b] - times[a];});
   }
   /* The names to press. Up to four from the work: the last answer, who asked for the job, the suppliers of
-     its event, the names used most. Then the Director and the team, without the person whose board it is. */
+     its event, the names used most. Then the Director and the team, without the person whose board it is. Each one is {key, name}:
+     one of us is meant by the place in the team, whatever the name is when it is pressed. */
   function picksFor(who, card){
-    var names = [], seen = {};
-    function add(name, room){
+    var picks = [], seen = {};
+    function add(name, room, key){
       name = tidy(name);
-      var key = keyOf(name), id = key || name.toLowerCase();
-      if(!name || seen[id] || key === who || names.length >= room)return;
+      key = key || keyOf(name);
+      var id = key ? '#' + key : name.toLowerCase();
+      if(!name || seen[id] || key === who || picks.length >= room)return;
       seen[id] = true;
-      names.push(key ? nameOf(key) : name);
+      picks.push({key:key, name:name});
     }
-    [nameOn(card), askerOf(card) || giverOf(card)].concat(suppliersOf(who, card), usedMost()).forEach(function(name){add(name, 4);});
-    [DIRECTOR].concat(MEMBER_ORDER).forEach(function(key){add(nameOf(key), 8);});
+    add(nameOn(card), 4, card.waitWho);
+    [askerOf(card) || giverOf(card)].concat(suppliersOf(who, card), usedMost()).forEach(function(name){add(name, 4);});
+    [DIRECTOR].concat(MEMBER_ORDER).forEach(function(key){add(nameOf(key), 8, key);});
     el('wait-names').innerHTML = usedMost().slice(0, 50).map(function(name){return '<option value="' + escHtml(name) + '"></option>';}).join('');
-    return names;
+    return picks;
   }
-  /* The number only tells the buttons apart: the one that has the keyboard is found again by what it does (setBoardHTML). */
-  function picksHTML(names, now, press){
-    return names.map(function(name, i){
-      return '<button type="button" class="tc-ask-name" data-name="' + escHtml(name) + '" aria-pressed="' + (name.toLowerCase() === now.toLowerCase())
-        + '" onclick="MarcomWait.' + press + '(this.dataset.name,' + i + ')">' + escHtml(name) + '</button>';
+  function isIt(pick, now){return pick.key || now.key ? pick.key === now.key : pick.name.toLowerCase() === now.name.toLowerCase();}
+  /* The number only tells the buttons of the others apart: the one that has the keyboard is found again by what it does (setBoardHTML). */
+  function picksHTML(picks, now, press){
+    return picks.map(function(p, i){
+      return '<button type="button" class="tc-ask-name" data-key="' + p.key + '" data-name="' + escHtml(p.name) + '" aria-pressed="' + isIt(p, now)
+        + '" onclick="MarcomWait.' + press + '(this.dataset.name,' + (p.key ? '\'' + p.key + '\'' : i) + ')">' + (MEMBER_ORDER.indexOf(p.key) >= 0 ? nameHTML(p.key) : escHtml(p.name)) + '</button>';
     }).join('');
   }
 
   /* ---- On the card ---- */
-  /* Another name is another wait: it counts from today. */
-  function named(card, name){
-    var key = keyOf(name), before = nameOn(card);
+  /* Somebody else is another wait: it counts from today. */
+  function named(card, name, key){
+    var before = nameOn(card), same;
+    key = key || keyOf(name);
     if(key)name = nameOf(key);
-    return {waitFor:name, waitWho:key, waitSince:(!before || before.toLowerCase() === name.toLowerCase()) && card.waitSince || todayStr()};
+    same = key && card.waitWho ? key === card.waitWho : before.toLowerCase() === name.toLowerCase();
+    return {waitFor:name, waitWho:key, waitSince:(!before || same) && card.waitSince || todayStr()};
   }
   function inLine(card){return nameOn(card).replace(/^The (?=\S)/, 'the ');}
   function daysOf(card){return card.waitSince ? MarcomDays.between(card.waitSince, todayStr()) : 0;}
@@ -101,7 +108,7 @@
     return '<div class="tc-ask" role="group" aria-label="Waiting for whom?" onclick="event.stopPropagation()" onkeydown="MarcomWait.key(event)"'
       + ' onpointerdown="' + grip + 'false" onpointerup="' + grip + 'true" onpointerleave="' + grip + 'true">'
       + '<div class="tc-ask-head"><b>Waiting for whom?</b><button type="button" class="tc-ask-later" onclick="MarcomWait.close()">Not now</button></div>'
-      + '<div class="tc-ask-names">' + picksHTML(asked.picks, nameOn(card), 'answer') + '</div>'
+      + '<div class="tc-ask-names">' + picksHTML(asked.picks, {key:card.waitWho || '', name:nameOn(card)}, 'answer') + '</div>'
       + '<form class="tc-ask-other" onsubmit="event.preventDefault();MarcomWait.save(this)"><input type="text" class="form-input" list="wait-names" maxlength="60"'
       + ' autocomplete="off" enterkeyhint="done" placeholder="Someone else" aria-label="Someone else" oninput="MarcomWait.typed(this.value)">'
       + '<button class="btn btn-navy btn-sm">Save</button></form>'
@@ -168,10 +175,11 @@
     document.querySelectorAll('.tc-ask input').forEach(function(field){field.value = '';field.blur();});
     evRedrawCards(q.who);
   }
-  /* Answers whether the name is on its way. */
-  function answer(name){
+  /* Answers whether the name is on its way. key: of a button that stands for one of us. */
+  function answer(name, key){
     var q = asked, card = q && cardOn(q.who, q.id, true), ref = card && taskRef(card, q.who); /* also when somebody else has been given it since */
-    name = tidy(name);
+    key = typeof key === 'string' ? key : '';
+    name = key ? nameOf(key) : tidy(name);
     if(!ref || !name)return false;
     if(byKeys())back = {id:q.id, at:Date.now()};
     close();
@@ -181,7 +189,7 @@
       root.MarcomApproval.notKept(card, '', name);
       return false;
     }
-    ref.doc(q.id).update(Object.assign(named(card, name), taskSeenFields(card, q.who), stampEdit())).catch(function(e){
+    ref.doc(q.id).update(Object.assign(named(card, name, key), taskSeenFields(card, q.who), stampEdit())).catch(function(e){
       function again(){
         asked = Object.assign(q, {typed:name, fresh:true});
         evRedrawCards(q.who);
@@ -244,9 +252,7 @@
   var THAI = /[\u0e00-\u0e7f]/;
   var DAYS_TH = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
   var MONTHS_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-  /* A name with a title of its own, a firm and an office get no "Khun". In คุณากร the letters คุณ are part
-     of the name: a vowel stands behind them. */
-  var KHUN = /^(?:khun\s+|k\.\s*|คุณ(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
+  /* A name with a title of its own, a firm and an office get no "Khun" (KHUN is in index.html). */
   var TITLED = /^(?:mr|mrs|ms|miss|dr|prof|professor|ajarn|khru|kru|teacher|coach|principal|director|headteacher|headmaster|headmistress|sister|brother|father)\b|^(?:นาย|นาง|ครู|อาจารย์|อ\.|ดร\.|ผศ\.|รศ\.|ผอ\.|พี่|น้อง|ลุง|ป้า|ท่าน|ช่าง)(?![\u0e30-\u0e3a\u0e47-\u0e4e])/i;
   var OFFICE = /^(?:accounts?|accounting|admin|admissions?|agency|cent(?:er|re)|committee|company|department|finance|library|maintenance|marketing|office|parents|printers?|purchasing|reception|school|security|shop|staff|store|studio|suppliers?|support|students|teachers)$|.\s(?:agency|cent(?:er|re)|co\.?|committee|company|department|dept\.?|desk|group|ltd\.?|office|print|printing|school|services?|shop|store|studio|support|team|unit)$|^(?:ผู้|ฝ่าย|แผนก|ทีม.|ห้อง|ร้าน|บริษัท|บจก|หจก|โรง|สำนัก|ศูนย์|กลุ่ม)/i;
   var touch = typeof root.matchMedia === 'function' ? root.matchMedia('(pointer:coarse)') : {matches:false};
@@ -380,54 +386,67 @@
     var s = modalState;
     return s.editId && cardOn(s.who, s.editId, true) || {};
   }
-  /* The name and the day the form was opened with, and the day (set) that it has put there last: another one was set by hand. */
+  /* The wait the form was opened with, and the day (set) that it has put there last: another one was set by hand. */
   var first = {};
+  /* Who stands in the field, {key, name}. One of us stays the one who is meant, also when the name changes while the form is open. */
+  var meant = {key:'', name:''};
   function setDay(day){first.set = el('m-wait-since').value = day;}
+  function inField(){
+    var name = tidy(el('m-wait').value);
+    if(name !== meant.name)meant = {key:keyOf(name), name:name};
+    return meant;
+  }
+  root.addEventListener('nameschanged', function(){
+    if(inField().key)el('m-wait').value = meant.name = nameOf(meant.key);
+  });
   function fillForm(card, copy){
     var now = card && card.status === 'waiting' ? card : {}, typed = !copy && asked && asked.id === now.id && tidy(asked.typed);
     if(typed && answer(typed))now = Object.assign({}, now, named(now, typed));
-    first = {waitFor:nameOn(now), waitSince:!copy && now.waitSince || ''};
+    first = {waitFor:nameOn(now), waitWho:now.waitWho || '', waitSince:!copy && now.waitSince || ''};
+    meant = {key:first.waitWho, name:first.waitFor};
     el('m-wait').value = first.waitFor;
     setDay(first.waitSince);
   }
   function mark(){
-    var name = tidy(el('m-wait').value);
+    var now = inField();
     /* As on the card, another name begins a new wait, and the old one has its day back. */
-    if(el('m-wait-since').value === first.set)setDay(name ? named(first, name).waitSince : first.waitSince || first.set);
-    el('m-wait-picks').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed', b.dataset.name.toLowerCase() === name.toLowerCase());});
+    if(el('m-wait-since').value === first.set)setDay(now.name ? named(first, now.name, now.key).waitSince : first.waitSince || first.set);
+    el('m-wait-picks').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed', isIt(b.dataset, now));});
   }
   /* It stands under the status it belongs to: Dew's design requests have their own. */
   function formSync(){
     var design = modalState.who === 'dew' && modalState.taskType === 'role', status = el(design ? 'm-dz-status' : 'm-status');
-    var group = el('m-wait-group'), row = status.closest(design ? '.form-group' : '.form-row'), card = edited(), names;
+    var group = el('m-wait-group'), row = status.closest(design ? '.form-group' : '.form-row'), card = edited(), picks, those;
     group.hidden = (design ? dzToStatus(status.value) : status.value) !== 'waiting';
     if(group.hidden)return;
     if(row.nextElementSibling !== group)row.after(group);
     if(card.status !== 'waiting' && !el('m-wait-since').value)setDay(todayStr());
     el('m-wait-since').max = todayStr();
-    names = picksFor(modalState.who, {waitFor:card.waitFor, waitWho:card.waitWho, eventId:el('m-event').value, eventLabel:el('m-evt-label').value,
+    picks = picksFor(modalState.who, {waitFor:card.waitFor, waitWho:card.waitWho, eventId:el('m-event').value, eventLabel:el('m-evt-label').value,
       assignedBy:el(design ? 'm-dz-requestor' : 'm-assignedby').value});
     /* Only when they are others: a button made anew under the finger is not pressed. */
-    if(el('m-wait-picks').dataset.names !== names.join('\n')){
-      el('m-wait-picks').dataset.names = names.join('\n');
-      el('m-wait-picks').innerHTML = picksHTML(names, '', 'choose');
+    those = picks.map(function(p){return p.key ? '#' + p.key : p.name;}).join('\n');
+    if(el('m-wait-picks').dataset.names !== those){
+      el('m-wait-picks').dataset.names = those;
+      el('m-wait-picks').innerHTML = picksHTML(picks, {key:'', name:''}, 'choose');
     }
     mark();
   }
   /* What was changed there by hand, in words: the name, the day, or both. null: nothing. */
   function byHand(){
-    var name = tidy(el('m-wait').value), day = el('m-wait-since').value, renamed = name !== tidy(first.waitFor), moved = day !== first.set;
-    return !renamed && !moved ? null : [renamed && name, moved && day && 'since ' + fmtNear(day)].filter(Boolean).join(' ');
+    var now = inField(), day = el('m-wait-since').value, renamed = !isIt(now, {key:first.waitWho, name:first.waitFor}), moved = day !== first.set;
+    return !renamed && !moved ? null : [renamed && now.name, moved && day && 'since ' + fmtNear(day)].filter(Boolean).join(' ');
   }
-  function choose(name){
-    var field = el('m-wait');
-    field.value = tidy(field.value).toLowerCase() === name.toLowerCase() ? '' : name;
+  function choose(name, key){
+    var field = el('m-wait'), pick = typeof key === 'string' ? {key:key, name:nameOf(key)} : {key:'', name:name};
+    meant = isIt(pick, inField()) ? {key:'', name:''} : pick; /* pressed once more, it is let go */
+    field.value = meant.name;
     field.dispatchEvent(new Event('input', {bubbles:true})); /* for the draft */
     MarcomDialogs.markDirty(el('modal'));
   }
   /* What saveTask adds for a card that waits. Nothing is said about an old wait nobody touched. */
   function fromForm(before){
-    var name = tidy(el('m-wait').value), key = keyOf(name), since = el('m-wait-since').value, today = todayStr();
+    var name = inField().name, key = meant.key, since = el('m-wait-since').value, today = todayStr();
     if(asked && before && asked.id === before.id)close();
     if(!name && !since && !first.waitFor && !first.waitSince && before && before.status === 'waiting')return {};
     return {waitFor:key ? nameOf(key) : name, waitWho:key, waitSince:since && since < today ? since : name || since ? today : ''};

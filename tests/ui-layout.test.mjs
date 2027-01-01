@@ -1234,7 +1234,7 @@ test('showTask opens the person\'s tab at the task, marks it, and resets a filte
   calls.length=0;c.showTask('ghost','x',{open:true});
   assert.deepEqual(calls,['edit:ghost:x'],'no tab: the editor still opens');
   assert.match(source,/if\(!panel\.classList\.contains\('active'\)\)\{try\{window\.scrollTo\(0,0\);\}catch\(e\)\{\}\}/,'every tab opens at its top');
-  assert.match(source,/cmdkItems\.push\(\{run:r\.kind==='task'\?\(\)=>\{closeCmdk\(\);if\(r\.w\)showTask\(r\.w,r\.id,\{open:true\}\);else evbShowTask\(r\.id\);\}:/,'search shows the task, then opens it');
+  assert.match(source,/cmdkItems\.push\(\{key:\[r\.kind,r\.w,r\.id\]\.join\(\),run:r\.kind==='task'\?\(\)=>\{closeCmdk\(\);if\(r\.w\)showTask\(r\.w,r\.id,\{open:true\}\);else evbShowTask\(r\.id\);\}:/,'search shows the task, then opens it');
   assert.match(source,/window\.ovShowTask=function\(w,id\)\{ try\{ showTask\(w,id\); \}catch\(e\)\{ window\.ovGoto\(w\); \} \};/);
 });
 

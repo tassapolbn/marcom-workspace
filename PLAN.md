@@ -5821,9 +5821,45 @@ rows go on landing in the right tab, and Settings says so.
     they show whoever is there now. A tick or an approval keeps only its day, so on the day
     of a change itself it shows the new name already. "Assigned by" and "Requested by" are
     typed by hand; where somebody of the team was typed they follow as well, and the next
-    save of that card keeps the later name. Anything else that was typed stays as it is. The
+    save of that card keeps the later name (since step 167 with its moment beside it, so that
+    it stays the same person). Anything else that was typed stays as it is. The
     Google Sheet is not touched: a row gets the name with the next change of its card.
 - [ ] **167. Check of plan 28:** as step 136.
+  - Codex's first look at the three steps named ten points, and three small ones. All were
+    right, and all are put right, each with its story in the new `tests/ui-step167.test.mjs`:
+    1. A card that waits, or asks for an approval, stood open in its form while the one who
+       is asked got another name: the save took the old name for somebody else and ended the
+       question. The form keeps the place in the team now, its field goes along with the
+       name, and the question goes on with its first day.
+    2. A position that was saved on another computer in the meantime was written over without
+       a word. It is said first now, as with a name, and a second press saves.
+    3. The Undo took back also what another computer had saved already. Now only what was
+       written here: nothing when nothing was, and nothing either when the name has been
+       another one in between.
+    4. "Save & Close" lost what was typed while the save was on its way. The window stays
+       open for it, and a new name is asked about anew.
+    5. When a name goes from one to the other (Dew is called Dada now, and Eye is called
+       Dew), the next save of a card turned who had given it into the other one. A card
+       keeps the moment of that name beside it now (`namedAt`), and a name that is typed
+       means whoever is called that at this moment.
+    6. In the same way a wait could go to the wrong one of the two. The buttons for "who"
+       mean the place in the team, and a typed name means whoever is called that now.
+       "Khun Dew" and "K. Dew" are Dew, too.
+    7. The requests of the Director ("Please assign this task to Khun Dew") and their copies
+       in the chat kept the old name. They follow now, also with "Khun" or "K." in front.
+    8. The request form, which everybody in the school can open, said "sent to" and a name of
+       ours. It says "the MARCOM team" now, as it did in Thai.
+    9. "What happened lately" said who had made a new card, though the app does not know that:
+       it was the one it was made for. It says "New task for ..." now, with everybody on it.
+    10. Names of the device stayed when the document of the team was deleted, and two spaces
+        inside a name made it another one.
+    - Small ones: the note of a new chat message has the right name; the chat stays where
+      somebody has scrolled to; an open search keeps the line that was chosen.
+  - Found by Claude beside them: a name that had gone to somebody else within one hour
+    could mean the wrong one of the two when it came from an app that had not heard of it
+    yet. Of several who had that name it is the nearest in time now. The names in a form that
+    stands open follow as long as nobody has changed them there. And the example for "who" on
+    the Director's page named somebody of the team.
 
 **Read already for it (29 Dec 2026):**
 

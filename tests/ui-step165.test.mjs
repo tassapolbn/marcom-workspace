@@ -34,9 +34,11 @@ test('a name follows also where a text is drawn only once, and the choice made t
 });
 
 test('a search that stands open is drawn again with the same line chosen; a closed one is not', () => {
-  const h = teamPage(), box = h.field('cmdk-overlay'); Object.assign(h.c, { cmdkSel: 3, renderCmdk() { h.drawn.push('search'); h.c.cmdkSel = 0; }, setCmdkSel: at => h.drawn.push('line ' + at) });
+  const h = teamPage(), box = h.field('cmdk-overlay'); let lines = ['new', 'overview', 'boss', 'o', 'dark']; const drawn = () => { h.c.cmdkItems = lines.map(key => ({ key })); }; drawn(); Object.assign(h.c, { cmdkSel: 3, renderCmdk() { h.drawn.push('search'); drawn(); h.c.cmdkSel = 0; }, setCmdkSel: at => { h.c.cmdkSel = at; h.drawn.push('line ' + at); } });
   h.doc(TEAM, { names: { o: 'Oat' } }, 'merge'); assert.ok(!h.drawn.includes('search')); h.drawn.length = 0;
   box.classList.add('open'); h.doc(TEAM, { names: { o: 'Otto' } }, 'merge'); assert.deepEqual(h.drawn, ['boards', 'overview', 'search', 'line 3', 'nameschanged']);
+  /* Step 167: the same line, wherever it stands now; the first one when it is not found any more. */
+  const line = (now, name) => { lines = now; h.doc(TEAM, { names: { o: name } }, 'merge'); return h.c.cmdkSel; }; assert.equal(line(['new', 'o', 'dark'], 'Ott'), 1); assert.equal(line(['new', 'dark'], 'May'), 0); assert.equal(line([], 'Mo'), 0); assert.equal(line(['new', 'o'], 'Otto'), 0);
   assert.match(html, /cmdkRow\(i,a\.icon,a\.cls,escHtml\(a\.title\),escHtml\(a\.sub\),''\)/, 'its lines show a name as plain text');
 });
 
@@ -85,10 +87,10 @@ test('the title of the window, the bell, the chat and the line on the calendars 
   const h = teamPage(), { c, document } = h, said = []; c.evOpenTab = () => c.tab; c.badge = () => said.push('bell'); c.tab = 'junior'; c.isAdmin = () => true;
   document.body.appendChild(document.createElement('div')).innerHTML = '<div id="tc-presence"></div><div id="gcs-team"></div><input id="gcs-url">'; h.field('gcs-url').value = 'https://typed';
   Object.assign(c, { esc: c.escHtml, mo: () => people, presence: { junior: 1 }, isOnline: Boolean, seenText: p => p ? 'online' : 'away', mn: w => c.memberName(w), render: () => said.push('messages'), myWs: () => 'boss', avlMissing: () => [c.memberName('junior')], gcsConfigured: () => true });
-  vm.runInContext(between('  function uxpTitle(t){', '  /* Esc closes any open legacy modal') + between('  function renderPresence(){', '  function watchPresence(){') + "  window.addEventListener('nameschanged',function(){ render(); renderPresence(); });" + between('  function paintTeam(w){', '  function inject(){\n    var body=document.querySelector(\'#settings-modal .modal-body\');\n    if(!body||document.getElementById(\'gcs-cfg\'))'), c);
+  vm.runInContext(between('  function uxpTitle(t){', '  /* Esc closes any open legacy modal') + between('  function renderPresence(){', '  function watchPresence(){') + "  window.addEventListener('nameschanged',function(){ render(true); renderPresence(); });" + between('  function paintTeam(w){', '  function inject(){\n    var body=document.querySelector(\'#settings-modal .modal-body\');\n    if(!body||document.getElementById(\'gcs-cfg\'))'), c);
   h.doc(TEAM, MINT, 'merge'); assert.equal(document.title, 'Mint · MARCOM Workspace'); assert.deepEqual(said, ['bell', 'messages']); assert.deepEqual(h.field('tc-presence').querySelectorAll('.tc-pres').map(h.text), ['Boss', 'Dew', 'O', 'Mint']);
   assert.equal(h.text(h.field('gcs-team')), 'Not connected yet: Mint. Each person connects their own calendar here.'); assert.equal(h.field('gcs-url').value, 'https://typed', 'only the line is drawn again');
-  c.tab = ''; h.doc(TEAM, { names: { junior: 'May' } }, 'merge'); assert.equal(document.title, 'Overview · MARCOM Workspace'); assert.equal((html.match(/function\(\)\{ render\(\); renderPresence\(\); \}/g) || []).length, 1);
+  c.tab = ''; h.doc(TEAM, { names: { junior: 'May' } }, 'merge'); assert.equal(document.title, 'Overview · MARCOM Workspace'); assert.equal((html.match(/function\(\)\{ render\(true\); renderPresence\(\); \}/g) || []).length, 1);
 });
 
 test('the announcements, the templates and the accounts hear it too', () => {

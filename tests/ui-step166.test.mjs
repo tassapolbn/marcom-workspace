@@ -31,7 +31,7 @@ test('a day gives the name of that day, a written name says itself who it was; a
   for (const t of both) {
     for (const [day, name] of Object.entries(days)) assert.equal(t.nameAt('junior', day), name, day + ', and on the day of a change it is the new one');
     for (const nothing of ['', undefined, null]) assert.equal(t.nameAt('junior', nothing), 'Ploy'); for (const day of Object.keys(days)) { assert.equal(t.nameAt('dew', day), 'Dew'); assert.equal(t.nameAt('o', day), 'O'); }
-    for (const [text, name] of [['Eye', 'Eye'], ['Mint', 'Minty'], [' mint ', 'Minty'], ['Minty', 'Minty'], ['Ploy', 'Ploy'], ['ploy', 'ploy'], ['Dewi', 'Dew'], ['Dew', 'Dew'], ['DEW', 'DEW'], ['Khun Miki', 'Khun Miki'], ['Khun Mint', 'Khun Mint'], ['', ''], [null, ''], [undefined, ''], [7, '7']])
+    for (const [text, name] of [['Eye', 'Eye'], ['Mint', 'Minty'], [' mint ', 'Minty'], ['Minty', 'Minty'], ['Ploy', 'Ploy'], ['ploy', 'ploy'], ['Dewi', 'Dew'], ['Dew', 'Dew'], ['Khun Miki', 'Khun Miki'], ['Khun Mint', 'Khun Minty'], ['Khun Ploy', 'Khun Ploy'], ['', ''], [null, ''], [undefined, ''], [7, '7']])
       for (const day of ['2026-04-01', '2026-12-01', '']) assert.equal(t.nameWritten(text, day), name, text + ', ' + day + ': also from an app that had not heard of the new name yet');
   }
 });
@@ -39,7 +39,7 @@ test('a day gives the name of that day, a written name says itself who it was; a
 test('two people who had the same name are told apart by the moment', () => {
   /* Eye was called Mint and went; the one who has come is called Eye, too. */
   const saved = { names: { junior: 'Eye' }, before: { junior: [{ name: 'Eye', until: at('2026-03-10'), same: true }, { name: 'Mint', until: at('2026-06-10'), same: false }] } };
-  for (const t of [own(saved), teamFrom(saved)]) assert.deepEqual(['2026-03-01', '2026-03-11', '2026-07-01', ''].map(day => t.nameWritten('Eye', day)), ['Mint', 'Eye', 'Eye', 'Eye']);
+  for (const t of [own(saved), teamFrom(saved)]) assert.deepEqual(['2026-03-01', '2026-03-11', '2026-07-01', ''].map(day => t.nameWritten('Eye', day)), ['Mint', 'Mint', 'Eye', 'Eye'], 'the day after, from an app that had not heard of it');
   /* Mint was called Eye until March; since June it is the name of Dew. */
   const given = { names: { ...standard.names, junior: 'Mint', dew: 'Eye' }, before: { dew: [{ name: 'Dew', until: at('2026-06-10'), same: true }], junior: [{ name: 'Eye', until: at('2026-03-10'), same: true }] } };
   for (const t of [own(given), teamFrom(given)]) assert.deepEqual(['2026-02-01', '2026-07-01'].map(day => t.nameWritten('Eye', day)), ['Mint', 'Eye']);
@@ -167,8 +167,8 @@ test('the wishes for the app keep who wrote them, and follow at once', () => {
 test('what happened lately says who was there on that day', () => {
   for (const same of [true, false]) {
     const h = teamPage({ saved: since(same) }), { c, document } = h, box = document.body.appendChild(document.createElement('div')); box.id = 'ov-activity'; const old = same ? 'Mint' : 'Eye';
-    Object.assign(c, { esc: c.escHtml, MORDER: people, ovActAll: true, tsToDate: t => t && t.toDate(), topicOf: t => t.topic, tasksAnswered: () => true, tasksRefused: () => false, tOf: w => w === 'junior' ? [{ topic: 'A', createdAt: stamp('2026-12-09') }, { topic: 'B', createdAt: stamp('2026-12-12') }] : [], lOf: w => w === 'junior' ? [{ type: 'taken', createdAt: stamp('2026-12-08') }] : [], eOf: w => w === 'boss' ? [{ name: 'Fair', lastEditedByName: 'Eye', createdAt: stamp('2026-12-07') }, { name: 'Trip', createdAt: stamp('2026-12-06') }] : [] });
-    vm.runInContext(between('  function renderActivity(){', '  /* ---------- watermark deletion queue') + 'renderActivity();', c); assert.deepEqual(document.querySelectorAll('.ov-act-txt').map(h.text), ['Mint created "B"', old + ' created "A"', old + ' logged leave taken', old + ' added event "Fair"', 'New event "Trip"']);
+    Object.assign(c, { esc: c.escHtml, MORDER: people, ovActAll: true, isEventTask: t => !!t.assignees, taskAssignees: t => t.assignees, tsToDate: t => t && t.toDate(), topicOf: t => t.topic, tasksAnswered: () => true, tasksRefused: () => false, tOf: w => w === 'junior' ? [{ topic: 'A', createdAt: stamp('2026-12-09') }, { topic: 'B', createdAt: stamp('2026-12-12') }] : [], lOf: w => w === 'junior' ? [{ type: 'taken', createdAt: stamp('2026-12-08') }] : [], eOf: w => w === 'boss' ? [{ name: 'Fair', lastEditedByName: 'Eye', createdAt: stamp('2026-12-07') }, { name: 'Trip', createdAt: stamp('2026-12-06') }] : [] });
+    vm.runInContext(between('  function renderActivity(){', '  /* ---------- watermark deletion queue') + 'renderActivity();', c); assert.deepEqual(document.querySelectorAll('.ov-act-txt').map(h.text), ['New task for Mint: "B"', 'New task for ' + old + ': "A"', old + ' logged leave taken', 'New event "Fair"', 'New event "Trip"']);
   }
 });
 

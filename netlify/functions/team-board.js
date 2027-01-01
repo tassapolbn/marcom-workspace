@@ -94,7 +94,7 @@ function detailOf(t, whoName, colors, notes, team) {
     category: t.category || '',
     event: (t.eventLabel || t.eventName || ''),
     description: t.description || '',
-    assignedBy: team.nameWritten(t.assignedBy, t.assignedDate),
+    assignedBy: team.nameWritten(t.assignedBy, (t.namedAt || {}).assignedBy || t.assignedDate),
     assignedDate: t.assignedDate ? fmtDate(t.assignedDate) : ''
   };
   if (t.mdTaken || t.mdLocation || t.mdStart || t.mdEnd || t.mdEvent) {
@@ -250,8 +250,9 @@ exports.handler = async (event) => {
       const n = d.data() || {};
       const key = String(n.taskKey || '');
       if (!key) return;
+      const sentence = String(n.sentence || n.actionLabel || ''), named = n.value && sentence === n.actionLabel + ' ' + n.value; /* who is meant may be one of us */
       NOTES.push({ at: key, first: n.firstId || key.split('/')[1], said: {
-        sentence: String(n.sentence || n.actionLabel || ''),
+        sentence: named ? n.actionLabel + ' ' + team.nameWritten(n.value, n.createdAtIso) : sentence,
         from: String(n.from || ''),
         note: String(n.note || ''),
         when: dayOf(n.createdAtIso),

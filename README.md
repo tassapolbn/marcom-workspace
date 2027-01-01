@@ -592,7 +592,9 @@ standard one back (`MEMBERS` in `index.html`).
 - What was written earlier has the right name for its day: the later one as long as the
   person is the same, its own once somebody new has come. The work itself goes with the
   place and shows whoever is there now. A name typed under "Assigned by" follows, too, when
-  it is one of the team's.
+  it is one of the team's, also with "Khun" or "K." in front of it. The card keeps beside it a moment
+  in which that person was called so (`namedAt`, with `assignedBy` and `dzRequestor`), because
+  the name may go to somebody else one day.
 - For new parts of the app: ask `memberName(key)` and `memberRole(key)` at the moment of
   drawing, and never write a name into a text. What is drawn only once puts the name in with
   `nameHTML(key)`, or listens to `nameschanged`. For something from an earlier day ask

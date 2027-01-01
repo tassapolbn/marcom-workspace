@@ -14,7 +14,7 @@ const ACTIONS = [
   { id: 'deadline',   short: 'Deadline',    label: 'Needs to be done by',                input: 'date', inputLabel: 'Required date' },
   { id: 'hold',       short: 'Hold',        label: 'Please hold this task',              input: null },
   { id: 'cancel',     short: 'Cancel',      label: 'Please cancel this task',            input: null },
-  { id: 'assign',     short: 'Reassign',    label: 'Please assign this task to',         input: 'text', inputLabel: 'Name or department', placeholder: 'For example Khun Dew, or the Admissions team' },
+  { id: 'assign',     short: 'Reassign',    label: 'Please assign this task to',         input: 'text', inputLabel: 'Name or department', placeholder: 'For example Khun Miki, or the Admissions team' },
   { id: 'discuss',    short: 'Discuss',     label: 'Needs discussion on this task',      input: null },
   { id: 'update',     short: 'Update',      label: 'Please give an update to',           input: 'text', inputLabel: 'Who needs the update', placeholder: 'For example Khun Miki' },
   { id: 'comment',    short: 'Comment',     label: 'Other comment or instruction',       input: null, words: 'Please write your comment.' },

@@ -10,9 +10,11 @@ const STANDARD = {
   junior: { name: 'Eye', role: 'Junior Events Coordinator' }
 };
 
+const KHUN = /^(?:khun\s+|k\.\s*|\u0e04\u0e38\u0e13(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
+
 function teamFrom(saved) {
   const names = saved.names || {}, positions = saved.positions || {}, before = saved.before || {};
-  const nameOf = w => String(names[w] || '').trim() || (STANDARD[w] ? STANDARD[w].name : String(w || ''));
+  const nameOf = w => String(names[w] || '').trim().replace(/\s+/g, ' ') || (STANDARD[w] ? STANDARD[w].name : String(w || ''));
   const roleOf = w => String(positions[w] || '').trim() || (STANDARD[w] ? STANDARD[w].role : '');
   const namesBefore = w => (Array.isArray(before[w]) ? before[w] : []);
   const calledFrom = (w, i) => {
@@ -20,19 +22,31 @@ function teamFrom(saved) {
     while (was[i] && was[i].same) i++;
     return was[i] ? was[i].name : nameOf(w);
   };
-  /* The day ends in Bangkok; Netlify itself runs in UTC. */
-  const momentOf = day => (day ? Date.parse(day + 'T23:59:59+07:00') : Infinity);
-  const nameAt = (w, day) => {
-    const at = momentOf(day);
+  /* A moment, or a day: it ends in Bangkok; Netlify itself runs in UTC. */
+  const momentOf = when => {
+    const at = typeof when === 'string' ? Date.parse(when.length === 10 ? when + 'T23:59:59+07:00' : when) : Number(when || NaN);
+    return Number.isNaN(at) ? Infinity : at;
+  };
+  const nameAt = (w, when) => {
+    const at = momentOf(when);
     return calledFrom(w, namesBefore(w).findIndex(b => at <= b.until));
   };
-  const nameWritten = (text, day) => {
-    const name = String(text || '').trim(), at = momentOf(day), uses = [];
-    ORDER.forEach(who => namesBefore(who).concat({ name: nameOf(who), until: Infinity }).forEach((b, i, all) => {
-      if (b.name.toLowerCase() === name.toLowerCase()) uses.push({ who, i, since: i ? all[i - 1].until : 0, until: b.until });
+  const plain = s => s.trim().replace(/\s+/g, ' ').toLowerCase();
+  const nameUse = (name, at) => {
+    const all = [];
+    ORDER.forEach(who => namesBefore(who).concat({ name: nameOf(who), until: Infinity }).forEach((b, i, was) => {
+      const since = i ? was[i - 1].until : 0;
+      if (plain(b.name) === plain(name) && at > since - 864e5) all.push({ who, i, since, until: b.until });
     }));
-    const use = uses.find(u => at > u.since && at <= u.until) || uses[uses.length - 1];
-    return use && use.until < Infinity ? calledFrom(use.who, use.i) : name;
+    const far = u => (at > u.until ? Math.min(at, 8e15) - u.until : at > u.since ? 0 : u.since - at + 1);
+    return all.reduce((a, b) => (a && far(a) <= far(b) ? a : b), undefined);
+  };
+  const nameWritten = (text, when) => {
+    const name = String(text || '').trim(), khun = (name.match(KHUN) || [''])[0], at = momentOf(when);
+    const whole = nameUse(name, at), use = whole || (khun && nameUse(name.slice(khun.length), at));
+    if (!use || use.until === Infinity) return name;
+    const now = calledFrom(use.who, use.i);
+    return (whole || KHUN.test(now) ? '' : khun) + now;
   };
   return { nameOf, roleOf, nameAt, nameWritten };
 }

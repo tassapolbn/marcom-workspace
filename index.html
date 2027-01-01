@@ -1912,7 +1912,7 @@ function sickRefOf(w){return w==='boss'?sickRef:(DATA[w]?DATA[w].sickRef:null);}
 function lieuOf(w){return w==='boss'?lieuRecords:(DATA[w]?DATA[w].lieu:[]);}
 function lieuRefOf(w){return w==='boss'?lieuRef:(DATA[w]?DATA[w].lieuRef:null);}
 /* Somebody who has left the team still stands on old cards (asked, approved, ticked): that name is made of the key. */
-function memberName(w){const n=String(memberNames[w]||'').trim();return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
+function memberName(w){const n=String(memberNames[w]||'').trim().replace(/\s+/g,' ');return n||(MEMBERS[w]?MEMBERS[w].def:String(w||'').replace(/^./,c=>c.toUpperCase()));}
 function memberRole(w){return String(memberRoles[w]||'').trim()||(MEMBERS[w]?MEMBERS[w].role:'');}
 /* A name in a text that is drawn only once, or in a window that may stand open: it follows by itself (applyMemberNames).
    data-does is the same for a position. */
@@ -2221,31 +2221,66 @@ function savePcSettings(){
    the earlier names of each place, the oldest first, each with the moment until which it was used.
    netlify/functions/lib/team.js answers in the same way. */
 function namesBefore(w){const was=memberBefore[w];return Array.isArray(was)?was:[];}
+/* What somebody was called in the end: {name, until}. i: one of the earlier names of that place. */
 function calledFrom(w,i){
   const was=namesBefore(w);
   while(was[i]&&was[i].same)i++;
-  return was[i]?was[i].name:memberName(w);
+  return was[i]||{name:memberName(w),until:Infinity};
 }
 /* A moment (also a time stamp of the database), or a day, which counts to its end: on the day of a change the name is the
-   new one already. Nothing at all means now. */
+   new one already. What is no moment means now. */
 function momentOf(when){
-  if(when&&typeof when==='string')return Date.parse(when.length===10?when+'T23:59:59':when);
-  return when?+(when.toDate?when.toDate():when):Infinity;
+  const at=typeof when==='string'?Date.parse(when.length===10?when+'T23:59:59':when):when?+(when.toDate?when.toDate():when):NaN;
+  return isNaN(at)?Infinity:at;
 }
-function nameAt(w,when){const at=momentOf(when);return calledFrom(w,namesBefore(w).findIndex(b=>at<=b.until));}
-/* The same for a name that was written down. It says itself who it was, also when the app it comes from had not heard of
-   the new name yet; the moment helps where two had the same one. A name that was never one of ours stays as it is. */
-function nameWritten(text,when,w){
-  const name=String(text||'').trim(),at=momentOf(when),uses=[];
-  (w?[w]:MEMBER_ORDER).forEach(who=>namesBefore(who).concat({name:memberName(who),until:Infinity}).forEach((b,i,all)=>{
-    if(b.name.toLowerCase()===name.toLowerCase())uses.push({who,i,since:i?all[i-1].until:0,until:b.until});
+function nameAt(w,when){const at=momentOf(when);return calledFrom(w,namesBefore(w).findIndex(b=>at<=b.until)).name;}
+/* Which of our names that is, {who, i, until}: whoever was called that at that moment, or else the nearest to it: it may
+   come from an app that had not heard of the newer name yet. Long before any of us was called that (by more than a day, for
+   clocks differ) it was somebody else's. */
+function nameUse(name,at,w){
+  const plain=s=>s.trim().replace(/\s+/g,' ').toLowerCase(),all=[];
+  (w?[w]:MEMBER_ORDER).forEach(who=>namesBefore(who).concat({name:memberName(who),until:Infinity}).forEach((b,i,was)=>{
+    const since=i?was[i-1].until:0;
+    if(plain(b.name)===plain(name)&&at>since-864e5)all.push({who,i,since,until:b.until});
   }));
-  const use=uses.find(u=>at>u.since&&at<=u.until)||uses[uses.length-1];
-  return use&&use.until<Infinity?calledFrom(use.who,use.i):name;
+  const far=u=>at>u.until?Math.min(at,8e15)-u.until:at>u.since?0:u.since-at+1;
+  return all.reduce((a,b)=>a&&far(a)<=far(b)?a:b,undefined);
 }
-/* Who gave a task, or asked for a design, is typed by hand, and often it is one of us. */
-function giverOf(t){return nameWritten(t.assignedBy,t.assignedDate);}
-function askerOf(t){return nameWritten(t.dzRequestor,t.assignedDate);}
+/* A name that was written down, as it is now: {name, at, who}. at: a moment in which that person was called so. who: the
+   place in the team, when it is one of us who is still here. "Khun" in front of it stays there, in all the ways it is written
+   (the last one is the Thai word; with a vowel behind it, it is the beginning of a name like Khunakorn). A name that was
+   never one of ours stays as it is. */
+const KHUN=/^(?:khun\s+|k\.\s*|\u0e04\u0e38\u0e13(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
+function asWritten(text,when,w){
+  const name=String(text||'').trim(),khun=(name.match(KHUN)||[''])[0],at=momentOf(when);
+  const whole=nameUse(name,at,w),use=whole||khun&&nameUse(name.slice(khun.length),at,w),last=use?calledFrom(use.who,use.i):{until:at};
+  return {name:!use||use.until===Infinity?name:(whole||KHUN.test(last.name)?'':khun)+last.name,at:Math.min(last.until,Date.now()),
+    who:use&&last.until===Infinity?use.who:''};
+}
+function nameWritten(text,when,w){return asWritten(text,when,w).name;}
+/* Who gave a task (assignedBy), or asked for a design (dzRequestor), is typed by hand, and often it is one of us. namedAt has
+   for both a moment in which that person was called so; a card that was saved last before step 167 has only its day. */
+function nameOnCard(t,part){return asWritten(t[part],(t.namedAt||{})[part]||t.assignedDate);}
+function giverOf(t){return nameOnCard(t,'assignedBy').name;}
+function askerOf(t){return nameOnCard(t,'dzRequestor').name;}
+/* What the form of a card saves of them (data). Where nobody has touched the name there, it means the same person as before:
+   somebody else may have been called that on the day of the card. The form of a design has one field for both. */
+function keepNames(card,data){
+  const parts=['assignedBy','dzRequestor'],shown=card?parts.map(part=>nameOnCard(card,part)):[];
+  parts.forEach((part,i)=>{
+    const was=[shown[i],...shown].find(n=>n&&n.name===data[part]);
+    if(data[part])data.namedAt=Object.assign({},(card||{}).namedAt,data.namedAt,{[part]:was?was.at:Date.now()});
+  });
+}
+/* In the form of a card that stands open they go along, unless somebody has changed them there. */
+function namesInForm(){
+  const open=document.getElementById('modal').classList.contains('open')&&modalState.first;
+  const card=open&&cardOn(modalState.who,modalState.editId,true),was=open&&open.fields;
+  if(card)[['m-assignedby',giverOf(card)],['m-dz-requestor',askerOf(card)||giverOf(card)]].forEach(([id,name])=>{
+    const field=document.getElementById(id);
+    if(field.value===was[id])field.value=was[id]=name;
+  });
+}
 function applyMemberNames(){
   document.querySelectorAll('[data-called]').forEach(e=>putText(e,memberName(e.dataset.called)));
   document.querySelectorAll('[data-does]').forEach(e=>putText(e,memberRole(e.dataset.does)));
@@ -2261,8 +2296,12 @@ function drawNames(){
   namesDrawn=namesNow();
   try{localStorage.setItem('bb_team',JSON.stringify({names:memberNames,positions:memberRoles,before:memberBefore}));}catch(e){}
   evRedrawCards();
+  namesInForm();
   if(window.renderOverview)renderOverview();
-  if(document.getElementById('cmdk-overlay').classList.contains('open')){const at=cmdkSel;renderCmdk();setCmdkSel(at);}
+  if(document.getElementById('cmdk-overlay').classList.contains('open')){
+    const was=(cmdkItems[cmdkSel]||{}).key; /* the same line, wherever it stands now */
+    renderCmdk();setCmdkSel(Math.max(0,cmdkItems.findIndex(i=>i.key===was)));
+  }
   window.dispatchEvent(new Event('nameschanged'));
 }
 function openSettings(){
@@ -2362,6 +2401,7 @@ try{
         renderMenu();
       }
     }
+    else if(d&&!(d.metadata&&d.metadata.fromCache))teamHeard({}); /* nothing is set (any more), whatever this device has kept */
   },()=>drawNames());
   assetsRef=db.collection('dew_assets').doc('library');
   listen('assets',assetsRef,d=>{if(d&&d.exists)deptAssets=d.data()||{};},()=>renderDewWidgets());
@@ -3391,6 +3431,7 @@ function saveTask(){
     data.dzRevisions=parseInt(document.getElementById('m-dz-revisions').value||'0',10)||0;
     data.dzStart=gv('m-dz-start');data.dzEnd=gv('m-dz-end');
   }
+  keepNames(_prev||modalState.copied,data);
   if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
   if(window.MarcomApproval)Object.assign(data,MarcomApproval.fromForm(modalState.who,_prev,data));
   const fit=window.MarcomApproval&&MarcomApproval.fitting(_prev,data); /* for a card that asks for an approval */
@@ -3544,6 +3585,7 @@ function duplicateTask(who,id){
   let task=cardOn(who,id);if(!task)return;
   if(window.MarcomApproval)task=MarcomApproval.unasked(task);
   openAdd(who);
+  modalState.copied=task;
   document.getElementById('modal-title').textContent='Duplicate Task';
   document.getElementById('m-topic').value=(task.topic||task.title||'')+' (copy)';
   document.getElementById('m-desc').value=task.description||'';
@@ -5273,16 +5315,16 @@ function closeCmdk(){document.getElementById('cmdk-overlay').classList.remove('o
 function cmdkActions(q){
   /* One "New task" (the board you are on), one "Go to" per tab you can see, then
      the two settings (step 48). Names and roles come from Settings, never fixed. */
-  const acts=[{icon:'ti-plus',cls:'',title:'New task',sub:'On the board you are on',run:()=>{closeCmdk();if(window.uxpQuickAdd)uxpQuickAdd();else openAdd('boss');}}];
+  const acts=[{key:'new',icon:'ti-plus',cls:'',title:'New task',sub:'On the board you are on',run:()=>{closeCmdk();if(window.uxpQuickAdd)uxpQuickAdd();else openAdd('boss');}}];
   document.querySelectorAll('.tab-nav .tab-btn').forEach(b=>{
     if(!b.id||getComputedStyle(b).display==='none')return;
     const w=b.id.replace(/^tab-/,''),name=((b.querySelector('.tab-name')||b).textContent||w).trim();
     const ic=(((b.querySelector('i.ti')||{}).className||'').match(/ti-[a-z0-9-]+/)||['ti-layout-grid'])[0];
     const role=w==='overview'?'The whole team':memberRole(w);
-    acts.push({icon:ic,cls:'',title:'Go to '+name,sub:role,run:()=>{closeCmdk();switchTab(w);}});
+    acts.push({key:w,icon:ic,cls:'',title:'Go to '+name,sub:role,run:()=>{closeCmdk();switchTab(w);}});
   });
-  acts.push({icon:'ti-moon',cls:'',title:'Toggle dark mode',sub:'Appearance',run:()=>{closeCmdk();setTimeout(()=>toggleDark(),180);}}); /* once the box has left, or the circle opens over half of it */
-  acts.push({icon:'ti-settings',cls:'',title:'Settings',sub:'Names, colours and lunch',run:()=>{closeCmdk();openSettings();}});
+  acts.push({key:'dark',icon:'ti-moon',cls:'',title:'Toggle dark mode',sub:'Appearance',run:()=>{closeCmdk();setTimeout(()=>toggleDark(),180);}}); /* once the box has left, or the circle opens over half of it */
+  acts.push({key:'settings',icon:'ti-settings',cls:'',title:'Settings',sub:'Names, colours and lunch',run:()=>{closeCmdk();openSettings();}});
   return q?acts.filter(a=>a.title.toLowerCase().includes(q)):acts;
 }
 function cmdkRow(idx,icon,cls,title,sub,tag){
@@ -5309,7 +5351,7 @@ function renderCmdk(){
       html+='<div class="cmdk-section">'+k[1]+' ('+rows.length+')</div>';
       rows.slice(0,k[2]).forEach(r=>{
         const i=cmdkItems.length;
-        cmdkItems.push({run:r.kind==='task'?()=>{closeCmdk();if(r.w)showTask(r.w,r.id,{open:true});else evbShowTask(r.id);}:()=>{closeCmdk();if(window.ovGoto)ovGoto(r.w);else switchTab(r.w);}});
+        cmdkItems.push({key:[r.kind,r.w,r.id].join(),run:r.kind==='task'?()=>{closeCmdk();if(r.w)showTask(r.w,r.id,{open:true});else evbShowTask(r.id);}:()=>{closeCmdk();if(window.ovGoto)ovGoto(r.w);else switchTab(r.w);}});
         html+=cmdkRow(i,r.ic,'',escHtml(r.label),escHtml(r.sub),'');
       });
     });
@@ -6729,8 +6771,8 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     var el=document.getElementById('ov-activity'); if(!el)return;
     var acts=[];
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ var dt=tsToDate(t.createdAt); if(dt)acts.push({dt:dt,i:'ti-clipboard-plus',txt:'<b>'+esc(nameAt(w,dt))+'</b> created "'+esc(topicOf(t))+'"'}); });
-      eOf(w).forEach(function(e){ var dt=tsToDate(e.createdAt); if(dt){ var by=nameWritten(e.createdByName||e.lastEditedByName,dt); acts.push({dt:dt,i:'ti-calendar-plus',txt:(by?'<b>'+esc(by)+'</b> added':'New')+' event "'+esc(e.name||'')+'"'}); } });
+      tOf(w).forEach(function(t){ var dt=tsToDate(t.createdAt); if(dt)acts.push({dt:dt,i:'ti-clipboard-plus',txt:'New task for <b>'+(isEventTask(t)?taskAssignees(t):[w]).map(function(x){ return esc(nameAt(x,dt)); }).join('</b>, <b>')+'</b>: "'+esc(topicOf(t))+'"'}); });
+      eOf(w).forEach(function(e){ var dt=tsToDate(e.createdAt); if(dt)acts.push({dt:dt,i:'ti-calendar-plus',txt:'New event "'+esc(e.name||'')+'"'}); });
       lOf(w).forEach(function(r){ var dt=tsToDate(r.createdAt); if(dt)acts.push({dt:dt,i:'ti-beach',txt:'<b>'+esc(nameAt(w,dt))+'</b> '+(r.type==='earned'?'earned a day-off in lieu':'logged leave taken')}); });
     });
     acts.sort(function(a,b){ return b.dt-a.dt; });
@@ -8248,7 +8290,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       if(!('Notification' in window) || Notification.permission!=='granted') return;
       if(!document.hidden && open) return; // already viewing the chat
       var nbody=(d.type==='gif')?'Sent a GIF':((d.type==='image')?'Sent a photo':(d.text||''));
-      var n=new Notification((d.authorName||'Team member')+' \u00b7 Team Chat',{ body:nbody, tag:'tc-msg', renotify:true });
+      var n=new Notification((nameWritten(d.authorName,d.createdAt,d.authorWs)||'Team member')+' \u00b7 Team Chat',{ body:nbody, tag:'tc-msg', renotify:true });
       n.onclick=function(){ try{window.focus();}catch(e){} if(!open){ toggle(); } try{this.close();}catch(e){} };
     }catch(e){}
   }
@@ -8287,7 +8329,16 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
       ref.doc(id).delete().then(function(){uiToast('Message deleted');}).catch(function(e){ console.error(e); uiToast('Could not delete this message.'); });
     });
   };
-  function render(){ var box=document.getElementById('tc-messages'); if(!box)return;
+  /* The copy of a request from the Team Board is written by the server (netlify/functions/board-action.js) with the names of its
+     day: the one that the Director gave, and those it is for. */
+  function textOf(m){
+    if(!m.text||m.authorEmail!=='team-board@marcom.local')return m.text;
+    function named(all,before,names,end){ return before+names.split(', ').map(function(n){return nameWritten(n,m.createdAt);}).join(', ')+end; }
+    return m.text.replace(/( - Please (?:assign this task|give an update) to )(.+?)( - "| \(for )/,named).replace(/^([^]* \(for )([^]+)(\))$/,named);
+  }
+  /* stay: who has scrolled up to read stays there. */
+  function render(stay){ var box=document.getElementById('tc-messages'); if(!box)return;
+    var top=stay===true&&box.scrollHeight-box.scrollTop-box.clientHeight>40?box.scrollTop:null;
     if(!msgs.length){ box.innerHTML=whenHere(['chat'],'messages','<div class="tc-empty"><i class="ti ti-messages" style="font-size:26px;opacity:.5;display:block;margin-bottom:6px;"></i>No messages yet.<br>Start the conversation.</div>'); }
     else{
       /* the read receipt is shown only under my most recent sent message */
@@ -8320,21 +8371,21 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
           var inner=vurl?('<a href="'+esc(safeUrl(vurl))+'" target="_blank" rel="noopener" title="Open in Google Drive">'+imgTag+'</a>'):imgTag;
           bubble='<div class="tc-bubble tc-media">'+inner+'</div>';
         } else {
-          bubble='<div class="tc-bubble'+wsc+'">'+esc(m.text||(isMedia?'[media]':''))+'</div>';
+          bubble='<div class="tc-bubble'+wsc+'">'+esc(textOf(m)||(isMedia?'[media]':''))+'</div>';
         }
         return '<div class="tc-msg '+(mine?'tc-mine':'tc-theirs')+'">'
           +(mine?'':'<div class="tc-author">'+esc(nameWritten(m.authorName,m.createdAt,m.authorWs)||'Member')+'</div>')
           +bubble
           +'<div class="tc-meta">'+fmt(m.createdAt)+ed+(acts?' &middot; '+acts:'')+'</div>'+rc+'</div>';
       }).join('');
-      box.scrollTop=box.scrollHeight;
+      box.scrollTop=top===null?box.scrollHeight:top;
     }
     var badge=document.getElementById('tc-unread');
     if(open){ seen=msgs.length; localStorage.setItem('tc_seen',seen); if(badge)badge.style.display='none'; }
     else if(badge){ var u=msgs.length-seen; if(u>0){ badge.textContent=u>99?'99+':u; badge.style.display='flex'; } else badge.style.display='none'; }
   }
   window.addEventListener('authchanged',function(){ render(); renderPresence(); beat(open); });
-  window.addEventListener('nameschanged',function(){ render(); renderPresence(); });
+  window.addEventListener('nameschanged',function(){ render(true); renderPresence(); });
   function boot(){ build(); watch(); watchPresence(); startHeartbeat(); }
   var __gatedBoot=function(){whenAuthed(boot);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__gatedBoot); else __gatedBoot();
@@ -9432,9 +9483,10 @@ html.dark .dirq-ok{color:#f0b95f;}
   function mn(w){ try{ return (typeof memberName==='function')?(memberName(w)||w):w; }catch(e){ return w; } }
   function day(iso){ try{ return iso?fmtDate(window.MarcomDays?MarcomDays.dayOf(iso):String(iso).slice(0,10)):''; }catch(e){ return ''; } }
   function requestText(n){
-    return n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||'')
-      ?(n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value)
-      :(n.sentence||n.actionLabel||'Request')+(n.question&&whyNot(n)||'');
+    var said=n.sentence||n.actionLabel||'Request';
+    if(n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||''))return (n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value);
+    if(n.value&&said===n.actionLabel+' '+n.value)said=n.actionLabel+' '+nameWritten(n.value,n.createdAtIso); /* who is meant may be one of us */
+    return said+(n.question&&whyNot(n)||'');
   }
   /* Where its card is now: null when it is not there any more, undefined while nobody can say. */
   function place(n){ return window.MarcomApproval?MarcomApproval.placeOf(n):undefined; }
@@ -12551,10 +12603,9 @@ dlv_w:'กว้าง',dlv_h:'สูง',dlv_u:'หน่วย',dlv_req:'ก�
   function rcSuccess(T,d){
     var root=document.getElementById('rc-root');if(!root)return;
     rcView='success';
-    var name=nmW(T.ws);
     var sent=(rcLang()==='th')
       ? 'คำขอ'+esc(LT(T.short))+' สำหรับงาน <b>'+esc(d.eventName||'-')+'</b> ถูกส่งถึงทีมเรียบร้อยแล้ว'
-      : 'Your '+esc(T.short)+' request for <b>'+esc(d.eventName||'your event')+'</b> has been sent to '+esc(name)+'.';
+      : 'Your '+esc(T.short)+' request for <b>'+esc(d.eventName||'your event')+'</b> has been sent to the MARCOM team.';
     root.innerHTML=brandHTML()
       +'<div class="rc-card rc-success">'
       +'<div class="rc-success-ic"><i class="ti ti-circle-check"></i></div>'
@@ -14877,7 +14928,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   };
 
   /* Is everything that somebody has put on the original on its copy, too? What the app itself writes onto a card does not count. */
-  var APPS=['createdBy','lastEditedBy','lastEditedByName','lastEditedAt','newFor','sortOrder','doneAt','firstId','eventLabel','owner','assignees'];
+  var APPS=['createdBy','lastEditedBy','lastEditedByName','lastEditedAt','newFor','sortOrder','doneAt','firstId','eventLabel','owner','assignees','namedAt'];
   function sameWork(was,now){
     function text(x){
       return JSON.stringify(x,function(name,v){
