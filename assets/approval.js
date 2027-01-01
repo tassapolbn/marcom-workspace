@@ -38,9 +38,18 @@
     return a;
   }
   function logged(log, a, did, by, more){
-    return (log || []).concat(Object.assign({did:did, by:by, on:todayStr(), round:a.round}, more)).slice(-LINES);
+    return log.concat(Object.assign({did:did, by:by, on:todayStr(), round:a.round}, more)).slice(-LINES);
   }
-  function ended(a, did){return Object.assign({state:''}, answered(a), {log:logged(a.log, a, did, myBoardKey())});}
+  /* Where the question of this round stands in the log. */
+  function askedAt(a){return (a.log || []).map(function(l){return l.did === 'asked' && l.round === a.round;}).lastIndexOf(true);}
+  /* What was said so far. A question from before step 170 has its words and its draft on the approval itself only, and they would
+     go with the next round: so they come to its line. */
+  function logOf(a){
+    var log = (a && a.log || []).slice(), at = a ? askedAt(a) : -1;
+    if(at >= 0)log[at] = Object.assign({}, log[at], a.link && {link:a.link}, a.say && {say:a.say});
+    return log;
+  }
+  function ended(a, did){return Object.assign({state:''}, answered(a), {log:logged(logOf(a), a, did, myBoardKey())});}
 
   /* ---- What each move makes of a card: the fields to save, or null when the card is not there for it any more ---- */
   function asks(card, who, of, link, say){
@@ -48,7 +57,7 @@
     if(isOpen(card) || card.status === 'done' || card.status === 'canceled' || of === myBoardKey())return null;
     now = {state:'asked', of:of, by:myBoardKey(), on:todayStr(), round:(last.round || 0) + 1, link:tidy(link, LINK), say:tidy(say, WORDS), last:last,
       was:{status:card.status || 'pending', dzStatus:card.dzStatus || '', waitFor:card.waitFor || '', waitWho:card.waitWho || '', waitSince:card.waitSince || ''}};
-    now.log = logged(card.approval && card.approval.log, now, 'asked', now.by,
+    now.log = logged(logOf(card.approval), now, 'asked', now.by,
       Object.assign({of:of, key:Math.random().toString(36).slice(2, 10)}, now.link && {link:now.link}, now.say && {say:now.say}));
     return Object.assign({approval:now, status:'waiting', done:false, waitFor:MarcomWait.nameOf(of), waitWho:of, waitSince:todayStr()},
       who === 'dew' || card.dzStatus ? {dzStatus:'Review'} : {});
@@ -60,7 +69,7 @@
     if(!isOpen(card) || a.of !== of)return null;
     now = {state:yes ? 'approved' : 'changes', of:of, by:a.by, on:a.on, round:a.round, link:a.link, say:a.say, at:day || today, name:tidy(name, 60), note:tidy(note, WORDS)};
     if(now.at < today)now.came = today;
-    now.log = logged(a.log, a, now.state, of, {name:now.name, note:now.note, on:now.at});
+    now.log = logged(logOf(a), a, now.state, of, {name:now.name, note:now.note, on:now.at});
     return Object.assign({approval:now, status:'in-progress', done:false},
       !card.dzStatus ? {} : yes ? {dzStatus:'Approved'} : {dzStatus:'Revision Required', dzRevisions:revised(card)});
   }
@@ -73,11 +82,13 @@
     return Object.assign({approval:ended(a, 'back'), status:was.status || 'in-progress', done:false, waitFor:was.waitFor || '', waitWho:was.waitWho || '', waitSince:was.waitSince || ''},
       card.dzStatus ? {dzStatus:was.dzStatus || ''} : {});
   }
+  /* A tick leaves the question, and so does what keeps the card waiting for the one who is asked. */
+  function leaves(card, data){return data.status === 'done' || (!data.dzStatus || data.dzStatus === 'Review') && isOpen(Object.assign({}, card, data));}
   /* What a status or a stage set by hand (data) means for the question. Boss may answer with the stage too, as
-     before; a tick leaves it; anything else that takes the card away from the one who is asked ends it. */
+     before; anything else that takes the card away from the one who is asked ends it. */
   function moved(who, card, data){
     var a = card && card.approval, open = isOpen(card), stage = data.dzStatus, out;
-    if(!a || a.state !== 'asked' || data.status === 'done' || (!stage || stage === 'Review') && isOpen(Object.assign({}, card, data)))return {};
+    if(!a || a.state !== 'asked' || leaves(card, data))return {};
     if(open && a.of === myBoardKey() && (stage === 'Approved' || stage === 'Revision Required'))return answers(card, a.of, stage === 'Approved' ? null : '');
     out = {approval:ended(a, 'left')};
     if((!stage || stage === 'Review') && card.dzStatus === 'Review' && a.was)out.dzStatus = statusToDz(data.status, a.was.dzStatus);
@@ -187,9 +198,22 @@
      (where) or typed (name) for its card is not kept, and that is said. */
   function notKept(card, where, name){
     if(where || name)uiToast('An approval has been asked for on \u201c' + short(card.topic || card.title) + '\u201d in the meantime'
-      + (where ? '. The card waits for that answer, so it did not go to \u201c' + where + '\u201d.' : ', so \u201c' + name + '\u201d was not saved.'), {duration:9000});
+      + (where ? '. The card waits for that answer, so it did not go to \u201c' + where + '\u201d' : '') + (where && name ? ', and' : name ? ', so' : '.')
+      + (name ? ' \u201c' + name + '\u201d was not saved.' : ''), {duration:9000});
   }
   function labelOf(status){return (SC[status] || SC.pending).l;}
+  /* A board stands still while one of its menus is open or a card is in the hand (at): then a question may have come, or a later one,
+     that its card does not show yet. What is chosen there does not answer it and does not end it, but for Done and Canceled, as in
+     the form. */
+  function unseen(who, card, data, at){
+    var line = at.closest('.task-card').querySelector('.tc-appr'), typed;
+    if(!isOpen(card) || leaves(card, data) || data.status === 'canceled' || line && line.dataset.question === markOf(card.approval))return false;
+    typed = MarcomWait.typedOn(who, card);
+    notKept(card, data.dzStatus || labelOf(data.status), typed);
+    if(typed)MarcomWait.close();
+    menusBack(card.id);
+    return true;
+  }
   /* ---- A question that came in the very moment in which its card was changed here. A status, a name or a form that was saved
      before this page had heard of it takes the card away from the one who is asked, and nobody would know. So the page that has
      done it puts the card back as soon as it hears of the question. One that was canceled stays canceled. ---- */
@@ -216,7 +240,8 @@
       delete giving[id];
       if(!card)return;
       if(back.fields.status)follow(who, id, card, Object.assign({}, card, back.fields), list);
-      notKept(card, back.fields.status && card.status !== 'waiting' ? labelOf(card.status) : '', card.waitWho ? MarcomWait.nameOf(card.waitWho) : card.waitFor);
+      notKept(card, back.fields.status && card.status !== 'waiting' ? labelOf(card.status) : '',
+        card.waitWho === card.approval.of ? '' : card.waitWho ? MarcomWait.nameOf(card.waitWho) : card.waitFor);
     }, function(e){
       delete giving[id];
       console.error('[approval] the question was not put back', e); /* the next answer of the lists tries it again */
@@ -346,7 +371,7 @@
   /* A line for every move, a question with its words and its draft; those of the question that stands above are not said twice. */
   function saidHTML(a){
     var did = {approved:'approved', changes:'asked for changes', back:'took it back', left:'went on without an answer'}, log = a.log || [];
-    var above = log.map(function(l){return l.did === 'asked' && l.round === a.round;}).lastIndexOf(true);
+    var above = askedAt(a);
     return '<ul class="ap-said">' + log.map(function(l, i){
       var words = l.did === 'asked' && i !== above ? l.say : l.note;
       return '<li>' + dayOf(l.on) + ': ' + escHtml(theOne(l.by) + (l.name ? ' (' + l.name + ')' : '') + ' ' + (l.did === 'asked' ? 'asked ' + theOne(l.of) : did[l.did]) + ', round ' + l.round + (words ? ': ' + words : ''))
@@ -381,7 +406,7 @@
       small = card.dzStatus === 'Approved' && !over ? 'Ready for the final files' : '';
       more = again ? button('ap-back', 'ti-rubber-stamp', 'Ask for one more approval', 'open(' + at + ')') : '';
     }else return again && card.status === 'in-progress' ? button('tc-appr-ask', 'ti-rubber-stamp', 'Ask for approval', 'open(' + at + ')') : '';
-    return '<div class="tc-wait tc-appr' + look + (shown[key] ? ' open' : '') + '"><button type="button" class="tc-wait-line" title="What was said so far" aria-expanded="' + !!shown[key]
+    return '<div class="tc-wait tc-appr' + look + (shown[key] ? ' open' : '') + '"' + (open ? ' data-question="' + escHtml(markOf(a)) + '"' : '') + '><button type="button" class="tc-wait-line" title="What was said so far" aria-expanded="' + !!shown[key]
       + '" onclick="event.stopPropagation();MarcomApproval.fold(this,' + at + ')"><i class="ti ' + icon + '" aria-hidden="true"></i><span><b>' + escHtml(line) + '</b>' + (small ? '<small>' + escHtml(small) + '</small>' : '')
       + '</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>' + acts + '<div class="tc-appr-more">' + (mine ? '' : sayHTML(a) + linkHTML(a)) + saidHTML(a) + more + '</div></div>';
   }
@@ -520,19 +545,19 @@
   var ANSWERED = ['status', 'done', 'dzStatus', 'dzRevisions', 'waitFor', 'waitWho', 'waitSince']; /* what a question or an answer changes */
 
   function fillForm(card){
-    form = {id:card.id, stand:stand(card), status:el('m-status').value, stage:el('m-dz-status').value, waitWho:card.waitWho, name:tidy(el('m-wait').value), revisions:el('m-dz-revisions').value};
+    form = {id:card.id, stand:stand(card), asked:isOpen(card), status:el('m-status').value, stage:el('m-dz-status').value, waitWho:card.waitWho, revisions:el('m-dz-revisions').value};
   }
   /* What saveTask adds. A question that came while the form was open was not seen there, so it stands whatever was chosen, but for
-     Done and Canceled. An answer that came stands too, unless the status was changed there. */
+     Done and Canceled. An answer that came stands too, unless the status was changed there, or the name or the day of a wait that was
+     no question. */
   function fromForm(who, card, data){
-    var design = 'dzStatus' in data, stage = el('m-dz-status').value, name = tidy(el('m-wait').value), out = {}, came;
-    form.touched = design ? stage !== form.stage : data.status !== form.status || data.status === 'waiting' && data.waitWho !== form.waitWho;
+    var design = 'dzStatus' in data, stage = el('m-dz-status').value, typed = data.status === 'waiting' ? MarcomWait.byHand() : null, out = {}, came;
+    form.touched = (design ? stage !== form.stage : data.status !== form.status) || typed !== null && (!form.asked || data.waitWho !== form.waitWho);
     form.counted = design && el('m-dz-revisions').value !== form.revisions; /* a number set by hand */
     if(!card || !card.approval)return out;
     came = form.id === card.id && form.stand !== stand(card);
     if(came && isOpen(card) && data.status !== 'done' && data.status !== 'canceled'){
-      if(data.status === 'waiting')notKept(card, '', name !== form.name && name);
-      else if(form.touched)notKept(card, design && !/^__/.test(stage) ? stage : labelOf(data.status));
+      notKept(card, data.status === 'waiting' || !form.touched ? '' : design && !/^__/.test(stage) ? stage : labelOf(data.status), typed);
       form.touched = false;
     }
     if(!came || form.touched)out = moved(who, card, data);
@@ -559,7 +584,7 @@
   /* A copy of a card that asks is the card before the question. */
   function unasked(card){return isOpen(card) ? Object.assign({}, card, takes(card)) : card;}
 
-  root.MarcomApproval = {isOpen:isOpen, moved:moved, goOn:goOn, ask:ask, approve:approve, change:change, back:back, fillForm:fillForm, fromForm:fromForm, fitting:fitting, lateFor:lateFor, unasked:unasked,
+  root.MarcomApproval = {isOpen:isOpen, moved:moved, unseen:unseen, goOn:goOn, ask:ask, approve:approve, change:change, back:back, fillForm:fillForm, fromForm:fromForm, fitting:fitting, lateFor:lateFor, unasked:unasked,
     cardHTML:cardHTML, notKept:notKept, fold:fold, dayHTML:dayHTML, overview:overview, bellItems:bellItems, rowsHTML:rowsHTML, more:more, yes:yes, no:no, takeBack:takeBack, open:open,
     send:send, sendChange:sendChange, close:close, hear:hear, whyNot:whyNot, again:again, waiting:waiting, isAbout:isAbout, placeOf:placeOf};
 })(window);

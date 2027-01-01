@@ -437,7 +437,7 @@ test('edit, move, menu and done hooks stay in the requested paths and preserve e
   /* The form is closed when the answer comes: what is needed then is kept before. */
   const form=between('  const who=modalState.who,id=modalState.editId,','/* Is this card in the Google Sheet?');
   assert.match(form,/sheetSyncEdit\(who,newId,before,card,ref\)/);
-  assert.match(form,/doc.update\(data\).then\(\(\)=>\[old\|\|\{\},data\]\)[\s\S]*?\.then\(\(\[before,put\]\)=>saved\(id,Object.assign\(\{\},before,put\),before\),refused\);/);
+  assert.match(form,/doc.update\(data\).then\(\(\)=>\[old\|\|\{\},data\]\)[\s\S]*?\.then\(\(\[before,put\]\)=>\{saved\(id,Object.assign\(\{\},before,put\),before\);[^}]*\},refused\);/);
   assert.match(form,/carryCard\(taskRef\(old,who\),ref,id,[\s\S]*\.then\(moved=>\{\s*saved\(moved.id,/);
   assert.doesNotMatch(form,/sheetSyncNew\(/);
   /* Step 144: the menus, the tick and its Undo save in one place, which tells the Sheet and the request afterwards. */

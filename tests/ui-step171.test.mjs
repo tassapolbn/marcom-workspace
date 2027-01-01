@@ -1,10 +1,11 @@
-/* Step 171: what the closing look at the first two tools has found, "Waiting for whom" and the checklists. Most of it is about two
-   people who work on the same thing in the same moment. The app's own boards, form and scripts run on a small page
-   (board-page.mjs). Today is Thursday 17 December 2026. */
+/* Step 171: what the closing looks at the first three tools have found, "Waiting for whom", the checklists and the approval. Most
+   of it is about two people who work on the same thing in the same moment. The app's own boards, form and scripts run on a small
+   page (board-page.mjs, director-app.mjs). Today is Thursday 17 December 2026. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import { between, boardPage, plain } from './board-page.mjs';
+import { app, settle } from './director-app.mjs';
 
 const today = '2026-12-17', BOSS = 'admin@example.test', DEW = 'dew@example.test';
 const said = h => h.toasts.map(t => t.text);
@@ -15,7 +16,7 @@ const box = (h, id = 's') => h.card(id).querySelector('.tc-ask'), line = (h, id 
 const question = (of = 'boss', by = 'dew') => ({ approval: { state: 'asked', of, by, on: '2026-12-16', round: 1, log: [{ did: 'asked', by, on: '2026-12-16', round: 1, of, key: 'k1' }], was: { status: 'in-progress', dzStatus: '' } },
   status: 'waiting', waitFor: of === 'boss' ? 'Boss' : 'The Director', waitWho: of, waitSince: '2026-12-16', lastEditedBy: DEW });
 /* Every change says who made it, as in the app. */
-const page = (role = 'admin') => { const h = boardPage({ role, open: role === 'admin' ? 'boss' : role }); h.sheet = []; h.c.stampEdit = () => ({ lastEditedBy: h.c.meEmail() }); h.c.sheetSyncEdit = (who, id, before, after) => h.sheet.push([before.status, after.status]); return h; };
+const page = (role = 'admin', open = role === 'admin' ? 'boss' : role) => { const h = boardPage({ role, open }); h.sheet = []; h.c.stampEdit = () => ({ lastEditedBy: h.c.meEmail() }); h.c.sheetSyncEdit = (who, id, before, after) => h.sheet.push([before.status, after.status]); return h; };
 const card = (role, status = 'waiting', more) => page(role).share('s', status, ['boss', 'dew'], { topic: 'Open Day brochure', ...more }).draw();
 /* Dew's question is in the database first, and then comes what this page has done without knowing of it. */
 const meet = async (h, does, asked = question()) => { await does(h); await h.settle(); const mine = h.writes.splice(0); h.change('s', asked); for (const [, id, change] of mine) h.change(id, change); h.draw(); h.toasts.length = h.sheet.length = 0; return mine; };
@@ -37,6 +38,13 @@ test('another status, a stage and the form of that moment give way as well: the 
   }
   const design = page('dew').put('dew', 's', 'in-progress', { topic: 'Poster', dzStatus: 'In Progress' }).draw(); await meet(design, h => h.c.setDesignStatus('dew', 's', 'Waiting for Brief'), { ...question('director', 'boss'), dzStatus: 'Review' }); await heard(design);
   assert.deepEqual([design.writes[0][0], design.writes[0][2].dzStatus, design.writes[0][2].waitWho], ['dew_tasks', 'Review', 'director']); assert.deepEqual(said(design), [], 'it was put into Waiting, and there it is: now for the Director');
+});
+
+test('a name that was typed and another status chosen in that moment: both are said', async () => {
+  const h = card(), [mine] = await meet(h, x => { x.press(x.card('s').querySelector('.tc-wait-line')); x.type(box(x).querySelector('input'), 'Khun Ploy'); x.c.setTaskStatus('boss', 's', 'on-hold'); }); assert.deepEqual([mine[2].status, mine[2].waitFor], ['on-hold', 'Khun Ploy'], 'it went along');
+  await heard(h); assert.equal(h.writes[0][2].status, 'waiting'); assert.deepEqual(said(h), ['An approval has been asked for on \u201cOpen Day brochure\u201d in the meantime. The card waits for that answer, so it did not go to \u201cOn Hold\u201d, and \u201cKhun Ploy\u201d was not saved.']);
+  /* One of us, by the name that we use. */
+  const us = card(); await meet(us, x => { x.press(x.card('s').querySelector('.tc-wait-line')); x.type(box(x).querySelector('input'), 'eye'); x.c.setTaskStatus('boss', 's', 'on-hold'); }); await heard(us); assert.match(said(us).join(), /, and \u201cEye\u201d was not saved\.$/);
 });
 
 test('a card that was ticked in that moment stays done; opened again, it asks on', async () => {
@@ -99,6 +107,84 @@ test('finished or canceled in the form it is that, also when a question has come
   const h = card('admin', 'waiting', question()); h.c.openEdit('boss', 's'); h.field('m-evt-on').checked = true; h.c.evtPeopleGet = () => ['boss', 'dew']; h.pick('m-status', 'on-hold'); h.c.saveTask(); await h.settle(); h.answer(); assert.deepEqual([h.find('s').status, h.find('s').approval.state], ['on-hold', '']); assert.deepEqual(said(h), []);
 });
 
+/* Dew has asked and taken it back while the form was open: the card is as it was. */
+const LOG = [...question().approval.log, { did: 'back', by: 'dew', on: '2026-12-16', round: 1 }], tookBack = { approval: { ...question().approval, state: '', log: LOG }, lastEditedBy: DEW };
+const waits = { waitFor: 'The printer', waitWho: '', waitSince: '2026-12-15' };
+test('a name or a day typed in the form is saved when the question is not there any more, and said when it stands', async () => {
+  const typed = async (does, asked, more = waits) => { const { h, saved } = await late(does, { status: 'waiting', asked, more }); return [saved.waitFor, saved.waitSince, said(h)]; };
+  const ploy = h => h.type(h.field('m-wait'), 'Khun Ploy'), day = h => h.pick('m-wait-since', '2026-12-10');
+  assert.deepEqual(await typed(ploy, tookBack), ['Khun Ploy', today, []]); assert.deepEqual(await typed(day, tookBack), ['The printer', '2026-12-10', []]); assert.deepEqual(await typed(h => h.type(h.field('m-wait'), ''), tookBack), ['', '2026-12-15', []], 'a name that was taken out');
+  assert.deepEqual(await typed(() => {}, { ...tookBack, waitFor: 'The framer' }), ['The framer', '2026-12-15', []], 'what nobody has touched here is as it stands on the card');
+  assert.deepEqual(await typed(day, question()), ['Boss', '2026-12-16', [SO + ', so \u201csince 10 Dec\u201d was not saved.']]); assert.deepEqual(await typed(h => h.pick('m-wait-since', ''), question()), ['Boss', '2026-12-16', []], 'no day has no words');
+  /* Asked and approved meanwhile: who types a name there has the card wait for that one. An answered question had its day, and that is over. */
+  const yes = { approval: { ...question().approval, state: 'approved', at: today, log: [...question().approval.log, { did: 'approved', by: 'boss', on: today, round: 1 }] }, status: 'in-progress' };
+  const on = await late(ploy, { status: 'waiting', asked: yes, more: waits }); assert.deepEqual([on.saved.status, on.saved.waitFor, 'approval' in on.saved, said(on.h)], ['waiting', 'Khun Ploy', false, []]);
+  const over = await late(day, { status: 'waiting', asked: yes, more: question() }); assert.deepEqual([over.saved.status, over.saved.waitSince], ['in-progress', '2026-12-16']);
+  /* A new round of the same question was not seen either. Without one the day that was set is saved. */
+  const same = await late(day, { status: 'waiting', asked: {}, more: question() }); assert.deepEqual([same.saved.waitSince, same.saved.status, open(same.h)], ['2026-12-10', 'waiting', true]);
+});
+
+/* A board stands still while one of its menus is open or a card is in the hand. Then a question may be on the card that is not on
+   the screen: the first one, or another one than that which is seen there. */
+const draft = (round, key, more) => ({ ...question(), ...more, approval: { ...question().approval, round, log: [...(round > 1 ? LOG : []), { did: 'asked', by: 'dew', on: today, round, of: 'boss', key }] } });
+const menu = (h, who, dz) => h.card('s', who).querySelector(dz ? '.tcard-sel-dz' : '.tcard-sel'), choose = async (h, at, value) => { at.value = value; at.dispatchEvent(new h.c.Event('change')); await h.settle(); return h; };
+const ON = (where, name) => SO + '. The card waits for that answer, so it did not go to \u201c' + where + '\u201d' + (name ? ', and \u201c' + name + '\u201d was not saved.' : '.');
+test('a menu that stood open while another draft was sent does not answer that one; the next press does', async () => {
+  for (const [stage, state, did = state] of [['Approved', 'approved'], ['Revision Required', 'changes'], ['In Progress', '', 'left']]) {
+    const h = page('admin', 'dew').put('dew', 's', 'waiting', { topic: 'Open Day brochure', ...draft(1, 'k1', { dzStatus: 'Review' }) }).draw(), at = menu(h, 'dew', true); at.focus(); h.change('s', draft(2, 'k2', { dzStatus: 'Review' })).draw(); assert.ok(at.isConnected, 'the board stands still');
+    await choose(h, at, stage); assert.deepEqual([h.writes, said(h)], [[], [ON(stage)]], stage); assert.ok(open(h)); assert.equal(at.value, 'Review', 'and the menu says so again');
+    at.blur(); h.wait(200); assert.equal(h.card('s', 'dew').querySelector('.tc-appr').dataset.question, '2.3.k2'); await choose(h, menu(h, 'dew', true), stage); h.answer(); const { approval } = h.find('s'), last = approval.log.at(-1); assert.deepEqual([approval.state, last.did, last.round], [state, did, 2], stage); assert.equal(said(h).filter(t => /in the meantime/.test(t)).length, 1, 'once');
+  }
+});
+
+test('nor does a menu, a card in the hand or the sheet of a phone end a question that has just come, but for Done and Canceled', async () => {
+  const ways = {
+    menu: async (h, status) => { const at = menu(h); at.focus(); h.change('s', question()).draw(); assert.ok(at.isConnected); await choose(h, at, status); },
+    hand: async (h, status) => { const at = h.card('s'); h.c.taskDragStart({ currentTarget: at, dataTransfer: { setData() {} } }, 'boss', 's'); h.change('s', question()).draw(); assert.ok(at.isConnected); h.c.taskColDrop({ preventDefault() {}, currentTarget: null }, 'boss', status); h.c.taskDragEnd({ currentTarget: at }); await h.settle(); },
+    /* The sheet keeps the menu of the card as it was when it opened; the board under it goes on. */
+    sheet: async (h, status) => { const at = h.card('s').querySelector('.tc-quick-sel'); h.change('s', question()).draw(); assert.ok(!at.isConnected); await choose(h, at, status); } };
+  for (const [way, does] of Object.entries(ways)) for (const [status, where] of [['on-hold', 'On Hold'], ['pending', 'Pending'], ['waiting'], ['done'], ['canceled']]) {
+    const h = card('admin', 'in-progress'); await does(h, status); if (way === 'hand' && status === 'waiting') assert.ok(open(h)); assert.deepEqual(said(h).filter(t => /approval/.test(t)), where ? [ON(where)] : [], way + ' ' + status); if (where) assert.deepEqual(h.writes, []); h.answer(); assert.equal(h.find('s').status, where ? 'waiting' : status, way);
+    assert.equal(h.find('s').approval.state, status === 'canceled' ? '' : 'asked', way + ' ' + status);
+  }
+  /* What is seen is meant. */
+  const known = card('admin', 'waiting', question()); await choose(known, menu(known), 'on-hold'); known.answer(); assert.deepEqual([known.find('s').status, known.find('s').approval.state, said(known)], ['on-hold', '', ['Went on without an answer: Open Day brochure']]);
+  const other = card('admin', 'in-progress', { approval: { ...question().approval, state: 'approved', at: today } }); await choose(other, menu(other), 'on-hold'); other.answer(); assert.deepEqual([other.find('s').status, said(other)], ['on-hold', []], 'a card that asks nothing');
+});
+
+test('a name that stood typed on that card is said as well, and its field closes', async () => {
+  const h = card(); h.press(h.card('s').querySelector('.tc-wait-line')); h.type(box(h).querySelector('input'), 'Khun Ploy'); const at = menu(h); at.focus(); h.change('s', question()).draw(); await choose(h, at, 'on-hold'); assert.deepEqual([h.writes, said(h)], [[], [ON('On Hold', 'Khun Ploy')]]); h.wait(200); assert.ok(!box(h)); assert.ok(open(h));
+  /* Said once, and not again with the next press, which counts. */
+  await choose(h, menu(h), 'on-hold'); assert.deepEqual(said(h).slice(1), ['Went on without an answer: Open Day brochure']);
+});
+
+/* ---- 1b. The words of a question from the first version, which stand on the approval only ---- */
+test('what was said with a question from before this version stays to be read after the next round', async () => {
+  const link = 'https://drive.example/draft', old = { did: 'asked', by: 'dew', on: '2026-12-16', round: 1, of: 'boss' }, first = { ...question(), approval: { ...question().approval, link, say: 'The cover only', log: [old] } };
+  const mark = h => h.card('s').querySelector('.tc-appr').dataset.question, moves = { changes: h => h.c.MarcomApproval.change('boss', 's', 'A larger logo', mark(h)), approved: h => h.c.MarcomApproval.approve('boss', 's', mark(h)), back: h => h.c.MarcomApproval.back('boss', 's'), left: h => h.c.setTaskStatus('boss', 's', 'on-hold') };
+  for (const [what, does] of Object.entries(moves)) {
+    const h = card('admin', 'waiting', first); assert.equal(mark(h), '1.1', 'its mark is the same as ever'); await does(h); await h.settle(); h.answer(); const { log } = h.find('s').approval; assert.deepEqual(plain(log[0]), { ...old, link, say: 'The cover only' }, what); assert.deepEqual([log.length, log[1].did], [2, what]);
+    /* Dew asks again, with other words. */
+    h.c.__cur = { role: 'member', workspace: 'dew', email: DEW }; h.change('s', { status: 'in-progress' }).draw(); await h.c.MarcomApproval.ask('dew', 's', 'boss', 'https://drive.example/second', 'Now with the back page'); h.answer(); const words = h.text(h.card('s').querySelector('.ap-said')); assert.match(words, /round 1: The cover only ?Draft of round 1/, what); assert.ok(h.card('s').querySelector('.ap-said').querySelectorAll('a').some(a => a.getAttribute('href') === link));
+  }
+  /* Answered before this version came, and asked anew with it; and a round that was asked twice: the words are those of the last time. */
+  const done = page('dew').share('s', 'in-progress', ['boss', 'dew'], { topic: 'Open Day brochure', approval: { ...first.approval, state: 'changes', at: '2026-12-16', note: 'A larger logo', log: [old, { did: 'changes', by: 'boss', on: '2026-12-16', round: 1, note: 'A larger logo' }] } }).draw();
+  await done.c.MarcomApproval.ask('dew', 's', 'boss', '', ''); done.answer(); assert.deepEqual(plain(done.find('s').approval.log.map(l => [l.did, l.say, l.link])), [['asked', 'The cover only', link], ['changes', undefined, undefined], ['asked', undefined, undefined]].map(l => plain(l)));
+  const twice = card('admin', 'waiting', { ...first, approval: { ...first.approval, log: [old, { did: 'back', by: 'dew', on: '2026-12-16', round: 1 }, old] } }); await moves.approved(twice); twice.answer(); assert.deepEqual(plain(twice.find('s').approval.log.map(l => l.say || '')), ['', '', 'The cover only', '']);
+  const now = card('admin', 'waiting', question()); await moves.changes(now); now.answer(); assert.deepEqual(plain(now.find('s').approval.log[0]), question().approval.log[0], 'one from now has its own already');
+});
+
+/* ---- 1c. A request of the Director about a card that nobody has been given yet ---- */
+test('such a request is read and closed on the bell, and one press leads to the card', async () => {
+  const note = { status: 'new', sentence: 'Please prioritise this task', note: 'Before Friday', from: 'Khun Miki', taskKey: 'event_tasks/s', taskColl: 'event_tasks', taskId: 's', taskTopic: 'Banner', owners: [], createdAtIso: '2026-12-16T19:00:00.000Z' };
+  const h = app('admin', { n1: note }).share('s', 'pending', []).draw(), went = []; h.c.uxpBellGo = (...to) => went.push(to); h.hearNotes(); const [item] = plain(h.c.dirqItems()); assert.equal(item.t, 'Please prioritise this task (nobody has this card yet)');
+  const row = h.document.createElement('div'); row.innerHTML = item.html; assert.equal(h.text(row.querySelector('.dirq-note')), 'Before Friday'); const [closes, leads] = row.querySelectorAll('button'); assert.deepEqual([closes, leads].map(h.text), ['Mark as handled', 'Show the card']); h.press(leads); assert.deepEqual(went, [['', 's']]); h.press(closes); await settle(h); h.answer(); assert.equal(h.docs['director_notes/n1'].status, 'done');
+  /* Once somebody has it, the bell leads to their board; finished long ago, it says that. */
+  h.docs['director_notes/n1'].status = 'new'; h.hearNotes(); h.change('s', { assignees: ['o'] }); const [there] = plain(h.c.dirqItems()); assert.deepEqual([there.t, there.go, there.id, 'html' in there], ['Please prioritise this task', 'o', 's', false]);
+  const buttons = () => { const at = h.document.createElement('div'), [it] = h.c.dirqItems(); at.innerHTML = it.html; return [it.t.replace(/^.*\((.*)\)$/, '$1'), ...at.querySelectorAll('button').map(h.text)]; };
+  h.change('s', { assignees: [], status: 'done', done: true, doneOn: '2026-12-01' }); assert.deepEqual(buttons(), ['the card is finished', 'Mark as handled', 'Show the card']); h.c.eventTasks.length = 0; assert.deepEqual(buttons(), ['the card is not there any more', 'Mark as handled'], 'there is nothing to show');
+});
+
 /* ---- 2. The first closed days ---- */
 test('two windows that both make the very first change of the closed days: the days of both are there', async () => {
   const path = 'dept_settings/closed_days', h = boardPage(); h.c.openSettings(); const school = plain(h.c.MarcomDays.list());
@@ -144,6 +230,29 @@ test('an open form does not take off a step that a teammate has just given other
   const words = edit(); words.type(field(words, 1), 'Print twice'); words.ahead.x = { checks: { ...three(), b: { ...three().b, done: true, by: 'dew', on: today } } }; assert.deepEqual(checks(await store(words)), { 'checks.b.text': 'Print twice' }, 'and Dew\'s tick stays');
 });
 
+const TWICE = (theirs, mine) => 'Somebody else has changed a step to \u201c' + theirs + '\u201d in the meantime, so your words for it are not saved: \u201c' + mine + '\u201d.';
+const twice = () => { const h = edit(); h.type(field(h, 1), 'Print twice'); h.ahead.x = { checks: { ...three(), b: step('Print 200 copies', 2) } }; return h; };
+test('when two have given the same step other words, those on the card stay; the others are said, and can still be saved', async () => {
+  const h = twice(); h.press(list(h)[1].querySelector('.ck-tick')); h.field('m-notes').value = 'typed'; const out = await store(h); assert.deepEqual(checks(out), { 'checks.b.done': true, 'checks.b.by': 'boss', 'checks.b.on': today }, 'all else of it is saved'); assert.equal(out.notes, 'typed'); assert.deepEqual(said(h), [TWICE('Print 200 copies', 'Print twice')]);
+  h.answer(); h.change('x', h.ahead.x); h.ahead = {}; assert.equal(h.toasts[0].actionLabel, 'Save mine'); h.refuse = 'unavailable'; h.toasts[0].action(); await h.settle(); assert.match(said(h)[1], /^Could not save the step \u201cPrint twice\u201d/); assert.equal(h.toasts[1].actionLabel, 'Try again'); h.refuse = false; h.toasts[1].action(); await h.settle(); assert.deepEqual(h.writes, [['boss_tasks', 'x', { 'checks.b.text': 'Print twice' }]]);
+  const gone = twice(); await store(gone); gone.answer(); gone.change('x', { checks: { a: three().a } }); gone.toasts[0].action(); await gone.settle(); assert.deepEqual([gone.writes, said(gone).at(-1)], [[], 'This step is not there any more.']);
+  const same = edit(); same.type(field(same, 1), 'Print twice'); same.ahead.x = { checks: { ...three(), b: step('Print twice', 2, 'dew') } }; await store(same); assert.deepEqual(said(same), [], 'the same words are no quarrel');
+});
+
+test('a saving whose answer was lost does not take back what a teammate has made of it since', async () => {
+  const then = change => h => { h.answer(); h.change('x', change); };
+  const h = edit(); h.type(field(h, 1), 'Print twice'); h.lose(then({ 'checks.b.text': 'Print 200 copies' })); h.c.saveTask(); await settle(h); h.answer(); assert.equal(h.find('x').checks.b.text, 'Print 200 copies'); assert.deepEqual(said(h), [TWICE('Print 200 copies', 'Print twice')]);
+  /* A new step has its name from here, so it is known again. */
+  const added = edit(); added.press(added.field('ck-more')); added.type(field(added, 3), 'Laminate'); const { step: id } = list(added)[3].dataset; added.lose(then({ ['checks.' + id + '.text']: 'Laminate both sides', ['checks.' + id + '.done']: true, ['checks.' + id + '.by']: 'dew' })); added.c.saveTask(); await settle(added); added.answer();
+  const { text, done, by } = added.find('x').checks[id]; assert.deepEqual([text, done, by], ['Laminate both sides', true, 'dew']); assert.deepEqual(said(added), [TWICE('Laminate both sides', 'Laminate')]);
+  const ticked = edit(); ticked.press(ticked.field('ck-more')); ticked.type(field(ticked, 3), 'Laminate'); const key = list(ticked)[3].dataset.step; ticked.lose(then({ ['checks.' + key + '.done']: true })); ticked.c.saveTask(); await settle(ticked); ticked.answer(); assert.equal(ticked.find('x').checks[key].done, true); assert.deepEqual(said(ticked), []);
+});
+
+test('a card that goes to another list with its steps keeps to the same', async () => {
+  const h = twice(); h.type(field(h, 2), 'Hang up in the hall'); h.field('m-evt-on').checked = true; h.c.evtPeopleGet = () => ['boss', 'dew']; h.c.saveTask(); await settle(h); const made = h.writes.find(w => w[0] === 'event_tasks'); assert.deepEqual(Object.values(made[2].checks).map(s => s.text), ['Brief', 'Print 200 copies', 'Hang up in the hall']); assert.deepEqual(said(h), ['Moved to the shared Event Board', TWICE('Print 200 copies', 'Print twice')]);
+  h.c.eventTasks.push({ __src: 'event', id: made[1], ...made[2] }); h.writes.length = 0; h.toasts[1].action(); await h.settle(); assert.deepEqual(h.writes.map(w => w.slice(0, 2)), [['event_tasks', made[1]]]);
+});
+
 test('a form whose steps nobody touched is saved as ever, at once; a card that has gone is said, with the steps to open again', async () => {
   const h = edit(); h.field('m-notes').value = 'typed'; h.c.saveTask(); assert.equal(h.writes.length, 1); assert.deepEqual(checks(h.writes[0][2]), {}); const slip = edit(), tick = list(slip)[1].querySelector('.ck-tick'); slip.press(tick); slip.press(tick); slip.c.saveTask(); assert.equal(slip.writes.length, 1, 'a slip that was taken back is no change');
   const none = edit(); none.type(field(none, 1), 'Print twice'); none.c.closeModal = () => {}; none.ahead.x = null; none.c.saveTask(); await none.settle(); assert.deepEqual(none.writes, []); assert.match(said(none).at(-1), /deleted this card in the meantime/);
@@ -180,6 +289,12 @@ test('two lists never get the same name, also when the other one was made a mome
   }
   const same = templates(); pick(same, 'Event'); write(same, 'Event', 'Hall'); theirs(same, { s: { name: 'event', place: 3, steps: ['Theirs'] } }); await save(same); assert.deepEqual([said(same), same.writes[0][2]['lists.event'].steps], [[], ['Hall']], 'one that keeps its name is not held up by it');
   const renamed = templates(); pick(renamed, 'Event'); write(renamed, 'Event', 'Hall'); theirs(renamed, { event: { name: 'Events', place: 2, steps: ['Venue'] }, s: { name: 'Event', place: 3, steps: ['x'] } }); await save(renamed); assert.equal(renamed.writes[0][2]['lists.event'].name, 'Events', 'nor one that somebody has given another name');
+});
+
+test('a deleted list does not come back beside another one that has its name by now; with a new name it is the same list as before', async () => {
+  const h = templates(); pick(h, 'Event'); h.c.uiConfirm = () => Promise.resolve(true); h.press(h.field('list-del')); await settle(h); h.answer(); h.writes.length = 0; assert.equal(said(h).at(-1), 'Checklist deleted'); h.docs[LISTS] = { lists: { design: { name: 'EVENT', place: 1, steps: ['Brief'] } } }; h.toasts.at(-1).undo(); await settle(h);
+  assert.deepEqual([h.writes, said(h).at(-1), h.errors], [[], '"Event" is not back yet: There is already a checklist with this name.', []]); assert.equal(h.toasts.at(-1).actionLabel, 'Open again'); h.toasts.at(-1).action(); h.wait(0); assert.deepEqual([isOpen(h), ...inside(h)], [true, 'Event', 'Venue']); assert.equal(h.field('list-del').hidden, true);
+  write(h, 'Event, big', 'Venue'); await save(h); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.event': { name: 'Event, big', place: 2, steps: ['Venue'] } }]], 'so the templates that bring it along still do');
 });
 
 test('what is opened again is still compared with the list that its author had seen', async () => {

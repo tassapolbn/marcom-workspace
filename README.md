@@ -400,6 +400,8 @@ columns of the Google Sheet stay as they are.
   moment: a step to which a teammate has given other words is not taken off by a form
   that was opened before. For that the form needs a connection. Without one it says so
   and can be opened again with all that was typed.
+- When two people give the same step other words, those on the card stay. The others are
+  said, and "Save mine" puts them there after all.
 - The card shows "2 of 5" with a bar; a press opens the steps to tick them there.
   When all are ticked the app offers "Mark as done" and never does it by itself. That
   button only finishes: when a teammate was quicker, it says so and changes nothing.
@@ -407,7 +409,7 @@ columns of the Google Sheet stay as they are.
   Templates page. A task template may have one, and brings its steps along. A list
   that is changed later leaves the cards alone. When two people change the steps of one
   list at the same time, the second one is asked whose are to stay. No two lists have the
-  same name, also when both are made at the same moment.
+  same name, also when both are made at the same moment or a deleted one is brought back.
 
 **Approval button** (round 2)
 
@@ -435,8 +437,11 @@ columns of the Google Sheet stay as they are.
 - A question ends with its answer, or by the hand of somebody who has seen it. When a
   card is changed on one computer in the very moment in which an approval is asked for on
   another, the question comes back within seconds, and whoever changed the card is told
-  what was not kept. It stands as well when it comes while the form of the card is open and
-  another status is chosen there, unless that is Done or Canceled.
+  what was not kept. It stands as well when it comes while the form of the card, one of its
+  menus or the phone's status sheet is open, or while the card is in the hand, and another
+  status is chosen there, unless that is Done or Canceled.
+- A request of the Director about a card that nobody has been given yet is read and closed
+  on the bell. "Show the card" leads to it on the Event Board.
 
 **Event plan** (round 3)
 

@@ -84,7 +84,7 @@
       if(id && !typed)return;
       id = ''; /* somebody took it off in the meantime: what was typed becomes a new one */
     }
-    shown = list && typed && typed.from || list || {};
+    shown = typed && typed.from || list || {}; /* so one that has gone comes back as the same, for the templates that bring it along */
     el('list-title').textContent = !id ? 'New checklist' : may ? 'Change this checklist' : 'Checklist';
     el('list-name').value = typed ? typed.name : list ? list.name : '';
     el('list-steps').value = typed ? typed.steps : list ? list.steps.join('\n') : '';
@@ -168,9 +168,15 @@
       }, function(e){dbSaveFailed(e, 'the change');});
     });
   }
-  /* As it was in the moment it was deleted, which may be newer than what stood in the dialog. */
+  /* As it was in the moment it was deleted, which may be newer than what stood in the dialog. Another list may have its name by
+     now: then it needs another one, and is still the same list for the templates that bring it along. */
   function restore(was){
-    write(was.id, function(now){return now ? undefined : {name:was.name, place:was.place, steps:was.steps};}).catch(function(e){
+    write(was.id, function(now, lists){
+      if(now)return undefined;
+      if(taken(lists, was.id, was.name))throw {taken:true};
+      return {name:was.name, place:was.place, steps:was.steps};
+    }).catch(function(e){
+      if(e && e.taken)return uiToast('"' + was.name + '" is not back yet: ' + TAKEN, {duration:12000, actionLabel:'Open again', action:function(){back(was.id, {name:was.name, steps:was.steps.join('\n'), from:was});}});
       dbSaveFailed(e, 'the checklist', function(){restore(was);}, 'Try again');
     });
   }

@@ -143,10 +143,12 @@
     if(tcShown(card.id).length)open(who, card, dropped ? '' : card.status || 'pending');
     return {waitFor:'', waitWho:'', waitSince:todayStr()};
   }
+  /* The name that stands typed in the question of this card. */
+  function typedOn(who, card){return asked && asked.who === who && asked.id === card.id ? tidy(asked.typed) : '';}
   /* A card goes on from Waiting while its question is open (fields: what is saved). A name typed there goes along: when a tick is
      taken back, it is waited for. */
   function moved(who, card, fields){
-    var q = asked, name = q && q.who === who && q.id === card.id && tidy(q.typed);
+    var name = typedOn(who, card);
     if(!name || card.status !== 'waiting' || fields.status === 'waiting')return {};
     if(!approves(card))return named(card, name);
     root.MarcomApproval.notKept(card, '', name);
@@ -411,6 +413,11 @@
     }
     mark();
   }
+  /* What was changed there by hand, in words: the name, or the day alone. null: nothing. */
+  function byHand(){
+    var name = tidy(el('m-wait').value), day = el('m-wait-since').value;
+    return name !== tidy(first.waitFor) ? name : day === first.set ? null : day && 'since ' + fmtNear(day);
+  }
   function choose(name){
     var field = el('m-wait');
     field.value = tidy(field.value).toLowerCase() === name.toLowerCase() ? '' : name;
@@ -427,7 +434,7 @@
   el('modal-body').addEventListener('change', formSync);
   el('m-wait').addEventListener('input', mark);
 
-  root.MarcomWait = {nameOf:nameOf, whenOf:whenOf, isLong:isLong, remindHTML:remindHTML, each:each, waits:waits, begin:begin, moved:moved, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
-    heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
+  root.MarcomWait = {nameOf:nameOf, whenOf:whenOf, isLong:isLong, remindHTML:remindHTML, each:each, waits:waits, begin:begin, moved:moved, typedOn:typedOn, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
+    heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, byHand:byHand, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
     used:used, copy:copy, share:share, remindClose:remindClose, forYou:forYou, dayHTML:dayHTML, go:go, more:more};
 })(window);

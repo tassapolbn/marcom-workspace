@@ -748,7 +748,7 @@ test('every action is still on the card: the tick at the top, the rest in one ro
   const foot=html.slice(html.indexOf('<div class="task-foot">'));
   for(const call of [/moveCardTo\('dew','t1',this\.value\)/,/uxpTaskCalendar\('dew','t1'\)/,/duplicateTask\('dew','t1'\)/,/openEdit\('dew','t1'\)/,/deleteTask\('dew','t1'\)/])assert.match(foot,call);
   assert.match(html,/toggleTaskDone\('dew','t1',this\.classList\.contains\('checked'\)\)/);
-  assert.match(html,/setTaskStatus\('dew','t1',this\.value\)/);
+  assert.match(html,/setTaskStatus\('dew','t1',this\.value,this\)/);
   assert.match(html,/tcToggleDetails\(this,'dew_t1'\)/,'details still open and close');
   assert.ok(html.indexOf('tc-open-hint')<html.indexOf('task-foot'),'a Director request lands above the foot, before the hint');
   assert.match(foot,/aria-label="Duplicate this task"/);

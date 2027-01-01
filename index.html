@@ -2616,10 +2616,11 @@ function dzColors(s){const m={'Waiting for Brief':['var(--purple-light)','var(--
 /* this.blur() after choosing: the board redraw is deferred while a select
    inside it keeps focus, so releasing focus lets the card move to its new
    column immediately instead of waiting for a click elsewhere. */
-function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
-function setTaskStatus(who,id,val){const card=cardOn(who,id);if(card)saveStatus(who,card,Object.assign(statusFields(card,val),window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id)),'the status change');}
-function setDesignStatus(who,id,val){const card=cardOn(who,id),status=dzToStatus(val);if(card)saveStatus(who,card,Object.assign(statusFields(card,status),{dzStatus:val},window.MarcomWait&&MarcomWait.begin(who,card,status)),'the design status');}
+function statusSelectHTML(who,task){const cur=task.status||'pending';const c=scColors(cur);const opts=Object.keys(SC).map(s=>'<option value="'+s+'"'+(s===cur?' selected':'')+'>'+SC[s].l+'</option>').join('');return '<select class="tcard-sel" title="Task status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setTaskStatus(\''+who+'\',\''+task.id+'\',this.value,this);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
+function designSelectHTML(who,task){const cur=task.dzStatus||'Brief Received';const c=dzColors(cur);const opts=DZ_STATUSES.map(s=>'<option value="'+escHtml(s)+'"'+(s===cur?' selected':'')+'>'+escHtml(s)+'</option>').join('');return '<select class="tcard-sel tcard-sel-dz" title="Design status" style="background-color:'+c[0]+';color:'+c[1]+';" onchange="setDesignStatus(\''+who+'\',\''+task.id+'\',this.value,this);this.blur()" onclick="event.stopPropagation()">'+opts+'</select>';}
+/* at: the menu, or the card in the hand, with which it was chosen. */
+function setTaskStatus(who,id,val,at){const card=cardOn(who,id);if(card)saveStatus(who,card,Object.assign(statusFields(card,val),window.MarcomWait&&MarcomWait.begin(who,card,val,_taskDrag.id===id)),'the status change',at);}
+function setDesignStatus(who,id,val,at){const card=cardOn(who,id),status=dzToStatus(val);if(card)saveStatus(who,card,Object.assign(statusFields(card,status),{dzStatus:val},window.MarcomWait&&MarcomWait.begin(who,card,status)),'the design status',at);}
 function moveSelectHTML(who,task){
   if(!(window.__cur&&window.__cur.role==='admin'))return '';
   var opts=MEMBER_ORDER.filter(function(w){return w!==who;});
@@ -3420,7 +3421,7 @@ function saveTask(){
       const there=Object.assign({id},is.data(),wasEvent?{__src:'event'}:{}),put=Object.assign({},fit?fit(there):data,ticks?ticks(there):{});
       turn.update(doc,put);
       return [there,put];
-    }))).then(([before,put])=>saved(id,Object.assign({},before,put),before),refused);
+    }))).then(([before,put])=>{saved(id,Object.assign({},before,put),before);if(ticks)ticks.tell(who,id);},refused);
   }
   else if(id){
     /* It becomes a shared card, or one of this board only. */
@@ -3433,6 +3434,7 @@ function saveTask(){
     }).then(moved=>{
       saved(moved.id,evtOn?Object.assign({__src:'event'},moved.card):moved.card,old); /* as a shared one it is for nobody else than its people */
       uiToast(evtOn?'Moved to the shared Event Board':'Moved back to your own board');
+      if(steps.tell)steps.tell(who,moved.id);
     },refused);
   }
   else{
@@ -3597,7 +3599,8 @@ function statusFields(card,status){
 }
 /* Saves it, for the tick, the menus, a drag and Undo alike, and gives back the card as it is then. The Google Sheet and the request
    of the card hear of it once it is saved, as from the form. */
-function saveStatus(who,card,fields,what){
+function saveStatus(who,card,fields,what,at){
+  if(at&&window.MarcomApproval&&MarcomApproval.unseen(who,card,fields,at))return card; /* it asks for an approval by now, and that stands */
   const ref=taskRef(card,who),seen=taskSeenFields(card,who),now=Object.assign({},card,Object.assign(fields,window.MarcomWait&&MarcomWait.moved(who,card,fields),window.MarcomApproval&&MarcomApproval.moved(who,card,fields)),seen);
   /* It answers a question, or leaves it: what somebody has answered meanwhile must not be lost (step 170). */
   if(ref&&fields.approval)MarcomApproval.goOn(who,card,fields,what);
@@ -3692,7 +3695,7 @@ function taskDropHintHide(){if(_kbDropHint)_kbDropHint.style.display='none';}
 /* Step 124: the card in the hand is drawn by carry in assets/ui-motion.js. On the board of an event
    the name above it comes along. */
 function taskDragStart(e,who,id){
-  _taskDrag={who:who,id:id};
+  _taskDrag={who:who,id:id,card:e.currentTarget};
   try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id);}catch(_){}
   var c=e.currentTarget;
   if(window.MarcomMotion)MarcomMotion.carry(c.closest('.ews-ownwrap')||c,id,e,BOARD_GLIDE);
@@ -3731,7 +3734,7 @@ function taskDropped(who,id,status){
       if(MarcomMotion.carried())MarcomMotion.finish(MarcomMotion.carried().querySelector('.task-head'),0);
     }
   }
-  setTaskStatus(who,id,status);
+  setTaskStatus(who,id,status,_taskDrag.card);
 }
 function taskCardClick(e,who,id){ if(e.target&&e.target.closest&&e.target.closest('button,select,a,input,label,.tcard-sel'))return; openEdit(who,id); }
 /* Step 124: the status list as a sheet, for a card swiped to the left on a phone: an iPhone opens the
@@ -9390,15 +9393,15 @@ html.dark .dirq-ok{color:#f0b95f;}
     return NOTES.filter(function(n){ return (window.MarcomApproval?MarcomApproval.isAbout(n,task,key):n.taskKey===key)&&visible(n); });
   }
   /* Feeds the existing notification bell, which groups by the g field. A press goes to the card. One that has
-     been deleted, or has left the Done shelf, stands on no board: there the bell shows all of the request (html),
-     with the button that closes it. */
+     been deleted, has left the Done shelf, or was given to nobody yet, stands on no board of a person: there the bell
+     shows all of the request (html), with the button that closes it. */
   window.dirqItems=function(){
     return NOTES.filter(visible).map(function(n){
-      var owners=(n.owners||[]).map(mn).join(', '), at=place(n), left=!!at&&isAutoArchived(at.card), none=at===null||left;
+      var owners=(n.owners||[]).map(mn).join(', '), at=place(n), none=at===null?'the card is not there any more':!at?'':isAutoArchived(at.card)?'the card is finished':at.who?'':'nobody has this card yet';
       return Object.assign({ k:'director '+n.id, g:'Director requests', cls:'warn', ic:'ti-user-star',
-        t:requestText(n)+(!none||whyNot(n)?'':left?' (the card is finished)':' (the card is not there any more)'),
+        t:requestText(n)+(none&&!whyNot(n)?' ('+none+')':''),
         s:(n.taskTopic||'Task')+' \u00b7 from '+(n.from||'the Director')+(owners?' \u00b7 for '+owners:''),
-        go:((n.owners||[])[0]||myWs()||'boss') },none?{html:noteHTML(n)+closeHTML(n)}:at?{go:at.who,id:at.id}:{});
+        go:((n.owners||[])[0]||myWs()||'boss') },none?{html:noteHTML(n)+closeHTML(n)+(at&&!at.who?showHTML(at):'')}:at?{go:at.who,id:at.id}:{});
     });
   };
   window.dirqHandled=function(id){
@@ -9417,6 +9420,10 @@ html.dark .dirq-ok{color:#f0b95f;}
     var later=window.MarcomApproval&&MarcomApproval.waiting(n);
     return '<button type="button" class="dirq-ok" onclick="event.stopPropagation();'+(later?'MarcomApproval.again(this,&quot;':'dirqHandled(&quot;')+esc(n.id)+'&quot;)">'
       +(later?'<i class="ti ti-refresh"></i> Try again':'<i class="ti ti-check"></i> Mark as handled')+'</button>';
+  }
+  /* To its row on the Event Board. */
+  function showHTML(at){
+    return '<button type="button" class="dirq-ok" onclick="uxpBellGo(&quot;&quot;,&quot;'+esc(at.id)+'&quot;)"><i class="ti ti-arrow-up-right"></i> Show the card</button>';
   }
   function panelHTML(list){
     if(!list.length)return '';

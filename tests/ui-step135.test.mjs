@@ -93,7 +93,7 @@ test('a list that is not saved comes back with every word: "Open again"', async 
   h.dirty = 0; said.action(); h.wait(0); assert.ok(isOpen(h)); assert.deepEqual(inside(h), ['Design', 'Brief\n- Sketch']); assert.equal(h.dirty, 1, 'closing asks first'); assert.equal(h.text(h.field('list-title')), 'Change this checklist'); h.refuse = false; await save(h); assert.deepEqual(h.writes, [['sop_templates', 'lists', { 'lists.design': { name: 'Design', place: 1, steps: ['Brief', 'Sketch'] } }]]); h.answer();
   h.refuse = 'unavailable'; pick(h, 'New'); write(h, 'Open Day', 'Tour'); await save(h); h.dirty = 0; h.toasts.at(-1).action(); assert.equal(h.text(h.field('list-title')), 'New checklist'); assert.deepEqual(inside(h), ['Open Day', 'Tour']);
   pick(h, 'Event'); write(h, 'Event', 'Venue'); await save(h); h.doc(LISTS, { 'lists.event': null }); h.dirty = 0; h.toasts.at(-1).action(); assert.equal(h.text(h.field('list-title')), 'New checklist', 'somebody deleted it in the meantime'); assert.deepEqual(inside(h), ['Event', 'Venue']); assert.equal(h.field('list-del').hidden, true);
-  h.refuse = false; await save(h); assert.match(Object.keys(h.writes[0][2])[0], /^lists\.l\w+$/);
+  h.refuse = false; await save(h); assert.deepEqual(h.writes[0][2], { 'lists.event': { name: 'Event', place: 3, steps: ['Venue'] } }, 'and it is the same list, for the templates that bring it along (step 171)');
 });
 
 /* ---- To delete one ---- */

@@ -547,36 +547,65 @@
     var text = tidy(there && there.text);
     return s.off ? text === s.was.text : !!text || !s.was || 'text' in s.change;
   }
-  function whole(s, there){return !s.was || !tidy(there && there.text);}
-  /* null when the steps are as they were. Else the card is read once more in the moment in which it is saved, when the form is
-     closed already: this answers with a function that says what to write on that card. */
+  function gone(there){return !tidy(there && there.text);}
+  /* Somebody else has given it other words as well. */
+  function reworded(s, there){return 'text' in (s.change || {}) && !gone(there) && [s.now.text, (s.was || {}).text].indexOf(tidy(there.text)) < 0;}
+  /* What is written of a step that is there. Words that somebody else has given it stay. A new one that is there already has come
+     with a saving of which only the answer was lost: it stays as it is by now. */
+  function mine(s, there){
+    var change = Object.assign({}, s.was && s.change);
+    if(reworded(s, there))delete change.text;
+    return change;
+  }
+  /* The card is read once more in the moment in which it is saved, when the form is closed already, and maybe more than once. lay(card,
+     its steps) says what is written there then. tell: words that did not go there, once it is saved. */
+  function laid(list, lay){
+    var lost;
+    function run(card){
+      var all = card.checks || {};
+      lost = list.filter(function(s){return reworded(s, all[s.id]);}).map(function(s){return {id:s.id, mine:s.now.text, theirs:tidy(all[s.id].text)};});
+      return lay(card, all);
+    }
+    run.tell = function(who, id){lost.forEach(function(words){notTaken(who, id, words);});};
+    return run;
+  }
+  function notTaken(who, id, words){
+    uiToast('Somebody else has changed a step to \u201c' + words.theirs + '\u201d in the meantime, so your words for it are not saved: \u201c' + words.mine + '\u201d.', {duration:12000, actionLabel:'Save mine', action:function save(){
+      var card = cardOn(who, id, true), ref = card && !gone((card.checks || {})[words.id]) && taskRef(card, who);
+      if(!ref)return uiToast('This step is not there any more.');
+      ref.doc(id).update(Object.assign(parts(words.id, {text:words.mine}), taskSeenFields(card, who), stampEdit(card))).catch(function(e){dbSaveFailed(e, 'the step \u201c' + words.mine + '\u201d', save, 'Try again');});
+    }});
+  }
+  /* null when the steps are as they were. Else a function that says what to write on the card. */
   function fromForm(){
     var list = changed().filter(function(s){return s.off || Object.keys(s.change).length;});
-    return !list.length ? null : function(card){
-      var all = card.checks || {}, out = {};
+    return !list.length ? null : laid(list, function(card, all){
+      var out = {};
       list.forEach(function(s){
-        if(!holds(s, all[s.id]))return;
+        var there = all[s.id];
+        if(!holds(s, there))return;
         if(s.off)out['checks.' + s.id] = firebase.firestore.FieldValue.delete();
-        else if(whole(s, all[s.id]))out['checks.' + s.id] = s.now;
-        else Object.assign(out, parts(s.id, s.change));
+        else if(gone(there))out['checks.' + s.id] = s.now;
+        else Object.assign(out, parts(s.id, mine(s, there)));
       });
       return out;
-    };
+    });
   }
   /* The same for a card that is written as a whole: a new one, or one that goes to another list. The function lays what was
      changed over the steps it has. */
   function toWhole(){
     var list = changed();
-    return function(card){
-      var all = Object.assign({}, card.checks);
+    return laid(list, function(card, all){
+      all = Object.assign({}, all);
       list.forEach(function(s){
-        if(!holds(s, all[s.id]))return;
+        var there = all[s.id];
+        if(!holds(s, there))return;
         if(s.off)delete all[s.id];
-        else all[s.id] = whole(s, all[s.id]) ? s.now : Object.assign({}, all[s.id], s.change);
+        else all[s.id] = gone(there) ? s.now : Object.assign({}, there, mine(s, there));
       });
       if(Object.keys(all).length || card.checks)card.checks = all;
       return card;
-    };
+    });
   }
 
   root.MarcomChecks = {cardHTML:cardHTML, words:words, fold:fold, tick:tick, finish:finish, add:add, leave:leave, paste:paste,

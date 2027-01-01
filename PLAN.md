@@ -5921,6 +5921,25 @@ with a test for each, in four small steps. Nothing new is added.
     nobody had seen it. It stands now, everything else in the form is saved, and it is said
     what was not kept; Done and Canceled count as before. And on the Team Board an answer is
     counted at once also when its window shows another task by the time it has arrived.
+  - Codex's closing looks at all three tools named seven points more. All were right, and all
+    are put right, each with its story:
+    1. A menu that stood open, a card that was in the hand or the sheet of a phone does not
+       answer or end a question that came meanwhile and was not on the screen. Nothing is
+       saved, it is said, and the next press counts. Done and Canceled count as before.
+    2. The words and the draft of a question from before this version stay to be read after
+       its answer and after the next round.
+    3. A name or a day typed in the form is saved when the question is not there any more, and
+       said when it stands.
+    4. A request of the Director about a shared card that nobody has been given yet can be
+       read and closed on the bell, and "Show the card" leads to it on the Event Board.
+    5. A name that was typed and a status that was chosen in the same moment are both said
+       when a question stands against them.
+    6. When two people give the same step other words, those that are on the card stay. The
+       others are said, with "Save mine". The same when the answer of the database was lost
+       and the saving is asked again.
+    7. A ready-made list that was deleted does not come back beside another one that has its
+       name by now. Opened again with a new name it is the same list as before, so the
+       templates that bring it along still do.
   - What stays as it is: when two people have ticked the same card within the same seconds
     and one of them takes the tick back, the card is open again for both. A tick is saved
     without waiting for the database, so that it also works on a phone that has no

@@ -274,7 +274,7 @@ test('a request follows its card to another list, however often it goes; the bel
   const mid = withNote('admin', { taskKey: 'event_tasks/b', taskColl: 'event_tasks', taskId: 'b', firstId: 'a' }, { id: 'c', firstId: 'a' }); assert.equal(boxes(mid, 'c', 'dew').length, 1); assert.equal(items(mid)[0].id, 'c');
   /* One from before, without that id: it is known by the place it was raised at, and so is its card once that has gone elsewhere. */
   const first = withNote('admin', { firstId: undefined }); carry(first, 'o'); assert.deepEqual([items(first)[0].go, items(first)[0].id, boxes(first, 'b', 'o').length], ['o', 'b', 1]);
-  const old = withNote('admin', { taskKey: 'event_tasks/b', firstId: undefined }); old.own.dew.length = 0; old.share('b', 'pending', [], { firstId: 'x' }).draw(); assert.deepEqual([items(old)[0].go, items(old)[0].id], ['', 'b']); assert.equal(boxes(withNote('admin', { taskKey: 'dew_tasks/z', firstId: 'z' }), 'a', 'dew').length, 0, 'not that of another card');
+  const old = withNote('admin', { taskKey: 'event_tasks/b', firstId: undefined }); old.own.dew.length = 0; old.share('b', 'pending', ['o'], { firstId: 'x' }).draw(); assert.deepEqual([items(old)[0].go, items(old)[0].id], ['o', 'b']); assert.equal(boxes(withNote('admin', { taskKey: 'dew_tasks/z', firstId: 'z' }), 'a', 'dew').length, 0, 'not that of another card');
   const asked = await asking('dew'); assert.ok(!asked.c.MarcomApproval.isAbout({ taskKey: 'dew_tasks/z', firstId: 'z' }, plain(asked.find('a')), 'dew_tasks/a'), 'a request has no question, so it says nothing that a card has a question too'); await move(asked, 'back', 'dew', 'a'); assert.ok(!asked.c.MarcomApproval.isAbout({ taskKey: 'dew_tasks/z' }, plain(asked.find('a')), 'dew_tasks/a'));
 });
 

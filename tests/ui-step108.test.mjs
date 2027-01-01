@@ -68,7 +68,8 @@ test('quick status changes call the existing save with the same owner and id, th
   let blurred=0;
   const control={value:'done',blur(){blurred++;}};
   vm.runInContext('(function(){'+attrs(select).onchange+'})',c).call(control);
-  assert.deepEqual(calls,[['dew','t1','done']]);
+  assert.deepEqual(calls.map(call=>call.slice(0,3)),[['dew','t1','done']]);
+  assert.equal(calls[0][3],control,'and with the menu itself (step 171)');
   assert.equal(blurred,1,'the board can redraw immediately after selection');
 });
 

@@ -166,7 +166,8 @@ for(const name of ['taskColDrop','evwsColDrop']){
     drop(b,e,'in-progress');
     assert.equal(b.children[0].style.display,'none');
     assert.equal(b.other.c.classList.contains('kb-over'),false);
-    assert.deepEqual(b.changes,[['boss','moving','in-progress']]);
+    assert.deepEqual(b.changes.map(change=>change.slice(0,3)),[['boss','moving','in-progress']]);
+    assert.equal(b.changes[0][3],b.card,'with the card that was in the hand (step 171)');
   });
   test(name+' hides the label before early returns and keeps same-status drops inert',()=>{
     const b=board();
