@@ -346,8 +346,11 @@ test('two of one name are told apart by where they stand; typed anew, a name is 
     [(h, field) => { anew(h, field, 'Ann'); anew(h, field, 'Anna'); undo(h, field, 'Ann', [0, 3]); }, 'Pam', 'dew'], [(h, field) => { anew(h, field, 'Annx'); undo(h, field, 'Ann', [0, 3]); undo(h, field, 'Annx', 4, 'historyRedo'); rub(h, field, 1); }, 'Pam', 'dew']]) assert.deepEqual((await given(outside, steps, was, pam)).slice(1), end, String(steps));
   assert.deepEqual((await given(asked, (h, field) => { anew(h, field, 'Eye'); undo(h, field, 'Khun Eye'); })).slice(1), ['Khun Eye', 'guest']); assert.deepEqual((await given({ assignedBy: 'Dew', meant: { assignedBy: { who: 'dew', at: 1 } } }, (h, field) => { over(h, field, '', 0, 3); tell(h, ...passed); undo(h, field, 'Dew'); }, )).slice(1), ['Dada', 'dew']);
   for (const way of ['insertReplacementText', 'insertCompositionText']) assert.deepEqual((await given({ requestId: 'r1', assignedBy: 'khun o' }, (h, field) => byKey(h, field, way, 5, 6, 'khun O', 6))).slice(1), ['khun O', 'guest'], way);
-  /* A change that was announced in one field says nothing of another one. */
-  assert.deepEqual((await given(asked, (h, field) => { h.hear('beforeinput').forEach(fn => fn({ target: h.field('m-topic'), inputType: 'insertText' })); h.type(field, 'khun eye'); })).slice(1), ['khun eye', 'guest']);
+  /* A change in one field says nothing of another one, and it is over once it has been read. */
+  assert.deepEqual((await given(asked, (h, field) => { ['beforeinput', 'input'].forEach(type => h.hear(type).forEach(fn => fn({ target: h.field('m-topic'), inputType: 'insertText' }))); h.type(field, 'khun eye'); })).slice(1), ['khun eye', 'guest']);
+  assert.deepEqual((await given({ assignedBy: 'Printer' }, (h, field) => { over(h, field, 'Dew', 0, 7); tell(h, ...passed); })).slice(1), ['Dada', 'dew']);
+  /* One of us is chosen with the button, and then the name is written better: not the one from outside who stood there before. */
+  const chosen = tell(add(teamPage({ role: 'media', open: 'o' }), 'o', 'x', 'waiting', waiting('', 'Mai')), ['dew', 'Mai', true, at('2026-12-15')]); chosen.c.openEdit('o', 'x'); chosen.press(names(chosen).find(b => b.getAttribute('data-key') === 'dew')); typeBefore(chosen, chosen.field('m-wait'), 'Khun '); assert.equal(plain(chosen.c.MarcomWait.inForm()).key, 'dew');
 });
 
 test('the page of the Director shows the same giver as the app', async () => {
