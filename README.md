@@ -401,7 +401,8 @@ columns of the Google Sheet stay as they are.
   that was opened before. For that the form needs a connection. Without one it says so
   and can be opened again with all that was typed.
 - When two people give the same step other words, those on the card stay. The others are
-  said, and "Save mine" puts them there after all.
+  said, and "Save mine" puts them there after all. It writes only over the words that were
+  said: when the step has got others once more by then, those are said first.
 - The card shows "2 of 5" with a bar; a press opens the steps to tick them there.
   When all are ticked the app offers "Mark as done" and never does it by itself. That
   button only finishes: when a teammate was quicker, it says so and changes nothing.

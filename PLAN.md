@@ -1,7 +1,8 @@
-> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) go live with
-> pull request 19. After that Boss wants a pause until Boss says to go on. What comes next
-> and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to 26" near
-> the end of this file.
+> **Where this stands (1 Jan 2027):** the first five tools (steps 132 to 145) are live with
+> pull request 19, and the corrections of a second look at three of them (plan 29, steps 168
+> to 171) go live with pull request 20. Claude and Codex have signed off all of it. What comes
+> next and what is open is under "Paused (Boss, 29 Dec 2026)", in the part "Plans 17 to 26"
+> near the end of this file.
 
 # Plan: Tidy up the MARCOM Workspace (UX/UI review, October 2026)
 
@@ -4586,9 +4587,12 @@ pause this project until I say to continue as I will work on another project fir
 
 - **Live with pull request 19 (1 Jan 2027, Bangkok time):** the first five tools, steps 132
   to 145: Waiting for whom, Checklist in a card, Approval button, Event plan with real dates,
-  Weekly report. To go back, publish the version of 25 December again in Netlify (commit
-  `9885276`).
-- **Until Boss says to continue** nothing is built and nothing is changed.
+  Weekly report. Their corrections follow with pull request 20 (plan 29). To go back to the
+  tools without the corrections, publish commit `5fb3c0e` again in Netlify; to the version of
+  25 December without the tools, commit `9885276`.
+- **Boss on 1 January 2027: "Continue".** First the second signature for the three tools that
+  had only one (plan 29), live with pull request 20. Whether the next part (names and
+  positions) begins now is Boss's word; until then nothing new is built.
 - **Then, in this order:** names and positions (plan 28, steps 164 to 167, not begun);
   the Planner tab with the workload (146 to 148); the posts (149 to 152); the equipment
   (153 to 156); the phone app with notifications (157 to 162).
@@ -5809,7 +5813,8 @@ they show names, too.
 out. They went live with Claude's signature only. Codex has read them afterwards and named
 eight points for each of the three tools; Claude has read them once more too and found one.
 Each point was checked against the code. What can happen in ordinary use is put right here,
-with a test for each, in four small steps. Nothing new is added.
+with a test for each, in four small steps. Nothing new is added. Since 1 January 2027 steps
+132 to 139 and 168 to 171 are signed off by both.
 
 - [x] **168. Waiting for whom**
   - Files: `index.html` (`showTask`, the read-only boards, Duplicate, the drawing of the
@@ -5891,7 +5896,7 @@ with a test for each, in four small steps. Nothing new is added.
     gone to somebody else (the database rules go by the note); the history of a card keeps
     40 lines; a tick on a page that has not heard of an answer keeps the answer, and only the
     column to which the card would go back is the old one.
-- [ ] **171. Check, second signature, live**
+- [x] **171. Check, second signature, live**
   - The whole suite, faults put in on purpose for every change, the real database engine,
     the browser round in both themes on computer and phone, Codex's second look. Live once
     both have signed it off (Boss, 26 and 29 December).
@@ -5945,6 +5950,11 @@ with a test for each, in four small steps. Nothing new is added.
     and one of them takes the tick back, the card is open again for both. A tick is saved
     without waiting for the database, so that it also works on a phone that has no
     connection for a moment; nothing typed is lost, and one more tick finishes the card.
+  - Done on 1 January 2027: 30 tests in `ui-step171` and one in `ui-once`, 138 faults put in
+    on purpose and all noticed, 683 checks of these corrections in the browser on computer
+    and phone in both themes, 789 on the real database engine with the rules of this project.
+    Codex signed off Waiting for whom in its closing look, and the checklists and the
+    approval once the last two points were mended.
 
 ## Small steps to offer Boss (not approved, nothing is built)
 
