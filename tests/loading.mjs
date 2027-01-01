@@ -10,5 +10,5 @@ const between = (from, to) => {
   assert.ok(a >= 0 && b > a, 'missing between ' + from + ' and ' + to);
   return html.slice(a, b);
 };
-export const loading = 'globalThis.answers=globalThis.answers||new Proxy({},{has:()=>true,get:()=>true});globalThis.MEMBER_ORDER=globalThis.MEMBER_ORDER||["boss","dew","o","junior"];\n' + between('function known(', '\n') + '\n'
+export const loading = 'globalThis.answers=globalThis.answers||new Proxy({},{has:()=>true,get:()=>true});globalThis.MEMBER_ORDER=globalThis.MEMBER_ORDER||["boss","dew","o","junior"];\n' + between('function docsOf(', '\n') + '\n' + between('function known(', '\n') + '\n'
   + between('function tasksAnswered(', 'function linksOf(') + between('/* ===== WHAT IS TO COME', 'function skeletonHTML(') + between('function eventGhosts(', '\n') + '\n';

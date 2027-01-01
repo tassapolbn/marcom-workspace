@@ -5682,7 +5682,7 @@ What was checked for this plan:
 - [ ] **162. Check of round 6 and of all ten together:** as step 136, with a real
   iPhone.
 
-## Plan 27: Everyone can save in all their own lists (waits for Boss's approval)
+## Plan 27: Everyone can save in all their own lists (approved by Boss on 1 January 2027)
 
 **What it is for:** some things that Dew, O and Eye save in their own tab are
 refused by the database, although the rules mean to allow them.
@@ -5706,7 +5706,7 @@ say that it could not be saved?
 Two of these are refused without a word: the colour and "online now". The others
 say on the screen that they could not be saved.
 
-- [ ] **163. The role is looked up once**
+- [x] **163. The role is looked up once**
   - Files: `firestore.rules`, `tests/rules.test.mjs`, `index.html` (the colour of
     a tab), `README.md` (section 7).
   - Change: the rules look up the role one time for each request and compare with
@@ -5721,6 +5721,18 @@ say on the screen that they could not be saved.
     that should not be; everything in the table is saved.
   - Publishing: only Boss can do it, in the Firebase Console (Firestore Database,
     Rules). The console keeps the old rules, so going back is one press.
+  - Done on 1 January 2027 by Claude, reviewed by Codex. The rules test has 246
+    cases now (before: 57), all right: every list of the own tab made, changed and
+    deleted by Dew, O and Eye, and refused to everybody else. Dew, O and Eye saved
+    everything in the table through the app itself on the real engine.
+  - Codex named five points, all put right: only a colour is taken for a colour; the
+    message on a tab of somebody else names the right people, and it is an ordinary
+    one without a connection; two statements in the README that were not exact; how
+    long the publishing takes. In its next looks some small ones more: a list of
+    colours is no colour, a card has the id of its document whatever stands in its
+    fields (`docsOf` in `index.html`), and what is no text is shown as plain text too.
+    Signed off by Codex and Claude on 1 January 2027.
+  - The steps for publishing stand in README.md, section 4.
 
 ## Plan 28: Names and positions, changed once, right everywhere (approved by Boss on 29 Dec 2026, begun on 1 Jan 2027)
 
@@ -6152,7 +6164,7 @@ with a test for each, in four small steps. Nothing new is added. Since 1 January
     Codex signed off Waiting for whom in its closing look, and the checklists and the
     approval once the last two points were mended.
 
-## Plan 30: Projects with parts, a progress bar, and a red "Needs input" (waits for Boss's approval)
+## Plan 30: Projects with parts, a progress bar, and a red "Needs input" (approved by Boss on 1 January 2027; Codex builds, Claude plans and checks)
 
 **What Boss asked for (1 January 2027, in Boss's words):** "Can you add the function
 to switch a task to project ad can switch back? Like creating project function you can
@@ -6264,7 +6276,11 @@ it always comes with its word and its own sign, never with the colour alone.
 earlier one ("Prospectus 2028" from "Prospectus 2027"), and the steps of a checklist
 turned into parts.
 
-### Decisions needed from Boss (plan 30)
+### Decisions of Boss (plan 30)
+
+Boss, 1 January 2027: "Plan and ask Codex to build", in answer to the question whether
+the projects are to be built as planned with the recommended choices. So: "Needs input",
+on every task, projects for everyone in the team, and the Director sees them.
 
 1. **What should the red status be called?** "Needs input" (recommended: short, and it
    says what is missing), "Needs an answer", "Question" or "Needs advice".

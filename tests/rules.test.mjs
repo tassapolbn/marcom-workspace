@@ -131,7 +131,7 @@ async function main() {
   console.log('Media (O):');
   await check('writes own recurring templates', o.collection('o_templates').add({ name: 'Weekly highlights' }), true);
   await check('writes own tasks', o.collection('o_tasks').add({ topic: 'shoot' }), true);
-  await check('cannot write school events', o.collection('school_events').add({ name: 'x' }), false);
+  await check('writes shared school events', o.collection('school_events').add({ name: 'x' }), true);
 
   console.log('Junior (Eye):');
   await check('writes shared school events', eye.collection('school_events').add({ name: 'Sports Day' }), true);
@@ -140,6 +140,20 @@ async function main() {
   await check('cannot write dew tasks', eye.collection('dew_tasks').add({ topic: 'x' }), false);
   await check('creates team request as self', eye.collection('team_requests').add({ text: 'please add a feature', category: 'App', status: 'open', authorEmail: EYE, authorName: 'Eye', createdAt: new Date() }), true);
   await check('cannot create team request as another author', eye.collection('team_requests').add({ text: 'x', category: 'App', status: 'open', authorEmail: BOSS, authorName: 'Boss', createdAt: new Date() }), false);
+
+  /* One request may take 1,000 steps and is refused after that: the last lists in the row count as much as the first ones (step 163). */
+  console.log('Every list of the own tab, and nobody else\'s:');
+  const lists = ['tasks', 'links', 'notes', 'events', 'sick', 'lieu', 'assets', 'settings', 'templates'], own = { dew, o, junior: eye };
+  for (const [w, me] of Object.entries(own)) for (const list of lists) {
+    const mine = me.doc(w + '_' + list + '/one'), other = (w === 'dew' ? 'o' : 'dew') + '_' + list + '/one';
+    await check(w + ' makes, changes and deletes in ' + w + '_' + list, mine.set({ a: 1 }).then(() => mine.update({ a: 2 })).then(() => mine.delete()), true);
+    await check(w + ' cannot write in ' + other, me.doc(other).set({ a: 1 }), false);
+    await check(w + ' cannot write in boss_' + list, me.doc('boss_' + list + '/one').set({ a: 1 }), false);
+    await check('Boss writes in ' + w + '_' + list, boss.doc(w + '_' + list + '/one').set({ a: 1 }), true);
+    await check('a disabled user cannot write in ' + w + '_' + list, gone.doc(w + '_' + list + '/two').set({ a: 1 }), false);
+    await check('a stranger cannot write in ' + w + '_' + list, stranger.doc(w + '_' + list + '/two').set({ a: 1 }), false);
+    await check('nobody without an account writes in ' + w + '_' + list, pub.doc(w + '_' + list + '/two').set({ a: 1 }), false);
+  }
 
   await env.cleanup();
   console.log('\nRESULT: ' + passed + ' passed, ' + failed + ' failed');
