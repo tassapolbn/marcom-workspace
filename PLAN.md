@@ -5824,7 +5824,7 @@ rows go on landing in the right tab, and Settings says so.
     save of that card keeps the later name (since step 167 with who is meant beside it, so
     that it stays the same person). Anything else that was typed stays as it is. The
     Google Sheet is not touched: a row gets the name when its card is saved with the form.
-- [ ] **167. Check of plan 28:** as step 136.
+- [x] **167. Check of plan 28:** as step 136.
   - Codex's first look at the three steps named ten points, and three small ones. All were
     right, and all are put right, each with its story in the new `tests/ui-step167.test.mjs`:
     1. A card that waits, or asks for an approval, stood open in its form while the one who
@@ -5974,6 +5974,15 @@ rows go on landing in the right tab, and Settings says so.
   - Left as it is: on keyboards that put a word together before they write it (many on Android),
     a name typed over by one with the same beginning counts as put right, for the browser does
     not say what was marked. And a name that is cut out and pasted back is looked up anew.
+  - Codex's seventh look (1 January 2027): "Signed off". Signed off by Claude as well. It goes
+    live with pull request 21, as Boss asked on the same day ("Go live once finish name and
+    position").
+  - Checked on that state: the whole suite (2,028 tests); 964 single checks on the real
+    database engine with the rules of this project; about 19,000 in a real browser, on ten
+    sizes in both themes, and the stories of this step with a real keyboard on computer and
+    phone. The Director's page is the same picture as before but for one word: the position
+    is written "Marcom Manager" everywhere now. Not tested here: Safari, and the real Google
+    Calendar and Google Sheets.
 
 **Read already for it (29 Dec 2026):**
 
