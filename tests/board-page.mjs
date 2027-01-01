@@ -1,7 +1,7 @@
 /* The boards of Boss and the team with the app's own code, out of index.html: status, tick, drop, card, search,
    drawing and the task form, with the scripts of the tools (once.js, work-days.js, waiting.js, checklist.js, event-plan.js,
-   event-cards.js, ready-lists.js, approval.js), on a small page (mini-dom.mjs). The clock and the database belong to the test. Today is Thursday 17 December 2026,
-   ten o'clock. */
+   event-cards.js, ready-lists.js, approval.js, projects.js), on a small page (mini-dom.mjs). The clock and the database
+   belong to the test. Today is Thursday 17 December 2026, ten o'clock. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -140,7 +140,9 @@ export function boardPage({ open = 'boss', role = 'admin', closed = null, docs: 
     wait(ms) { for (const to = at + ms; ;) { const due = timers.filter(t => t.at <= to).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!due) { at = to; return h; } timers.splice(timers.indexOf(due), 1); at = Math.max(at, due.at); due.fn(); } },
     settle: () => new Promise(done => setImmediate(done)) });
   document.querySelectorAll('#modal input,#modal textarea,#modal select').forEach(el => { el.value = ''; el.checked = false; });
-  vm.runInContext(loading + earlierNames + read('assets/ui-render.js') + code.join('\n') + '\n' + read('assets/once.js') + '\n' + read('assets/work-days.js') + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + read('assets/event-cards.js') + '\n' + (templates ? templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js'), c);
+  vm.runInContext(loading + earlierNames + read('assets/ui-render.js') + code.join('\n') + '\n' + read('assets/once.js') + '\n' + read('assets/work-days.js')
+    + '\n' + read('assets/waiting.js') + '\n' + read('assets/checklist.js') + '\n' + read('assets/event-plan.js') + '\n' + read('assets/event-cards.js')
+    + '\n' + (templates ? templateCode() : '') + '\n' + read('assets/ready-lists.js') + '\n' + read('assets/approval.js') + '\n' + read('assets/projects.js'), c);
   document.querySelectorAll('[data-called]').forEach(el => { el.textContent = c.memberName(el.dataset.called); }); /* as the app does when it starts */
   document.byMouse = true; /* a press shows no ring; a test with the keyboard takes it back */
   document.body.focus();

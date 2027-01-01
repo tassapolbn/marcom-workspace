@@ -375,6 +375,7 @@ than a week ago, the bell shows the whole request with **Mark as handled**.
 | `checklist.js` | The steps of a card, on the card and in the form (section 9a) |
 | `ready-lists.js` | The ready-made checklists on the Templates page (section 9a) |
 | `approval.js` | Asking Boss or the Director for approval, and the answer (section 9a) |
+| `projects.js` | What a project is: its parts, their order and how far it is |
 | `event-plan.js` | What a task of a template brings along (its day, people, priority and checklist), and "Make the plan" (section 9a) |
 | `event-cards.js` | The cards of an event move along with it, or are kept as a template (section 9a) |
 | `weekly-report.js` | The weekly report: what is finished, next and stuck, to be copied (section 9a) |

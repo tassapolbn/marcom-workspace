@@ -6213,7 +6213,28 @@ its script; who may change what (a card on somebody's own board is changed by th
 person and by Boss). Red stays for overdue and canceled, and now for this one status;
 it always comes with its word and its own sign, never with the colour alone.
 
-- [ ] **172. What a project is (nothing to see yet)**
+**How it is kept (for the builder):**
+
+- A project is any card with `project: true`, on whatever list it stands. Switched off
+  it is `project: false` and nothing else changes. Its key is `firstId` or, when it has
+  none, its id: a card that goes to another list gets a new id, and `firstId` stays.
+- A part says itself to which project it belongs: `projectId` (the key) and `projectAt`
+  (the moment it was put in, as a number). So two people can add parts at the same time,
+  and nothing has to be changed on the project when a part is added, moved or deleted.
+  Taken out: `projectId: ''`.
+- The order stands on the project: `projectOrder`, a list of the keys of its parts. A
+  part that is not in it comes after the others, by `projectAt`. Two people who change
+  the order at the same time can lose an order, never a part.
+- A project that was deleted or switched off has no parts for the moment: they are
+  ordinary tasks and name no project. It comes back with them.
+- No project inside a project. A card that is a project itself is never shown as a part,
+  and a part is not offered to be made a project.
+- A new part is a shared card (`event_tasks`) for its person, as the plan of an event
+  makes them: everybody may change it, and it stands on that person's tab. A task that is
+  there already is put in where it stands, by somebody who may change it.
+- Canceled parts stay in the list and do not count.
+
+- [x] **172. What a project is (nothing to see yet)**
   - Files: new `assets/projects.js`, `index.html` (the script tag), `README.md`, new
     `tests/ui-step172.test.mjs`.
   - Change: the rules in one place: which card is a project, which cards are its parts
@@ -6221,6 +6242,8 @@ it always comes with its word and its own sign, never with the colour alone.
     happens when it is switched off and on, and when a project or a part is deleted.
   - Test: every rule by itself; a part whose project is gone; a project that is moved to
     somebody else; two people who add a part at the same moment; an app from before.
+  - Done on 1 January 2027. Codex built it, Claude reviewed it: taken over as it was,
+    11 tests.
 - [ ] **173. Switch to a project and back; the card with its parts**
   - Files: `index.html`, `assets/projects.js`, `assets/workspace-ui.css`, new
     `tests/ui-step173.test.mjs`.
