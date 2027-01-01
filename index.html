@@ -1160,7 +1160,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label" for="m-dz-type">Design Type</label><input type="text" class="form-input" id="m-dz-type" placeholder="e.g. Poster, Social, Banner" /></div>
-          <div class="form-group"><label class="form-label" for="m-dz-requestor">Requested by</label><input type="text" class="form-input" id="m-dz-requestor" placeholder="e.g. Khun Miki" /></div>
+          <div class="form-group"><label class="form-label" for="m-dz-requestor">Requested by</label><input type="text" class="form-input" id="m-dz-requestor" placeholder="e.g. Khun Miki" oninput="meantIn(this.id)" /></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label" for="m-dz-brand">Brand / Campaign</label><input type="text" class="form-input" id="m-dz-brand" placeholder="Filled from the event, or type a campaign" /></div>
@@ -1183,7 +1183,7 @@ html.dark .rev-badge{color:#f0a36a;background:#3a2a1a;}
         </button>
         <div class="tf-more-body" id="m-more-body">
       <div class="form-row">
-        <div class="form-group"><label class="form-label" for="m-assignedby">Assigned By <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="text" class="form-input" id="m-assignedby" placeholder="e.g. Khun Miki" /></div>
+        <div class="form-group"><label class="form-label" for="m-assignedby">Assigned By <span style="color:var(--muted);font-weight:400;">(optional)</span></label><input type="text" class="form-input" id="m-assignedby" placeholder="e.g. Khun Miki" oninput="meantIn(this.id)" /></div>
         <div class="form-group"><label class="form-label" for="m-assigned">Assigned Date</label><input type="date" class="form-input" id="m-assigned" /></div>
       </div>
       <div class="form-row">
@@ -2221,11 +2221,11 @@ function savePcSettings(){
    the earlier names of each place, the oldest first, each with the moment until which it was used.
    netlify/functions/lib/team.js answers in the same way. */
 function namesBefore(w){const was=memberBefore[w];return Array.isArray(was)?was:[];}
-/* What somebody was called in the end: {name, until}. i: one of the earlier names of that place. */
+/* What somebody was called in the end: {name, since, until}. i: one of the earlier names of that place. */
 function calledFrom(w,i){
   const was=namesBefore(w);
   while(was[i]&&was[i].same)i++;
-  return was[i]||{name:memberName(w),until:Infinity};
+  return Object.assign({name:memberName(w),until:Infinity},was[i],{since:(was[i-1]||{until:0}).until});
 }
 /* A moment (also a time stamp of the database), or a day, which counts to its end: on the day of a change the name is the
    new one already. What is no moment means now. */
@@ -2234,51 +2234,85 @@ function momentOf(when){
   return isNaN(at)?Infinity:at;
 }
 function nameAt(w,when){const at=momentOf(when);return calledFrom(w,namesBefore(w).findIndex(b=>at<=b.until)).name;}
-/* Which of our names that is, {who, i, until}: whoever was called that at that moment, or else the nearest to it: it may
-   come from an app that had not heard of the newer name yet. Long before any of us was called that (by more than a day, for
-   clocks differ) it was somebody else's. */
-function nameUse(name,at,w){
-  const plain=s=>s.trim().replace(/\s+/g,' ').toLowerCase(),all=[];
-  (w?[w]:MEMBER_ORDER).forEach(who=>namesBefore(who).concat({name:memberName(who),until:Infinity}).forEach((b,i,was)=>{
-    const since=i?was[i-1].until:0;
-    if(plain(b.name)===plain(name)&&at>since-864e5)all.push({who,i,since,until:b.until});
-  }));
-  const far=u=>at>u.until?Math.min(at,8e15)-u.until:at>u.since?0:u.since-at+1;
-  return all.reduce((a,b)=>a&&far(a)<=far(b)?a:b,undefined);
-}
-/* A name that was written down, as it is now: {name, at, who}. at: a moment in which that person was called so. who: the
-   place in the team, when it is one of us who is still here. "Khun" in front of it stays there, in all the ways it is written
-   (the last one is the Thai word; with a vowel behind it, it is the beginning of a name like Khunakorn). A name that was
-   never one of ours stays as it is. */
+/* "Khun" in front of a name, in all the ways it is written. The last one is the Thai word; with a vowel behind it, it is the
+   beginning of a name like Khunakorn. */
 const KHUN=/^(?:khun\s+|k\.\s*|\u0e04\u0e38\u0e13(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*)/i;
+/* What stands between several names: "Dew, Eye", "Dew and Eye", and the Thai words for and, with and or. */
+const BETWEEN=/(\s*[,;/&+]\s*|\s+(?:and|or)\s+|\s*(?:\u0e41\u0e25\u0e30|\u0e01\u0e31\u0e1a|\u0e2b\u0e23\u0e37\u0e2d)\s*)/i;
+/* Which of our names that is, {who, i, until, other}: whoever was called that at that moment, or else the nearest to it: it may
+   come from an app that had not heard of the newer name yet. "Khun" in front makes nobody else of it: that counts only between
+   two at the same moment (other: it is not written in the same way). Long before any of us was called that (by more than a day,
+   for clocks differ) it was somebody else's. */
+function nameUse(name,at,w){
+  const plain=s=>s.trim().replace(/\s+/g,' ').toLowerCase(),bare=s=>plain(s).replace(KHUN,'')||plain(s),all=[];
+  MEMBER_ORDER.filter(who=>!w||who===w).forEach(who=>namesBefore(who).concat({name:memberName(who),until:Infinity}).forEach((b,i,was)=>{
+    const since=i?was[i-1].until:0,far=at>b.until?Math.min(at,8e15)-b.until:at>since?0:since-at+1;
+    if(bare(b.name)===bare(name)&&at>since-864e5)all.push({who,i,until:b.until,far,other:plain(b.name)!==plain(name)});
+  }));
+  return all.sort((a,b)=>a.far-b.far||a.other-b.other)[0];
+}
+/* A name that was written down, as it is now: {name, who, at, here}. who: the place in the team, when it is one of us; here:
+   that person is still there. at: a moment in which that person was called so, the first one, for this page may not have heard of
+   a newer name yet. With who and at the same person is found again, whatever becomes of the names. "Khun" stays in front of a
+   name, several names go along one by one, and one that was never ours stays as it is. Who has sent a request (GUEST in the
+   place of who) is somebody from outside, also when one of us is called the same. */
+const GUEST='guest';
 function asWritten(text,when,w){
-  const name=String(text||'').trim(),khun=(name.match(KHUN)||[''])[0],at=momentOf(when);
-  const whole=nameUse(name,at,w),use=whole||khun&&nameUse(name.slice(khun.length),at,w),last=use?calledFrom(use.who,use.i):{until:at};
-  return {name:!use||use.until===Infinity?name:(whole||KHUN.test(last.name)?'':khun)+last.name,at:Math.min(last.until,Date.now()),
-    who:use&&last.until===Infinity?use.who:''};
+  const name=String(text||'').trim(),khun=(name.match(KHUN)||[''])[0],at=momentOf(when),use=nameUse(name,at,w);
+  if(use){
+    const last=calledFrom(use.who,use.i);
+    return {name:use.until===Infinity?name:(use.other&&!KHUN.test(last.name)?khun:'')+last.name,who:use.who,at:last.since+1,here:last.until===Infinity};
+  }
+  const parts=w?[name]:name.split(BETWEEN),all=parts.length>1?parts.map((part,i)=>i%2?{name:part}:asWritten(part,when)):[{name}],ours=all.filter(p=>p.here);
+  return {name:all.map(p=>p.name).join(''),who:w===GUEST?w:'',at:ours.length?Math.max(...ours.map(p=>p.at)):Math.min(at,Date.now()),here:false};
 }
 function nameWritten(text,when,w){return asWritten(text,when,w).name;}
-/* Who gave a task (assignedBy), or asked for a design (dzRequestor), is typed by hand, and often it is one of us. namedAt has
-   for both a moment in which that person was called so; a card that was saved last before step 167 has only its day. */
-function nameOnCard(t,part){return asWritten(t[part],(t.namedAt||{})[part]||t.assignedDate);}
+/* Who gave a task (assignedBy), or asked for a design (dzRequestor), is typed by hand, and often it is one of us. meant has for
+   both who that is, {who, at} as above. A card that was saved last before step 167, or was not made with the form, has none: then
+   it is whoever was called that when the card was made. */
+function nameOnCard(t,part){const by=(t.meant||{})[part]||{who:t.requestId?GUEST:''};return asWritten(t[part],by.at||t.createdAt||t.assignedDate,by.who);}
 function giverOf(t){return nameOnCard(t,'assignedBy').name;}
 function askerOf(t){return nameOnCard(t,'dzRequestor').name;}
-/* What the form of a card saves of them (data). Where nobody has touched the name there, it means the same person as before:
-   somebody else may have been called that on the day of the card. The form of a design has one field for both. */
-function keepNames(card,data){
-  const parts=['assignedBy','dzRequestor'],shown=card?parts.map(part=>nameOnCard(card,part)):[];
-  parts.forEach((part,i)=>{
-    const was=[shown[i],...shown].find(n=>n&&n.name===data[part]);
-    if(data[part])data.namedAt=Object.assign({},(card||{}).namedAt,data.namedAt,{[part]:was?was.at:Date.now()});
+/* ---- The names in the form of a card (step 167) ----
+   modalState.meant has who is meant in each of the two fields, {name, who, at} as in asWritten. That stays the same person as long
+   as the field says so, whatever anybody is called by now: the one of the card, of the card it was copied from, or of a draft. A
+   name that is typed means whoever is called that at that moment. */
+const NAMED=['m-assignedby','m-dz-requestor'];
+function meantIn(id){
+  const text=document.getElementById(id).value.trim(),all=modalState.meant=modalState.meant||{};
+  return all[id]&&all[id].name===text?all[id]:all[id]=asWritten(text);
+}
+function nameToField(id,meant){
+  (modalState.meant=modalState.meant||{})[id]=meant;
+  document.getElementById(id).value=meant.name;
+}
+/* The form of a design has one field for both. */
+function namesToForm(card){
+  const giver=nameOnCard(card,'assignedBy'),asker=nameOnCard(card,'dzRequestor');
+  nameToField(NAMED[0],giver);
+  nameToField(NAMED[1],asker.name?asker:giver);
+}
+/* Names of a draft, or of what could not be saved (take in task-draft.js). */
+function namesBack(draft){
+  NAMED.forEach(id=>{
+    const text=(draft.fields||{})[id],meant=(draft.meant||{})[id];
+    if(text)nameToField(id,asWritten(text,meant?meant.at:draft.savedAt,meant&&meant.who));
   });
 }
-/* In the form of a card that stands open they go along, unless somebody has changed them there. */
+/* What is saved of them (data). card: as it was. */
+function keepNames(card,data){
+  const {who,at}=meantIn(data.dzRequestor===undefined?NAMED[0]:NAMED[1]);
+  ['assignedBy','dzRequestor'].forEach(part=>{if(data[part])data.meant=Object.assign({},(card||{}).meant,data.meant,{[part]:{who,at}});});
+}
+/* Somebody is called otherwise now: the fields of the form that stands open go along. Not under the fingers of somebody who types
+   there; the person who is meant is known all the same. */
 function namesInForm(){
-  const open=document.getElementById('modal').classList.contains('open')&&modalState.first;
-  const card=open&&cardOn(modalState.who,modalState.editId,true),was=open&&open.fields;
-  if(card)[['m-assignedby',giverOf(card)],['m-dz-requestor',askerOf(card)||giverOf(card)]].forEach(([id,name])=>{
-    const field=document.getElementById(id);
-    if(field.value===was[id])field.value=was[id]=name;
+  if(document.getElementById('modal').classList.contains('open'))NAMED.forEach(id=>{
+    const field=document.getElementById(id),shown=field.value,was=(modalState.meant||{})[id],first=(modalState.first||{}).fields||{};
+    if(!was||field===document.activeElement)return;
+    nameToField(id,asWritten(shown,was.at,was.who));
+    if(first[id]===shown)first[id]=field.value; /* nobody has touched it: see changes in task-draft.js */
+    if(window.tfSummary)tfSummary(); /* the line on the folded details */
   });
 }
 function applyMemberNames(){
@@ -3207,7 +3241,7 @@ function openEdit(who,id){
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';
   document.getElementById('m-priority').value=_pr;
-  document.getElementById('m-assignedby').value=giverOf(task);
+  namesToForm(task);
   document.getElementById('m-assigned').value=task.assignedDate||'';
   document.getElementById('m-attach').value=task.attachment||'';
   document.getElementById('m-notes').value=task.notes||'';
@@ -3224,7 +3258,6 @@ function openEdit(who,id){
   document.getElementById('m-md-watermark').value=task.mdWatermark||'';
   document.getElementById('m-md-mailsent').checked=!!task.mdMailSent;
   document.getElementById('m-dz-type').value=task.dzType||'';
-  document.getElementById('m-dz-requestor').value=askerOf(task)||giverOf(task);
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
@@ -3431,7 +3464,7 @@ function saveTask(){
     data.dzRevisions=parseInt(document.getElementById('m-dz-revisions').value||'0',10)||0;
     data.dzStart=gv('m-dz-start');data.dzEnd=gv('m-dz-end');
   }
-  keepNames(_prev||modalState.copied,data);
+  keepNames(_prev,data);
   if(status==='waiting'&&window.MarcomWait)Object.assign(data,MarcomWait.fromForm(_prev));
   if(window.MarcomApproval)Object.assign(data,MarcomApproval.fromForm(modalState.who,_prev,data));
   const fit=window.MarcomApproval&&MarcomApproval.fitting(_prev,data); /* for a card that asks for an approval */
@@ -3585,7 +3618,6 @@ function duplicateTask(who,id){
   let task=cardOn(who,id);if(!task)return;
   if(window.MarcomApproval)task=MarcomApproval.unasked(task);
   openAdd(who);
-  modalState.copied=task;
   document.getElementById('modal-title').textContent='Duplicate Task';
   document.getElementById('m-topic').value=(task.topic||task.title||'')+' (copy)';
   document.getElementById('m-desc').value=task.description||'';
@@ -3595,7 +3627,7 @@ function duplicateTask(who,id){
   if(window.MarcomChecks)MarcomChecks.fillForm(task,true);
   setTaskCategory(task.category);
   let _pr=task.priority||'medium';if(_pr==='normal')_pr='medium';document.getElementById('m-priority').value=_pr;
-  document.getElementById('m-assignedby').value=giverOf(task);
+  namesToForm(task);
   document.getElementById('m-assigned').value=task.assignedDate||'';
   document.getElementById('m-attach').value=task.attachment||'';
   document.getElementById('m-notes').value=task.notes||'';
@@ -3612,7 +3644,6 @@ function duplicateTask(who,id){
   document.getElementById('m-md-watermark').value=task.mdWatermark||'';
   document.getElementById('m-md-mailsent').checked=!!task.mdMailSent;
   document.getElementById('m-dz-type').value=task.dzType||'';
-  document.getElementById('m-dz-requestor').value=askerOf(task);
   document.getElementById('m-dz-brand').value=task.dzBrand||'';
   document.getElementById('m-dz-file').value=task.dzFile||'';
   document.getElementById('m-dz-revisions').value=(typeof task.dzRevisions==='number'?task.dzRevisions:0);
@@ -6771,7 +6802,7 @@ html.dark #panel-overview .ov-res-go{color:#8fb4dc;}
     var el=document.getElementById('ov-activity'); if(!el)return;
     var acts=[];
     MORDER.forEach(function(w){
-      tOf(w).forEach(function(t){ var dt=tsToDate(t.createdAt); if(dt)acts.push({dt:dt,i:'ti-clipboard-plus',txt:'New task for <b>'+(isEventTask(t)?taskAssignees(t):[w]).map(function(x){ return esc(nameAt(x,dt)); }).join('</b>, <b>')+'</b>: "'+esc(topicOf(t))+'"'}); });
+      tOf(w).forEach(function(t){ var dt=tsToDate(t.createdAt); if(dt)acts.push({dt:dt,i:'ti-clipboard-plus',txt:'New task for <b>'+(isEventTask(t)?taskAssignees(t):[w]).map(function(x){ return esc(memberName(x)); }).join('</b>, <b>')+'</b>: "'+esc(topicOf(t))+'"'}); });
       eOf(w).forEach(function(e){ var dt=tsToDate(e.createdAt); if(dt)acts.push({dt:dt,i:'ti-calendar-plus',txt:'New event "'+esc(e.name||'')+'"'}); });
       lOf(w).forEach(function(r){ var dt=tsToDate(r.createdAt); if(dt)acts.push({dt:dt,i:'ti-beach',txt:'<b>'+esc(nameAt(w,dt))+'</b> '+(r.type==='earned'?'earned a day-off in lieu':'logged leave taken')}); });
     });
@@ -8333,7 +8364,7 @@ html.dark .tc-progress-bar{background:#5f8cc4;}
      day: the one that the Director gave, and those it is for. */
   function textOf(m){
     if(!m.text||m.authorEmail!=='team-board@marcom.local')return m.text;
-    function named(all,before,names,end){ return before+names.split(', ').map(function(n){return nameWritten(n,m.createdAt);}).join(', ')+end; }
+    function named(all,before,names,end){ return before+nameWritten(names,m.createdAt)+end; }
     return m.text.replace(/( - Please (?:assign this task|give an update) to )(.+?)( - "| \(for )/,named).replace(/^([^]* \(for )([^]+)(\))$/,named);
   }
   /* stay: who has scrolled up to read stays there. */
@@ -9485,7 +9516,7 @@ html.dark .dirq-ok{color:#f0b95f;}
   function requestText(n){
     var said=n.sentence||n.actionLabel||'Request';
     if(n.action==='deadline'&&/^\d{4}-\d{2}-\d{2}$/.test(n.value||''))return (n.actionLabel||'Needs to be done by')+' '+fmtDate(n.value);
-    if(n.value&&said===n.actionLabel+' '+n.value)said=n.actionLabel+' '+nameWritten(n.value,n.createdAtIso); /* who is meant may be one of us */
+    if(n.value&&said===n.actionLabel+' '+n.value)said=n.actionLabel+' '+nameWritten(n.value,n.createdAtIso); /* who is meant may be one of us, or several */
     return said+(n.question&&whyNot(n)||'');
   }
   /* Where its card is now: null when it is not there any more, undefined while nobody can say. */
@@ -14928,7 +14959,7 @@ html.dark .evb-own.has{background:rgba(96,150,210,.22);color:#93b8e8;}
   };
 
   /* Is everything that somebody has put on the original on its copy, too? What the app itself writes onto a card does not count. */
-  var APPS=['createdBy','lastEditedBy','lastEditedByName','lastEditedAt','newFor','sortOrder','doneAt','firstId','eventLabel','owner','assignees','namedAt'];
+  var APPS=['createdBy','lastEditedBy','lastEditedByName','lastEditedAt','newFor','sortOrder','doneAt','firstId','eventLabel','owner','assignees','meant'];
   function sameWork(was,now){
     function text(x){
       return JSON.stringify(x,function(name,v){

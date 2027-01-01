@@ -67,7 +67,7 @@ test('as Boss answers in Settings, so it stands on everything from before', asyn
     const said = { same: 'Old messages, ticks and approvals show the new name too.', new: 'Old messages, ticks and approvals keep the name Eye. Everything from now on says Mint.' }[who];
     h.c.MarcomTeam.pick('junior', who); assert.equal(h.hint('junior'), said); await h.save(); h.answer(); const tick = () => near(h.text(h.card('x', 'junior').querySelector('.tc-step small')));
     assert.equal(tick(), old + ', 16 Dec'); assert.equal(h.text(h.card('x', 'junior').querySelector('.mb-assign')), old); assert.equal(h.c.nameAt('junior', '2026-12-17'), 'Mint', 'today it is the new one in any case');
-    await h.undo(); h.answer(); h.draw(); assert.equal(tick(), 'Eye, 16 Dec', 'and the Undo takes that along'); assert.deepEqual(plain(h.docs[TEAM].before), { junior: [] });
+    await h.undo(); h.answer(); h.draw(); assert.equal(tick(), 'Eye, 16 Dec', 'and the Undo takes that along'); assert.deepEqual(h.docs[TEAM].before.junior.map(b => [b.name, b.same]), [['Eye', true], ['Mint', true]]);
   }
 });
 
@@ -164,11 +164,11 @@ test('the wishes for the app keep who wrote them, and follow at once', () => {
   const by = () => document.querySelectorAll('.trq-foot').map(el => h.text(el).split(/ ?(?:&middot;|\u00b7)/)[0]); assert.deepEqual(by(), ['Mint', 'Dew', 'Member']); h.doc(TEAM, since(false), 'merge'); assert.deepEqual(by(), ['Eye', 'Dew', 'Member']);
 });
 
-test('what happened lately says who was there on that day', () => {
+test('what happened lately says who was there on that day; a task goes with the place', () => {
   for (const same of [true, false]) {
     const h = teamPage({ saved: since(same) }), { c, document } = h, box = document.body.appendChild(document.createElement('div')); box.id = 'ov-activity'; const old = same ? 'Mint' : 'Eye';
     Object.assign(c, { esc: c.escHtml, MORDER: people, ovActAll: true, isEventTask: t => !!t.assignees, taskAssignees: t => t.assignees, tsToDate: t => t && t.toDate(), topicOf: t => t.topic, tasksAnswered: () => true, tasksRefused: () => false, tOf: w => w === 'junior' ? [{ topic: 'A', createdAt: stamp('2026-12-09') }, { topic: 'B', createdAt: stamp('2026-12-12') }] : [], lOf: w => w === 'junior' ? [{ type: 'taken', createdAt: stamp('2026-12-08') }] : [], eOf: w => w === 'boss' ? [{ name: 'Fair', lastEditedByName: 'Eye', createdAt: stamp('2026-12-07') }, { name: 'Trip', createdAt: stamp('2026-12-06') }] : [] });
-    vm.runInContext(between('  function renderActivity(){', '  /* ---------- watermark deletion queue') + 'renderActivity();', c); assert.deepEqual(document.querySelectorAll('.ov-act-txt').map(h.text), ['New task for Mint: "B"', 'New task for ' + old + ': "A"', old + ' logged leave taken', 'New event "Fair"', 'New event "Trip"']);
+    vm.runInContext(between('  function renderActivity(){', '  /* ---------- watermark deletion queue') + 'renderActivity();', c); assert.deepEqual(document.querySelectorAll('.ov-act-txt').map(h.text), ['New task for Mint: "B"', 'New task for Mint: "A"', old + ' logged leave taken', 'New event "Fair"', 'New event "Trip"']);
   }
 });
 

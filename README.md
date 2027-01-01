@@ -592,9 +592,15 @@ standard one back (`MEMBERS` in `index.html`).
 - What was written earlier has the right name for its day: the later one as long as the
   person is the same, its own once somebody new has come. The work itself goes with the
   place and shows whoever is there now. A name typed under "Assigned by" follows, too, when
-  it is one of the team's, also with "Khun" or "K." in front of it. The card keeps beside it a moment
-  in which that person was called so (`namedAt`, with `assignedBy` and `dzRequestor`), because
-  the name may go to somebody else one day.
+  it is one of the team's, also with "Khun" or "K." in front of it, and also where several names
+  stand there ("Dew and Eye"). The card keeps beside it who is meant (`meant`, with
+  `assignedBy` and `dzRequestor`, each with `who`, the place in the team, and `at`, a moment in
+  which that person was called so), because the name may go to somebody else one day. `who` is
+  empty for everybody outside the team, and `guest` for somebody who has sent a request: that
+  name stays as it was typed there, also when one of us is called the same. A card from before
+  that goes by the moment it was made.
+- While names are being saved the fields and the two answers are locked. An Undo keeps both
+  names in `before`, as one person, so what was written in between has the right name as well.
 - For new parts of the app: ask `memberName(key)` and `memberRole(key)` at the moment of
   drawing, and never write a name into a text. What is drawn only once puts the name in with
   `nameHTML(key)`, or listens to `nameschanged`. For something from an earlier day ask

@@ -8,7 +8,7 @@
   var LETTERS = {names:24, positions:60}, EARLIER = 20; /* so many names from before are kept for each place */
   var shown = {};    /* what the app has put into the fields of the form: from there they are changed */
   var is = {};       /* what was said there to "Who is it?": 'same' or 'new', by place */
-  var missed = {};   /* positions that another computer has changed while they were being changed here */
+  var missed = {};   /* what another computer has changed while it was being changed here, and not in the same way */
   var saving = false;
 
   function el(id){return document.getElementById(id);}
@@ -56,6 +56,7 @@
     each(function(part, who){show(part, who, saved(part, who), true);});
     say('');
     ask();
+    busy(saving);
   }
   /* That is saved now. A field in which something else stands by now keeps that (all: whatever stands there). */
   function show(part, who, now, all){
@@ -66,13 +67,14 @@
     delete missed[part + who];
   }
   /* A name or a position has come from the database. The question beside a name that is being changed here shows what it has
-     become, and is asked anew. A position has no question: there it is said when it is saved. */
+     become, and is asked anew. Where there is nothing to ask, it is said when it is saved: another position, or the same name
+     with another answer to the question. */
   function heard(){
     if(!el('set-team') || !el('set-team').firstChild)return;
     each(function(part, who){
-      var now = saved(part, who);
+      var now = saved(part, who), to = wanted(part, who), last = namesBefore(who).slice(-1)[0] || {};
       if(now === shown[part + who])delete missed[part + who];
-      else if(part === 'positions' && field(part, who).value !== shown[part + who] && wanted(part, who) !== now)missed[part + who] = true;
+      else if(part === 'names' ? to === now && is[who] && (is[who] === 'same') !== !!last.same : to !== now && field(part, who).value !== shown[part + who])missed[part + who] = true;
       else show(part, who, now);
     });
     ask(true);
@@ -135,8 +137,11 @@
     return uiConfirm({title:'Two people with one name', message:'Two people would be called ' + twice[0] + '. Nobody could tell them apart by their name.', okLabel:'Save anyway', cancelLabel:'Back'})
       .then(function(yes){return yes ? put(list) : false;});
   }
+  /* Nothing can be changed there while it is on its way: what is saved is what stands there. */
   function busy(on){
     saving = on;
+    each(function(part, who){field(part, who).readOnly = on;});
+    el('set-team').querySelectorAll('.tm-who button').forEach(function(button){button.disabled = on;});
     el('set-team-save').setAttribute('aria-busy', String(on));
     MarcomUI.setHTML(el('set-team-save'), on ? 'Saving...' : '<i class="ti ti-check" aria-hidden="true"></i> Save names and positions');
   }
@@ -144,7 +149,7 @@
     var at = Date.now();
     busy(true);
     return inOneGo(list, at).then(function(done){
-      var late = done.late, more;
+      var late = done.late;
       busy(false);
       (late ? [late] : list).forEach(function(c){show(c.part, c.who, c.to);});
       ask(true);
@@ -153,26 +158,25 @@
         return false;
       }
       uiToast('Names and positions saved', done.made.length ? {undo:function(){back(done.made, at);}} : {});
-      more = changes().length > 0;
-      if(more)say('What was typed since then is not saved yet.');
-      return !more;
+      return true;
     }, function(e){
       busy(false);
       dbSaveFailed(e, 'the names and positions', function(){put(list);}, 'Try again');
       return false;
     });
   }
-  /* made: what that save has changed itself. What another computer had saved already is not taken back. */
-  function back(made, at){
-    return inOneGo(made.map(function(c){return {part:c.part, who:c.who, from:c.to, to:c.from};}), at, true).then(function(done){
+  /* made: what the save of that moment has changed itself. What another computer had saved already is not taken back. */
+  function back(made, then){
+    return inOneGo(made.map(function(c){return {part:c.part, who:c.who, from:c.to, to:c.from, is:'same'};}), Date.now(), then).then(function(done){
       uiToast(done.late ? 'Somebody has changed them in the meantime, on another computer, so nothing was put back.' : 'The names and positions are back');
     }, function(e){
-      dbSaveFailed(e, 'the names and positions', function(){back(made, at);}, 'Try again');
+      dbSaveFailed(e, 'the names and positions', function(){back(made, then);}, 'Try again');
     });
   }
   /* Only what was changed is written, and only when it is still what the form has shown: two computers never write over each
      other. Otherwise nothing is. Answers with made, the changes that were written here, and late, what has become of one in the
-     meantime. undo: the name from before, which was put down at that moment (at), goes out again, as long as it is the last. */
+     meantime. undo: the moment of the save that is taken back, as long as it is the last one of that name. It was the same person
+     all the time, then, and the name from in between stays known: somebody may have written it down since. */
   function inOneGo(list, at, undo){
     return MarcomOnce.save(function(turn){
       return turn.get(teamRef).then(function(there){
@@ -181,14 +185,15 @@
           var now = tidy((data[c.part] || {})[c.who]) || standard(c.part, c.who), before = (data.before || {})[c.who] || [], last = before[before.length - 1] || {};
           /* Another computer has saved the same already. Of a name it has to have said the same, too. */
           if(now === c.to && !undo && (c.part !== 'names' || !!last.same === (c.is === 'same')))return;
-          if(now !== c.from || undo && c.part === 'names' && last.until !== at){
+          if(now !== c.from || undo && c.part === 'names' && last.until !== undo){
             done.late = done.late || {part:c.part, who:c.who, from:c.from, to:now, said:now !== c.to ? '' : last.same ? ' (the same person)' : ' (somebody new)'};
             return;
           }
           done.made.push(c);
           out[c.part + '.' + c.who] = c.to;
           if(c.part !== 'names')return;
-          out['before.' + c.who] = undo ? before.slice(0, -1) : before.concat({name:now, until:at, same:c.is === 'same'}).slice(-EARLIER);
+          if(undo)before = before.slice(0, -1).concat(Object.assign({}, last, {same:true}));
+          out['before.' + c.who] = before.concat({name:now, until:at, same:c.is === 'same'}).slice(-EARLIER);
         });
         if(done.late || !done.made.length)return done;
         if(there.exists)turn.update(teamRef, out);

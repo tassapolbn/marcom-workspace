@@ -5821,9 +5821,9 @@ rows go on landing in the right tab, and Settings says so.
     they show whoever is there now. A tick or an approval keeps only its day, so on the day
     of a change itself it shows the new name already. "Assigned by" and "Requested by" are
     typed by hand; where somebody of the team was typed they follow as well, and the next
-    save of that card keeps the later name (since step 167 with its moment beside it, so that
-    it stays the same person). Anything else that was typed stays as it is. The
-    Google Sheet is not touched: a row gets the name with the next change of its card.
+    save of that card keeps the later name (since step 167 with who is meant beside it, so
+    that it stays the same person). Anything else that was typed stays as it is. The
+    Google Sheet is not touched: a row gets the name when its card is saved with the form.
 - [ ] **167. Check of plan 28:** as step 136.
   - Codex's first look at the three steps named ten points, and three small ones. All were
     right, and all are put right, each with its story in the new `tests/ui-step167.test.mjs`:
@@ -5836,12 +5836,13 @@ rows go on landing in the right tab, and Settings says so.
     3. The Undo took back also what another computer had saved already. Now only what was
        written here: nothing when nothing was, and nothing either when the name has been
        another one in between.
-    4. "Save & Close" lost what was typed while the save was on its way. The window stays
-       open for it, and a new name is asked about anew.
+    4. "Save & Close" lost what was typed while the save was on its way. (First the window
+       stayed open for it; since the second look nothing can be typed there until the
+       answer has come, see below.)
     5. When a name goes from one to the other (Dew is called Dada now, and Eye is called
        Dew), the next save of a card turned who had given it into the other one. A card
-       keeps the moment of that name beside it now (`namedAt`), and a name that is typed
-       means whoever is called that at this moment.
+       keeps beside the name who is meant (`meant`, see the second look), and a name that is
+       typed means whoever is called that at this moment.
     6. In the same way a wait could go to the wrong one of the two. The buttons for "who"
        mean the place in the team, and a typed name means whoever is called that now.
        "Khun Dew" and "K. Dew" are Dew, too.
@@ -5860,6 +5861,37 @@ rows go on landing in the right tab, and Settings says so.
     yet. Of several who had that name it is the nearest in time now. The names in a form that
     stands open follow as long as nobody has changed them there. And the example for "who" on
     the Director's page named somebody of the team.
+  - Codex's second look (1 January 2027) named ten more points, most of them about what was
+    new since the first one. Each was tried out, all were right, and all are put right, each
+    with its story in `tests/ui-step167.test.mjs`:
+    1. Two names change places, and somebody whose page has heard only of the first saves a
+       note: the card had another giver from then on. A card keeps who is meant now: the
+       place in the team and a moment that is taken from the list of names itself, never
+       from the clock of a computer (`meant`).
+    2. A draft that was brought back, or what could not be saved, came back as words, and a
+       wait could go to the wrong one of the two. Both keep who was meant.
+    3. After a new name and its Undo, what was written in between kept the name that had been
+       taken back. Both names stay in the list, as one person.
+    4. Two windows, the same new name, but "the same person" here and "somebody new" there:
+       the second answer was dropped without a word. It is said now, also when the page had
+       heard of it before the save.
+    5. A copy of a card that stands open did not follow a new name. All forms do now.
+    6. A copy of a standard card on Dew's board lost who had given it when it had a stage of
+       the design. Copy and form show the same name now.
+    7. A name from before won over the one of today when it was written in the same way
+       ("Khun Dew"). "Khun" and "K." do not count any more when names are compared.
+    8. What was corrected while a save was on its way could be lost. The fields and the two
+       answers are locked until the answer has come (a second at most, as a rule).
+    9. "New task for ..." named somebody who never had the card. It names who has it now.
+    10. A request for two people ("Dew and Eye") kept both old names. Names are looked at one
+        by one, in the app and on the Director's page, and on a card as well.
+  - Found by Claude beside them: a card from before this step goes by the moment it was made,
+    not by the morning of its day; a field in which somebody is typing is left alone while
+    names change, and still means the same person; the short line on the folded "More
+    details" follows too. Somebody from outside who sends a request with the name of one of
+    ours ("Khun Eye" from another office) stays as it was typed there, on the card, on its
+    copies and on the Director's page: a new name for our Eye is none for them. And a name
+    that is nothing but a title ("K.") is a name like any other.
 
 **Read already for it (29 Dec 2026):**
 

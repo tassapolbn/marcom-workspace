@@ -123,10 +123,10 @@ test('one save at a time, and the button says so', async () => {
   assert.equal(h.text(h.field('set-team-save')), 'Saving...'); assert.equal(h.field('set-team-save').getAttribute('aria-busy'), 'true'); await h.close(); assert.ok(h.isOpen(), 'the other button waits too'); assert.equal(asked, 1); go({ made: [], late: null }); await h.settle(); assert.equal(h.toasts.length, 1); assert.equal(h.text(h.field('set-team-save')), 'Save names and positions');
 });
 
-test('one Undo puts everything back, also the name from before', async () => {
+test('one Undo puts everything back, and the name from in between stays known: somebody may have written it down', async () => {
   const before = [{ name: 'Old', until: 5, same: false }], h = teamPage({ saved: { names: standard.names, before: { junior: before } } }).open().put('names', 'junior', 'Mint').put('positions', 'junior', 'Events Coordinator'); h.press(h.field('set-new-junior')); await h.save(); h.answer();
-  assert.deepEqual(h.docs[TEAM].before.junior.map(b => b.name), ['Old', 'Eye'], 'the oldest first'); await h.undo(); h.answer(); assert.equal(h.toasts.at(-1).text, 'The names and positions are back');
-  assert.deepEqual([h.c.memberName('junior'), h.c.memberRole('junior')], ['Eye', 'Junior Events Coordinator']); assert.deepEqual(h.docs[TEAM].before.junior, before); assert.equal(h.value('names', 'junior'), 'Eye');
+  assert.deepEqual(h.docs[TEAM].before.junior.map(b => b.name), ['Old', 'Eye'], 'the oldest first'); const then = h.docs[TEAM].before.junior[1].until; h.clock.now = '2026-12-17T10:05:00'; await h.undo(); h.answer(); assert.equal(h.toasts.at(-1).text, 'The names and positions are back');
+  assert.deepEqual([h.c.memberName('junior'), h.c.memberRole('junior')], ['Eye', 'Junior Events Coordinator']); assert.deepEqual(h.docs[TEAM].before.junior, [...before, { name: 'Eye', until: then, same: true }, { name: 'Mint', until: then + 3e5, same: true }], 'the same person all the time'); assert.equal(h.value('names', 'junior'), 'Eye');
 });
 
 test('an Undo writes over nothing that has come since, and can be tried again', async () => {

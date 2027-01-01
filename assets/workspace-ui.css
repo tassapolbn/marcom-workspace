@@ -3247,6 +3247,7 @@ html.dark .tm-row .set-dot{box-shadow:0 0 0 1px rgba(255,255,255,.4);} /* as rou
 .tm-who>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
 .tm-who .evt-chip{font-family:inherit;}
 .tm-who .evt-chip:not(.on) i{display:none;}
+.tm-row input:read-only,.tm-who button:disabled{opacity:.6;cursor:default;} /* while they are being saved */
 .tm-who>p{margin:9px 0 0;font-size:13px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;}
 .tm-who>p:empty{margin:0;}
 #set-team-msg{font-size:13px;line-height:1.5;color:var(--st-waiting-ink,var(--st-waiting));overflow-wrap:anywhere;}

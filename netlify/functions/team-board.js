@@ -83,6 +83,7 @@ function assignedTo(t, ws) { return taskAssignees(t).indexOf(ws) >= 0; }
 
 /* Only work-related, non-personal fields ever reach the page. */
 function detailOf(t, whoName, colors, notes, team) {
+  const by = (t.meant || {}).assignedBy || { who: t.requestId ? 'guest' : '' }; /* who gave it: see nameOnCard in index.html */
   const d = {
     who: whoName, c: colors[0], c2: colors[1],
     topic: t.topic || t.title || 'Untitled',
@@ -94,7 +95,7 @@ function detailOf(t, whoName, colors, notes, team) {
     category: t.category || '',
     event: (t.eventLabel || t.eventName || ''),
     description: t.description || '',
-    assignedBy: team.nameWritten(t.assignedBy, (t.namedAt || {}).assignedBy || t.assignedDate),
+    assignedBy: team.nameWritten(t.assignedBy, by.at || t.createdAt || t.assignedDate, by.who),
     assignedDate: t.assignedDate ? fmtDate(t.assignedDate) : ''
   };
   if (t.mdTaken || t.mdLocation || t.mdStart || t.mdEnd || t.mdEvent) {
@@ -250,7 +251,7 @@ exports.handler = async (event) => {
       const n = d.data() || {};
       const key = String(n.taskKey || '');
       if (!key) return;
-      const sentence = String(n.sentence || n.actionLabel || ''), named = n.value && sentence === n.actionLabel + ' ' + n.value; /* who is meant may be one of us */
+      const sentence = String(n.sentence || n.actionLabel || ''), named = n.value && sentence === n.actionLabel + ' ' + n.value; /* who is meant may be one of us, or several */
       NOTES.push({ at: key, first: n.firstId || key.split('/')[1], said: {
         sentence: named ? n.actionLabel + ' ' + team.nameWritten(n.value, n.createdAtIso) : sentence,
         from: String(n.from || ''),

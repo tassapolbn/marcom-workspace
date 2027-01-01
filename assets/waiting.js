@@ -18,10 +18,10 @@
   /* when: for what was done on an earlier day. */
   function nameOf(key, when){return key === DIRECTOR ? 'The Director' : nameAt(key, when);}
   /* A name typed by hand may be one of us, also with "Khun" in front or by a name from before: whoever is called that now
-     comes first. */
-  function keyOf(name){
-    var said = name.toLowerCase();
-    return asWritten(name).who || (said === nameOf(DIRECTOR).toLowerCase() ? DIRECTOR : /^(director|boss)$/.test(said) ? said : '');
+     (when: was called that then) comes first. */
+  function keyOf(name, when){
+    var said = name.toLowerCase(), one = asWritten(name, when);
+    return one.here ? one.who : said === nameOf(DIRECTOR).toLowerCase() ? DIRECTOR : /^(director|boss)$/.test(said) ? said : '';
   }
   function nameOn(card){return card.waitWho ? nameOf(card.waitWho) : card.waitFor || '';}
   function suppliersOf(who, card){
@@ -200,7 +200,10 @@
     });
     return true;
   }
-  function typed(text){if(asked)asked.typed = text;}
+  /* means: who that is, as long as nothing else is typed. */
+  function typed(text){
+    if(asked)Object.assign(asked, {typed:text, means:keyOf(tidy(text))});
+  }
   function save(form){
     if(asked && tidy(asked.typed))answer(asked.typed);
     else form.querySelector('input').focus();
@@ -396,9 +399,25 @@
     if(name !== meant.name)meant = {key:keyOf(name), name:name};
     return meant;
   }
+  /* As in namesInForm in index.html: not under the fingers of somebody who types there. */
   root.addEventListener('nameschanged', function(){
-    if(inField().key)el('m-wait').value = meant.name = nameOf(meant.key);
+    var field = el('m-wait'), shown = field.value, opened = (modalState.first || {}).fields || {};
+    if(asked && asked.means)asked.typed = nameOf(asked.means);
+    if(!inField().key || field === document.activeElement)return;
+    field.value = meant.name = nameOf(meant.key);
+    if(opened['m-wait'] === shown)opened['m-wait'] = field.value;
   });
+  /* For a draft: one of us by the place, anybody else by the name. And back from there; one from before step 167 has only the name. */
+  function inForm(){
+    var now = inField();
+    return {key:now.key, name:now.key ? '' : now.name};
+  }
+  function putBack(draft){
+    var name = tidy((draft.fields || {})['m-wait']), who = draft.wait || name && {key:keyOf(name, draft.savedAt), name:name};
+    if(!who)return;
+    meant = {key:who.key, name:who.key ? nameOf(who.key) : who.name};
+    el('m-wait').value = meant.name;
+  }
   function fillForm(card, copy){
     var now = card && card.status === 'waiting' ? card : {}, typed = !copy && asked && asked.id === now.id && tidy(asked.typed);
     if(typed && answer(typed))now = Object.assign({}, now, named(now, typed));
@@ -455,6 +474,6 @@
   el('m-wait').addEventListener('input', mark);
 
   root.MarcomWait = {nameOf:nameOf, nameOn:nameOn, whenOf:whenOf, isLong:isLong, remindHTML:remindHTML, each:each, waits:waits, begin:begin, moved:moved, typedOn:typedOn, ask:ask, answer:answer, typed:typed, save:save, close:close, key:key, release:release, cardHTML:cardHTML,
-    heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, byHand:byHand, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
+    heldFrom:heldFrom, drawn:drawn, fillForm:fillForm, formSync:formSync, inForm:inForm, putBack:putBack, byHand:byHand, choose:choose, fromForm:fromForm, remind:remind, speak:speak, link:link,
     used:used, copy:copy, share:share, remindClose:remindClose, forYou:forYou, dayHTML:dayHTML, go:go, more:more};
 })(window);
